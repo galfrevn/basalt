@@ -1,5 +1,5 @@
 import type { Session, Snapshot } from "@basalt/sdk";
-import { sampleSnapshot } from "../preview/snapshot";
+import { sampleNextPage, sampleSnapshot } from "../preview/snapshot";
 import type { Transport } from "./transport";
 
 export function createPreview(session: Session = "signedIn"): Transport {
@@ -25,9 +25,7 @@ export function createPreview(session: Session = "signedIn"): Transport {
       update({ ...current, feed: { ...current.feed, status: "loadingMore" } });
       await new Promise<void>((resolve) => setTimeout(resolve, 600));
       page += 1;
-      const more = current.feed.entries
-        .slice(0, 4)
-        .map((item) => ({ ...item, identifier: `${item.identifier}-${page}` }));
+      const more = sampleNextPage(page);
       update({
         ...current,
         feed: { ...current.feed, status: "ready", entries: [...current.feed.entries, ...more] },

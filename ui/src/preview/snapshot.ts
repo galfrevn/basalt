@@ -1,139 +1,597 @@
-import type { Author, Entry, Snapshot } from "@basalt/sdk";
+import type { Author, Counts, Entry, Filtered, Fragment, Media, Post, Snapshot } from "@basalt/sdk";
 
-const names = [
-  "Mara Vale",
-  "Ellis Reed",
-  "Noa Wells",
-  "Ari Lane",
-  "Rowan Bell",
-  "Kit Arden",
-  "Remy Moss",
-  "Sage Wynn",
-  "Tess Grove",
-  "Jules Hart",
-];
-const messages = [
-  "A quiet morning and a little more room to think.",
-  "Found a new path on the walk home. Taking the long way was worth it.",
-  "Small rituals make ordinary days feel a little more intentional.",
-  "A few notes from the studio today: keep the useful parts, leave room for surprise.",
-  "The light changed just as the rain stopped.",
-  "Making something slowly is still making progress.",
-  "A good reminder to look up from the work every now and then.",
-  "Gathering ideas for a quieter weekend.",
-  "The best conversations leave you seeing familiar things differently.",
-  "A small collection of moments from this week.",
-];
+const second = 1000;
+const minute = 60 * second;
+const hour = 60 * minute;
+const day = 24 * hour;
+const site = "https://example.org";
 
-function author(position: number): Author {
-  const name = names[position % names.length] ?? "Reader";
+function person(handle: string, name: string, avatar: number | null, isVerified = false): Author {
   return {
-    identifier: `author-${position}`,
+    identifier: handle,
     name,
-    handle: name.toLowerCase().replace(" ", ""),
-    avatar: null,
-    isVerified: position % 6 === 0,
+    handle,
+    avatar: avatar === null ? null : `https://i.pravatar.cc/96?img=${avatar}`,
+    isVerified,
   };
 }
 
-function entry(position: number, now: number): Entry {
-  const identifier = `sample-${position}`;
-  const picture = {
-    kind: "photo" as const,
-    source: `https://picsum.photos/seed/landscape${position}/900/650`,
-    width: 900,
-    height: 650,
-    description: "A peaceful landscape",
-  };
+const people = {
+  mara: person("maravale", "Mara Vale", 5, true),
+  ellis: person("ellisreed", "Ellis Reed", 12),
+  noa: person("noawells", "Noa Wells", 32, true),
+  ari: person("arilane", "Ari Lane", null),
+  rowan: person("rowanbell", "Rowan Bell", 15),
+  kit: person("kitarden", "Kit Arden", 47),
+  remy: person("remymoss", "Remy Moss", 68, true),
+  sage: person("sagewynn", "Sage Wynn", 20),
+  tess: person("tessgrove", "Tess Grove", null),
+  jules: person("juleshart", "Jules Hart", 59),
+  ines: person("inespenalver", "Inés Peñalver", 44),
+  zoe: person("zoeangstrom", "Zoë Ångström", 26, true),
+  bartholomew: person("fairweatherclay", "Bartholomew Fairweather-Lindqvist, slow ceramics 🏺", 52),
+  ottoline: person("obrackenridge_x", "Professor Ottoline Brackenridge", null, true),
+  studio: person("lumenandpine", "Lumen & Pine", 11, true),
+  ledger: person("morningledger", "The Morning Ledger", 3, true),
+  quillmark: person("quillmarkpaper", "Quillmark Paper Co.", 8, true),
+  drift: person("driftwoodgrowth", "Driftwood Growth", null),
+  orbit: person("orbitdealsdaily", "Orbit Deals", 60),
+};
+
+function text(value: string): Fragment {
+  return { kind: "text", text: value };
+}
+
+function link(label: string, path: string): Fragment {
+  return { kind: "link", label, target: `${site}/${path}` };
+}
+
+function mention(author: Author): Fragment {
+  return { kind: "mention", handle: author.handle, target: `${site}/${author.handle}` };
+}
+
+function tag(label: string): Fragment {
+  return { kind: "tag", label, target: `${site}/tags/${label}` };
+}
+
+function photo(
+  seed: string,
+  width: number,
+  height: number,
+  description: string | null = null,
+): Media {
   return {
-    identifier,
-    isPromoted: false,
-    repostedBy: position === 3 ? author(8) : null,
-    post: {
-      identifier,
-      author: author(position),
-      createdAt: new Date(now - (position + 1) * 3600000).toISOString(),
-      text:
-        position === 2
-          ? [
-              { kind: "text", text: "A lovely idea from " },
-              { kind: "mention", handle: "@moss", target: "https://example.org/moss" },
-              { kind: "text", text: ": " },
-              { kind: "link", label: "Read the notes", target: "https://example.org/notes" },
-              { kind: "text", text: " " },
-              { kind: "tag", label: "#smallthings", target: "https://example.org/smallthings" },
-            ]
-          : [{ kind: "text", text: messages[position % messages.length] ?? "A quiet moment." }],
-      media:
-        position === 1 || position === 8 || position === 14
-          ? [picture]
-          : position === 5
-            ? [picture, { ...picture, source: "https://picsum.photos/seed/woodland/900/650" }]
-            : position === 10
-              ? [
-                  {
-                    kind: "video",
-                    source: "https://samplelib.com/preview/mp4/sample-5s.mp4",
-                    poster: "https://picsum.photos/seed/flower/900/650",
-                    width: 900,
-                    height: 650,
-                    isLooping: false,
-                  },
-                ]
-              : [],
-      counts: {
-        replies: position * 2,
-        reposts: position * 5,
-        quotes: 0,
-        likes: 17 + position * 82,
-        bookmarks: 0,
-        views: 320 + position * 520,
-      },
-      quote: null,
-      permalink: "https://example.org/post",
-    },
+    kind: "photo",
+    source: `https://picsum.photos/seed/${seed}/${width}/${height}`,
+    width,
+    height,
+    description,
   };
 }
 
-function hidden(position: number, now: number, text: string, isPromoted = false): Entry {
-  const sample = entry(position, now);
+function video(seed: string, width: number, height: number, isLooping: boolean): Media {
   return {
-    ...sample,
+    kind: "video",
+    source: "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
+    poster: `https://picsum.photos/seed/${seed}/${width}/${height}`,
+    width,
+    height,
+    isLooping,
+  };
+}
+
+function counts(
+  replies: number,
+  reposts: number,
+  likes: number,
+  views: number | null,
+  quotes = 0,
+  bookmarks = 0,
+): Counts {
+  return { replies, reposts, quotes, likes, bookmarks, views };
+}
+
+type Draft = {
+  identifier: string;
+  author: Author;
+  age: number;
+  text?: Fragment[];
+  media?: Media[];
+  counts?: Counts;
+  quote?: Post;
+};
+
+function compose(draft: Draft, now: number): Post {
+  return {
+    identifier: draft.identifier,
+    author: draft.author,
+    createdAt: new Date(now - draft.age).toISOString(),
+    text: draft.text ?? [],
+    media: draft.media ?? [],
+    counts: draft.counts ?? counts(0, 0, 0, 0),
+    quote: draft.quote ?? null,
+    permalink: `${site}/${draft.author.handle}/status/${draft.identifier}`,
+  };
+}
+
+function entry(post: Post, repostedBy: Author | null = null, isPromoted = false): Entry {
+  return {
+    identifier: repostedBy ? `${post.identifier}-by-${repostedBy.handle}` : post.identifier,
+    post,
+    repostedBy,
     isPromoted,
-    post: { ...sample.post, text: [{ kind: "text", text }], media: [] },
   };
+}
+
+const fullLength =
+  "Spent the week rebuilding our reading list app from scratch. Fewer settings, bigger type, " +
+  "no badges, no streaks. The first version tried to keep people inside it. This one tries to " +
+  "let them leave once they are done reading. " +
+  "Feels strange to ship so much less and be prouder of it.";
+
+const paragraphs =
+  "Three things I learned after a year of writing every morning:\n\n" +
+  "1. The first sentence is never the real one. Write it anyway, then delete it.\n" +
+  "2. Twenty minutes is enough. An hour is a different habit with a different cost.\n" +
+  "3. Reading what you wrote the day before is where the actual work happens.\n\n" +
+  "None of this is new. It just took me a year to believe it.\n\n" +
+  "Tomorrow marks day 366.";
+
+function quotedPosts(now: number): Record<"plain" | "picture" | "release", Post> {
+  return {
+    plain: compose(
+      {
+        identifier: "quoted-text",
+        author: people.sage,
+        age: 6 * hour,
+        text: [
+          text("A good tool disappears while you use it and is still there when you come back."),
+        ],
+        counts: counts(42, 310, 1200, 15400, 18),
+      },
+      now,
+    ),
+    picture: compose(
+      {
+        identifier: "quoted-photo",
+        author: people.jules,
+        age: 2 * day,
+        text: [text("Six in the morning under the bridge. Nobody else around for an hour.")],
+        media: [photo("lowtide", 1600, 1000, "A steel bridge framed by brick buildings")],
+        counts: counts(8, 64, 999, 21000),
+      },
+      now,
+    ),
+    release: compose(
+      {
+        identifier: "quoted-release",
+        author: people.remy,
+        age: 26 * hour,
+        text: [
+          text(
+            "Version 3 is out. Faster search, offline mode and a dark theme that is actually dark. ",
+          ),
+          link("example.org/changelog", "changelog"),
+        ],
+        counts: counts(120, 1200, 15400, 2100000, 96, 840),
+      },
+      now,
+    ),
+  };
+}
+
+function timeline(now: number): Entry[] {
+  const at = (draft: Draft) => compose(draft, now);
+  const quoted = quotedPosts(now);
+  return [
+    entry(
+      at({
+        identifier: "just-now",
+        author: people.mara,
+        age: 12 * second,
+        text: [text("Coffee is on. The timeline is calm today.")],
+        counts: counts(0, 0, 1, 3),
+      }),
+    ),
+    entry(
+      at({
+        identifier: "full-length",
+        author: people.noa,
+        age: 4 * minute,
+        text: [text(fullLength)],
+        counts: counts(12, 48, 999, 15400, 3, 61),
+      }),
+    ),
+    entry(
+      at({
+        identifier: "landscape",
+        author: people.rowan,
+        age: 9 * minute,
+        text: [text("Cypress road on the way back from the coast. Worth the detour.")],
+        media: [photo("valley", 1600, 900, "A farmhouse on a hill lined with cypress trees")],
+        counts: counts(3, 11, 240, 4100),
+      }),
+    ),
+    entry(
+      at({
+        identifier: "emoji",
+        author: people.ellis,
+        age: 21 * minute,
+        text: [text("First snow of the year ❄️☕️ and the cat refuses to go outside 🐈‍⬛😤")],
+        counts: counts(1, 1, 1, 1),
+      }),
+      people.kit,
+    ),
+    entry(
+      at({
+        identifier: "paragraphs",
+        author: people.sage,
+        age: 38 * minute,
+        text: [text(paragraphs)],
+        counts: counts(64, 420, 15400, 310000, 22, 1200),
+      }),
+    ),
+    entry(
+      at({
+        identifier: "accents",
+        author: people.ines,
+        age: 52 * minute,
+        text: [
+          text(
+            "Finally tried the crème brûlée at the café near the station. Naïve of me to think " +
+              "I would stop at one. Señora Núñez says the jalapeño version is coming back in spring.",
+          ),
+        ],
+        counts: counts(5, 2, 87, 1900),
+      }),
+    ),
+    entry(
+      at({
+        identifier: "rich-text",
+        author: people.remy,
+        age: 70 * minute,
+        text: [
+          text("Release notes for 2.4 are up: "),
+          link("example.org/notes/2-4", "notes/2-4"),
+          text("\n\nHuge thanks to "),
+          mention(people.noa),
+          text(" and "),
+          mention(people.ari),
+          text(" for the review, and to "),
+          mention(people.tess),
+          text(" for the new icons. The migration guide lives at "),
+          link("docs.example.org/guides/migrat…", "guides/migrating-to-version-two-point-four"),
+          text("\n\n"),
+          tag("design"),
+          text(" "),
+          tag("typography"),
+          text(" "),
+          tag("release"),
+        ],
+        counts: counts(18, 140, 1200, 48000, 9, 230),
+      }),
+    ),
+    entry(
+      at({
+        identifier: "portrait",
+        author: people.tess,
+        age: 2 * hour,
+        text: [text("The view from the fortieth floor this morning.")],
+        media: [photo("sketchbook", 1080, 1920)],
+        counts: counts(2, 9, 156, 3400),
+      }),
+    ),
+    entry(
+      at({
+        identifier: "video",
+        author: people.ledger,
+        age: 3 * hour,
+        text: [text("Spring in the old town. Look up once in a while.")],
+        media: [video("bloom", 1280, 720, false)],
+        counts: counts(1200, 15400, 120000, 2100000, 640, 5300),
+      }),
+    ),
+    entry(
+      at({
+        identifier: "two-photos",
+        author: people.kit,
+        age: 4 * hour,
+        text: [text("Same week, two very different mornings.")],
+        media: [
+          photo("doorbefore", 1200, 800, "A pier in rough water, in black and white"),
+          photo("doorafter", 800, 1200),
+        ],
+        counts: counts(7, 3, 210, 5600),
+      }),
+    ),
+    entry(
+      at({
+        identifier: "quote-text",
+        author: people.ellis,
+        age: 5 * hour,
+        text: [text("This is the whole design brief, really.")],
+        quote: quoted.plain,
+        counts: counts(4, 12, 330, 9800, 1),
+      }),
+    ),
+    entry(
+      at({
+        identifier: "three-photos",
+        author: people.studio,
+        age: 7 * hour,
+        text: [text("Three stops on the drive north. Which one would you camp at?")],
+        media: [
+          photo("glazeone", 1200, 1200, "Dry grass above a calm sea"),
+          photo("glazetwo", 900, 1200, "A river running over dark rocks"),
+          photo("glazethree", 1600, 900),
+        ],
+        counts: counts(86, 54, 2300, 61000, 4, 120),
+      }),
+    ),
+    entry(
+      at({
+        identifier: "looping",
+        author: people.zoe,
+        age: 9 * hour,
+        text: [text("the first flower on the balcony this year, on repeat")],
+        media: [video("looping", 480, 270, true)],
+        counts: counts(30, 880, 15400, 412000, 12),
+      }),
+    ),
+    entry(
+      at({
+        identifier: "media-only",
+        author: people.ari,
+        age: 11 * hour,
+        media: [photo("mediaonly", 1200, 1200)],
+        counts: counts(0, 2, 41, 760),
+      }),
+    ),
+    entry(
+      at({
+        identifier: "plain-repost",
+        author: people.ledger,
+        age: 13 * hour,
+        text: [text("Libraries in three cities will stay open until midnight during exam season.")],
+        counts: counts(240, 3100, 18000, 940000, 75),
+      }),
+      people.mara,
+    ),
+    entry(
+      at({
+        identifier: "four-photos",
+        author: people.jules,
+        age: 17 * hour,
+        text: [text("A long weekend in the mountains, in four frames.")],
+        media: [
+          photo("coastone", 1600, 1000, "A fjord between steep green cliffs"),
+          photo("coasttwo", 900, 1400),
+          photo("coastthree", 1200, 1200, "Sunlight through tall grass"),
+          photo("coastfour", 1400, 800),
+        ],
+        counts: counts(19, 77, 1500, 33000, 2, 64),
+      }),
+    ),
+    entry(
+      at({
+        identifier: "long-name",
+        author: people.bartholomew,
+        age: 22 * hour,
+        text: [text("Opened the kiln to find every single cup intact. A small miracle.")],
+        counts: counts(6, 14, 302, 7700),
+      }),
+    ),
+    entry(
+      at({
+        identifier: "quote-photo",
+        author: people.rowan,
+        age: 26 * hour,
+        text: [text("Saving this for the next time someone asks why I wake up early.")],
+        quote: quoted.picture,
+        counts: counts(2, 5, 190, 4400),
+      }),
+    ),
+    entry(
+      at({
+        identifier: "repost-quote",
+        author: people.kit,
+        age: 30 * hour,
+        text: [text("The offline mode alone is worth the update. Tested it on a long flight.")],
+        quote: quoted.release,
+        counts: counts(9, 40, 880, 26000, 3),
+      }),
+      people.noa,
+    ),
+    entry(
+      at({
+        identifier: "long-handle",
+        author: people.ottoline,
+        age: 2 * day,
+        text: [
+          text("Office hours move to Thursday this week. Bring questions, not slides. "),
+          tag("teaching"),
+        ],
+        counts: counts(14, 22, 610, 18000),
+      }),
+    ),
+    entry(
+      at({
+        identifier: "two-portraits",
+        author: people.zoe,
+        age: 3 * day,
+        text: [text("Two things that kept me up last night.")],
+        media: [
+          photo("streetthen", 900, 1350, "A game controller on a desk"),
+          photo("streetnow", 900, 1350, "Green northern lights over snowy hills"),
+        ],
+        counts: counts(51, 260, 4800, 120000, 7, 310),
+      }),
+    ),
+    entry(
+      at({
+        identifier: "one-link",
+        author: people.noa,
+        age: 5 * day,
+        text: [
+          text("The best thing I read this month, about why slow software feels calm: "),
+          link("example.org/essays/the-quiet-int…", "essays/the-quiet-interface"),
+        ],
+        counts: counts(33, 190, 2700, 88000, 41, 920),
+      }),
+    ),
+    entry(
+      at({
+        identifier: "vertical-video",
+        author: people.mara,
+        age: 9 * day,
+        text: [text("Ten seconds of pure joy at the park this morning.")],
+        media: [video("vasethrow", 720, 1280, false)],
+        counts: counts(44, 380, 9100, 260000, 11),
+      }),
+    ),
+    entry(
+      at({
+        identifier: "zero",
+        author: people.tess,
+        age: 18 * day,
+        text: [text("Testing a new pen. Ignore me.")],
+        counts: counts(0, 0, 0, 12),
+      }),
+    ),
+    entry(
+      at({
+        identifier: "months",
+        author: people.ines,
+        age: 64 * day,
+        text: [
+          text("Moved to a new city. Recommendations for bakeries welcome, "),
+          mention(people.mara),
+          text(" already sent me a list of eleven."),
+        ],
+        counts: counts(73, 4, 520, 14000),
+      }),
+    ),
+    entry(
+      at({
+        identifier: "half-year",
+        author: people.bartholomew,
+        age: 190 * day,
+        text: [text("Studio is closed for the summer. Gone looking at the sky for a while.")],
+        media: [photo("studiodoor", 1200, 900, "A person looking up at a pale sky")],
+        counts: counts(2, 1, 98, 2600),
+      }),
+    ),
+    entry(
+      at({
+        identifier: "last-year",
+        author: people.ellis,
+        age: 400 * day,
+        text: [text("Starting a small notebook of things that went right today. Day one: this.")],
+        counts: counts(1, 0, 27, null),
+      }),
+    ),
+    entry(
+      at({
+        identifier: "older",
+        author: people.remy,
+        age: 520 * day,
+        text: [text("Hello. Setting up this account to share release notes and the odd sketch.")],
+        counts: counts(999, 1200, 15400, null, 30),
+      }),
+    ),
+  ];
+}
+
+function filtered(now: number): Filtered[] {
+  const at = (draft: Draft) => compose(draft, now);
+  return [
+    {
+      entry: entry(
+        at({
+          identifier: "promoted",
+          author: people.quillmark,
+          age: 2 * hour,
+          text: [text("The calmest notebook you will ever own. Shop the winter collection.")],
+          media: [photo("notebook", 1200, 800, "A linen notebook on a wooden desk")],
+          counts: counts(4, 12, 230, null),
+        }),
+        null,
+        true,
+      ),
+      reason: { kind: "promoted" },
+    },
+    {
+      entry: entry(
+        at({
+          identifier: "bait-like",
+          author: people.drift,
+          age: 3 * hour,
+          text: [text("Like if you still read the whole post before replying. Be honest.")],
+          counts: counts(2100, 8400, 64000, 1900000),
+        }),
+      ),
+      reason: { kind: "bait", phrase: "like if you" },
+    },
+    {
+      entry: entry(
+        at({
+          identifier: "bait-nobody",
+          author: people.drift,
+          age: 8 * hour,
+          text: [text("Nobody is talking about how much time a quiet morning gives back.")],
+          counts: counts(310, 920, 7200, 240000),
+        }),
+      ),
+      reason: { kind: "bait", phrase: "nobody is talking about" },
+    },
+    {
+      entry: entry(
+        at({
+          identifier: "word-giveaway",
+          author: people.orbit,
+          age: 10 * hour,
+          text: [text("Huge giveaway this weekend. Follow and reply with your favorite color.")],
+          counts: counts(5400, 3200, 4100, 820000),
+        }),
+      ),
+      reason: { kind: "word", word: "giveaway", source: "basalt" },
+    },
+  ];
+}
+
+const pageTexts = [
+  "Rearranged the bookshelf by color. Already regretting it.",
+  "The bakery on the corner started opening at six. Dangerous.",
+  "Woke up early for this one. No regrets.",
+  "Small reminder that the default settings are a design decision too.",
+  "Walked past the old cinema. It is a climbing gym now.",
+  "Two hours of debugging, one missing comma.",
+];
+
+const pageAuthors = [people.kit, people.sage, people.ari, people.noa, people.jules, people.tess];
+
+export function sampleNextPage(page: number, now = Date.now()): Entry[] {
+  return pageTexts.map((value, position) =>
+    entry(
+      compose(
+        {
+          identifier: `page-${page}-${position}`,
+          author: pageAuthors[position] ?? people.mara,
+          age: (540 + page * 20 + position * 3) * day,
+          text: [text(value)],
+          media: position === 2 ? [photo(`page${page}`, 1600, 1000)] : [],
+          counts: counts(position, position * 4, 60 + position * 37, null),
+        },
+        now,
+      ),
+    ),
+  );
 }
 
 export function sampleSnapshot(now = Date.now()): Snapshot {
-  const entries = Array.from({ length: 20 }, (_, position) => entry(position, now));
-  const quoted = entries[7];
-  const quoting = entries[6];
-  if (quoted && quoting) quoting.post.quote = quoted.post;
   return {
     session: "signedIn",
     preferences: { theme: "light" },
-    feed: {
-      status: "ready",
-      entries,
-      filtered: [
-        {
-          entry: hidden(
-            20,
-            now,
-            "The calmest notebook you will ever own. Shop the collection.",
-            true,
-          ),
-          reason: { kind: "promoted" },
-        },
-        {
-          entry: hidden(21, now, "Like if you still read the whole thing before replying."),
-          reason: { kind: "bait", phrase: "like if you" },
-        },
-        {
-          entry: hidden(22, now, "Huge giveaway this weekend, everyone is welcome."),
-          reason: { kind: "word", word: "giveaway", source: "basalt" },
-        },
-      ],
-    },
+    feed: { status: "ready", entries: timeline(now), filtered: filtered(now) },
   };
 }
