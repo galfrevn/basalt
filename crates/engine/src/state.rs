@@ -13,6 +13,7 @@ pub struct State {
     pub store: Store,
     pub rules: Rules,
     pub preferences: PreferencesFile,
+    pub generation: u64,
 }
 
 impl State {
@@ -23,6 +24,7 @@ impl State {
             store: Store::new(),
             rules: Rules::new(),
             preferences: PreferencesFile::open(storage),
+            generation: 0,
         }
     }
 

@@ -14,6 +14,7 @@ enum Arrival {
     Replace,
     Append,
     Prepend,
+    Stale,
 }
 
 impl Store {
@@ -43,6 +44,7 @@ impl Store {
                     self.top = page.top.clone();
                 }
             }
+            Arrival::Stale => {}
         }
     }
 
@@ -54,7 +56,8 @@ impl Store {
         match &page.requested {
             None => Arrival::Replace,
             Some(cursor) if self.top.as_ref() == Some(cursor) => Arrival::Prepend,
-            Some(_) => Arrival::Append,
+            Some(cursor) if self.bottom.as_ref() == Some(cursor) => Arrival::Append,
+            Some(_) => Arrival::Stale,
         }
     }
 
@@ -180,7 +183,7 @@ mod tests {
     }
 
     #[test]
-    fn an_unknown_cursor_appends_new_entries() {
+    fn a_page_for_a_cursor_the_feed_no_longer_holds_is_ignored() {
         let mut store = Store::new();
         let page = make_page(vec![make_entry("1")], None, Some("top1"), Some("bottom1"));
         store.receive(&page);
@@ -192,11 +195,10 @@ mod tests {
             Some("bottom2"),
         );
         store.receive(&page2);
-        assert_eq!(store.entries().len(), 2);
-        assert_eq!(store.entries()[1].identifier, EntryIdentifier("2".into()));
+        assert_eq!(store.entries().len(), 1);
         assert_eq!(
             store.bottom.as_ref().expect("a bottom cursor"),
-            &Cursor("bottom2".into())
+            &Cursor("bottom1".into())
         );
     }
 }

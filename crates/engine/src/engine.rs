@@ -1,5 +1,4 @@
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -27,7 +26,6 @@ struct Shared<S: Site, R: Runtime> {
     state: Mutex<State>,
     window: OnceLock<Window<R>>,
     webview: OnceLock<Webview<R>>,
-    generation: AtomicU64,
 }
 
 pub struct Engine<S: Site, R: Runtime = tauri::Wry> {
@@ -43,7 +41,6 @@ impl<S: Site, R: Runtime> Engine<S, R> {
                 state: Mutex::new(State::new(storage)),
                 window: OnceLock::new(),
                 webview: OnceLock::new(),
-                generation: AtomicU64::new(0),
             }),
         }
     }
@@ -89,8 +86,8 @@ impl<S: Site, R: Runtime> Engine<S, R> {
         match self.shared.site.read(address, body) {
             Ok(Some(page)) => {
                 let count = page.entries.len();
-                self.shared.generation.fetch_add(1, Ordering::SeqCst);
                 self.shared.update(|state| {
+                    state.generation += 1;
                     state.store.receive(&page);
                     state.status = FeedStatus::Ready;
                     state.session = Session::SignedIn;
@@ -109,17 +106,17 @@ impl<S: Site, R: Runtime> Engine<S, R> {
     }
 
     pub fn load_more(&self) -> Result<(), EngineError> {
-        let is_started = self.shared.update(|state| {
-            let is_ready = state.status == FeedStatus::Ready;
-            if is_ready {
-                state.status = FeedStatus::LoadingMore;
+        let started = self.shared.update(|state| {
+            if state.status != FeedStatus::Ready {
+                return None;
             }
-            is_ready
+            state.status = FeedStatus::LoadingMore;
+            state.generation += 1;
+            Some(state.generation)
         });
-        if !is_started {
+        let Some(generation) = started else {
             return Ok(());
-        }
-        let generation = self.shared.generation.fetch_add(1, Ordering::SeqCst) + 1;
+        };
         if let Err(error) = self
             .shared
             .webview()
@@ -164,12 +161,13 @@ impl<S: Site, R: Runtime> Shared<S, R> {
     }
 
     fn update<Output>(&self, change: impl FnOnce(&mut State) -> Output) -> Output {
-        let (output, snapshot) = {
-            let mut state = self.state();
-            let output = change(&mut state);
-            (output, state.snapshot())
-        };
-        if self.handle.emit_to(INTERFACE, SNAPSHOT, &snapshot).is_err() {
+        let mut state = self.state();
+        let output = change(&mut state);
+        if self
+            .handle
+            .emit_to(INTERFACE, SNAPSHOT, &state.snapshot())
+            .is_err()
+        {
             log::warn!("snapshot not delivered");
         }
         output
@@ -190,13 +188,11 @@ impl<S: Site, R: Runtime> Shared<S, R> {
     }
 
     fn settle(&self, generation: u64) {
-        if self.generation.load(Ordering::SeqCst) == generation {
-            self.update(|state| {
-                if state.status == FeedStatus::LoadingMore {
-                    state.status = FeedStatus::Ready;
-                }
-            });
-        }
+        self.update(|state| {
+            if state.generation == generation && state.status == FeedStatus::LoadingMore {
+                state.status = FeedStatus::Ready;
+            }
+        });
     }
 
     fn observe(&self, location: Location) {
