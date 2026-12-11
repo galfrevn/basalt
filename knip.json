@@ -1,11 +1,11 @@
 {
   "workspaces": {
     ".": {
-      "entry": [".claude/hooks/*.ts"]
+      "entry": [".claude/hooks/*.ts", "crates/contract/src/hook.js"]
     },
     "ui": {},
     "sdk": {},
     "plugins": {}
   },
-  "ignore": ["**/generated/**", "ui/src/components/arc/**"]
+  "ignore": ["ui/src/components/arc/**"]
 }
