@@ -70,7 +70,30 @@ function matchRawStart(content: string, start: number): RawStart | null {
   return { length: cursor + 1 - start, hashes };
 }
 
-function maskSource(content: string, language: Language): MaskResult {
+function matchRustCharacterLiteral(content: string, index: number): number | null {
+  if (content[index] !== "'") return null;
+  const next = content[index + 1];
+  if (next === undefined || next === "\n") return null;
+  if (next === "\\") {
+    let cursor = index + 1;
+    while (cursor < content.length) {
+      const character = content[cursor];
+      if (character === "\\") {
+        cursor += 2;
+        continue;
+      }
+      if (character === "'") return cursor + 1 - index;
+      if (character === "\n") return null;
+      cursor += 1;
+    }
+    return null;
+  }
+  if (next === "'") return null;
+  if (content[index + 2] === "'") return 3;
+  return null;
+}
+
+export function maskSource(content: string, language: Language): MaskResult {
   const codeLines: string[] = [];
   const commentLines: number[] = [];
   let masked = "";
@@ -156,7 +179,7 @@ function maskSource(content: string, language: Language): MaskResult {
       continue;
     }
 
-    if (character === "/" && following === "/") {
+    if (language !== "css" && character === "/" && following === "/") {
       commentLines.push(codeLines.length + 1);
       state = "line";
       masked += " ";
@@ -202,6 +225,12 @@ function maskSource(content: string, language: Language): MaskResult {
     }
 
     if (language === "rust") {
+      const characterLength = matchRustCharacterLiteral(content, index);
+      if (characterLength !== null) {
+        masked += " ".repeat(characterLength);
+        index += characterLength;
+        continue;
+      }
       const rawStart = matchRawStart(content, index);
       if (rawStart !== null) {
         state = "raw";
@@ -304,13 +333,13 @@ const rustRules: Rule = {
 };
 
 const anyPatterns = [new RegExp(":\\s*any\\b"), new RegExp("\\bas\\s+any\\b"), new RegExp("<any>")];
-const packageManagerPattern = new RegExp("\\b(?:npm|npx)\\b");
+const packageManagerPattern = new RegExp("\\b(?:npm|npx|pnpm|yarn)\\b");
 
-function checkPackageScripts(source: Source): Violation[] {
+export function checkPackageScripts(path: string, content: string): Violation[] {
   const violations: Violation[] = [];
   let parsed: unknown;
   try {
-    parsed = JSON.parse(source.content);
+    parsed = JSON.parse(content);
   } catch {
     return violations;
   }
@@ -319,9 +348,9 @@ function checkPackageScripts(source: Source): Violation[] {
   for (const [name, value] of Object.entries(scripts)) {
     if (packageManagerPattern.test(value)) {
       violations.push({
-        path: source.path,
-        line: findLine(source.content, `"${name}"`),
-        rule: "package scripts must not use npm or npx",
+        path,
+        line: findLine(content, `"${name}"`),
+        rule: "package scripts must not use npm, npx, pnpm or yarn",
       });
     }
   }
@@ -340,7 +369,7 @@ const typescriptRules: Rule = {
       });
     }
     if (source.path.endsWith("package.json")) {
-      violations.push(...checkPackageScripts(source));
+      violations.push(...checkPackageScripts(source.path, source.content));
     }
     return violations;
   },
@@ -496,18 +525,26 @@ function listRepositoryFiles(): string[] {
     .filter((line) => line.length > 0);
 }
 
-function main(): void {
+export function reportLine(name: string, violation: Violation): string {
+  return `${violation.path}:${violation.line}: ${name}: ${violation.rule}`;
+}
+
+export function main(): void {
   const filePaths = process.argv.slice(2);
   const paths = filePaths.length > 0 ? filePaths.map(normalizePath) : listRepositoryFiles();
   const sources = paths
     .filter((path) => isChecked(path))
     .map((path) => readSource(path))
     .filter((source): source is Source => source !== null);
-  const violations = sources.flatMap((source) => rules.flatMap((rule) => rule.check(source)));
-  for (const violation of violations) {
-    console.error(`${violation.path}:${violation.line}: ${violation.rule}`);
+  const violations = sources.flatMap((source) =>
+    rules.flatMap((rule) =>
+      rule.check(source).map((violation) => ({ name: rule.name, violation })),
+    ),
+  );
+  for (const { name, violation } of violations) {
+    console.error(reportLine(name, violation));
   }
   if (violations.length > 0) process.exit(1);
 }
 
-main();
+if (import.meta.main) main();
