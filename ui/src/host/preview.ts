@@ -38,6 +38,9 @@ export function createPreview(session: Session = "signedIn"): Transport {
       if (entry && typeof window !== "undefined")
         window.open(entry.post.permalink, "_blank", "noopener,noreferrer");
     },
+    openLink: async (address) => {
+      window.open(address, "_blank", "noopener,noreferrer");
+    },
     setTheme: async (theme) => update({ ...current, preferences: { theme } }),
     setWords: async () => {},
   };

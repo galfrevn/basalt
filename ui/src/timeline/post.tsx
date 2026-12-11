@@ -30,7 +30,10 @@ export function Post({
   }).format(date);
   return (
     <article
-      className={classes("post", selection === entry.identifier && "post-selected")}
+      className={classes(
+        "border-b border-border-subtle px-space-5 py-space-4 transition-colors ease-standard last:border-b-0 hover:bg-surface-muted/50 motion-reduce:transition-none",
+        selection === entry.identifier && "bg-selection shadow-selected hover:bg-selection",
+      )}
       data-entry={entry.identifier}
       data-selected={selection === entry.identifier || undefined}
       aria-posinset={position}
@@ -51,29 +54,34 @@ export function Post({
       }}
     >
       {entry.repostedBy && (
-        <div className="repost">
-          <Repeat2 size={16} strokeWidth={1.75} aria-hidden="true" /> Reposted by{" "}
+        <div className="mb-space-2 ml-space-3 flex items-center gap-space-2 pl-avatar text-sm text-secondary">
+          <Repeat2 size={14} strokeWidth={1.75} aria-hidden="true" /> Reposted by{" "}
           {entry.repostedBy.name}
         </div>
       )}
-      <div className="post-layout">
+      <div className="flex items-start gap-space-3">
         <Avatar
-          className="post-avatar"
+          className="size-avatar! shrink-0"
           name={post.author.name}
           {...(post.author.avatar ? { src: post.author.avatar } : {})}
         />
-        <div className="post-content">
-          <div className="author-line">
-            <span className="author-name">{post.author.name}</span>
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 items-baseline gap-space-1 whitespace-nowrap">
+            <span className="min-w-0 truncate font-medium text-foreground">{post.author.name}</span>
             {post.author.isVerified && (
-              <BadgeCheck size={16} strokeWidth={1.75} aria-label="Verified" />
+              <BadgeCheck
+                className="shrink-0 text-accent"
+                size={15}
+                strokeWidth={1.75}
+                aria-label="Verified"
+              />
             )}
-            <span className="secondary">@{post.author.handle}</span>
-            <span className="secondary" aria-hidden="true">
+            <span className="min-w-0 truncate text-secondary">@{post.author.handle}</span>
+            <span className="shrink-0 text-secondary" aria-hidden="true">
               ·
             </span>
             <Tooltip content={fullDate}>
-              <time className="secondary" dateTime={post.createdAt} tabIndex={0}>
+              <time className="shrink-0 text-secondary" dateTime={post.createdAt} tabIndex={0}>
                 {relativeTime(post.createdAt)}
               </time>
             </Tooltip>

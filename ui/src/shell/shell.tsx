@@ -12,11 +12,16 @@ export function Shell() {
   const { session } = useSnapshot();
   const failure = useFailure();
   return (
-    <div className="app">
+    <div className="flex h-full min-h-0 flex-col">
       <Titlebar />
       {failure && (
-        <div className="failure">
-          <Alert tone="danger" title={failure} onDismiss={() => host.failure.set(null)}>
+        <div className="absolute bottom-space-4 left-1/2 z-10 w-full max-w-column -translate-x-1/2 px-space-4">
+          <Alert
+            className="shadow-floating!"
+            tone="danger"
+            title={failure}
+            onDismiss={() => host.failure.set(null)}
+          >
             Please try again.
           </Alert>
         </div>
@@ -28,7 +33,7 @@ export function Shell() {
       ) : session === "signedIn" ? (
         <Timeline />
       ) : (
-        <main className="signin-page" />
+        <main className="flex-1" />
       )}
       <Filtered />
       <Shortcuts />

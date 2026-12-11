@@ -16,12 +16,15 @@ export function Shortcuts() {
     >
       <DialogContent
         {...focus}
-        title="Keyboard shortcuts"
+        title="Shortcuts"
         description="Move through your timeline without leaving the keyboard."
       >
-        <ul className="shortcuts">
+        <ul>
           {host.commands.list().map((command) => (
-            <li key={command.identifier}>
+            <li
+              className="flex items-center justify-between gap-space-4 border-b border-border-subtle py-space-3 last:border-b-0"
+              key={command.identifier}
+            >
               <span>{command.title}</span>
               <span>
                 {command.keys?.map((key) => (

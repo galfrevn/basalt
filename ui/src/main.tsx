@@ -10,6 +10,7 @@ import { tauri } from "@/host/tauri";
 import { Shell } from "@/shell/shell";
 
 const requested = new URLSearchParams(window.location.search).get("session");
+if ("__TAURI_INTERNALS__" in window) document.documentElement.dataset.native = "";
 const foundationStyle = document.createElement("style");
 foundationStyle.textContent = foundation;
 document.head.prepend(foundationStyle);

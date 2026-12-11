@@ -24,24 +24,24 @@ export function Timeline() {
     });
   }
   return (
-    <main className="timeline">
+    <main className="mx-auto mt-space-2 flex min-h-0 w-full max-w-column flex-1 flex-col overflow-hidden rounded-t-panel border-x border-t border-border-subtle bg-surface shadow-resting">
       <ScrollArea
-        className="scroll"
-        viewportClassName="viewport"
+        className="h-full min-h-0"
+        viewportClassName="h-full"
         label="Timeline"
         fade={0}
         onScroll={scroll}
       >
         <div
-          className="column"
+          className="min-h-full"
           role="feed"
           aria-label="Timeline"
           aria-busy={feed.status !== "ready"}
         >
           {feed.status === "loading" && !feed.entries.length
             ? Array.from({ length: 6 }, (_, position) => (
-                <div className="skeleton-post" key={position}>
-                  <Skeleton avatar lines={3} label="Loading post" />
+                <div className="border-b border-border-subtle px-space-5 py-space-4" key={position}>
+                  <Skeleton className="gap-space-3!" avatar lines={3} label="Loading post" />
                 </div>
               ))
             : feed.entries.map((entry, position) => (
@@ -54,12 +54,12 @@ export function Timeline() {
               ))}
           {feed.status === "ready" && !feed.entries.length && (
             <EmptyState
-              title="No posts yet"
-              description="Posts will appear here when your timeline is ready."
+              title="Nothing here yet"
+              description="Posts from people you follow will appear here."
             />
           )}
           {feed.status === "loadingMore" && (
-            <div className="loading-more" role="status">
+            <div className="py-space-8 text-center text-secondary" role="status">
               <TextShimmer>Loading more posts</TextShimmer>
             </div>
           )}

@@ -1,5 +1,6 @@
 import type { Reason } from "@basalt/sdk";
 import { Badge } from "@/components/arc/badge/badge";
+import { Avatar } from "@/components/arc/avatar/avatar";
 import { Drawer, DrawerContent } from "@/components/arc/drawer/drawer";
 import { EmptyState } from "@/components/arc/empty-state/empty-state";
 import { useHost, usePanel, useSnapshot } from "@/host/context";
@@ -8,8 +9,8 @@ import { useReturnFocus } from "./focus";
 
 function reasonLabel(reason: Reason): string {
   if (reason.kind === "promoted") return "Ad";
-  if (reason.kind === "bait") return `Engagement bait: "${reason.phrase}"`;
-  return `Word: "${reason.word}"`;
+  if (reason.kind === "bait") return "Engagement bait";
+  return "Word";
 }
 
 export function Filtered() {
@@ -31,15 +32,32 @@ export function Filtered() {
         side="right"
       >
         {feed.filtered.length ? (
-          <ul className="filtered-list">
+          <ul>
             {feed.filtered.map(({ entry, reason }) => (
-              <li key={entry.identifier}>
+              <li
+                className="border-b border-border-subtle py-space-4 last:border-b-0"
+                key={entry.identifier}
+              >
                 <Badge size="sm">{reasonLabel(reason)}</Badge>
-                <div className="author-line">
-                  <span className="author-name">{entry.post.author.name}</span>
-                  <span className="secondary">@{entry.post.author.handle}</span>
+                {reason.kind !== "promoted" && (
+                  <span className="ml-space-2 text-sm text-secondary">
+                    "{reason.kind === "bait" ? reason.phrase : reason.word}"
+                  </span>
+                )}
+                <div className="mt-space-3 flex min-w-0 items-start gap-space-2">
+                  <Avatar
+                    className="size-avatar-preview!"
+                    name={entry.post.author.name}
+                    {...(entry.post.author.avatar ? { src: entry.post.author.avatar } : {})}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex min-w-0 gap-space-1 text-sm">
+                      <span className="truncate font-medium">{entry.post.author.name}</span>
+                      <span className="truncate text-secondary">@{entry.post.author.handle}</span>
+                    </div>
+                    <PostText className="line-clamp-2 text-sm" fragments={entry.post.text} />
+                  </div>
                 </div>
-                <PostText fragments={entry.post.text} />
               </li>
             ))}
           </ul>

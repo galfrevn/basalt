@@ -10,11 +10,15 @@ export function PostCounts({ counts }: { counts: Counts }) {
     { label: "Views", value: counts.views, Icon: BarChart3 },
   ];
   return (
-    <div className="counts">
+    <div className="mt-space-3 flex flex-wrap gap-space-8 text-sm text-secondary tabular-nums">
       {items.map(({ label, value, Icon }) =>
         value === null ? null : (
-          <span key={label} aria-label={`${label}: ${value.toLocaleString("en-US")}`}>
-            <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
+          <span
+            className="inline-flex items-center gap-space-2"
+            key={label}
+            aria-label={`${label}: ${value.toLocaleString("en-US")}`}
+          >
+            <Icon size={15} strokeWidth={1.75} aria-hidden="true" />
             {compactNumber(value)}
           </span>
         ),

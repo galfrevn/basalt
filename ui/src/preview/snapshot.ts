@@ -95,6 +95,15 @@ function entry(position: number, now: number): Entry {
   };
 }
 
+function hidden(position: number, now: number, text: string, isPromoted = false): Entry {
+  const sample = entry(position, now);
+  return {
+    ...sample,
+    isPromoted,
+    post: { ...sample.post, text: [{ kind: "text", text }], media: [] },
+  };
+}
+
 export function sampleSnapshot(now = Date.now()): Snapshot {
   const entries = Array.from({ length: 20 }, (_, position) => entry(position, now));
   const quoted = entries[7];
@@ -107,9 +116,23 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
       status: "ready",
       entries,
       filtered: [
-        { entry: entry(20, now), reason: { kind: "promoted" } },
-        { entry: entry(21, now), reason: { kind: "bait", phrase: "reply below" } },
-        { entry: entry(22, now), reason: { kind: "word", word: "giveaway", source: "sample" } },
+        {
+          entry: hidden(
+            20,
+            now,
+            "The calmest notebook you will ever own. Shop the collection.",
+            true,
+          ),
+          reason: { kind: "promoted" },
+        },
+        {
+          entry: hidden(21, now, "Like if you still read the whole thing before replying."),
+          reason: { kind: "bait", phrase: "like if you" },
+        },
+        {
+          entry: hidden(22, now, "Huge giveaway this weekend, everyone is welcome."),
+          reason: { kind: "word", word: "giveaway", source: "basalt" },
+        },
       ],
     },
   };

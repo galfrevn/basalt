@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import type { Snapshot } from "@basalt/sdk";
 import type { Transport } from "./transport";
 
@@ -10,6 +11,7 @@ export const tauri: Transport = {
   cancelSignIn: () => invoke("cancel_sign_in"),
   loadMore: () => invoke("load_more"),
   open: (post) => invoke("open", { post }),
+  openLink: (address) => openUrl(address),
   setTheme: (theme) => invoke("set_theme", { theme }),
   setWords: (source, words) => invoke("set_words", { source, words }),
 };
