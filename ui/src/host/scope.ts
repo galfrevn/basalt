@@ -85,6 +85,15 @@ export function createScope(plugin: Plugin, services: Services): Scope {
       set: host.selection.set,
     },
     panels: { toggle: host.panels.toggle },
+    navigation: {
+      get current() {
+        return host.navigation.current;
+      },
+      go: host.navigation.go,
+      open: host.navigation.open,
+      back: host.navigation.back,
+    },
+    layout: host.layout,
   };
 
   return {

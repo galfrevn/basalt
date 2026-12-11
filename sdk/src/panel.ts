@@ -1,1 +1,1 @@
-export type Panel = "filtered" | "shortcuts";
+export type Panel = "filtered" | "shortcuts" | "settings";

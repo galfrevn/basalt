@@ -13,5 +13,6 @@ export const tauri: Transport = {
   open: (post) => invoke("open", { post }),
   openLink: (address) => openUrl(address),
   setTheme: (theme) => invoke("set_theme", { theme }),
+  setLayout: (layout) => invoke("set_layout", { layout }),
   setWords: (source, words) => invoke("set_words", { source, words }),
 };

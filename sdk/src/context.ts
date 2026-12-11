@@ -1,7 +1,8 @@
 import type { Command } from "./command";
 import type { Disposable } from "./disposable";
-import type { EntryIdentifier, PostIdentifier, Snapshot } from "./model";
+import type { EntryIdentifier, Layout, PostIdentifier, Snapshot } from "./model";
 import type { Panel } from "./panel";
+import type { Destination, Route, View } from "./route";
 import type { Theme } from "./theme";
 
 export type Listener<Value> = (value: Value) => void;
@@ -31,5 +32,14 @@ export interface Context {
   };
   readonly panels: {
     toggle(panel: Panel): void;
+  };
+  readonly navigation: {
+    readonly current: Route;
+    go(destination: Destination): void;
+    open(view: View): void;
+    back(): void;
+  };
+  readonly layout: {
+    update(change: Partial<Layout>): Promise<void>;
   };
 }
