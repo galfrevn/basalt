@@ -64,6 +64,7 @@ fn main() {
             commands::load_more,
             commands::open,
             commands::set_theme,
+            commands::set_layout,
             commands::set_words,
             commands::capture,
         ])

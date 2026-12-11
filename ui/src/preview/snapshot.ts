@@ -591,7 +591,15 @@ export function sampleNextPage(page: number, now = Date.now()): Entry[] {
 export function sampleSnapshot(now = Date.now()): Snapshot {
   return {
     session: "signedIn",
-    preferences: { theme: "light" },
+    preferences: {
+      theme: "light",
+      layout: {
+        isSidebarCollapsed: false,
+        width: "comfortable",
+        density: "comfortable",
+        isContextOpen: false,
+      },
+    },
     feed: { status: "ready", entries: timeline(now), filtered: filtered(now) },
   };
 }

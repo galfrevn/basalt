@@ -109,4 +109,18 @@ describe("keyboard", () => {
       Object.defineProperty(globalThis, "HTMLElement", { configurable: true, value: previous });
     }
   });
+
+  test("a key that something else already handled is not a shortcut", () => {
+    const { runs, target } = recording();
+    const event = Object.assign(new Event("keydown", { cancelable: true }), {
+      key: "j",
+      metaKey: false,
+      ctrlKey: false,
+      altKey: false,
+      shiftKey: false,
+    });
+    Object.defineProperty(event, "defaultPrevented", { value: true });
+    target.dispatchEvent(event);
+    expect(runs).toEqual([]);
+  });
 });

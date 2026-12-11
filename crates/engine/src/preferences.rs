@@ -2,7 +2,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use basalt_model::Preferences;
+use basalt_model::{Layout, Preferences};
 
 pub struct PreferencesFile {
     path: PathBuf,
@@ -24,6 +24,11 @@ impl PreferencesFile {
         self.preferences.theme = theme;
         write(&self.path, &self.preferences)
     }
+
+    pub fn set_layout(&mut self, layout: Layout) -> io::Result<()> {
+        self.preferences.layout = layout;
+        write(&self.path, &self.preferences)
+    }
 }
 
 fn read(path: &Path) -> Option<Preferences> {
@@ -41,6 +46,8 @@ fn write(path: &Path, preferences: &Preferences) -> io::Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use basalt_model::{Density, Width};
+
     use super::*;
 
     fn folder(name: &str) -> PathBuf {
@@ -62,5 +69,31 @@ mod tests {
             .set_theme(String::from("light"))
             .expect("the theme is saved");
         assert_eq!(PreferencesFile::open(location).current().theme, "light");
+    }
+
+    #[test]
+    fn a_saved_layout_survives_reopening() {
+        let location = folder("layout");
+        let layout = Layout {
+            is_sidebar_collapsed: true,
+            width: Width::Wide,
+            density: Density::Compact,
+            is_context_open: true,
+        };
+        PreferencesFile::open(location.clone())
+            .set_layout(layout)
+            .expect("the layout is saved");
+        assert_eq!(PreferencesFile::open(location).current().layout, layout);
+    }
+
+    #[test]
+    fn a_file_saved_before_layouts_keeps_its_theme_and_gets_the_default_layout() {
+        let location = folder("older");
+        fs::create_dir_all(&location).expect("the folder is created");
+        fs::write(location.join("preferences.json"), r#"{ "theme": "light" }"#)
+            .expect("the file is written");
+        let file = PreferencesFile::open(location);
+        assert_eq!(file.current().theme, "light");
+        assert_eq!(file.current().layout, Layout::default());
     }
 }

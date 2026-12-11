@@ -1,5 +1,6 @@
 import type { Entry } from "@basalt/sdk";
 import { Repeat2 } from "lucide-react";
+import { memo } from "react";
 import { useHost, useSelection } from "@/host/context";
 import { classes } from "@/styles/classes";
 import { stroke } from "@/styles/icons";
@@ -10,7 +11,7 @@ import { Quote } from "./quote";
 import { PostText } from "./text";
 import { relativeTime } from "./time";
 
-export function Post({
+export const Post = memo(function Post({
   entry,
   position,
   total,
@@ -26,7 +27,7 @@ export function Post({
   return (
     <article
       className={classes(
-        "cursor-pointer border-b border-border px-space-4 pt-space-3 pb-space-1 transition-colors ease-standard motion-reduce:transition-none [--focus-outline-offset:var(--focus-outline-inset)]",
+        "cursor-pointer border-b border-border px-space-4 pt-post-top pb-post-bottom transition-colors ease-standard motion-reduce:transition-none [--focus-outline-offset:var(--focus-outline-inset)]",
         isSelected ? "bg-selection shadow-selected" : "hover:bg-hover",
       )}
       data-entry={entry.identifier}
@@ -79,4 +80,4 @@ export function Post({
       </div>
     </article>
   );
-}
+});

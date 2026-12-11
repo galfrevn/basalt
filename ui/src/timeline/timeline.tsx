@@ -1,7 +1,7 @@
-import { useRef, type UIEvent } from "react";
-import { ScrollArea } from "@/components/arc/scroll-area/scroll-area";
+import { memo, useRef, type UIEvent } from "react";
 import { Spinner } from "@/components/spinner";
-import { useHost, useSnapshot } from "@/host/context";
+import { useFeed, useHost } from "@/host/context";
+import { Screen } from "@/shell/screen";
 import { Placeholder } from "./placeholder";
 import { Post } from "./post";
 
@@ -18,9 +18,9 @@ function Empty() {
   );
 }
 
-export function Timeline() {
+export const Timeline = memo(function Timeline() {
   const host = useHost();
-  const { feed } = useSnapshot();
+  const feed = useFeed();
   const pending = useRef(false);
   function scroll(event: UIEvent<HTMLDivElement>) {
     const viewport = event.currentTarget;
@@ -37,50 +37,31 @@ export function Timeline() {
   }
   const isLoading = feed.status === "loading" && !feed.entries.length;
   return (
-    <>
-      <header
-        className="flex h-column-header shrink-0 items-center border-b border-border px-space-4"
-        data-tauri-drag-region
-      >
-        <h1 className="pointer-events-none text-xl font-bold text-foreground">Home</h1>
-      </header>
-      <ScrollArea
-        className="h-full min-h-0"
-        viewportClassName="h-full"
-        label="Timeline"
-        fade={0}
-        onScroll={scroll}
-      >
-        <div
-          className="min-h-full"
-          role="feed"
-          aria-label="Timeline"
-          aria-busy={feed.status !== "ready"}
-        >
-          {isLoading ? (
-            <div role="status" aria-label="Loading posts">
-              {Array.from({ length: placeholders }, (_, position) => (
-                <Placeholder key={position} position={position} />
-              ))}
-            </div>
-          ) : (
-            feed.entries.map((entry, position) => (
-              <Post
-                key={entry.identifier}
-                entry={entry}
-                position={position + 1}
-                total={feed.entries.length}
-              />
-            ))
-          )}
-          {feed.status === "ready" && !feed.entries.length && <Empty />}
-          {feed.status === "loadingMore" && (
-            <div className="grid place-items-center py-space-8">
-              <Spinner label="Loading more posts" />
-            </div>
-          )}
-        </div>
-      </ScrollArea>
-    </>
+    <Screen title="Home" label="Timeline" onScroll={scroll}>
+      <div className="flex-1" role="feed" aria-label="Timeline" aria-busy={feed.status !== "ready"}>
+        {isLoading ? (
+          <div role="status" aria-label="Loading posts">
+            {Array.from({ length: placeholders }, (_, position) => (
+              <Placeholder key={position} position={position} />
+            ))}
+          </div>
+        ) : (
+          feed.entries.map((entry, position) => (
+            <Post
+              key={entry.identifier}
+              entry={entry}
+              position={position + 1}
+              total={feed.entries.length}
+            />
+          ))
+        )}
+        {feed.status === "ready" && !feed.entries.length && <Empty />}
+        {feed.status === "loadingMore" && (
+          <div className="grid place-items-center py-space-8">
+            <Spinner label="Loading more posts" />
+          </div>
+        )}
+      </div>
+    </Screen>
   );
-}
+});
