@@ -1,0 +1,118 @@
+use basalt_model::{Author, AuthorIdentifier, Counts, Fragment, Post, PostIdentifier};
+
+use crate::date::format_milliseconds;
+use crate::entities::Entities;
+use crate::media::parse_media;
+use crate::text::{ORIGIN, fragments};
+use crate::wire::tweet::{TweetResult, WireCounts, WireDetails, WireTweet};
+use crate::wire::user::WireUser;
+
+pub(crate) fn build_post(tweet: &WireTweet, includes_quote: bool) -> Option<Post> {
+    let identifier = tweet.identifier.clone()?;
+    let author = author_of(tweet)?;
+    let details = tweet.details.as_ref()?;
+    let quote = if includes_quote {
+        tweet
+            .quoted_tweet_results
+            .as_ref()
+            .and_then(|results| results.result.as_ref())
+            .and_then(TweetResult::tweet)
+            .and_then(|quoted| build_post(quoted, false))
+            .map(Box::new)
+    } else {
+        None
+    };
+    let permalink = format!("{ORIGIN}/{}/status/{identifier}", author.handle);
+    Some(Post {
+        identifier: PostIdentifier(identifier),
+        author,
+        created_at: details
+            .created_at_ms
+            .and_then(format_milliseconds)
+            .unwrap_or_default(),
+        text: text_of(tweet, details),
+        media: parse_media(&tweet.media_entities),
+        counts: counts_of(tweet),
+        quote,
+        permalink,
+    })
+}
+
+pub(crate) fn author_of(tweet: &WireTweet) -> Option<Author> {
+    let user = tweet
+        .core
+        .as_ref()?
+        .user_results
+        .as_ref()?
+        .result
+        .as_ref()?;
+    build_author(user)
+}
+
+fn build_author(user: &WireUser) -> Option<Author> {
+    let core = user.core.as_ref()?;
+    let handle = core.screen_name.clone()?;
+    Some(Author {
+        identifier: AuthorIdentifier(user.identifier.clone()?),
+        name: core.name.clone().unwrap_or_else(|| handle.clone()),
+        handle,
+        avatar: user
+            .avatar
+            .as_ref()
+            .and_then(|avatar| avatar.image_url.as_deref())
+            .map(|address| address.replace("_normal.", "_bigger.")),
+        is_verified: user
+            .verification
+            .as_ref()
+            .is_some_and(|verification| verification.is_blue_verified),
+    })
+}
+
+fn text_of(tweet: &WireTweet, details: &WireDetails) -> Vec<Fragment> {
+    let note = tweet
+        .note_tweet
+        .as_ref()
+        .and_then(|note_tweet| note_tweet.note_tweet_results.as_ref())
+        .and_then(|results| results.result.as_ref());
+    if let Some(note) = note {
+        let entities = note
+            .entity_set
+            .as_ref()
+            .map(|set| Entities {
+                links: &set.urls,
+                mentions: &set.user_mentions,
+                tags: &set.hashtags,
+                hidden: Vec::new(),
+            })
+            .unwrap_or_default();
+        return fragments(&note.text, &entities, None);
+    }
+    let entities = Entities {
+        links: &tweet.url_entities,
+        mentions: &tweet.mention_entities,
+        tags: &details.hashtag_entities,
+        hidden: tweet
+            .media_entities
+            .iter()
+            .filter_map(|media| media.indices)
+            .collect(),
+    };
+    fragments(&details.full_text, &entities, details.display_text_range)
+}
+
+fn counts_of(tweet: &WireTweet) -> Counts {
+    let counts = tweet.counts.as_ref();
+    let count = |select: fn(&WireCounts) -> Option<u32>| counts.and_then(select).unwrap_or(0);
+    Counts {
+        replies: count(|counts| counts.reply_count),
+        reposts: count(|counts| counts.retweet_count),
+        quotes: count(|counts| counts.quote_count),
+        likes: count(|counts| counts.favorite_count),
+        bookmarks: count(|counts| counts.bookmark_count),
+        views: tweet
+            .views
+            .as_ref()
+            .and_then(|views| views.count.as_deref())
+            .and_then(|count| count.parse().ok()),
+    }
+}

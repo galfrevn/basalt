@@ -3,8 +3,11 @@
 mod address;
 mod contract;
 mod date;
+mod entities;
+mod entry;
 mod error;
 mod media;
+mod post;
 mod text;
 mod wire;
 

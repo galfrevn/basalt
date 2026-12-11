@@ -1,52 +1,61 @@
+use super::lenient::Lenient;
 use super::tweet::TweetResults;
 
 #[derive(serde::Deserialize)]
 pub(crate) struct WireEntry {
-    #[serde(rename = "entryId")]
-    pub entry_identifier: String,
-    #[serde(default)]
-    pub content: Option<WireEntryContent>,
+    #[serde(rename = "entry_id")]
+    pub identifier: String,
+    pub content: WireEntryContent,
 }
 
 #[derive(serde::Deserialize)]
-#[serde(tag = "entryType")]
+#[serde(tag = "__typename")]
 pub(crate) enum WireEntryContent {
     #[serde(rename = "TimelineTimelineItem")]
-    Item {
-        #[serde(rename = "itemContent", default)]
-        item_content: Option<WireItemContent>,
-    },
+    Item { content: WireItemContent },
     #[serde(rename = "TimelineTimelineModule")]
     Module {
         #[serde(default)]
-        items: Vec<WireModuleItem>,
+        items: Vec<Lenient<WireModuleItem>>,
     },
     #[serde(rename = "TimelineTimelineCursor")]
     Cursor {
         value: String,
-        #[serde(rename = "cursorType")]
-        cursor_type: String,
+        cursor_type: WireCursorType,
     },
+    #[serde(other)]
+    Unknown,
 }
 
 #[derive(serde::Deserialize)]
-pub(crate) struct WireItemContent {
-    #[serde(default)]
-    pub tweet_results: Option<TweetResults>,
-    #[serde(rename = "promotedMetadata", default)]
-    pub promoted_metadata: Option<serde::de::IgnoredAny>,
+pub(crate) enum WireCursorType {
+    Top,
+    Bottom,
+    #[serde(other)]
+    Other,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(tag = "__typename")]
+pub(crate) enum WireItemContent {
+    #[serde(rename = "TimelineTweet")]
+    Tweet {
+        tweet_results: TweetResults,
+        #[serde(rename = "promotedMetadata", default)]
+        promoted_metadata: Option<serde::de::IgnoredAny>,
+    },
+    #[serde(other)]
+    Unknown,
 }
 
 #[derive(serde::Deserialize)]
 pub(crate) struct WireModuleItem {
-    #[serde(rename = "entryId")]
-    pub entry_identifier: String,
-    #[serde(default)]
-    pub item: Option<WireModuleItemInner>,
+    #[serde(rename = "entry_id")]
+    pub identifier: String,
+    pub item: WireModuleItemBody,
 }
 
 #[derive(serde::Deserialize)]
-pub(crate) struct WireModuleItemInner {
-    #[serde(rename = "itemContent", default)]
-    pub item_content: Option<WireItemContent>,
+pub(crate) struct WireModuleItemBody {
+    pub content: WireItemContent,
 }

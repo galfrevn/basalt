@@ -41,6 +41,10 @@ can add their own words; see [plugins.md](plugins.md).
 working on the interface in a browser. Add `?session=signedOut`, `starting` or `signingIn` to see
 the other screens.
 
+To check the contract against real recorded responses, point `BASALT_RECORDED` at a folder of
+`.json` bodies with their `.address` siblings and run
+`cargo test -p basalt-contract --test recorded -- --ignored`.
+
 ## Repository layout
 
 - `app` the desktop app and composition root
@@ -50,7 +54,8 @@ the other screens.
 - `crates/model` the stable types
 - `crates/contract` the site's responses turned into the model
 - `crates/engine` the site webview, the feed, the filter and the session
-- `fixtures` recorded responses for tests
+- `fixtures` synthetic responses for tests, in the site's real shape; real recordings stay in the
+  git-ignored `fixtures/recorded`
 - `documentation` the guide, the changelog and the decisions
 - `scripts` the naming and rules checks
 

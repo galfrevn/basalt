@@ -2,63 +2,313 @@
   "data": {
     "home": {
       "home_timeline_urt": {
+        "id": "for_you",
         "instructions": [
           {
-            "type": "TimelineAddEntries",
+            "__typename": "TimelineAddEntries",
             "entries": [
               {
-                "entryId": "tweet-more-1",
-                "sortIndex": "1000",
                 "content": {
-                  "entryType": "TimelineTimelineItem",
-                  "itemContent": {
-                    "itemType": "TimelineTweet",
+                  "__typename": "TimelineTimelineCursor",
+                  "cursor_type": "Top",
+                  "value": "DAABCgABGlKjTop0002"
+                },
+                "entry_id": "cursor-top-1900000000000000300",
+                "sort_index": "1900000000000000300"
+              },
+              {
+                "content": {
+                  "__typename": "TimelineTimelineItem",
+                  "client_event_info": {
+                    "component": "for_you",
+                    "element": "tweet"
+                  },
+                  "content": {
+                    "__isTimelineTimelineItemContent": "TimelineTweet",
+                    "__typename": "TimelineTweet",
+                    "display_type": "Tweet",
                     "tweet_results": {
+                      "id": "VHdlZXQ61900000000000000201",
+                      "rest_id": "1900000000000000201",
                       "result": {
+                        "__isTweetResult": "Tweet",
                         "__typename": "Tweet",
-                        "rest_id": "2000000000000000001",
+                        "cashtag_attachments": [],
+                        "conversation_muted": false,
                         "core": {
                           "user_results": {
+                            "id": "VXNlcjo4100000002",
                             "result": {
-                              "rest_id": "121212121",
-                              "core": {
-                                "name": "Page Two Author",
-                                "screen_name": "pagetwo"
+                              "__typename": "User",
+                              "id": "VXNlcjo4100000002",
+                              "rest_id": "4100000002",
+                              "avatar": {
+                                "image_url": "https://media.example.com/profile/marlowe_normal.jpg"
                               },
-                              "is_blue_verified": false
+                              "core": {
+                                "name": "Marlowe Finch",
+                                "screen_name": "marlowe"
+                              },
+                              "follow_request_sent": false,
+                              "is_following": false,
+                              "parody_commentary_fan_label": "None",
+                              "privacy": {
+                                "protected": false
+                              },
+                              "profile_image_shape": "Circle",
+                              "relationship_counts": {
+                                "followers": 1200,
+                                "following": 300
+                              },
+                              "verification": {
+                                "is_blue_verified": false
+                              }
                             }
                           }
                         },
-                        "legacy": {
-                          "full_text": "This is on the second page",
-                          "display_text_range": [0, 26],
-                          "created_at": "Tue Dec 10 15:00:00 +0000 2024",
-                          "reply_count": 0,
-                          "retweet_count": 1,
+                        "counts": {
+                          "favorite_count": 4,
                           "quote_count": 0,
-                          "favorite_count": 2,
+                          "reply_count": 0,
+                          "retweet_count": 0,
                           "bookmark_count": 0
                         },
-                        "views": { "count": "20" }
+                        "details": {
+                          "cashtag_entities": [],
+                          "created_at_ms": 1765000000000,
+                          "display_text_range": [0, 61],
+                          "full_text": "Café notes 🌊 for @ines_rowe https://short.example/m1 #slowweb",
+                          "hashtag_entities": [
+                            {
+                              "indices": [53, 61],
+                              "text": "slowweb"
+                            }
+                          ],
+                          "smarttags": []
+                        },
+                        "edit_control": {
+                          "__typename": "EditControlInitial",
+                          "edit_tweet_ids": ["1900000000000000201"],
+                          "editable_until_msecs": "1765003600000",
+                          "edits_remaining": "5",
+                          "is_edit_eligible": true
+                        },
+                        "id": "VHdlZXQ61900000000000000201",
+                        "legacy": {
+                          "conversation_id_str": "1900000000000000201",
+                          "entities": {
+                            "urls": [
+                              {
+                                "expanded_url": "https://example.com/cafe"
+                              }
+                            ]
+                          },
+                          "lang": "en",
+                          "possibly_sensitive": false
+                        },
+                        "media_entities2": [],
+                        "mention_entities": [
+                          {
+                            "id_str": "4100000003",
+                            "indices": [17, 27],
+                            "screen_name": "ines_rowe"
+                          }
+                        ],
+                        "quick_promote_eligibility": {
+                          "eligibility": "IneligibleNotProfessional"
+                        },
+                        "rest_id": "1900000000000000201",
+                        "unmention_data": {
+                          "id": "VW5tZW50aW9uRGF0YTo1900000000000000201"
+                        },
+                        "url_entities": [
+                          {
+                            "__typename": "UrlsEntity",
+                            "display_url": "example.com/cafe",
+                            "expanded_url": "https://example.com/cafe",
+                            "indices": [28, 52],
+                            "url": "https://short.example/m1"
+                          }
+                        ],
+                        "views": {
+                          "count": "120"
+                        }
                       }
                     }
+                  },
+                  "feedback_info": {
+                    "feedback_keys": ["10000000000000000001"]
                   }
-                }
+                },
+                "entry_id": "tweet-1900000000000000201",
+                "sort_index": "1900000000000000299"
+              },
+              {
+                "content": {
+                  "__typename": "TimelineTimelineItem",
+                  "client_event_info": {
+                    "component": "for_you",
+                    "element": "tweet"
+                  },
+                  "content": {
+                    "__isTimelineTimelineItemContent": "TimelineTweet",
+                    "__typename": "TimelineTweet",
+                    "display_type": "Tweet",
+                    "tweet_results": {
+                      "id": "VHdlZXQ61900000000000000202",
+                      "rest_id": "1900000000000000202",
+                      "result": {
+                        "__isTweetResult": "Tweet",
+                        "__typename": "Tweet",
+                        "cashtag_attachments": [],
+                        "conversation_muted": false,
+                        "core": {
+                          "user_results": {
+                            "id": "VXNlcjo4100000006",
+                            "result": {
+                              "__typename": "User",
+                              "id": "VXNlcjo4100000006",
+                              "rest_id": "4100000006",
+                              "avatar": {
+                                "image_url": "https://media.example.com/profile/lumenkettles_normal.jpg"
+                              },
+                              "core": {
+                                "name": "Lumen Kettles",
+                                "screen_name": "lumenkettles"
+                              },
+                              "follow_request_sent": false,
+                              "is_following": false,
+                              "parody_commentary_fan_label": "None",
+                              "privacy": {
+                                "protected": false
+                              },
+                              "profile_image_shape": "Circle",
+                              "relationship_counts": {
+                                "followers": 1200,
+                                "following": 300
+                              },
+                              "verification": {
+                                "is_blue_verified": true
+                              }
+                            }
+                          }
+                        },
+                        "counts": {
+                          "favorite_count": 2,
+                          "quote_count": 0,
+                          "reply_count": 0,
+                          "retweet_count": 0,
+                          "bookmark_count": 0
+                        },
+                        "details": {
+                          "cashtag_entities": [],
+                          "created_at_ms": 1764990000000,
+                          "display_text_range": [0, 22],
+                          "full_text": "Brewing season is here",
+                          "hashtag_entities": [],
+                          "smarttags": []
+                        },
+                        "edit_control": {
+                          "__typename": "EditControlInitial",
+                          "edit_tweet_ids": ["1900000000000000202"],
+                          "editable_until_msecs": "1764993600000",
+                          "edits_remaining": "5",
+                          "is_edit_eligible": true
+                        },
+                        "id": "VHdlZXQ61900000000000000202",
+                        "legacy": {
+                          "conversation_id_str": "1900000000000000202",
+                          "entities": {},
+                          "lang": "en",
+                          "possibly_sensitive": false
+                        },
+                        "media_entities2": [],
+                        "mention_entities": [],
+                        "quick_promote_eligibility": {
+                          "eligibility": "IneligibleNotProfessional"
+                        },
+                        "rest_id": "1900000000000000202",
+                        "unmention_data": {
+                          "id": "VW5tZW50aW9uRGF0YTo1900000000000000202"
+                        },
+                        "url_entities": [],
+                        "views": {
+                          "count": "30000"
+                        }
+                      }
+                    },
+                    "promotedMetadata": {
+                      "adMetadataContainer": {
+                        "allow_spine_clicks": true,
+                        "render_sales_cta_website_card": false,
+                        "show_overlay_on_first_card": false
+                      },
+                      "advertiser_results": {
+                        "id": "VXNlcjo4100000006",
+                        "result": {
+                          "__typename": "User",
+                          "id": "VXNlcjo4100000006",
+                          "rest_id": "4100000006",
+                          "avatar": {
+                            "image_url": "https://media.example.com/profile/lumenkettles_normal.jpg"
+                          },
+                          "core": {
+                            "name": "Lumen Kettles",
+                            "screen_name": "lumenkettles"
+                          },
+                          "follow_request_sent": false,
+                          "is_following": false,
+                          "parody_commentary_fan_label": "None",
+                          "privacy": {
+                            "protected": false
+                          },
+                          "profile_image_shape": "Circle",
+                          "relationship_counts": {
+                            "followers": 1200,
+                            "following": 300
+                          },
+                          "verification": {
+                            "is_blue_verified": true
+                          }
+                        }
+                      },
+                      "click_tracking_info": {
+                        "urlParams": [
+                          {
+                            "key": "twclid",
+                            "value": "2-synthetic"
+                          }
+                        ]
+                      },
+                      "impression_id": "1f2e3d4c5b6a7980"
+                    }
+                  },
+                  "feedback_info": {
+                    "feedback_keys": ["10000000000000000001"]
+                  }
+                },
+                "entry_id": "promoted-tweet-1900000000000000202-1b2c3d4e5f6a7b8c",
+                "sort_index": "1900000000000000298"
+              },
+              {
+                "content": {
+                  "__typename": "TimelineTimelineCursor",
+                  "cursor_type": "Bottom",
+                  "value": "DAABCgABGlKjBottom0002"
+                },
+                "entry_id": "cursor-bottom-1900000000000000399",
+                "sort_index": "1900000000000000297"
               }
             ]
           },
           {
-            "type": "TimelineReplaceEntry",
-            "entry": {
-              "entryId": "cursor-bottom-2",
-              "content": {
-                "entryType": "TimelineTimelineCursor",
-                "cursorType": "Bottom",
-                "value": "HC:another-cursor"
-              }
-            }
+            "__typename": "TimelineTerminateTimeline",
+            "direction": "Top"
           }
-        ]
+        ],
+        "response_objects": {
+          "feedback_actions": []
+        }
       }
     }
   }

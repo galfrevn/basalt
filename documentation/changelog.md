@@ -11,3 +11,5 @@
 - voiceover labels for posts, counts and controls, and reduce motion respected everywhere
 - a typescript plugin sdk for commands, themes and filter words
 - repository tooling and checks
+- the timeline reads the site's current response format, so posts appear again and later pages
+  continue the feed instead of replacing it

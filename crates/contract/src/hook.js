@@ -13,6 +13,36 @@
 
   const isTimeline = (address) => address !== null && timeline.test(address.pathname);
 
+  const parse = (text) => {
+    if (typeof text !== "string") return null;
+    try {
+      return JSON.parse(text);
+    } catch {
+      return null;
+    }
+  };
+
+  const withVariables = (address, body) => {
+    const variables = parse(body)?.variables;
+    if (variables !== null && typeof variables === "object") {
+      address.searchParams.set("variables", JSON.stringify(variables));
+    }
+    return address;
+  };
+
+  const requestBody = (target, options) => {
+    if (options && options.body !== undefined) return Promise.resolve(options.body);
+    if (!(target instanceof Request)) return Promise.resolve(null);
+    try {
+      return target
+        .clone()
+        .text()
+        .catch(() => null);
+    } catch {
+      return Promise.resolve(null);
+    }
+  };
+
   const deliver = (address, body) => {
     const internals = window.__TAURI_INTERNALS__;
     if (!internals || typeof body !== "string") return;
@@ -21,12 +51,12 @@
 
   const originalFetch = window.fetch;
   window.fetch = function (target, options) {
-    const pending = originalFetch.call(this, target, options);
     const address = resolve(target);
-    if (isTimeline(address)) {
-      pending
-        .then((response) => response.clone().text())
-        .then((body) => deliver(address, body))
+    const sent = isTimeline(address) ? requestBody(target, options) : null;
+    const pending = originalFetch.call(this, target, options);
+    if (sent !== null) {
+      Promise.all([sent, pending.then((response) => response.clone().text())])
+        .then(([request, body]) => deliver(withVariables(address, request), body))
         .catch(() => {});
     }
     return pending;
@@ -40,8 +70,9 @@
 
   const originalSend = XMLHttpRequest.prototype.send;
   XMLHttpRequest.prototype.send = function (...rest) {
-    const address = addresses.get(this) ?? null;
-    if (isTimeline(address)) {
+    const resolved = addresses.get(this) ?? null;
+    if (isTimeline(resolved)) {
+      const address = withVariables(resolved, rest[0]);
       const onSettled = () => {
         const isSuccessful = this.status >= 200 && this.status < 300;
         const isText = this.responseType === "" || this.responseType === "text";

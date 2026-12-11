@@ -1,4 +1,8 @@
-#[derive(serde::Deserialize, Default)]
+use super::entities::{WireEntitySet, WireHashtag, WireMention, WireUrl};
+use super::media::WireMedia;
+use super::user::WireUserResults;
+
+#[derive(serde::Deserialize)]
 pub(crate) struct TweetResults {
     #[serde(default)]
     pub result: Option<TweetResult>,
@@ -16,183 +20,100 @@ pub(crate) enum TweetResult {
     Unknown,
 }
 
-#[derive(serde::Deserialize, Default)]
+impl TweetResult {
+    pub(crate) fn tweet(&self) -> Option<&WireTweet> {
+        match self {
+            Self::Tweet(tweet) | Self::Limited { tweet } => Some(tweet),
+            Self::Unknown => None,
+        }
+    }
+}
+
+#[derive(serde::Deserialize)]
 pub(crate) struct WireTweet {
     #[serde(rename = "rest_id")]
-    pub rest_identifier: Option<String>,
+    pub identifier: Option<String>,
     #[serde(default)]
-    pub core: Option<WireCore>,
+    pub core: Option<WireTweetCore>,
+    #[serde(default)]
+    pub details: Option<WireDetails>,
+    #[serde(default)]
+    pub counts: Option<WireCounts>,
+    #[serde(default)]
+    pub views: Option<WireViews>,
+    #[serde(default)]
+    pub url_entities: Vec<WireUrl>,
+    #[serde(default)]
+    pub mention_entities: Vec<WireMention>,
+    #[serde(rename = "media_entities2", default)]
+    pub media_entities: Vec<WireMedia>,
     #[serde(default)]
     pub legacy: Option<WireLegacy>,
     #[serde(default)]
-    pub views: Option<WireViews>,
-    #[serde(rename = "quoted_status_result", default)]
-    pub quoted: Option<WireNestedResult>,
+    pub quoted_tweet_results: Option<TweetResults>,
     #[serde(default)]
     pub note_tweet: Option<WireNoteTweet>,
 }
 
 #[derive(serde::Deserialize)]
-pub(crate) struct WireCore {
+pub(crate) struct WireTweetCore {
     #[serde(default)]
     pub user_results: Option<WireUserResults>,
 }
 
 #[derive(serde::Deserialize)]
-pub(crate) struct WireUserResults {
+pub(crate) struct WireDetails {
     #[serde(default)]
-    pub result: Option<WireUser>,
-}
-
-#[derive(serde::Deserialize, Default)]
-pub(crate) struct WireUser {
-    #[serde(rename = "rest_id")]
-    pub rest_identifier: Option<String>,
+    pub full_text: String,
     #[serde(default)]
-    pub core: Option<WireUserCore>,
+    pub created_at_ms: Option<i64>,
     #[serde(default)]
-    pub avatar: Option<WireAvatar>,
-    #[serde(rename = "is_blue_verified")]
-    pub is_blue_verified: Option<bool>,
-    #[serde(default)]
-    pub legacy: Option<WireLegacyUser>,
-}
-
-#[derive(serde::Deserialize)]
-pub(crate) struct WireUserCore {
-    pub name: Option<String>,
-    pub screen_name: Option<String>,
-}
-
-#[derive(serde::Deserialize)]
-pub(crate) struct WireAvatar {
-    #[serde(rename = "image_url")]
-    pub image_url: Option<String>,
-}
-
-#[derive(serde::Deserialize, Default)]
-pub(crate) struct WireLegacyUser {
-    pub name: Option<String>,
-    pub screen_name: Option<String>,
-    #[serde(rename = "profile_image_url_https")]
-    pub profile_image_url_https: Option<String>,
-}
-
-#[derive(serde::Deserialize, Default)]
-pub(crate) struct WireLegacy {
-    pub full_text: Option<String>,
     pub display_text_range: Option<[u32; 2]>,
-    pub created_at: Option<String>,
+    #[serde(default)]
+    pub hashtag_entities: Vec<WireHashtag>,
+}
+
+#[derive(serde::Deserialize)]
+pub(crate) struct WireCounts {
+    #[serde(default)]
     pub reply_count: Option<u32>,
+    #[serde(default)]
     pub retweet_count: Option<u32>,
+    #[serde(default)]
     pub quote_count: Option<u32>,
+    #[serde(default)]
     pub favorite_count: Option<u32>,
+    #[serde(default)]
     pub bookmark_count: Option<u32>,
-    #[serde(default)]
-    pub entities: Option<WireEntities>,
-    #[serde(default)]
-    pub extended_entities: Option<WireExtendedEntities>,
-    #[serde(rename = "retweeted_status_result")]
-    pub reposted: Option<WireNestedResult>,
-}
-
-#[derive(serde::Deserialize, Default)]
-pub(crate) struct WireEntities {
-    #[serde(default)]
-    pub urls: Vec<WireUrl>,
-    #[serde(default)]
-    pub user_mentions: Vec<WireMention>,
-    #[serde(default)]
-    pub hashtags: Vec<WireHashtag>,
-    #[serde(default)]
-    pub media: Vec<WireMediaRef>,
 }
 
 #[derive(serde::Deserialize)]
-pub(crate) struct WireUrl {
-    pub expanded_url: String,
-    pub display_url: String,
-    pub indices: [u32; 2],
-}
-
-#[derive(serde::Deserialize)]
-pub(crate) struct WireMention {
-    pub screen_name: String,
-    pub indices: [u32; 2],
-}
-
-#[derive(serde::Deserialize)]
-pub(crate) struct WireHashtag {
-    pub text: String,
-    pub indices: [u32; 2],
-}
-
-#[derive(serde::Deserialize)]
-pub(crate) struct WireMediaRef {
-    pub indices: [u32; 2],
-}
-
-#[derive(serde::Deserialize, Default)]
-pub(crate) struct WireExtendedEntities {
+pub(crate) struct WireViews {
     #[serde(default)]
-    pub media: Vec<WireMediaEntity>,
+    pub count: Option<String>,
 }
 
 #[derive(serde::Deserialize)]
-pub(crate) struct WireMediaEntity {
-    #[serde(rename = "type")]
-    pub media_type: String,
-    #[serde(rename = "media_url_https")]
-    pub media_url_https: Option<String>,
+pub(crate) struct WireLegacy {
     #[serde(default)]
-    pub ext_alt_text: Option<String>,
-    pub original_info: Option<WireOriginalInfo>,
-    pub video_info: Option<WireVideoInfo>,
-}
-
-#[derive(serde::Deserialize)]
-pub(crate) struct WireOriginalInfo {
-    pub width: Option<u32>,
-    pub height: Option<u32>,
-}
-
-#[derive(serde::Deserialize)]
-pub(crate) struct WireVideoInfo {
-    #[serde(default)]
-    pub variants: Vec<WireVariant>,
-}
-
-#[derive(serde::Deserialize)]
-pub(crate) struct WireVariant {
-    pub url: Option<String>,
-    pub content_type: Option<String>,
-    pub bitrate: Option<u64>,
-}
-
-#[derive(serde::Deserialize)]
-pub(crate) struct WireNestedResult {
-    #[serde(default)]
-    pub result: Option<TweetResult>,
+    pub retweeted_status_results: Option<TweetResults>,
 }
 
 #[derive(serde::Deserialize)]
 pub(crate) struct WireNoteTweet {
+    #[serde(default)]
     pub note_tweet_results: Option<WireNoteTweetResults>,
 }
 
 #[derive(serde::Deserialize)]
 pub(crate) struct WireNoteTweetResults {
     #[serde(default)]
-    pub result: Option<WireNoteTweetResult>,
+    pub result: Option<WireNote>,
 }
 
 #[derive(serde::Deserialize)]
-pub(crate) struct WireNoteTweetResult {
-    pub text: Option<String>,
-    pub entity_set: Option<WireEntities>,
-}
-
-#[derive(serde::Deserialize, Default)]
-pub(crate) struct WireViews {
-    pub count: Option<String>,
+pub(crate) struct WireNote {
+    pub text: String,
+    #[serde(default)]
+    pub entity_set: Option<WireEntitySet>,
 }
