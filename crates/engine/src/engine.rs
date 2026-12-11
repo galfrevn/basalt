@@ -3,23 +3,31 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use basalt_model::{FeedStatus, Location, PostIdentifier, Session, Site, Snapshot};
+use basalt_model::{Location, PostIdentifier, Session, Site, Snapshot};
 use tauri::utils::config::BackgroundThrottlingPolicy;
 use tauri::webview::WebviewBuilder;
 use tauri::{AppHandle, Emitter, LogicalSize, Manager, Runtime, Url, Webview, WebviewUrl, Window};
 
 use crate::error::EngineError;
 use crate::placement::Placement;
-use crate::session;
+use crate::pursuit::{self, Pursuit};
 use crate::state::State;
 
 const INTERFACE: &str = "interface";
 const SITE: &str = "site";
 const SNAPSHOT: &str = "snapshot";
 const USER_AGENT: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15";
-const SCROLL_TO_END: &str = "window.scrollTo(0, document.documentElement.scrollHeight)";
+const SCROLL_TO_END: &str = r#"(() => {
+  const move = (top) => {
+    window.scrollTo(0, top);
+    window.dispatchEvent(new Event("scroll"));
+  };
+  const height = () => document.documentElement.scrollHeight;
+  move(Math.max(0, height() - 2 * window.innerHeight));
+  setTimeout(() => move(height()), 100);
+})();"#;
 const WATCH_INTERVAL: Duration = Duration::from_millis(500);
-const LOAD_MORE_TIMEOUT: Duration = Duration::from_secs(8);
+const LOAD_MORE_PATIENCE: Duration = Duration::from_secs(4);
 
 struct Shared<S: Site, R: Runtime> {
     site: S,
@@ -73,33 +81,27 @@ impl<S: Site, R: Runtime> Engine<S, R> {
         if !is_on_sign_in {
             webview.navigate(Url::parse(self.shared.site.sign_in())?)?;
         }
-        self.shared
-            .update(|state| state.session = Session::SigningIn);
-        self.shared.place()
+        self.shared.choose(Session::SigningIn)
     }
 
     pub fn cancel_sign_in(&self) -> Result<(), EngineError> {
-        self.shared
-            .update(|state| state.session = Session::SignedOut);
-        self.shared.place()
+        self.shared.choose(Session::SignedOut)
     }
 
     pub fn capture(&self, address: &str, body: &str) {
         let started = Instant::now();
         match self.shared.site.read(address, body) {
             Ok(Some(page)) => {
-                let count = page.entries.len();
-                self.shared.update(|state| {
-                    state.generation += 1;
-                    state.store.receive(&page);
-                    state.status = FeedStatus::Ready;
-                    state.session = Session::SignedIn;
+                let (arrival, previous) = self.shared.update(|state| {
+                    let previous = state.session();
+                    (state.receive(&page), previous)
                 });
-                if self.shared.place().is_err() {
+                if previous != Session::SignedIn && self.shared.place().is_err() {
                     log::warn!("site placement failed after capture");
                 }
                 log::info!(
-                    "captured page entries={count} elapsed_ms={}",
+                    "captured page arrival={arrival:?} entries={} elapsed_ms={}",
+                    page.entries.len(),
                     started.elapsed().as_millis()
                 );
             }
@@ -108,34 +110,17 @@ impl<S: Site, R: Runtime> Engine<S, R> {
         }
     }
 
-    pub fn load_more(&self) -> Result<(), EngineError> {
-        let started = self.shared.update(|state| {
-            if state.status != FeedStatus::Ready {
-                return None;
-            }
-            state.status = FeedStatus::LoadingMore;
-            state.generation += 1;
-            Some(state.generation)
-        });
-        let Some(generation) = started else {
-            return Ok(());
+    pub fn load_more(&self) {
+        let Some(generation) = self.shared.update(State::begin_load_more) else {
+            return;
         };
-        if let Err(error) = self
-            .shared
-            .webview()
-            .and_then(|webview| Ok(webview.eval(SCROLL_TO_END)?))
-        {
-            self.shared.settle(generation);
-            return Err(error);
-        }
-        let shared = Arc::downgrade(&self.shared);
-        thread::spawn(move || {
-            thread::sleep(LOAD_MORE_TIMEOUT);
-            if let Some(shared) = shared.upgrade() {
-                shared.settle(generation);
-            }
-        });
-        Ok(())
+        log::info!("load more started");
+        let request = Request {
+            shared: Arc::downgrade(&self.shared),
+            generation,
+            started: Instant::now(),
+        };
+        thread::spawn(move || pursuit::pursue(&request));
     }
 
     pub fn permalink(&self, post: &PostIdentifier) -> Option<String> {
@@ -166,6 +151,11 @@ impl<S: Site, R: Runtime> Shared<S, R> {
     fn update<Output>(&self, change: impl FnOnce(&mut State) -> Output) -> Output {
         let mut state = self.state();
         let output = change(&mut state);
+        self.emit(&state);
+        output
+    }
+
+    fn emit(&self, state: &State) {
         if self
             .handle
             .emit_to(INTERFACE, SNAPSHOT, &state.snapshot())
@@ -173,7 +163,6 @@ impl<S: Site, R: Runtime> Shared<S, R> {
         {
             log::warn!("snapshot not delivered");
         }
-        output
     }
 
     fn webview(&self) -> Result<&Webview<R>, EngineError> {
@@ -182,7 +171,7 @@ impl<S: Site, R: Runtime> Shared<S, R> {
 
     fn place(&self) -> Result<(), EngineError> {
         let window = self.window.get().ok_or(EngineError::Unattached)?;
-        let placement = Placement::for_session(self.state().session);
+        let placement = Placement::for_session(self.state().session());
         let (position, size) = placement.frame(logical_size(window)?);
         let webview = self.webview()?;
         webview.set_position(position)?;
@@ -197,25 +186,77 @@ impl<S: Site, R: Runtime> Shared<S, R> {
         Ok(())
     }
 
-    fn settle(&self, generation: u64) {
-        self.update(|state| {
-            if state.generation == generation && state.status == FeedStatus::LoadingMore {
-                state.status = FeedStatus::Ready;
-            }
-        });
+    fn choose(&self, session: Session) -> Result<(), EngineError> {
+        self.update(|state| state.choose(session));
+        log::info!("session chosen session={session:?}");
+        self.place()
     }
 
     fn observe(&self, location: Location) {
-        let is_unchanged = {
-            let state = self.state();
-            session::from_location(state.session, location) == state.session
+        let session = {
+            let mut state = self.state();
+            if !state.observe(location) {
+                return;
+            }
+            self.emit(&state);
+            state.session()
         };
-        if is_unchanged {
-            return;
-        }
-        self.update(|state| state.session = session::from_location(state.session, location));
+        log::info!("session observed session={session:?}");
         if self.place().is_err() {
             log::warn!("site placement failed after a session change");
+        }
+    }
+
+    fn scroll_to_end(&self) -> Result<(), EngineError> {
+        Ok(self.webview()?.eval(SCROLL_TO_END)?)
+    }
+}
+
+struct Request<S: Site, R: Runtime> {
+    shared: Weak<Shared<S, R>>,
+    generation: u64,
+    started: Instant,
+}
+
+impl<S: Site, R: Runtime> Request<S, R> {
+    fn elapsed(&self) -> u128 {
+        self.started.elapsed().as_millis()
+    }
+}
+
+impl<S: Site, R: Runtime> Pursuit for Request<S, R> {
+    fn is_waiting(&self) -> bool {
+        self.shared
+            .upgrade()
+            .is_some_and(|shared| shared.state().is_loading_more(self.generation))
+    }
+
+    fn scroll(&self) -> bool {
+        let is_scrolled = self
+            .shared
+            .upgrade()
+            .is_some_and(|shared| shared.scroll_to_end().is_ok());
+        if is_scrolled {
+            log::info!("load more scrolled elapsed_ms={}", self.elapsed());
+        } else {
+            log::warn!("load more scroll failed elapsed_ms={}", self.elapsed());
+        }
+        is_scrolled
+    }
+
+    fn wait(&self) {
+        thread::sleep(LOAD_MORE_PATIENCE);
+    }
+
+    fn give_up(&self) {
+        let Some(shared) = self.shared.upgrade() else {
+            return;
+        };
+        if shared.update(|state| state.settle(self.generation)) {
+            log::info!(
+                "load more ended without a page elapsed_ms={}",
+                self.elapsed()
+            );
         }
     }
 }

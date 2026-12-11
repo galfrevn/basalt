@@ -6,6 +6,7 @@ mod feed;
 mod filter;
 mod placement;
 mod preferences;
+mod pursuit;
 mod session;
 mod state;
 
