@@ -19,7 +19,7 @@ Three things change at different speeds: the site's response format changes ofte
 - The engine sends the interface one `Snapshot` after each change. The interface sends intents back as commands: `snapshot`, `sign_in`, `cancel_sign_in`, `load_more`, `open`, `set_theme` and `set_words`.
 - The site webview is a child of the main window. While signed in it sits outside the window's visible bounds, so it keeps rendering and loading; to sign in it covers the content area.
 - Only the `capture` command is reachable from the site's origin. It carries data, and data never triggers an action.
-- `sdk/` is the TypeScript surface for plugins: the generated model types, `definePlugin` and the `Host` interface. `plugins/` holds the built-in plugins, written with the same SDK any third party would use.
+- `sdk/` is the TypeScript surface for plugins: the generated model types, `definePlugin` and the `Context` a plugin receives. `plugins/` holds the built-in plugins, written with the same SDK any third party would use.
 
 ## Consequences
 

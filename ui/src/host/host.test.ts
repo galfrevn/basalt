@@ -1,51 +1,23 @@
 import { describe, expect, test } from "bun:test";
-import type { Snapshot } from "@basalt/sdk";
+import { definePlugin, type Plugin } from "@basalt/sdk";
+
+import { createTransport, snapshot } from "./double";
 import { createHost } from "./host";
-import { installKeyboard } from "./keyboard";
-import type { Transport } from "./transport";
 
-const snapshot: Snapshot = {
-  session: "signedIn",
-  preferences: { theme: "light" },
-  feed: {
-    status: "ready",
-    entries: ["first", "second"].map((identifier) => ({
-      identifier,
-      isPromoted: false,
-      repostedBy: null,
-      post: {
-        identifier,
-        author: { identifier, name: "Reader", handle: "reader", avatar: null, isVerified: false },
-        createdAt: "2026-01-01T00:00:00Z",
-        text: [],
-        media: [],
-        counts: { replies: 0, reposts: 0, quotes: 0, likes: 0, bookmarks: 0, views: null },
-        quote: null,
-        permalink: "https://example.com",
-      },
-    })),
-    filtered: [],
-  },
-};
+function reporting() {
+  const reports: string[] = [];
+  const report = (message: string) => void reports.push(message);
+  return { reports, report };
+}
 
-function transport(): Transport {
-  return {
-    snapshot: async () => snapshot,
-    listen: async () => () => {},
-    signIn: async () => {},
-    cancelSignIn: async () => {},
-    loadMore: async () => {},
-    open: async () => {},
-    openLink: async () => {},
-    setTheme: async () => {},
-    setWords: async () => {},
-  };
+function command(identifier: string, keys: readonly string[] = []) {
+  return { identifier, title: identifier, keys, run: () => {} };
 }
 
 describe("host", () => {
   test("links open through the transport and report failures", async () => {
     const addresses: string[] = [];
-    const connection = transport();
+    const connection = createTransport();
     connection.openLink = async (address) => {
       addresses.push(address);
       if (address.endsWith("failure")) throw new Error("failed");
@@ -58,7 +30,7 @@ describe("host", () => {
   });
 
   test("selection moves through entries and clamps at the ends", async () => {
-    const host = createHost(transport());
+    const host = createHost(createTransport());
     await host.start();
     host.selection.move(1);
     expect(host.selection.current).toBe("first");
@@ -66,67 +38,6 @@ describe("host", () => {
     expect(host.selection.current).toBe("second");
     host.selection.move(-10);
     expect(host.selection.current).toBe("first");
-  });
-
-  test("a registered command runs from its key", async () => {
-    const host = createHost(transport());
-    const events = new EventTarget();
-    let calls = 0;
-    host.commands.register({
-      identifier: "next",
-      title: "Next",
-      keys: ["j"],
-      run: () => {
-        calls += 1;
-      },
-    });
-    const keyboard = installKeyboard(host, events);
-    const event = Object.assign(new Event("keydown"), {
-      key: "j",
-      metaKey: false,
-      ctrlKey: false,
-      altKey: false,
-    });
-    events.dispatchEvent(event);
-    expect(calls).toBe(1);
-    keyboard.dispose();
-  });
-
-  test("shortcuts are ignored while typing in an input", () => {
-    const previous = globalThis.HTMLElement;
-    class Input {
-      isContentEditable = false;
-      closest() {
-        return this;
-      }
-    }
-    Object.defineProperty(globalThis, "HTMLElement", { configurable: true, value: Input });
-    try {
-      const host = createHost(transport());
-      const events = new EventTarget();
-      let calls = 0;
-      host.commands.register({
-        identifier: "next",
-        title: "Next",
-        keys: ["j"],
-        run: () => {
-          calls += 1;
-        },
-      });
-      const keyboard = installKeyboard(host, events);
-      const event = Object.assign(new Event("keydown"), {
-        key: "j",
-        metaKey: false,
-        ctrlKey: false,
-        altKey: false,
-      });
-      Object.defineProperty(event, "target", { value: new Input() });
-      events.dispatchEvent(event);
-      expect(calls).toBe(0);
-      keyboard.dispose();
-    } finally {
-      Object.defineProperty(globalThis, "HTMLElement", { configurable: true, value: previous });
-    }
   });
 
   test("applying a theme sets its appearance on the document", async () => {
@@ -140,8 +51,19 @@ describe("host", () => {
       value: { documentElement: root },
     });
     try {
-      const host = createHost(transport());
-      host.themes.register({ identifier: "night", title: "Night", appearance: "dark" });
+      const host = createHost(createTransport());
+      host.activate([
+        definePlugin({
+          identifier: "night",
+          title: "Night",
+          setup: (context) =>
+            void context.themes.register({
+              identifier: "night",
+              title: "Night",
+              appearance: "dark",
+            }),
+        }),
+      ]);
       await host.themes.apply("night");
       expect(root.dataset.theme).toBe("dark");
     } finally {
@@ -149,18 +71,232 @@ describe("host", () => {
     }
   });
 
-  test("plugin registrations are disposed when the plugin is deactivated", () => {
-    const host = createHost(transport());
+  test("the current theme follows the saved preference", async () => {
+    const host = createHost(createTransport());
+    let current: string | undefined;
+    host.activate([
+      definePlugin({
+        identifier: "themes",
+        title: "Themes",
+        setup(context) {
+          context.themes.register({ identifier: "light", title: "Light", appearance: "light" });
+          current = context.themes.current?.identifier;
+        },
+      }),
+    ]);
+    expect(current).toBeUndefined();
+    await host.start();
+    expect(host.themes.current?.identifier).toBe("light");
+  });
+
+  test("commands are listed with the plugin title as their default group", () => {
+    const host = createHost(createTransport());
+    host.activate([
+      definePlugin({
+        identifier: "reading",
+        title: "Reading",
+        setup(context) {
+          context.commands.register(command("first"));
+          context.commands.register({ ...command("second"), group: "Panels" });
+        },
+      }),
+    ]);
+    expect(host.commands.list().map((listed) => listed.group)).toEqual(["Reading", "Panels"]);
+  });
+
+  test("everything a plugin registered is disposed when it is deactivated", async () => {
+    const connection = createTransport();
+    const host = createHost(connection);
+    const seen: string[] = [];
     const activation = host.activate([
-      {
+      definePlugin({
         identifier: "sample",
         title: "Sample",
-        activate: (current) =>
-          current.commands.register({ identifier: "sample", title: "Sample", run: () => {} }),
-      },
+        setup(context) {
+          context.commands.register(command("sample", ["s"]));
+          context.themes.register({ identifier: "sample", title: "Sample", appearance: "dark" });
+          context.filter.contribute(["spoiler"]);
+          context.subscribe((next) => void seen.push(next.session));
+        },
+      }),
     ]);
     expect(host.commands.list()).toHaveLength(1);
+    expect(connection.words.get("sample")).toEqual(["spoiler"]);
     activation.dispose();
     expect(host.commands.list()).toHaveLength(0);
+    expect(host.commands.bound("s")).toBeUndefined();
+    expect(host.themes.list()).toHaveLength(0);
+    expect(connection.words.has("sample")).toBe(false);
+    await host.start();
+    expect(seen).toEqual([]);
+  });
+
+  test("filter words from one plugin are merged under its identifier", () => {
+    const connection = createTransport();
+    const host = createHost(connection);
+    let second = { dispose: () => {} };
+    host.activate([
+      definePlugin({
+        identifier: "quiet",
+        title: "Quiet",
+        setup(context) {
+          context.filter.contribute(["spoiler", "leak"]);
+          second = context.filter.contribute(["leak", "finale"]);
+        },
+      }),
+    ]);
+    expect(connection.words.get("quiet")).toEqual(["spoiler", "leak", "finale"]);
+    second.dispose();
+    second.dispose();
+    expect(connection.words.get("quiet")).toEqual(["spoiler", "leak"]);
+  });
+
+  test("a key already bound by another plugin is reported and keeps its first command", () => {
+    const { reports, report } = reporting();
+    const host = createHost(createTransport(), report);
+    host.activate([
+      definePlugin({
+        identifier: "first",
+        title: "First",
+        setup: (context) => void context.commands.register(command("first.next", ["j"])),
+      }),
+      definePlugin({
+        identifier: "second",
+        title: "Second",
+        setup: (context) => void context.commands.register(command("second.next", ["J", "j", "n"])),
+      }),
+    ]);
+    expect(host.commands.bound("j")?.identifier).toBe("first.next");
+    expect(host.commands.bound("n")?.identifier).toBe("second.next");
+    expect(
+      host.commands.list().find((listed) => listed.identifier === "second.next")?.keys,
+    ).toEqual(["n"]);
+    expect(reports).toEqual([
+      'The key "J" of the command "second.next" was ignored: write "shift+j" or "j".',
+      'The key "j" of the command "second.next" was ignored: it already runs "first.next".',
+    ]);
+  });
+
+  test("a taken command identifier is reported and does not replace the first command", () => {
+    const { reports, report } = reporting();
+    const host = createHost(createTransport(), report);
+    let runs = 0;
+    host.activate([
+      definePlugin({
+        identifier: "both",
+        title: "Both",
+        setup(context) {
+          context.commands.register({ ...command("same"), run: () => void (runs += 1) });
+          context.commands.register(command("same")).dispose();
+        },
+      }),
+    ]);
+    expect(reports).toEqual(['The command "same" was ignored: that identifier is already taken.']);
+    void host.commands.run("same");
+    expect(runs).toBe(1);
+  });
+
+  test("a plugin that throws during setup is stopped and the others still start", () => {
+    const { reports, report } = reporting();
+    const host = createHost(createTransport(), report);
+    const broken: Plugin = {
+      identifier: "broken",
+      title: "Broken",
+      setup(context) {
+        context.commands.register(command("broken.partial", ["b"]));
+        throw new Error("broken");
+      },
+    };
+    const working = definePlugin({
+      identifier: "working",
+      title: "Working",
+      setup: (context) => void context.commands.register(command("working", ["w"])),
+    });
+    host.activate([broken, working]);
+    expect(host.commands.list().map((listed) => listed.identifier)).toEqual(["working"]);
+    expect(reports).toEqual(['The plugin "broken" failed to start and was stopped.']);
+  });
+
+  test("a plugin whose asynchronous setup rejects is stopped", async () => {
+    const { reports, report } = reporting();
+    const host = createHost(createTransport(), report);
+    host.activate([
+      definePlugin({
+        identifier: "later",
+        title: "Later",
+        async setup(context) {
+          context.commands.register(command("later"));
+          await Promise.resolve();
+          throw new Error("later");
+        },
+      }),
+    ]);
+    expect(host.commands.list()).toHaveLength(1);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(host.commands.list()).toHaveLength(0);
+    expect(reports).toEqual(['The plugin "later" failed to start and was stopped.']);
+  });
+
+  test("a plugin identifier that is already active is reported and skipped", () => {
+    const { reports, report } = reporting();
+    const host = createHost(createTransport(), report);
+    const plugin = definePlugin({
+      identifier: "twice",
+      title: "Twice",
+      setup: (context) => void context.commands.register(command("twice")),
+    });
+    host.activate([plugin, plugin]);
+    expect(host.commands.list()).toHaveLength(1);
+    expect(reports).toEqual(['The plugin "twice" was ignored: it is already active.']);
+  });
+
+  test("a command that throws shows a failure and other commands keep working", async () => {
+    const host = createHost(createTransport());
+    let runs = 0;
+    host.activate([
+      definePlugin({
+        identifier: "mixed",
+        title: "Mixed",
+        setup(context) {
+          context.commands.register({
+            ...command("failing"),
+            run: () => {
+              throw new Error("failing");
+            },
+          });
+          context.commands.register({ ...command("working"), run: () => void (runs += 1) });
+        },
+      }),
+    ]);
+    await host.commands.run("failing");
+    expect(host.failure.value).toBe("That command did not finish.");
+    await host.commands.run("working");
+    expect(runs).toBe(1);
+  });
+
+  test("a snapshot listener that throws does not stop the other listeners", () => {
+    const connection = createTransport();
+    const { reports, report } = reporting();
+    const host = createHost(connection, report);
+    const received: string[] = [];
+    host.activate([
+      definePlugin({
+        identifier: "throwing",
+        title: "Throwing",
+        setup: (context) =>
+          void context.subscribe(() => {
+            throw new Error("listener");
+          }),
+      }),
+      definePlugin({
+        identifier: "listening",
+        title: "Listening",
+        setup: (context) => void context.subscribe((next) => void received.push(next.session)),
+      }),
+    ]);
+    void host.start();
+    connection.emit(snapshot);
+    expect(received).toEqual(["signedIn"]);
+    expect(reports).toEqual(['A snapshot listener of the plugin "throwing" failed.']);
   });
 });

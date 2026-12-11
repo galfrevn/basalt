@@ -1,12 +1,9 @@
-import type { Disposable } from "./disposable";
-import type { Host } from "./host";
-
-export type Activation = void | Disposable | readonly Disposable[];
+import type { Context } from "./context";
 
 export interface Plugin {
   readonly identifier: string;
   readonly title: string;
-  activate(host: Host): Activation;
+  setup(context: Context): void | Promise<void>;
 }
 
 export function definePlugin(plugin: Plugin): Plugin {

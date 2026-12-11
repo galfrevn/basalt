@@ -1,21 +1,43 @@
 import type {
-  Activation,
-  Command,
+  Context,
   Disposable,
   EntryIdentifier,
-  Host,
+  Listener,
   Panel,
   Plugin,
   Snapshot,
   Theme,
 } from "@basalt/sdk";
 
+import { createCommands, type ListedCommand } from "./commands";
 import { applyTheme, revealEntry } from "./document";
-import { createRegistry } from "./registry";
+import type { Report } from "./report";
+import { createScope } from "./scope";
 import { createStore, type Store } from "./store";
+import { createThemes } from "./themes";
 import type { Transport } from "./transport";
 
-export interface ApplicationHost extends Host {
+export interface ApplicationHost {
+  readonly snapshot: Snapshot;
+  subscribe(listener: Listener<Snapshot>): Disposable;
+  readonly commands: {
+    list(): readonly ListedCommand[];
+    bound(chord: string): ListedCommand | undefined;
+    run(identifier: string): Promise<void>;
+  };
+  readonly themes: {
+    readonly current: Theme | undefined;
+    list(): readonly Theme[];
+    apply(identifier: string): Promise<void>;
+  };
+  readonly feed: Context["feed"];
+  readonly selection: Context["selection"] & {
+    subscribe(listener: Listener<EntryIdentifier | null>): Disposable;
+  };
+  readonly panels: Context["panels"] & {
+    readonly open: Panel | null;
+    subscribe(listener: Listener<Panel | null>): Disposable;
+  };
   readonly links: { open(address: string): Promise<void> };
   readonly transport: Transport;
   readonly failure: Store<string | null>;
@@ -29,22 +51,18 @@ const initial: Snapshot = {
   preferences: { theme: "dark" },
 };
 
-function registrations(activation: Activation): readonly Disposable[] {
-  if (!activation) return [];
-  return "dispose" in activation ? [activation] : activation;
-}
-
 function clamp(position: number, length: number): number {
   return Math.max(0, Math.min(length - 1, position));
 }
 
-export function createHost(transport: Transport): ApplicationHost {
+export function createHost(transport: Transport, report: Report = () => {}): ApplicationHost {
   const snapshot = createStore<Snapshot>(initial);
   const selection = createStore<EntryIdentifier | null>(null);
   const panel = createStore<Panel | null>(null);
   const failure = createStore<string | null>(null);
-  const commands = createRegistry<Command>();
-  const themes = createRegistry<Theme>();
+  const commands = createCommands(report);
+  const themes = createThemes(report);
+  const activePlugins = new Set<string>();
 
   const attempt = async (action: () => Promise<void>, message: string) => {
     try {
@@ -52,6 +70,36 @@ export function createHost(transport: Transport): ApplicationHost {
     } catch {
       failure.set(message);
     }
+  };
+
+  const publishWords = (source: string, words: readonly string[]) =>
+    void attempt(() => transport.setWords(source, words), "The filter could not be updated.");
+
+  const start = (plugin: Plugin): Disposable | undefined => {
+    if (activePlugins.has(plugin.identifier)) {
+      report(`The plugin "${plugin.identifier}" was ignored: it is already active.`);
+      return undefined;
+    }
+    activePlugins.add(plugin.identifier);
+    const scope = createScope(plugin, { host, commands, themes, report, publishWords });
+    let isRunning = true;
+    const stop = () => {
+      if (!isRunning) return;
+      isRunning = false;
+      scope.dispose();
+      activePlugins.delete(plugin.identifier);
+    };
+    const fail = (cause: unknown) => {
+      report(`The plugin "${plugin.identifier}" failed to start and was stopped.`, cause);
+      stop();
+    };
+    try {
+      void Promise.resolve(plugin.setup(scope.context)).catch(fail);
+    } catch (cause) {
+      fail(cause);
+      return undefined;
+    }
+    return { dispose: stop };
   };
 
   const host: ApplicationHost = {
@@ -62,30 +110,29 @@ export function createHost(transport: Transport): ApplicationHost {
     },
     subscribe: snapshot.subscribe,
     commands: {
-      register: commands.register,
       list: commands.list,
+      bound: commands.bound,
       async run(identifier) {
         const command = commands.find(identifier);
-        if (command) await attempt(async () => command.run(host), "That command did not finish.");
+        if (!command) return;
+        try {
+          await command.run();
+        } catch (cause) {
+          report(`The command "${identifier}" failed.`, cause);
+          failure.set("That command did not finish.");
+        }
       },
     },
     themes: {
-      register: themes.register,
+      get current() {
+        return themes.find(snapshot.value.preferences.theme);
+      },
       list: themes.list,
       async apply(identifier) {
         const theme = themes.find(identifier);
         if (!theme) return;
         applyTheme(theme);
         await attempt(() => transport.setTheme(identifier), "The theme could not be saved.");
-      },
-    },
-    filter: {
-      contribute(source, words) {
-        void attempt(() => transport.setWords(source, words), "The filter could not be updated.");
-        return {
-          dispose: () =>
-            void attempt(() => transport.setWords(source, []), "The filter could not be updated."),
-        };
       },
     },
     feed: {
@@ -106,8 +153,8 @@ export function createHost(transport: Transport): ApplicationHost {
         const entries = snapshot.value.feed.entries;
         if (entries.length === 0) return;
         const current = entries.findIndex((entry) => entry.identifier === selection.value);
-        const start = offset < 0 ? entries.length : -1;
-        const target = entries[clamp((current < 0 ? start : current) + offset, entries.length)];
+        const origin = offset < 0 ? entries.length : -1;
+        const target = entries[clamp((current < 0 ? origin : current) + offset, entries.length)];
         if (!target) return;
         selection.set(target.identifier);
         revealEntry(target.identifier);
@@ -121,8 +168,8 @@ export function createHost(transport: Transport): ApplicationHost {
       subscribe: panel.subscribe,
     },
     activate(plugins) {
-      const active = plugins.flatMap((plugin) => registrations(plugin.activate(host)));
-      return { dispose: () => active.forEach((registration) => registration.dispose()) };
+      const started = plugins.flatMap((plugin) => start(plugin) ?? []);
+      return { dispose: () => started.forEach((plugin) => plugin.dispose()) };
     },
     async start() {
       let received = false;

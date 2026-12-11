@@ -1,33 +1,33 @@
-import { definePlugin, type Host } from "@basalt/sdk";
+import { definePlugin, type Context } from "@basalt/sdk";
 
-function openSelected(host: Host): Promise<void> {
-  const selected = host.snapshot.feed.entries.find(
-    (entry) => entry.identifier === host.selection.current,
+function openSelected(context: Context): Promise<void> {
+  const selected = context.snapshot.feed.entries.find(
+    (entry) => entry.identifier === context.selection.current,
   );
-  return selected ? host.feed.open(selected.post.identifier) : Promise.resolve();
+  return selected ? context.feed.open(selected.post.identifier) : Promise.resolve();
 }
 
 export const navigation = definePlugin({
   identifier: "navigation",
   title: "Navigation",
-  activate: (host) => [
-    host.commands.register({
+  setup(context) {
+    context.commands.register({
       identifier: "selection.next",
       title: "Next post",
       keys: ["j"],
-      run: (current) => current.selection.move(1),
-    }),
-    host.commands.register({
+      run: () => context.selection.move(1),
+    });
+    context.commands.register({
       identifier: "selection.previous",
       title: "Previous post",
       keys: ["k"],
-      run: (current) => current.selection.move(-1),
-    }),
-    host.commands.register({
+      run: () => context.selection.move(-1),
+    });
+    context.commands.register({
       identifier: "post.open",
       title: "Open post in browser",
       keys: ["Enter"],
-      run: openSelected,
-    }),
-  ],
+      run: () => openSelected(context),
+    });
+  },
 });
