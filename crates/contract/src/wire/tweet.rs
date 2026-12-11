@@ -23,7 +23,6 @@ pub(crate) enum KnownTweetResult {
 }
 
 #[derive(serde::Deserialize, Default)]
-#[serde(rename_all = "camelCase")]
 pub(crate) struct WireTweet {
     #[serde(rename = "rest_id")]
     pub rest_identifier: Option<String>,
@@ -40,14 +39,12 @@ pub(crate) struct WireTweet {
 }
 
 #[derive(serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
 pub(crate) struct WireCore {
     #[serde(default)]
     pub user_results: Option<WireUserResults>,
 }
 
 #[derive(serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
 pub(crate) struct WireUserResults {
     #[serde(default)]
     pub result: Option<WireUser>,
@@ -68,14 +65,12 @@ pub(crate) struct WireUser {
 }
 
 #[derive(serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
 pub(crate) struct WireUserCore {
     pub name: Option<String>,
     pub screen_name: Option<String>,
 }
 
 #[derive(serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
 pub(crate) struct WireAvatar {
     #[serde(rename = "image_url")]
     pub image_url: Option<String>,
@@ -121,7 +116,6 @@ pub(crate) struct WireEntities {
 }
 
 #[derive(serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
 pub(crate) struct WireUrl {
     #[allow(dead_code)]
     pub url: String,
@@ -131,7 +125,6 @@ pub(crate) struct WireUrl {
 }
 
 #[derive(serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
 pub(crate) struct WireMention {
     pub screen_name: String,
     pub indices: [u32; 2],
@@ -167,7 +160,6 @@ pub(crate) struct WireMediaEntity {
 }
 
 #[derive(serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
 pub(crate) struct WireOriginalInfo {
     pub width: Option<u32>,
     pub height: Option<u32>,
@@ -180,7 +172,6 @@ pub(crate) struct WireVideoInfo {
 }
 
 #[derive(serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
 pub(crate) struct WireVariant {
     pub url: Option<String>,
     pub content_type: Option<String>,
@@ -194,7 +185,6 @@ pub(crate) struct WireNestedResult {
 }
 
 #[derive(serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
 pub(crate) struct WireNoteTweet {
     pub note_tweet_results: Option<WireNoteTweetResults>,
 }
@@ -212,7 +202,6 @@ pub(crate) struct WireNoteTweetResult {
 }
 
 #[derive(serde::Deserialize, Default)]
-#[serde(rename_all = "camelCase")]
 pub(crate) struct WireViews {
     pub count: Option<String>,
 }
