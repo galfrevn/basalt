@@ -4,9 +4,9 @@ mod commands;
 
 use basalt_contract::Contract;
 use basalt_engine::Engine;
-use tauri::utils::config::{WindowEffect, WindowEffectState, WindowEffectsConfig};
+use tauri::utils::config::WindowEffectsConfig;
 use tauri::webview::WebviewBuilder;
-use tauri::window::WindowBuilder;
+use tauri::window::{Effect, EffectState, EffectsBuilder, WindowBuilder};
 use tauri::{App, LogicalPosition, LogicalSize, Manager, TitleBarStyle, WebviewUrl, WindowEvent};
 
 type Core = Engine<Contract>;
@@ -15,16 +15,10 @@ const WIDTH: f64 = 1100.0;
 const HEIGHT: f64 = 820.0;
 
 fn effects() -> WindowEffectsConfig {
-    WindowEffectsConfig {
-        effects: vec![
-            WindowEffect::LiquidGlassRegular,
-            WindowEffect::UnderWindowBackground,
-        ],
-        state: Some(WindowEffectState::FollowsWindowActiveState),
-        radius: None,
-        color: None,
-        interactive: false,
-    }
+    EffectsBuilder::new()
+        .effects([Effect::LiquidGlassRegular, Effect::UnderWindowBackground])
+        .state(EffectState::FollowsWindowActiveState)
+        .build()
 }
 
 fn open(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {

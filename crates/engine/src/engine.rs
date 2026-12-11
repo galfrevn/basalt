@@ -4,8 +4,9 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use basalt_model::{FeedStatus, Location, PostIdentifier, Session, Site, Snapshot};
+use tauri::utils::config::BackgroundThrottlingPolicy;
 use tauri::webview::WebviewBuilder;
-use tauri::{AppHandle, Emitter, LogicalSize, Runtime, Url, Webview, WebviewUrl, Window};
+use tauri::{AppHandle, Emitter, LogicalSize, Manager, Runtime, Url, Webview, WebviewUrl, Window};
 
 use crate::error::EngineError;
 use crate::placement::Placement;
@@ -50,12 +51,14 @@ impl<S: Site, R: Runtime> Engine<S, R> {
         let (position, size) = Placement::Hidden.frame(logical_size(window)?);
         let builder = WebviewBuilder::new(SITE, WebviewUrl::External(address))
             .initialization_script(self.shared.site.hook())
-            .user_agent(USER_AGENT);
+            .user_agent(USER_AGENT)
+            .background_throttling(BackgroundThrottlingPolicy::Disabled)
+            .focused(false);
         let webview = window.add_child(builder, position, size)?;
         let _ = self.shared.window.set(window.clone());
         let _ = self.shared.webview.set(webview);
         watch(Arc::downgrade(&self.shared));
-        Ok(())
+        self.shared.place()
     }
 
     pub fn snapshot(&self) -> Snapshot {
@@ -184,6 +187,13 @@ impl<S: Site, R: Runtime> Shared<S, R> {
         let webview = self.webview()?;
         webview.set_position(position)?;
         webview.set_size(size)?;
+        let focused = match placement {
+            Placement::Covering => Some(webview.clone()),
+            Placement::Hidden => self.handle.get_webview(INTERFACE),
+        };
+        if let Some(focused) = focused {
+            focused.set_focus()?;
+        }
         Ok(())
     }
 
