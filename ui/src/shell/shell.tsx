@@ -17,7 +17,7 @@ export function Shell() {
       {failure && (
         <div className="absolute bottom-space-4 left-1/2 z-10 w-full max-w-column -translate-x-1/2 px-space-4">
           <Alert
-            className="shadow-floating"
+            className="shadow-floating!"
             tone="danger"
             title={failure}
             onDismiss={() => host.failure.set(null)}
