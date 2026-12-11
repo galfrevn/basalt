@@ -1,0 +1,19 @@
+const COMMANDS: &[&str] = &[
+    "snapshot",
+    "sign_in",
+    "cancel_sign_in",
+    "load_more",
+    "open",
+    "set_theme",
+    "set_words",
+    "capture",
+];
+
+fn main() {
+    let manifest = tauri_build::AppManifest::new().commands(COMMANDS);
+    if let Err(failure) =
+        tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))
+    {
+        println!("cargo::error={failure}");
+    }
+}

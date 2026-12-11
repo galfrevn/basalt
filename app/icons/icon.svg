@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="stone" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#34323d"/>
+      <stop offset="1" stop-color="#17161c"/>
+    </linearGradient>
+    <linearGradient id="top" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4f2fb"/>
+      <stop offset="1" stop-color="#c9c6d6"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b9a4ff"/>
+      <stop offset="1" stop-color="#7747ff"/>
+    </linearGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#stone)"/>
+  <polygon points="512.0,428.0 584.7,470.0 584.7,554.0 512.0,596.0 439.3,554.0 439.3,470.0" fill="url(#top)"/>
+  <polygon points="674.0,428.0 746.7,470.0 746.7,554.0 674.0,596.0 601.3,554.0 601.3,470.0" fill="#8d8a9c"/>
+  <polygon points="593.0,568.3 665.7,610.3 665.7,694.3 593.0,736.3 520.3,694.3 520.3,610.3" fill="url(#accent)"/>
+  <polygon points="431.0,568.3 503.7,610.3 503.7,694.3 431.0,736.3 358.3,694.3 358.3,610.3" fill="#6f6c7e"/>
+  <polygon points="350.0,428.0 422.7,470.0 422.7,554.0 350.0,596.0 277.3,554.0 277.3,470.0" fill="#5c596a"/>
+  <polygon points="431.0,287.7 503.7,329.7 503.7,413.7 431.0,455.7 358.3,413.7 358.3,329.7" fill="#7c798b"/>
+  <polygon points="593.0,287.7 665.7,329.7 665.7,413.7 593.0,455.7 520.3,413.7 520.3,329.7" fill="#a19eb0"/>
+</svg>

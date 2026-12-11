@@ -1,0 +1,177 @@
+use std::collections::BTreeMap;
+
+use basalt_model::{Entry, Filtered, Reason};
+
+use super::phrases::{BAIT, BUILT_IN, WORDS};
+use super::text::Words;
+
+type Rule = fn(&Rules, &Entry, &Words) -> Option<Reason>;
+
+const ORDER: &[Rule] = &[promoted, bait, words];
+
+#[derive(Default)]
+pub struct Rules {
+    contributed: BTreeMap<String, Vec<String>>,
+}
+
+impl Rules {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn set_words(&mut self, source: String, words: Vec<String>) {
+        if words.is_empty() {
+            self.contributed.remove(&source);
+        } else {
+            self.contributed.insert(source, words);
+        }
+    }
+
+    pub fn apply(&self, entry: &Entry) -> Option<Filtered> {
+        let text = Words::of(entry);
+        let reason = ORDER.iter().find_map(|rule| rule(self, entry, &text))?;
+        Some(Filtered {
+            entry: entry.clone(),
+            reason,
+        })
+    }
+
+    fn vocabulary(&self) -> impl Iterator<Item = (&str, &str)> {
+        let built_in = WORDS.iter().map(|word| (BUILT_IN, *word));
+        let contributed = self.contributed.iter().flat_map(|(source, words)| {
+            words
+                .iter()
+                .map(move |word| (source.as_str(), word.as_str()))
+        });
+        built_in.chain(contributed)
+    }
+}
+
+fn promoted(_: &Rules, entry: &Entry, _: &Words) -> Option<Reason> {
+    entry.is_promoted.then_some(Reason::Promoted)
+}
+
+fn bait(_: &Rules, _: &Entry, text: &Words) -> Option<Reason> {
+    BAIT.iter()
+        .find(|phrase| text.contains(phrase))
+        .map(|phrase| Reason::Bait {
+            phrase: String::from(*phrase),
+        })
+}
+
+fn words(rules: &Rules, _: &Entry, text: &Words) -> Option<Reason> {
+    rules
+        .vocabulary()
+        .find(|(_, word)| text.contains(word))
+        .map(|(source, word)| Reason::Word {
+            word: String::from(word),
+            source: String::from(source),
+        })
+}
+
+#[cfg(test)]
+mod tests {
+    use basalt_model::{
+        Author, AuthorIdentifier, Counts, EntryIdentifier, Fragment, Post, PostIdentifier,
+    };
+
+    use super::*;
+
+    fn entry(text: &str, is_promoted: bool) -> Entry {
+        Entry {
+            identifier: EntryIdentifier(String::from("entry")),
+            post: Post {
+                identifier: PostIdentifier(String::from("post")),
+                author: Author {
+                    identifier: AuthorIdentifier(String::from("author")),
+                    name: String::from("Ada"),
+                    handle: String::from("ada"),
+                    avatar: None,
+                    is_verified: false,
+                },
+                created_at: String::from("2026-01-01T00:00:00Z"),
+                text: vec![Fragment::Text {
+                    text: String::from(text),
+                }],
+                media: Vec::new(),
+                counts: Counts::default(),
+                quote: None,
+                permalink: String::from("https://example.com/post"),
+            },
+            reposted_by: None,
+            is_promoted,
+        }
+    }
+
+    fn reason(rules: &Rules, text: &str) -> Option<Reason> {
+        rules
+            .apply(&entry(text, false))
+            .map(|filtered| filtered.reason)
+    }
+
+    #[test]
+    fn a_promoted_entry_is_filtered_with_its_reason() {
+        let filtered = Rules::new().apply(&entry("a calm post", true));
+        assert_eq!(filtered.map(|hidden| hidden.reason), Some(Reason::Promoted));
+    }
+
+    #[test]
+    fn promotion_wins_over_every_other_rule() {
+        let filtered = Rules::new().apply(&entry("Giveaway! Like if you agree", true));
+        assert_eq!(filtered.map(|hidden| hidden.reason), Some(Reason::Promoted));
+    }
+
+    #[test]
+    fn engagement_bait_matches_across_case_and_punctuation() {
+        assert_eq!(
+            reason(&Rules::new(), "You WON'T believe this..."),
+            Some(Reason::Bait {
+                phrase: String::from("you won't believe")
+            })
+        );
+    }
+
+    #[test]
+    fn built_in_words_match_whole_words_and_phrases() {
+        assert_eq!(
+            reason(&Rules::new(), "Free stuff, link in bio!"),
+            Some(Reason::Word {
+                word: String::from("link in bio"),
+                source: String::from(BUILT_IN)
+            })
+        );
+    }
+
+    #[test]
+    fn a_word_inside_a_longer_word_does_not_match() {
+        assert_eq!(reason(&Rules::new(), "the giveaways archive"), None);
+    }
+
+    #[test]
+    fn accented_words_keep_their_boundaries() {
+        let mut rules = Rules::new();
+        rules.set_words(String::from("plugin"), vec![String::from("café")]);
+        assert_eq!(reason(&rules, "cafés are lovely"), None);
+        assert!(reason(&rules, "a café downtown").is_some());
+    }
+
+    #[test]
+    fn contributed_words_are_replaced_and_cleared_per_source() {
+        let mut rules = Rules::new();
+        rules.set_words(String::from("plugin"), vec![String::from("spoiler")]);
+        assert_eq!(
+            reason(&rules, "no spoiler here"),
+            Some(Reason::Word {
+                word: String::from("spoiler"),
+                source: String::from("plugin")
+            })
+        );
+        rules.set_words(String::from("plugin"), Vec::new());
+        assert_eq!(reason(&rules, "no spoiler here"), None);
+    }
+
+    #[test]
+    fn a_clean_entry_is_not_filtered() {
+        assert_eq!(reason(&Rules::new(), "A quiet morning by the sea."), None);
+    }
+}

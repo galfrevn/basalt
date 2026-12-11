@@ -1,0 +1,17 @@
+{
+  "identifier": "interface",
+  "description": "The interface: commands, links and logs.",
+  "webviews": ["interface"],
+  "permissions": [
+    "core:default",
+    "opener:default",
+    "log:default",
+    "allow-snapshot",
+    "allow-sign-in",
+    "allow-cancel-sign-in",
+    "allow-load-more",
+    "allow-open",
+    "allow-set-theme",
+    "allow-set-words"
+  ]
+}
