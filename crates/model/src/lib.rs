@@ -2,10 +2,12 @@
 
 mod author;
 mod counts;
+mod density;
 mod entry;
 mod feed;
 mod filtered;
 mod fragment;
+mod layout;
 mod location;
 mod media;
 mod page;
@@ -17,13 +19,16 @@ mod session;
 mod site;
 mod snapshot;
 mod video;
+mod width;
 
 pub use author::{Author, AuthorIdentifier};
 pub use counts::Counts;
+pub use density::Density;
 pub use entry::{Entry, EntryIdentifier};
 pub use feed::{Feed, FeedStatus};
 pub use filtered::Filtered;
 pub use fragment::Fragment;
+pub use layout::Layout;
 pub use location::Location;
 pub use media::Media;
 pub use page::{Cursor, Page};
@@ -35,3 +40,4 @@ pub use session::Session;
 pub use site::Site;
 pub use snapshot::Snapshot;
 pub use video::Video;
+pub use width::Width;
