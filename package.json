@@ -13,7 +13,7 @@
     "build": "bun run generate && bun run --filter @basalt/ui build && cargo build --workspace",
     "lint": "bun scripts/naming.ts && bun scripts/rules.ts && bunx oxlint && bun run --filter '*' typecheck && bunx tsc --noEmit -p . && bunx knip && cargo clippy --workspace --all-targets -- -D warnings && cargo machete",
     "format": "bunx oxfmt . && cargo fmt --all",
-    "test": "bun run generate && cargo test --workspace && bun test && bun test ./.claude",
+    "test": "bun run generate && cargo test --workspace && bun test ./ui ./sdk ./plugins ./scripts ./.claude/hooks",
     "prepare": "lefthook install"
   },
   "devDependencies": {
