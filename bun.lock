@@ -18,11 +18,14 @@
     },
     "plugins": {
       "name": "@basalt/plugins",
-      "version": "0.0.0",
+      "version": "0.1.0",
+      "dependencies": {
+        "@basalt/sdk": "workspace:*",
+      },
     },
     "sdk": {
       "name": "@basalt/sdk",
-      "version": "0.0.0",
+      "version": "0.1.0",
     },
     "ui": {
       "name": "@basalt/ui",
