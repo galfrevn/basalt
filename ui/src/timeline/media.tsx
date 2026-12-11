@@ -2,6 +2,7 @@ import type { Media } from "@basalt/sdk";
 import { Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { prefersReducedMotion } from "@/host/document";
+import { classes } from "@/styles/classes";
 
 function Video({ media }: { media: Extract<Media, { kind: "video" }> }) {
   const video = useRef<HTMLVideoElement>(null);
@@ -17,9 +18,13 @@ function Video({ media }: { media: Extract<Media, { kind: "video" }> }) {
     return () => observer.disconnect();
   }, [media.isLooping]);
   return (
-    <div className="video" style={{ aspectRatio: `${media.width} / ${media.height}` }}>
+    <div
+      className="relative w-full overflow-hidden bg-surface-muted"
+      style={{ aspectRatio: `${media.width} / ${media.height}` }}
+    >
       <video
         ref={video}
+        className="h-full w-full object-cover"
         src={media.source}
         poster={media.poster}
         muted
@@ -30,7 +35,7 @@ function Video({ media }: { media: Extract<Media, { kind: "video" }> }) {
       />
       {!isPlaying && (
         <button
-          className="play"
+          className="absolute inset-0 m-auto grid size-icon-control cursor-pointer place-items-center rounded-pill bg-surface text-foreground"
           type="button"
           aria-label="Play video"
           onClick={(event) => {
@@ -49,11 +54,17 @@ function Video({ media }: { media: Extract<Media, { kind: "video" }> }) {
 export function PostMedia({ media }: { media: Media[] }) {
   if (!media.length) return null;
   return (
-    <div className="media" data-grid={media.length > 1 || undefined}>
+    <div
+      className={classes(
+        "mt-space-3 grid gap-media-gap overflow-hidden rounded-surface border border-border-subtle",
+        media.length > 1 && "grid-cols-2",
+      )}
+    >
       {media.slice(0, 4).map((item, position) =>
         item.kind === "photo" ? (
           <img
             key={position}
+            className="block h-full w-full bg-surface-muted object-cover"
             src={item.source}
             width={item.width}
             height={item.height}
