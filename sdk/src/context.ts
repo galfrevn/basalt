@@ -6,21 +6,19 @@ import type { Theme } from "./theme";
 
 export type Listener<Value> = (value: Value) => void;
 
-export interface Host {
+export interface Context {
   readonly snapshot: Snapshot;
   subscribe(listener: Listener<Snapshot>): Disposable;
   readonly commands: {
     register(command: Command): Disposable;
-    run(identifier: string): Promise<void>;
-    list(): readonly Command[];
   };
   readonly themes: {
+    readonly current: Theme | undefined;
     register(theme: Theme): Disposable;
     apply(identifier: string): Promise<void>;
-    list(): readonly Theme[];
   };
   readonly filter: {
-    contribute(source: string, words: readonly string[]): Disposable;
+    contribute(words: readonly string[]): Disposable;
   };
   readonly feed: {
     loadMore(): Promise<void>;
@@ -30,11 +28,8 @@ export interface Host {
     readonly current: EntryIdentifier | null;
     move(offset: number): void;
     set(entry: EntryIdentifier | null): void;
-    subscribe(listener: Listener<EntryIdentifier | null>): Disposable;
   };
   readonly panels: {
-    readonly open: Panel | null;
     toggle(panel: Panel): void;
-    subscribe(listener: Listener<Panel | null>): Disposable;
   };
 }

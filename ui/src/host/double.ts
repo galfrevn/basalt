@@ -1,0 +1,56 @@
+import type { Snapshot } from "@basalt/sdk";
+
+import type { Transport } from "./transport";
+
+export const snapshot: Snapshot = {
+  session: "signedIn",
+  preferences: { theme: "light" },
+  feed: {
+    status: "ready",
+    entries: ["first", "second"].map((identifier) => ({
+      identifier,
+      isPromoted: false,
+      repostedBy: null,
+      post: {
+        identifier,
+        author: { identifier, name: "Reader", handle: "reader", avatar: null, isVerified: false },
+        createdAt: "2026-01-01T00:00:00Z",
+        text: [],
+        media: [],
+        counts: { replies: 0, reposts: 0, quotes: 0, likes: 0, bookmarks: 0, views: null },
+        quote: null,
+        permalink: "https://example.com",
+      },
+    })),
+    filtered: [],
+  },
+};
+
+export interface TransportDouble extends Transport {
+  readonly words: Map<string, readonly string[]>;
+  emit(next: Snapshot): void;
+}
+
+export function createTransport(): TransportDouble {
+  const words = new Map<string, readonly string[]>();
+  const listeners = new Set<(next: Snapshot) => void>();
+  return {
+    words,
+    emit: (next) => listeners.forEach((listener) => listener(next)),
+    snapshot: async () => snapshot,
+    listen: async (listener) => {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+    signIn: async () => {},
+    cancelSignIn: async () => {},
+    loadMore: async () => {},
+    open: async () => {},
+    openLink: async () => {},
+    setTheme: async () => {},
+    setWords: async (source, list) => {
+      if (list.length === 0) words.delete(source);
+      else words.set(source, list);
+    },
+  };
+}

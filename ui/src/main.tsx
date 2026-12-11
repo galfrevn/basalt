@@ -18,7 +18,10 @@ const session: Session =
   requested === "signedOut" || requested === "starting" || requested === "signingIn"
     ? requested
     : "signedIn";
-const host = createHost("__TAURI_INTERNALS__" in window ? tauri : createPreview(session));
+const host = createHost(
+  "__TAURI_INTERNALS__" in window ? tauri : createPreview(session),
+  import.meta.env.DEV ? console.warn : undefined,
+);
 host.activate(plugins);
 installKeyboard(host);
 const first = host.subscribe((snapshot) => {

@@ -4,4 +4,4 @@ import { appearance } from "./appearance";
 import { navigation } from "./navigation";
 import { panels } from "./panels";
 
-export const plugins: readonly Plugin[] = [appearance, navigation, panels];
+export const plugins: readonly Plugin[] = [navigation, appearance, panels];
