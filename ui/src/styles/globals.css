@@ -1,0 +1,111 @@
+@import "tailwindcss";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/inter";
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-surface-raised: var(--surface-raised);
+  --color-foreground: var(--foreground);
+  --color-secondary: var(--text-secondary);
+  --color-muted: var(--text-muted);
+  --color-border: var(--border);
+  --color-border-subtle: var(--border-subtle);
+  --color-accent: var(--accent);
+  --color-accent-subtle: var(--accent-subtle);
+  --color-selection: var(--selection);
+  --color-accent-strong: var(--accent-strong);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --font-display: var(--font-display);
+  --font-body: var(--font-body);
+  --text-xs: var(--text-xs);
+  --text-sm: var(--text-sm);
+  --text-base: var(--text-base);
+  --text-lg: var(--text-lg);
+  --text-xl: var(--text-xl);
+  --text-2xl: var(--text-2xl);
+  --text-3xl: var(--text-3xl);
+  --text-xs--line-height: var(--leading-body);
+  --text-sm--line-height: var(--leading-body);
+  --text-base--line-height: var(--leading-body);
+  --text-lg--line-height: var(--leading-body);
+  --text-xl--line-height: var(--leading-body);
+  --text-2xl--line-height: var(--leading-body);
+  --text-3xl--line-height: var(--leading-display);
+  --tracking-display: var(--tracking-display);
+  --radius-control: var(--radius-control);
+  --radius-surface: var(--radius-surface);
+  --radius-panel: var(--radius-panel);
+  --radius-pill: var(--radius-pill);
+  --shadow-resting: var(--shadow-resting);
+  --shadow-raised: var(--shadow-raised);
+  --shadow-floating: var(--shadow-floating);
+  --shadow-selected: inset 2px 0 0 var(--accent);
+  --spacing-space-1: var(--space-1);
+  --spacing-space-2: var(--space-2);
+  --spacing-space-3: var(--space-3);
+  --spacing-space-4: var(--space-4);
+  --spacing-space-5: var(--space-5);
+  --spacing-space-6: var(--space-6);
+  --spacing-space-8: var(--space-8);
+  --spacing-space-10: var(--space-10);
+  --spacing-space-12: var(--space-12);
+  --spacing-space-16: var(--space-16);
+  --spacing-space-20: var(--space-20);
+  --spacing-space-24: var(--space-24);
+  --spacing-media-gap: 2px;
+  --spacing-column: 640px;
+  --container-column: 640px;
+  --spacing-titlebar: 52px;
+  --spacing-traffic: 80px;
+  --spacing-avatar: 40px;
+  --spacing-avatar-small: 20px;
+  --spacing-avatar-preview: 28px;
+  --spacing-mark: 56px;
+  --spacing-icon-control: 44px;
+  --ease-standard: var(--ease-standard);
+  --ease-enter: var(--ease-enter);
+  --duration-fast: var(--duration-fast);
+  --duration-standard: var(--duration-standard);
+  --duration-considered: var(--duration-considered);
+  --default-transition-duration: var(--duration-fast);
+  --default-transition-timing-function: var(--ease-standard);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+  }
+
+  body {
+    font-family: var(--font-body);
+    font-size: var(--text-base);
+    line-height: var(--leading-body);
+    letter-spacing: var(--tracking-body);
+    color: var(--foreground);
+  }
+
+  html[data-native],
+  html[data-native] body,
+  html[data-native] #root {
+    background: transparent;
+  }
+
+  html:not([data-native]) body {
+    background: var(--background);
+  }
+}
+
+:root {
+  --selection: color-mix(in oklab, var(--accent) 6%, transparent);
+}
+
+:root[data-theme="dark"] {
+  --selection: color-mix(in oklab, var(--accent) 9%, transparent);
+}

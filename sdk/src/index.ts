@@ -4,5 +4,5 @@ export type { Host, Listener } from "./host";
 export type * from "./model";
 export type { Panel } from "./panel";
 export { definePlugin } from "./plugin";
-export type { Plugin } from "./plugin";
+export type { Activation, Plugin } from "./plugin";
 export type { Appearance, Theme, Token } from "./theme";
