@@ -11,7 +11,7 @@
     "generate": "cargo test -p basalt-model --quiet export_bindings",
     "dev": "bun run generate && bunx tauri dev --config app/tauri.conf.json",
     "build": "bun run generate && bun run --filter @basalt/ui build && cargo build --workspace",
-    "lint": "bun scripts/naming.ts && bun scripts/rules.ts && bunx oxlint && bun run --filter '*' typecheck && bunx knip && cargo clippy --workspace --all-targets -- -D warnings && cargo machete",
+    "lint": "bun scripts/naming.ts && bun scripts/rules.ts && bunx oxlint && bun run --filter '*' typecheck && bunx tsc --noEmit -p . && bunx knip && cargo clippy --workspace --all-targets -- -D warnings && cargo machete",
     "format": "bunx oxfmt . && cargo fmt --all",
     "test": "bun run generate && cargo test --workspace && bun test",
     "prepare": "lefthook install"
