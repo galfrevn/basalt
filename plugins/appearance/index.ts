@@ -9,6 +9,7 @@ export const appearance = definePlugin({
     context.commands.register({
       identifier: "theme.toggle",
       title: "Switch theme",
+      group: "View",
       keys: ["t"],
       run: () =>
         context.themes.apply(context.themes.current?.appearance === "dark" ? "light" : "dark"),

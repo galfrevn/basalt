@@ -1,33 +1,20 @@
-import type { Command } from "@basalt/sdk";
 import { Fragment, useId } from "react";
 import { Dialog, DialogContent } from "@/components/arc/dialog/dialog";
 import { Kbd } from "@/components/arc/kbd/kbd";
+import type { ListedCommand } from "@/host/commands";
 import { useHost, usePanel } from "@/host/context";
 import { useReturnFocus } from "./focus";
 
-const groups: readonly { title: string; scopes: readonly string[] }[] = [
-  { title: "Navigation", scopes: ["selection", "post"] },
-  { title: "View", scopes: ["panel", "theme"] },
-];
-
-function scopeOf(command: Command): string {
-  return command.identifier.split(".")[0] ?? command.identifier;
+function groupCommands(commands: readonly ListedCommand[]) {
+  const groups = new Map<string, ListedCommand[]>();
+  for (const command of commands) {
+    if (!command.keys.length) continue;
+    groups.set(command.group, [...(groups.get(command.group) ?? []), command]);
+  }
+  return [...groups].map(([title, grouped]) => ({ title, commands: grouped }));
 }
 
-function groupCommands(commands: readonly Command[]) {
-  const withKeys = commands.filter((command) => command.keys?.length);
-  const isGrouped = (command: Command) =>
-    groups.some((group) => group.scopes.includes(scopeOf(command)));
-  return [
-    ...groups.map((group) => ({
-      title: group.title,
-      commands: withKeys.filter((command) => group.scopes.includes(scopeOf(command))),
-    })),
-    { title: "More", commands: withKeys.filter((command) => !isGrouped(command)) },
-  ].filter((group) => group.commands.length);
-}
-
-function ShortcutGroup({ title, commands }: { title: string; commands: readonly Command[] }) {
+function ShortcutGroup({ title, commands }: { title: string; commands: readonly ListedCommand[] }) {
   const heading = useId();
   return (
     <section aria-labelledby={heading}>
@@ -42,10 +29,10 @@ function ShortcutGroup({ title, commands }: { title: string; commands: readonly 
           >
             <dt className="min-w-0 truncate text-base text-foreground">{command.title}</dt>
             <dd className="flex shrink-0 items-center gap-space-2 text-muted">
-              {command.keys?.map((key, position) => (
+              {command.keys.map((key, position) => (
                 <Fragment key={key}>
                   {position > 0 && <span>or</span>}
-                  <Kbd keys={[key]} />
+                  <Kbd keys={key} />
                 </Fragment>
               ))}
             </dd>
