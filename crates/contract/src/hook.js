@@ -42,11 +42,12 @@
   XMLHttpRequest.prototype.send = function (...rest) {
     const address = addresses.get(this) ?? null;
     if (isTimeline(address)) {
-      this.addEventListener("load", () => {
+      const onLoad = () => {
         if (this.responseType === "" || this.responseType === "text") {
           deliver(address, this.responseText);
         }
-      });
+      };
+      this.addEventListener("load", onLoad, { once: true });
     }
     return originalSend.apply(this, rest);
   };
