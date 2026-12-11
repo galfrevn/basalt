@@ -1,0 +1,14 @@
+{
+  "plugins": ["typescript", "react", "unicorn", "import"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error"
+  },
+  "rules": {
+    "no-unused-vars": "error"
+  },
+  "env": {
+    "builtin": true
+  },
+  "ignorePatterns": ["**/generated/**", "ui/src/components/arc/**", "**/dist/**", "target/**"]
+}
