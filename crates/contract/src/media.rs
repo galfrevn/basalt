@@ -16,12 +16,12 @@ fn parse_one_media(entity: &WireMediaEntity) -> Option<Media> {
             let width = entity
                 .original_info
                 .as_ref()
-                .and_then(|i| i.width)
+                .and_then(|info| info.width)
                 .unwrap_or(0);
             let height = entity
                 .original_info
                 .as_ref()
-                .and_then(|i| i.height)
+                .and_then(|info| info.height)
                 .unwrap_or(0);
             Some(Media::Photo(Photo {
                 source: entity.media_url_https.clone()?,
@@ -35,20 +35,21 @@ fn parse_one_media(entity: &WireMediaEntity) -> Option<Media> {
                 .video_info
                 .as_ref()
                 .into_iter()
-                .flat_map(|info| &info.variants)
+                .flat_map(|video_info| &video_info.variants)
                 .filter(|variant| variant.content_type.as_deref() == Some("video/mp4"))
+                .filter(|variant| variant.url.is_some())
                 .max_by_key(|variant| variant.bitrate.unwrap_or(0))
                 .and_then(|variant| variant.url.clone())?;
 
             let width = entity
                 .original_info
                 .as_ref()
-                .and_then(|i| i.width)
+                .and_then(|info| info.width)
                 .unwrap_or(0);
             let height = entity
                 .original_info
                 .as_ref()
-                .and_then(|i| i.height)
+                .and_then(|info| info.height)
                 .unwrap_or(0);
             let is_looping = entity.media_type == "animated_gif";
 

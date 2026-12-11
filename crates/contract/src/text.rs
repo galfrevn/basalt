@@ -2,166 +2,114 @@ use basalt_model::Fragment;
 
 use crate::wire::tweet::WireEntities;
 
+const ORIGIN: &str = "https://x.com";
+
 struct Span {
-    start: u32,
-    end: u32,
-    kind: Fragment,
+    start: usize,
+    end: usize,
+    fragment: Option<Fragment>,
 }
 
-pub(super) fn parse_text(
+impl Span {
+    fn new(indices: [u32; 2], fragment: Option<Fragment>) -> Self {
+        Self {
+            start: indices[0] as usize,
+            end: indices[1] as usize,
+            fragment,
+        }
+    }
+}
+
+pub(crate) fn fragments(
     text: &str,
     entities: Option<&WireEntities>,
-    note_tweet_text: Option<&str>,
-    note_tweet_entities: Option<&WireEntities>,
+    range: Option<[u32; 2]>,
 ) -> Vec<Fragment> {
-    let (body, body_entities) = if let Some(note_text) = note_tweet_text {
-        (note_text, note_tweet_entities)
-    } else {
-        (text, entities)
-    };
-
-    let Some(entities) = body_entities else {
-        let trimmed = body.trim();
-        if trimmed.is_empty() {
-            return Vec::new();
-        }
-        return vec![Fragment::Text {
-            text: decode_html_entities(trimmed),
-        }];
-    };
-
-    let mut spans: Vec<Span> = Vec::new();
-
-    for url_entity in &entities.urls {
-        spans.push(Span {
-            start: url_entity.indices[0],
-            end: url_entity.indices[1],
-            kind: Fragment::Link {
-                label: url_entity.display_url.clone(),
-                target: url_entity.expanded_url.clone(),
-            },
-        });
-    }
-
-    for mention in &entities.user_mentions {
-        spans.push(Span {
-            start: mention.indices[0],
-            end: mention.indices[1],
-            kind: Fragment::Mention {
-                handle: mention.screen_name.clone(),
-                target: format!("https://x.com/{}", mention.screen_name),
-            },
-        });
-    }
-
-    for hashtag in &entities.hashtags {
-        spans.push(Span {
-            start: hashtag.indices[0],
-            end: hashtag.indices[1],
-            kind: Fragment::Tag {
-                label: hashtag.text.clone(),
-                target: format!("https://x.com/hashtag/{}", hashtag.text),
-            },
-        });
-    }
-
-    let media_urls: Vec<&str> = entities.media.iter().map(|m| m.url.as_str()).collect();
-
-    spans.sort_by_key(|s| s.start);
-
-    let removed = remove_media_urls(body, &media_urls);
-
-    let mut fragments: Vec<Fragment> = Vec::new();
-    let mut position: usize = 0;
-    let chars: Vec<char> = removed.chars().collect();
-
-    for span in &spans {
-        let start = span.start as usize;
-        let end = span.end as usize;
-
-        if start > position && position <= start {
-            let end_bound = start.min(chars.len());
-            let leading = chars[position..end_bound].iter().collect::<String>();
-            let trimmed_leading = leading.trim_end().to_string();
-            if !trimmed_leading.is_empty() {
-                fragments.push(Fragment::Text {
-                    text: decode_html_entities(&trimmed_leading),
-                });
-            }
-        }
-
-        if position <= end.min(chars.len()) {
-            fragments.push(span.kind.clone());
-            position = end.min(chars.len());
-        }
-    }
-
-    if position < chars.len() {
-        let trailing: String = chars[position..].iter().collect();
-        let trimmed_trailing = trailing.trim().to_string();
-        if !trimmed_trailing.is_empty() {
-            fragments.push(Fragment::Text {
-                text: decode_html_entities(&trimmed_trailing),
-            });
-        }
-    }
-
-    fragments.retain(|f| match f {
-        Fragment::Text { text } => !text.is_empty(),
-        _ => true,
+    let characters: Vec<char> = text.chars().collect();
+    let (visible_start, visible_end) = visible(range, characters.len());
+    let mut spans = entities.map(spans).unwrap_or_default();
+    spans.retain(|span| {
+        span.start >= visible_start && span.end <= visible_end && span.start < span.end
     });
-
-    merge_adjacent_text(&mut fragments);
-
-    trim_fragment_ends(&mut fragments);
-
+    spans.sort_by_key(|span| span.start);
+    let mut fragments = Vec::new();
+    let mut position = visible_start;
+    for span in spans {
+        if span.start < position {
+            continue;
+        }
+        push_text(&mut fragments, &characters[position..span.start]);
+        fragments.extend(span.fragment);
+        position = span.end;
+    }
+    push_text(&mut fragments, &characters[position..visible_end]);
+    trim(&mut fragments);
     fragments
 }
 
-fn remove_media_urls(text: &str, media_urls: &[&str]) -> String {
-    let mut result = text.to_string();
-    for url in media_urls {
-        result = result.replace(*url, "");
-    }
-    result
-}
-
-fn decode_html_entities(text: &str) -> String {
-    text.replace("&amp;", "&")
-        .replace("&lt;", "<")
-        .replace("&gt;", ">")
-}
-
-fn merge_adjacent_text(fragments: &mut Vec<Fragment>) {
-    let mut merged: Vec<Fragment> = Vec::new();
-    let mut pending: Option<String> = None;
-
-    for fragment in fragments.drain(..) {
-        match fragment {
-            Fragment::Text { text } => {
-                let combined = match pending.take() {
-                    Some(existing) => existing + &text,
-                    None => text,
-                };
-                pending = Some(combined);
-            }
-            other => {
-                if let Some(text) = pending.take() {
-                    merged.push(Fragment::Text { text });
-                }
-                merged.push(other);
-            }
+fn visible(range: Option<[u32; 2]>, length: usize) -> (usize, usize) {
+    match range {
+        Some([start, end]) => {
+            let end = (end as usize).min(length);
+            ((start as usize).min(end), end)
         }
+        None => (0, length),
     }
-
-    if let Some(text) = pending.take() {
-        merged.push(Fragment::Text { text });
-    }
-
-    *fragments = merged;
 }
 
-fn trim_fragment_ends(fragments: &mut Vec<Fragment>) {
+fn spans(entities: &WireEntities) -> Vec<Span> {
+    let links = entities.urls.iter().map(|link| {
+        Span::new(
+            link.indices,
+            Some(Fragment::Link {
+                label: link.display_url.clone(),
+                target: link.expanded_url.clone(),
+            }),
+        )
+    });
+    let mentions = entities.user_mentions.iter().map(|mention| {
+        Span::new(
+            mention.indices,
+            Some(Fragment::Mention {
+                handle: mention.screen_name.clone(),
+                target: format!("{ORIGIN}/{}", mention.screen_name),
+            }),
+        )
+    });
+    let tags = entities.hashtags.iter().map(|tag| {
+        Span::new(
+            tag.indices,
+            Some(Fragment::Tag {
+                label: tag.text.clone(),
+                target: format!("{ORIGIN}/hashtag/{}", tag.text),
+            }),
+        )
+    });
+    let media = entities
+        .media
+        .iter()
+        .map(|reference| Span::new(reference.indices, None));
+    links.chain(mentions).chain(tags).chain(media).collect()
+}
+
+fn push_text(fragments: &mut Vec<Fragment>, characters: &[char]) {
+    if characters.is_empty() {
+        return;
+    }
+    let text = decode(&characters.iter().collect::<String>());
+    match fragments.last_mut() {
+        Some(Fragment::Text { text: previous }) => previous.push_str(&text),
+        _ => fragments.push(Fragment::Text { text }),
+    }
+}
+
+fn decode(text: &str) -> String {
+    text.replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&amp;", "&")
+}
+
+fn trim(fragments: &mut Vec<Fragment>) {
     if let Some(Fragment::Text { text }) = fragments.first_mut() {
         *text = text.trim_start().to_string();
         if text.is_empty() {
@@ -173,5 +121,136 @@ fn trim_fragment_ends(fragments: &mut Vec<Fragment>) {
         if text.is_empty() {
             fragments.pop();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::wire::tweet::{WireHashtag, WireMediaRef, WireMention, WireUrl};
+
+    fn indices(text: &str, needle: &str) -> [u32; 2] {
+        let byte_start = text.find(needle).expect("the needle is in the text");
+        let start = text[..byte_start].chars().count() as u32;
+        [start, start + needle.chars().count() as u32]
+    }
+
+    fn link(text: &str, short: &str, display: &str) -> WireUrl {
+        WireUrl {
+            expanded_url: format!("https://{display}"),
+            display_url: String::from(display),
+            indices: indices(text, short),
+        }
+    }
+
+    fn plain(text: &str) -> Fragment {
+        Fragment::Text {
+            text: String::from(text),
+        }
+    }
+
+    #[test]
+    fn spaces_around_links_mentions_and_tags_survive() {
+        let text = "Hi! https://t.co/abc @person and #rust end";
+        let entities = WireEntities {
+            urls: vec![link(text, "https://t.co/abc", "example.com")],
+            user_mentions: vec![WireMention {
+                screen_name: String::from("person"),
+                indices: indices(text, "@person"),
+            }],
+            hashtags: vec![WireHashtag {
+                text: String::from("rust"),
+                indices: indices(text, "#rust"),
+            }],
+            media: Vec::new(),
+        };
+        assert_eq!(
+            fragments(text, Some(&entities), None),
+            vec![
+                plain("Hi! "),
+                Fragment::Link {
+                    label: String::from("example.com"),
+                    target: String::from("https://example.com"),
+                },
+                plain(" "),
+                Fragment::Mention {
+                    handle: String::from("person"),
+                    target: String::from("https://x.com/person"),
+                },
+                plain(" and "),
+                Fragment::Tag {
+                    label: String::from("rust"),
+                    target: String::from("https://x.com/hashtag/rust"),
+                },
+                plain(" end"),
+            ]
+        );
+    }
+
+    #[test]
+    fn the_media_address_is_removed_and_later_entities_keep_their_place() {
+        let text = "Look https://t.co/media then https://t.co/link";
+        let entities = WireEntities {
+            urls: vec![link(text, "https://t.co/link", "example.com")],
+            user_mentions: Vec::new(),
+            hashtags: Vec::new(),
+            media: vec![WireMediaRef {
+                indices: indices(text, "https://t.co/media"),
+            }],
+        };
+        assert_eq!(
+            fragments(text, Some(&entities), None),
+            vec![
+                plain("Look  then "),
+                Fragment::Link {
+                    label: String::from("example.com"),
+                    target: String::from("https://example.com"),
+                },
+            ]
+        );
+    }
+
+    #[test]
+    fn the_display_range_counts_characters_and_drops_what_lies_outside() {
+        let text = "@reply café ☕ done https://t.co/media";
+        let start = indices(text, "café")[0];
+        let end = indices(text, "done")[1];
+        let entities = WireEntities {
+            urls: Vec::new(),
+            user_mentions: vec![WireMention {
+                screen_name: String::from("reply"),
+                indices: indices(text, "@reply"),
+            }],
+            hashtags: Vec::new(),
+            media: Vec::new(),
+        };
+        assert_eq!(
+            fragments(text, Some(&entities), Some([start, end])),
+            vec![plain("café ☕ done")]
+        );
+    }
+
+    #[test]
+    fn a_range_past_the_end_is_clamped() {
+        assert_eq!(
+            fragments("short", None, Some([0, 400])),
+            vec![plain("short")]
+        );
+    }
+
+    #[test]
+    fn escaped_characters_are_decoded_once() {
+        assert_eq!(
+            fragments("a &amp;lt; b &amp; c &gt; d", None, None),
+            vec![plain("a &lt; b & c > d")]
+        );
+    }
+
+    #[test]
+    fn only_the_whole_text_is_trimmed() {
+        assert_eq!(
+            fragments("  plain text  ", None, None),
+            vec![plain("plain text")]
+        );
     }
 }

@@ -12,8 +12,6 @@ const SIGN_IN_PATHS: &[&str] = &[
     "/i/flow/single_sign_on",
 ];
 
-const TIMELINE_PATHS: &[&str] = &["/i/api/graphql/"];
-
 const HOME_TIMELINE_ENDPOINTS: [&str; 2] = ["HomeTimeline", "HomeLatestTimeline"];
 
 pub(super) fn locate(address: &str) -> Result<Location, url::ParseError> {
@@ -28,12 +26,12 @@ pub(super) fn locate(address: &str) -> Result<Location, url::ParseError> {
         return Ok(Location::Timeline);
     }
 
-    if SIGN_IN_PATHS.iter().any(|p| *p == url.path()) || url.path().starts_with("/i/flow/") {
+    if SIGN_IN_PATHS
+        .iter()
+        .any(|path_entry| *path_entry == url.path())
+        || url.path().starts_with("/i/flow/")
+    {
         return Ok(Location::SignIn);
-    }
-
-    if TIMELINE_PATHS.iter().any(|p| url.path().starts_with(p)) {
-        return Ok(Location::Elsewhere);
     }
 
     Ok(Location::Elsewhere)
@@ -49,17 +47,71 @@ pub(super) fn is_timeline_operation(address: &str) -> bool {
     if !HOSTS.contains(&host) {
         return false;
     }
-    HOME_TIMELINE_ENDPOINTS
-        .iter()
-        .any(|endpoint| url.path().contains(endpoint))
+    let Some(last_segment) = url
+        .path_segments()
+        .and_then(|mut segments| segments.next_back())
+    else {
+        return false;
+    };
+    HOME_TIMELINE_ENDPOINTS.contains(&last_segment)
 }
 
 pub(super) fn requested_cursor(address: &str) -> Option<String> {
     let url = Url::parse(address).ok()?;
     url.query_pairs()
-        .find(|(key, _)| key == "variables")
+        .find(|(parameter_key, _)| parameter_key == "variables")
         .and_then(|(_, value)| {
             let parsed: serde_json::Value = serde_json::from_str(&value).ok()?;
             parsed.get("cursor")?.as_str().map(String::from)
         })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn exact_timeline_endpoints_match() {
+        assert!(is_timeline_operation(
+            "https://x.com/i/api/graphql/abc/HomeTimeline"
+        ));
+        assert!(is_timeline_operation(
+            "https://x.com/i/api/graphql/abc/HomeLatestTimeline"
+        ));
+    }
+
+    #[test]
+    fn home_timeline_something_is_rejected() {
+        assert!(!is_timeline_operation(
+            "https://x.com/i/api/graphql/abc/HomeTimelineSomething"
+        ));
+    }
+
+    #[test]
+    fn unrelated_paths_are_rejected() {
+        assert!(!is_timeline_operation(
+            "https://x.com/i/api/graphql/abc/SomeOtherOperation"
+        ));
+        assert!(!is_timeline_operation("https://x.com/home"));
+        assert!(!is_timeline_operation(
+            "https://other.com/i/api/graphql/abc/HomeTimeline"
+        ));
+    }
+
+    #[test]
+    fn sign_in_paths_are_located() {
+        assert_eq!(
+            locate("https://x.com/i/flow/login").unwrap(),
+            Location::SignIn
+        );
+        assert_eq!(
+            locate("https://x.com/i/flow/signup").unwrap(),
+            Location::SignIn
+        );
+        assert_eq!(
+            locate("https://x.com/i/flow/single_sign_on").unwrap(),
+            Location::SignIn
+        );
+        assert_eq!(locate("https://x.com/login").unwrap(), Location::SignIn);
+    }
 }

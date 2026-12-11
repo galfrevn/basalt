@@ -10,20 +10,19 @@ pub(crate) struct WireEntry {
 
 #[derive(serde::Deserialize)]
 #[serde(tag = "entryType")]
-#[allow(clippy::enum_variant_names)]
 pub(crate) enum WireEntryContent {
     #[serde(rename = "TimelineTimelineItem")]
-    TimelineItem {
+    Item {
         #[serde(rename = "itemContent", default)]
         item_content: Option<WireItemContent>,
     },
     #[serde(rename = "TimelineTimelineModule")]
-    TimelineModule {
+    Module {
         #[serde(default)]
         items: Vec<WireModuleItem>,
     },
     #[serde(rename = "TimelineTimelineCursor")]
-    TimelineCursor {
+    Cursor {
         value: String,
         #[serde(rename = "cursorType")]
         cursor_type: String,
@@ -35,7 +34,7 @@ pub(crate) struct WireItemContent {
     #[serde(default)]
     pub tweet_results: Option<TweetResults>,
     #[serde(rename = "promotedMetadata", default)]
-    pub promoted_metadata: Option<serde_json::Value>,
+    pub promoted_metadata: Option<serde::de::IgnoredAny>,
 }
 
 #[derive(serde::Deserialize)]
@@ -50,15 +49,4 @@ pub(crate) struct WireModuleItem {
 pub(crate) struct WireModuleItemInner {
     #[serde(rename = "itemContent", default)]
     pub item_content: Option<WireItemContent>,
-}
-
-#[derive(serde::Deserialize)]
-pub(crate) struct AddEntriesInstruction {
-    #[serde(default)]
-    pub entries: Vec<WireEntry>,
-}
-
-#[derive(serde::Deserialize)]
-pub(crate) struct ReplaceEntryInstruction {
-    pub entry: WireEntry,
 }

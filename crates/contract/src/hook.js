@@ -42,12 +42,14 @@
   XMLHttpRequest.prototype.send = function (...rest) {
     const address = addresses.get(this) ?? null;
     if (isTimeline(address)) {
-      const onLoad = () => {
-        if (this.responseType === "" || this.responseType === "text") {
+      const onSettled = () => {
+        const isSuccessful = this.status >= 200 && this.status < 300;
+        const isText = this.responseType === "" || this.responseType === "text";
+        if (isSuccessful && isText) {
           deliver(address, this.responseText);
         }
       };
-      this.addEventListener("load", onLoad, { once: true });
+      this.addEventListener("loadend", onSettled, { once: true });
     }
     return originalSend.apply(this, rest);
   };
