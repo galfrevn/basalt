@@ -14,6 +14,7 @@
   --color-border-subtle: var(--border-subtle);
   --color-accent: var(--accent);
   --color-accent-subtle: var(--accent-subtle);
+  --color-selection: var(--selection);
   --color-accent-strong: var(--accent-strong);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
@@ -99,4 +100,12 @@
   html:not([data-native]) body {
     background: var(--background);
   }
+}
+
+:root {
+  --selection: color-mix(in oklab, var(--accent) 6%, transparent);
+}
+
+:root[data-theme="dark"] {
+  --selection: color-mix(in oklab, var(--accent) 9%, transparent);
 }

@@ -32,7 +32,7 @@ export function Post({
     <article
       className={classes(
         "border-b border-border-subtle px-space-5 py-space-4 transition-colors ease-standard last:border-b-0 hover:bg-surface-muted/50 motion-reduce:transition-none",
-        selection === entry.identifier && "bg-accent-subtle shadow-selected hover:bg-accent-subtle",
+        selection === entry.identifier && "bg-selection shadow-selected hover:bg-selection",
       )}
       data-entry={entry.identifier}
       data-selected={selection === entry.identifier || undefined}
