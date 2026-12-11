@@ -12,6 +12,7 @@
     "allow-load-more",
     "allow-open",
     "allow-set-theme",
+    "allow-set-layout",
     "allow-set-words"
   ]
 }

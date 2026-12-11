@@ -5,6 +5,7 @@ const COMMANDS: &[&str] = &[
     "load_more",
     "open",
     "set_theme",
+    "set_layout",
     "set_words",
     "capture",
 ];
