@@ -9,5 +9,6 @@
 - light and dark themes on a translucent window with an integrated title bar
 - keyboard shortcuts: `j`, `k`, `Enter`, `t`, `f` and `?`
 - voiceover labels for posts, counts and controls, and reduce motion respected everywhere
-- a typescript plugin sdk for commands, themes and filter words
+- a typescript plugin sdk for commands, themes and filter words, with key chords such as
+  `mod+k`, reported key conflicts and failing plugins kept apart from the rest
 - repository tooling and checks

@@ -1,49 +1,98 @@
 # Plugins
 
-A plugin is a TypeScript module that receives the host and registers what it adds. Every
-registration returns a `Disposable`, and the host disposes all of them when the plugin stops.
-The rules that decide what a post is and what gets hidden stay in the Rust core; a plugin adds
-commands, themes and words, and reads the snapshot the core sends.
+A plugin is a TypeScript module that adds commands, shortcuts, themes and filter words. It gets a
+`context` when it starts and registers what it adds through it. The rules that decide what a post
+is and what gets hidden stay in the Rust core; a plugin reads the snapshot the core sends and asks
+for changes.
 
-## A first plugin
+## A complete plugin
+
+This one adds `shift+s`, which hides posts that mention spoilers and shows them again on the next
+press.
 
 ```ts
-import { definePlugin } from "@basalt/sdk";
+import { definePlugin, type Disposable } from "@basalt/sdk";
 
-export const quiet = definePlugin({
-  identifier: "quiet",
-  title: "Quiet",
-  activate: (host) => [
-    host.filter.contribute("quiet", ["spoiler", "breaking"]),
-    host.themes.register({
-      identifier: "dusk",
-      title: "Dusk",
-      appearance: "dark",
-      tokens: { background: "#15131a", accent: "#c4a7ff" },
-    }),
-    host.commands.register({
-      identifier: "quiet.dusk",
-      title: "Switch to dusk",
-      keys: ["d"],
-      run: (current) => current.themes.apply("dusk"),
-    }),
-  ],
+export const spoilers = definePlugin({
+  identifier: "spoilers",
+  title: "Spoilers",
+  setup(context) {
+    let hidden: Disposable | null = null;
+    context.commands.register({
+      identifier: "spoilers.toggle",
+      title: "Hide spoilers",
+      group: "Filters",
+      keys: ["shift+s"],
+      run() {
+        if (hidden) {
+          hidden.dispose();
+          hidden = null;
+        } else {
+          hidden = context.filter.contribute(["spoiler", "finale", "leaked"]);
+        }
+      },
+    });
+  },
 });
 ```
 
-Add it to the list in `plugins/index.ts` and it runs at the next start.
+Put it in `plugins/spoilers/index.ts` and add it to the list in `plugins/index.ts`:
 
-## What the host offers
+```ts
+export const plugins: readonly Plugin[] = [navigation, appearance, panels, spoilers];
+```
 
-- `snapshot` and `subscribe`: the session, the feed with its filtered posts, and the preferences.
-- `commands`: register a command with optional keys, run one, or list them.
-- `themes`: register a light or dark theme that overrides any of the design tokens, apply one,
-  or list them.
-- `filter.contribute`: add words to the filter under a source name. Hidden posts carry the word
-  and the source as their reason.
-- `feed`: load more posts or open a post in the browser.
-- `selection`: read, move or set the selected post.
-- `panels`: open or close the filtered and shortcuts panels.
+It runs at the next start, and its command appears in the shortcuts dialog (`?`) in the order of
+that list.
 
-The types live in `sdk/src`, and the model types are generated from the Rust model by
-`bun run generate`.
+## Keys
+
+| Write             | Means                                                           |
+| ----------------- | --------------------------------------------------------------- |
+| `j`               | the letter, without modifiers                                   |
+| `shift+j`         | the letter with shift; `J` alone is refused as ambiguous        |
+| `mod+k`           | Command and the letter; `cmd`, `command` and `meta` are aliases |
+| `alt+j`, `ctrl+j` | Option or Control and the letter; `option` and `control` work   |
+| `?`, `/`, `1`     | the symbol as typed; it already includes shift, so no `shift+`  |
+| `Enter`, `Escape` | a named key, in any case                                        |
+
+The other named keys are `space`, `tab`, `backspace`, `delete`, `up`, `down`, `left`, `right`,
+`home`, `end`, `pageup`, `pagedown` and `plus`.
+
+A key that another command already uses is never taken over: the first command keeps it, the
+second loses only that key, and the conflict is printed to the console while `bun run dev` runs.
+The same happens to a malformed key and to a command, theme or plugin whose identifier is taken.
+Shortcuts do not run while the reader types in a field.
+
+## Lifetime and failures
+
+- Everything a plugin registers, in `setup` or later, is undone when the plugin stops. Each
+  registration also returns a `Disposable`, to undo one thing early, as the example does.
+- A `setup` that throws, or an async `setup` that rejects, stops only that plugin and undoes what
+  it had registered. The app and the other plugins keep running.
+- A command that throws shows a short notice; a snapshot listener that throws is reported and
+  the other listeners still run.
+- Start actions from commands, which run on a key the reader pressed. A snapshot listener should
+  only read.
+
+## Reference
+
+| Member                                       | What it does                                                    |
+| -------------------------------------------- | --------------------------------------------------------------- |
+| `definePlugin({ identifier, title, setup })` | declares a plugin; `title` is the default group of its commands |
+| `context.snapshot`                           | the session, the feed with its filtered posts, the preferences  |
+| `context.subscribe(listener)`                | calls `listener` with every new snapshot                        |
+| `context.commands.register(command)`         | adds `{ identifier, title, group?, keys?, run }`                |
+| `context.themes.register(theme)`             | adds `{ identifier, title, appearance, tokens? }`               |
+| `context.themes.apply(identifier)`           | switches to a theme and saves the choice                        |
+| `context.themes.current`                     | the theme in use, when it is registered                         |
+| `context.filter.contribute(words)`           | hides posts with any of the words; the reason shows the word    |
+| `context.feed.loadMore()`                    | loads the next posts                                            |
+| `context.feed.open(post)`                    | opens a post in the browser                                     |
+| `context.selection.current`                  | the selected entry, or `null`                                   |
+| `context.selection.move(offset)`             | moves the selection by `offset` entries                         |
+| `context.selection.set(entry)`               | selects an entry, or clears with `null`                         |
+| `context.panels.toggle(panel)`               | opens or closes `"filtered"` or `"shortcuts"`                   |
+
+`register`, `contribute` and `subscribe` return a `Disposable`. The types live in `sdk/src`; the
+model types are generated from the Rust model by `bun run generate`.
