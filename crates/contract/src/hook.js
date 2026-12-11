@@ -1,5 +1,5 @@
 {
-  const timeline = /\/i\/api\/graphql\/[^/]+\/(HomeTimeline|HomeLatestTimeline)$/;
+  const timeline = /^(\/i\/api)?\/graphql\/[^/]+\/(HomeTimeline|HomeLatestTimeline)$/;
   const addresses = new WeakMap();
 
   const resolve = (target) => {

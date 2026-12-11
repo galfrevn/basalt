@@ -3,6 +3,8 @@ use url::Url;
 
 const HOSTS: [&str; 2] = ["x.com", "twitter.com"];
 
+const OPERATION_HOSTS: [&str; 3] = ["x.com", "api.x.com", "twitter.com"];
+
 const SIGN_IN_PATHS: &[&str] = &[
     "/",
     "/login",
@@ -44,7 +46,7 @@ pub(super) fn is_timeline_operation(address: &str) -> bool {
     let Some(host) = url.host_str() else {
         return false;
     };
-    if !HOSTS.contains(&host) {
+    if !OPERATION_HOSTS.contains(&host) {
         return false;
     }
     let Some(last_segment) = url
@@ -69,6 +71,19 @@ pub(super) fn requested_cursor(address: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn timeline_endpoints_on_the_api_host_match() {
+        assert!(is_timeline_operation(
+            "https://api.x.com/graphql/abc/HomeTimeline?variables=%7B%7D"
+        ));
+        assert!(is_timeline_operation(
+            "https://api.x.com/graphql/abc/HomeLatestTimeline"
+        ));
+        assert!(!is_timeline_operation(
+            "https://api.x.com/graphql/abc/HomeTimelineSettings"
+        ));
+    }
 
     #[test]
     fn exact_timeline_endpoints_match() {
