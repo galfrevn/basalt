@@ -5,20 +5,15 @@ pub(crate) struct TweetResults {
 }
 
 #[derive(serde::Deserialize)]
-#[serde(untagged)]
-pub(crate) enum TweetResult {
-    Known(KnownTweetResult),
-    Unknown(serde_json::Value),
-}
-
-#[derive(serde::Deserialize)]
 #[serde(tag = "__typename")]
-pub(crate) enum KnownTweetResult {
+pub(crate) enum TweetResult {
     Tweet(Box<WireTweet>),
     #[serde(rename = "TweetWithVisibilityResults")]
-    TweetWithVisibilityResults {
+    Limited {
         tweet: Box<WireTweet>,
     },
+    #[serde(other)]
+    Unknown,
 }
 
 #[derive(serde::Deserialize, Default)]
@@ -134,7 +129,7 @@ pub(crate) struct WireHashtag {
 
 #[derive(serde::Deserialize)]
 pub(crate) struct WireMediaRef {
-    pub url: String,
+    pub indices: [u32; 2],
 }
 
 #[derive(serde::Deserialize, Default)]

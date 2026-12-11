@@ -7,12 +7,10 @@ use crate::address::{self, locate, requested_cursor};
 use crate::date::parse_created_at;
 use crate::error::ContractError;
 use crate::media::parse_media;
-use crate::text::parse_text;
+use crate::text::fragments;
 use crate::wire::response::TimelineResponse;
-use crate::wire::timeline::{
-    AddEntriesInstruction, ReplaceEntryInstruction, WireEntry, WireEntryContent, WireItemContent,
-};
-use crate::wire::tweet::{KnownTweetResult, TweetResult, TweetResults, WireTweet, WireUser};
+use crate::wire::timeline::{WireEntry, WireEntryContent, WireItemContent};
+use crate::wire::tweet::{TweetResult, TweetResults, WireTweet, WireUser};
 
 pub struct Contract;
 
@@ -45,8 +43,8 @@ impl Site for Contract {
         let instructions = response
             .data
             .as_ref()
-            .and_then(|d| d.home.as_ref())
-            .and_then(|h| h.home_timeline_urt.as_ref())
+            .and_then(|data_field| data_field.home.as_ref())
+            .and_then(|home_field| home_field.home_timeline_urt.as_ref())
             .map(|urt| &urt.instructions);
 
         let Some(instructions) = instructions else {
@@ -59,37 +57,32 @@ impl Site for Contract {
         };
 
         for value in instructions {
-            let type_field = value.get("type").and_then(|v| v.as_str());
+            let type_field = value.get("type").and_then(|json_value| json_value.as_str());
 
             match type_field {
                 Some("TimelineAddEntries") => {
-                    let Ok(instruction) =
-                        serde_json::from_value::<AddEntriesInstruction>(value.clone())
+                    let Some(entries_array) =
+                        value.get("entries").and_then(|entries| entries.as_array())
                     else {
                         continue;
                     };
-                    for entry in &instruction.entries {
-                        page.entries.extend(build_entries(entry));
+                    for entry_value in entries_array {
+                        let Ok(entry) = serde_json::from_value::<WireEntry>(entry_value.clone())
+                        else {
+                            continue;
+                        };
+                        if !place_cursor(&mut page, &entry) {
+                            page.entries.extend(build_entries(&entry));
+                        }
                     }
                 }
                 Some("TimelineReplaceEntry") => {
-                    let Ok(instruction) =
-                        serde_json::from_value::<ReplaceEntryInstruction>(value.clone())
-                    else {
+                    let Some(entry) = value.get("entry").and_then(|entry_json| {
+                        serde_json::from_value::<WireEntry>(entry_json.clone()).ok()
+                    }) else {
                         continue;
                     };
-                    if let Some(cursor) = build_cursor(&instruction.entry) {
-                        let cursor_type = instruction
-                            .entry
-                            .content
-                            .as_ref()
-                            .and_then(content_cursor_type);
-                        match cursor_type.as_deref() {
-                            Some("Top") => page.top = Some(cursor),
-                            Some("Bottom") => page.bottom = Some(cursor),
-                            _ => {}
-                        }
-                    }
+                    place_cursor(&mut page, &entry);
                 }
                 _ => {}
             }
@@ -99,16 +92,33 @@ impl Site for Contract {
     }
 }
 
+fn place_cursor(page: &mut Page, entry: &WireEntry) -> bool {
+    let Some(cursor) = build_cursor(entry) else {
+        return false;
+    };
+    match entry
+        .content
+        .as_ref()
+        .and_then(content_cursor_type)
+        .as_deref()
+    {
+        Some("Top") => page.top = Some(cursor),
+        Some("Bottom") => page.bottom = Some(cursor),
+        _ => {}
+    }
+    true
+}
+
 fn content_cursor_type(content: &WireEntryContent) -> Option<String> {
     match content {
-        WireEntryContent::TimelineCursor { cursor_type, .. } => Some(cursor_type.clone()),
+        WireEntryContent::Cursor { cursor_type, .. } => Some(cursor_type.clone()),
         _ => None,
     }
 }
 
 fn build_entries(entry: &WireEntry) -> Vec<Entry> {
     match &entry.content {
-        Some(WireEntryContent::TimelineItem { item_content }) => {
+        Some(WireEntryContent::Item { item_content }) => {
             let Some(item) = item_content.as_ref() else {
                 return Vec::new();
             };
@@ -120,7 +130,7 @@ fn build_entries(entry: &WireEntry) -> Vec<Entry> {
                 None => Vec::new(),
             }
         }
-        Some(WireEntryContent::TimelineModule { items }) => {
+        Some(WireEntryContent::Module { items }) => {
             let mut entries = Vec::new();
             for module_item in items {
                 let Some(inner) = &module_item.item else {
@@ -162,23 +172,18 @@ fn build_entry(
     let (post, reposted_by) = if let Some(repost_result) = tweet
         .legacy
         .as_ref()
-        .and_then(|l| l.retweeted_status_result.as_ref())
-        .and_then(|r| r.result.as_ref())
+        .and_then(|legacy| legacy.reposted.as_ref())
+        .and_then(|nested| nested.result.as_ref())
     {
         let original_tweet = unwrap_tweet(repost_result)?;
-        (build_post(original_tweet, false)?, outer_author)
+        (build_post(original_tweet, true)?, outer_author)
     } else {
         (build_post(tweet, true)?, None)
     };
 
-    let permalink = format!(
-        "https://x.com/{}/status/{}",
-        post.author.handle, post.identifier.0
-    );
-
     Some(Entry {
         identifier: EntryIdentifier(entry_identifier.to_string()),
-        post: Post { permalink, ..post },
+        post,
         reposted_by,
         is_promoted,
     })
@@ -186,11 +191,8 @@ fn build_entry(
 
 fn unwrap_tweet(result: &TweetResult) -> Option<&WireTweet> {
     match result {
-        TweetResult::Known(known) => match known {
-            KnownTweetResult::Tweet(tweet) => Some(tweet),
-            KnownTweetResult::TweetWithVisibilityResults { tweet } => Some(tweet),
-        },
-        TweetResult::Unknown(_) => None,
+        TweetResult::Tweet(tweet) | TweetResult::Limited { tweet } => Some(tweet),
+        TweetResult::Unknown => None,
     }
 }
 
@@ -202,33 +204,38 @@ fn build_author_from_tweet(tweet: &WireTweet) -> Option<Author> {
 }
 
 fn build_author(user: &WireUser) -> Option<Author> {
-    let rest_identifier = user
-        .rest_identifier
-        .clone()
-        .or_else(|| user.legacy.as_ref().and_then(|l| l.screen_name.clone()))?;
+    let rest_identifier = user.rest_identifier.clone().or_else(|| {
+        user.legacy
+            .as_ref()
+            .and_then(|legacy| legacy.screen_name.clone())
+    })?;
 
     let name = user
         .core
         .as_ref()
-        .and_then(|c| c.name.clone())
-        .or_else(|| user.legacy.as_ref().and_then(|l| l.name.clone()))
+        .and_then(|user_core| user_core.name.clone())
+        .or_else(|| user.legacy.as_ref().and_then(|legacy| legacy.name.clone()))
         .unwrap_or_default();
 
     let handle = user
         .core
         .as_ref()
-        .and_then(|c| c.screen_name.clone())
-        .or_else(|| user.legacy.as_ref().and_then(|l| l.screen_name.clone()))
+        .and_then(|user_core| user_core.screen_name.clone())
+        .or_else(|| {
+            user.legacy
+                .as_ref()
+                .and_then(|legacy| legacy.screen_name.clone())
+        })
         .unwrap_or_default();
 
     let raw_avatar = user
         .avatar
         .as_ref()
-        .and_then(|a| a.image_url.clone())
+        .and_then(|avatar_url| avatar_url.image_url.clone())
         .or_else(|| {
             user.legacy
                 .as_ref()
-                .and_then(|l| l.profile_image_url_https.clone())
+                .and_then(|legacy| legacy.profile_image_url_https.clone())
         });
 
     let avatar = raw_avatar.map(|url| url.replace("_normal.", "_bigger."));
@@ -252,71 +259,69 @@ fn build_post(tweet: &WireTweet, include_quote: bool) -> Option<Post> {
     let legacy = tweet.legacy.as_ref();
 
     let created_at = legacy
-        .and_then(|l| l.created_at.as_deref())
+        .and_then(|legacy_field| legacy_field.created_at.as_deref())
         .and_then(|raw| parse_created_at(raw).ok())
         .unwrap_or_default();
 
-    let note_tweet_text = tweet
+    let note = tweet
         .note_tweet
         .as_ref()
-        .and_then(|n| n.note_tweet_results.as_ref())
-        .and_then(|r| r.result.as_ref())
-        .and_then(|r| r.text.as_deref());
-
-    let note_tweet_entities = tweet
-        .note_tweet
-        .as_ref()
-        .and_then(|n| n.note_tweet_results.as_ref())
-        .and_then(|r| r.result.as_ref())
-        .and_then(|r| r.entity_set.as_ref());
-
-    let entities = legacy.and_then(|l| l.entities.as_ref());
-
-    let raw_text_full = legacy.and_then(|l| l.full_text.as_deref()).unwrap_or("");
-    let raw_text = if note_tweet_text.is_some() {
-        raw_text_full
-    } else {
-        match legacy.and_then(|l| l.display_text_range) {
-            Some([_start, end]) => {
-                let end_index = end as usize;
-                if end_index <= raw_text_full.len() {
-                    &raw_text_full[..end_index]
-                } else {
-                    raw_text_full
-                }
-            }
-            None => raw_text_full,
-        }
+        .and_then(|note| note.note_tweet_results.as_ref())
+        .and_then(|results| results.result.as_ref());
+    let text = match note.and_then(|result| result.text.as_deref()) {
+        Some(long_text) => fragments(
+            long_text,
+            note.and_then(|result| result.entity_set.as_ref()),
+            None,
+        ),
+        None => fragments(
+            legacy
+                .and_then(|field| field.full_text.as_deref())
+                .unwrap_or_default(),
+            legacy.and_then(|field| field.entities.as_ref()),
+            legacy.and_then(|field| field.display_text_range),
+        ),
     };
 
-    let text = parse_text(raw_text, entities, note_tweet_text, note_tweet_entities);
-
-    let media = parse_media(legacy.and_then(|l| l.extended_entities.as_ref()));
+    let media =
+        parse_media(legacy.and_then(|legacy_field| legacy_field.extended_entities.as_ref()));
 
     let counts = Counts {
-        replies: legacy.and_then(|l| l.reply_count).unwrap_or(0),
-        reposts: legacy.and_then(|l| l.retweet_count).unwrap_or(0),
-        quotes: legacy.and_then(|l| l.quote_count).unwrap_or(0),
-        likes: legacy.and_then(|l| l.favorite_count).unwrap_or(0),
-        bookmarks: legacy.and_then(|l| l.bookmark_count).unwrap_or(0),
+        replies: legacy
+            .and_then(|legacy_field| legacy_field.reply_count)
+            .unwrap_or(0),
+        reposts: legacy
+            .and_then(|legacy_field| legacy_field.retweet_count)
+            .unwrap_or(0),
+        quotes: legacy
+            .and_then(|legacy_field| legacy_field.quote_count)
+            .unwrap_or(0),
+        likes: legacy
+            .and_then(|legacy_field| legacy_field.favorite_count)
+            .unwrap_or(0),
+        bookmarks: legacy
+            .and_then(|legacy_field| legacy_field.bookmark_count)
+            .unwrap_or(0),
         views: tweet
             .views
             .as_ref()
-            .and_then(|v| v.count.as_deref())
-            .and_then(|c| c.parse::<u32>().ok()),
+            .and_then(|views| views.count.as_deref())
+            .and_then(|count| count.parse::<u32>().ok()),
     };
 
     let quote = if include_quote {
         tweet
-            .quoted_status_result
+            .quoted
             .as_ref()
-            .and_then(|r| r.result.as_ref())
+            .and_then(|nested| nested.result.as_ref())
             .and_then(|result| unwrap_tweet(result))
             .and_then(|quoted_tweet| build_post(quoted_tweet, false))
             .map(Box::new)
     } else {
         None
     };
+
+    let permalink = format!("https://x.com/{}/status/{}", author.handle, rest_identifier);
 
     Some(Post {
         identifier: PostIdentifier(rest_identifier),
@@ -326,13 +331,13 @@ fn build_post(tweet: &WireTweet, include_quote: bool) -> Option<Post> {
         media,
         counts,
         quote,
-        permalink: String::new(),
+        permalink,
     })
 }
 
 fn build_cursor(entry: &WireEntry) -> Option<Cursor> {
     match &entry.content {
-        Some(WireEntryContent::TimelineCursor { value, .. }) => Some(Cursor(value.clone())),
+        Some(WireEntryContent::Cursor { value, .. }) => Some(Cursor(value.clone())),
         _ => None,
     }
 }
