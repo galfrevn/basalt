@@ -2,9 +2,11 @@ pre-commit:
   parallel: false
   commands:
     naming:
-      run: bun scripts/naming.ts
+      run: bun scripts/naming.ts {staged_files}
+      stage_fixed: false
     rules:
-      run: bun scripts/rules.ts
+      run: bun scripts/rules.ts {staged_files}
+      stage_fixed: false
     format:
       glob: "*.{ts,tsx,json,css,md}"
       run: bunx oxfmt --check {staged_files}
