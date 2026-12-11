@@ -87,7 +87,6 @@ pub(crate) struct WireLegacyUser {
 #[derive(serde::Deserialize, Default)]
 pub(crate) struct WireLegacy {
     pub full_text: Option<String>,
-    #[allow(dead_code)]
     pub display_text_range: Option<[u32; 2]>,
     pub created_at: Option<String>,
     pub reply_count: Option<u32>,

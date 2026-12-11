@@ -256,10 +256,6 @@ fn build_post(tweet: &WireTweet, include_quote: bool) -> Option<Post> {
         .and_then(|raw| parse_created_at(raw).ok())
         .unwrap_or_default();
 
-    let raw_text = legacy.and_then(|l| l.full_text.as_deref()).unwrap_or("");
-
-    let entities = legacy.and_then(|l| l.entities.as_ref());
-
     let note_tweet_text = tweet
         .note_tweet
         .as_ref()
@@ -273,6 +269,25 @@ fn build_post(tweet: &WireTweet, include_quote: bool) -> Option<Post> {
         .and_then(|n| n.note_tweet_results.as_ref())
         .and_then(|r| r.result.as_ref())
         .and_then(|r| r.entity_set.as_ref());
+
+    let entities = legacy.and_then(|l| l.entities.as_ref());
+
+    let raw_text_full = legacy.and_then(|l| l.full_text.as_deref()).unwrap_or("");
+    let raw_text = if note_tweet_text.is_some() {
+        raw_text_full
+    } else {
+        match legacy.and_then(|l| l.display_text_range) {
+            Some([_start, end]) => {
+                let end_index = end as usize;
+                if end_index <= raw_text_full.len() {
+                    &raw_text_full[..end_index]
+                } else {
+                    raw_text_full
+                }
+            }
+            None => raw_text_full,
+        }
+    };
 
     let text = parse_text(raw_text, entities, note_tweet_text, note_tweet_entities);
 
