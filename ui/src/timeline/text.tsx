@@ -1,5 +1,4 @@
 import type { Fragment } from "@basalt/sdk";
-import { openUrl } from "@tauri-apps/plugin-opener";
 import { ExpandableText } from "@/components/arc/expandable-text/expandable-text";
 import { useHost } from "@/host/context";
 
@@ -17,11 +16,7 @@ export function PostText({ fragments }: { fragments: Fragment[] }) {
             onClick={(event) => {
               event.preventDefault();
               event.stopPropagation();
-              const opening =
-                "__TAURI_INTERNALS__" in window
-                  ? openUrl(fragment.target)
-                  : Promise.resolve(window.open(fragment.target, "_blank", "noopener,noreferrer"));
-              void opening.catch(() => host.failure.set("The link could not be opened."));
+              void host.links.open(fragment.target);
             }}
           >
             {label}

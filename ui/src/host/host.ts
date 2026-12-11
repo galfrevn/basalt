@@ -16,6 +16,7 @@ import { createStore, type Store } from "./store";
 import type { Transport } from "./transport";
 
 export interface ApplicationHost extends Host {
+  readonly links: { open(address: string): Promise<void> };
   readonly transport: Transport;
   readonly failure: Store<string | null>;
   start(): Promise<void>;
@@ -90,6 +91,10 @@ export function createHost(transport: Transport): ApplicationHost {
     feed: {
       loadMore: () => attempt(() => transport.loadMore(), "More posts could not be loaded."),
       open: (post) => attempt(() => transport.open(post), "The post could not be opened."),
+    },
+    links: {
+      open: (address) =>
+        attempt(() => transport.openLink(address), "The link could not be opened."),
     },
     selection: {
       get current() {

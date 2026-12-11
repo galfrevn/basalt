@@ -36,12 +36,27 @@ function transport(): Transport {
     cancelSignIn: async () => {},
     loadMore: async () => {},
     open: async () => {},
+    openLink: async () => {},
     setTheme: async () => {},
     setWords: async () => {},
   };
 }
 
 describe("host", () => {
+  test("links open through the transport and report failures", async () => {
+    const addresses: string[] = [];
+    const connection = transport();
+    connection.openLink = async (address) => {
+      addresses.push(address);
+      if (address.endsWith("failure")) throw new Error("failed");
+    };
+    const host = createHost(connection);
+    await host.links.open("https://example.com/page");
+    expect(addresses).toEqual(["https://example.com/page"]);
+    await host.links.open("https://example.com/failure");
+    expect(host.failure.value).toBe("The link could not be opened.");
+  });
+
   test("selection moves through entries and clamps at the ends", async () => {
     const host = createHost(transport());
     await host.start();

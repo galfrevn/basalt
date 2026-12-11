@@ -7,6 +7,7 @@ export interface Transport {
   cancelSignIn(): Promise<void>;
   loadMore(): Promise<void>;
   open(post: PostIdentifier): Promise<void>;
+  openLink(address: string): Promise<void>;
   setTheme(theme: string): Promise<void>;
   setWords(source: string, words: readonly string[]): Promise<void>;
 }
