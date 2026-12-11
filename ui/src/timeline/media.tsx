@@ -51,13 +51,14 @@ function Video({ media }: { media: Extract<Media, { kind: "video" }> }) {
   );
 }
 
-export function PostMedia({ media }: { media: Media[] }) {
+export function PostMedia({ media, className }: { media: Media[]; className?: string }) {
   if (!media.length) return null;
   return (
     <div
       className={classes(
-        "mt-space-3 grid gap-media-gap overflow-hidden rounded-surface border border-border-subtle",
+        "mt-space-3 grid gap-media-gap overflow-hidden rounded-media border border-border",
         media.length > 1 && "grid-cols-2",
+        className,
       )}
     >
       {media.slice(0, 4).map((item, position) =>

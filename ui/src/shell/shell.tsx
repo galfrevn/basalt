@@ -12,7 +12,7 @@ export function Shell() {
   const { session } = useSnapshot();
   const failure = useFailure();
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="relative flex h-full min-h-0 flex-col" data-tauri-drag-region>
       <Titlebar />
       {failure && (
         <div className="absolute bottom-space-4 left-1/2 z-10 w-full max-w-column -translate-x-1/2 px-space-4">

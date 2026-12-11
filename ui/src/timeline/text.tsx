@@ -6,10 +6,7 @@ export function PostText({ fragments, className }: { fragments: Fragment[]; clas
   const host = useHost();
   return (
     <div
-      className={classes(
-        "mt-space-1 whitespace-pre-wrap break-words text-base text-foreground",
-        className,
-      )}
+      className={classes("whitespace-pre-wrap break-words text-base text-foreground", className)}
     >
       {fragments.map((fragment, position) => {
         if (fragment.kind === "text") return <span key={position}>{fragment.text}</span>;

@@ -4,6 +4,7 @@ import { SlotText } from "@/components/arc/slot-text/slot-text";
 import { ThemeSwitch } from "@/components/arc/theme-switch/theme-switch";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
 import { useHost, useSnapshot } from "@/host/context";
+import { classes } from "@/styles/classes";
 
 export function Titlebar() {
   const host = useHost();
@@ -11,7 +12,10 @@ export function Titlebar() {
   const theme = host.themes.list().find((item) => item.identifier === snapshot.preferences.theme);
   return (
     <header
-      className="relative flex h-titlebar shrink-0 items-center justify-end gap-space-2 pl-traffic pr-space-4"
+      className={classes(
+        "absolute inset-x-0 top-0 z-20 flex h-titlebar items-center justify-end gap-space-2 pl-traffic pr-space-4",
+        snapshot.session !== "signingIn" && "pointer-events-none *:pointer-events-auto",
+      )}
       data-tauri-drag-region
     >
       {snapshot.session === "signingIn" ? (

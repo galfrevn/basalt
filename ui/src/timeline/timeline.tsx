@@ -2,7 +2,7 @@ import { useRef, type UIEvent } from "react";
 import { EmptyState } from "@/components/arc/empty-state/empty-state";
 import { ScrollArea } from "@/components/arc/scroll-area/scroll-area";
 import { Skeleton } from "@/components/arc/skeleton/skeleton";
-import { TextShimmer } from "@/components/arc/text-shimmer/text-shimmer";
+import { LoaderCircle } from "lucide-react";
 import { useHost, useSnapshot } from "@/host/context";
 import { Post } from "./post";
 
@@ -24,7 +24,7 @@ export function Timeline() {
     });
   }
   return (
-    <main className="mx-auto mt-space-2 flex min-h-0 w-full max-w-column flex-1 flex-col overflow-hidden rounded-t-panel border-x border-t border-border-subtle bg-surface shadow-resting">
+    <main className="mx-auto flex min-h-0 w-full max-w-column flex-1 flex-col overflow-hidden border-x border-border bg-background">
       <ScrollArea
         className="h-full min-h-0"
         viewportClassName="h-full"
@@ -38,9 +38,15 @@ export function Timeline() {
           aria-label="Timeline"
           aria-busy={feed.status !== "ready"}
         >
+          <header
+            className="sticky top-0 z-10 flex h-column-header items-center border-b border-border bg-background/85 px-space-4 backdrop-blur-header"
+            data-tauri-drag-region
+          >
+            <h1 className="text-xl font-bold text-foreground">Home</h1>
+          </header>
           {feed.status === "loading" && !feed.entries.length
             ? Array.from({ length: 6 }, (_, position) => (
-                <div className="border-b border-border-subtle px-space-5 py-space-4" key={position}>
+                <div className="border-b border-border px-space-4 py-space-3" key={position}>
                   <Skeleton className="gap-space-3!" avatar lines={3} label="Loading post" />
                 </div>
               ))
@@ -59,8 +65,12 @@ export function Timeline() {
             />
           )}
           {feed.status === "loadingMore" && (
-            <div className="py-space-8 text-center text-secondary" role="status">
-              <TextShimmer>Loading more posts</TextShimmer>
+            <div className="grid place-items-center py-space-8 text-accent" role="status">
+              <LoaderCircle
+                className="size-space-8 motion-safe:animate-spin"
+                strokeWidth={2.5}
+                aria-label="Loading more posts"
+              />
             </div>
           )}
         </div>

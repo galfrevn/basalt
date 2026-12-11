@@ -1,6 +1,4 @@
 @import "tailwindcss";
-@import "@fontsource-variable/geist";
-@import "@fontsource-variable/inter";
 
 @theme inline {
   --color-background: var(--background);
@@ -15,6 +13,7 @@
   --color-accent: var(--accent);
   --color-accent-subtle: var(--accent-subtle);
   --color-selection: var(--selection);
+  --color-hover: var(--hover);
   --color-accent-strong: var(--accent-strong);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
@@ -39,10 +38,12 @@
   --radius-surface: var(--radius-surface);
   --radius-panel: var(--radius-panel);
   --radius-pill: var(--radius-pill);
+  --radius-media: 16px;
   --shadow-resting: var(--shadow-resting);
   --shadow-raised: var(--shadow-raised);
   --shadow-floating: var(--shadow-floating);
   --shadow-selected: inset 2px 0 0 var(--accent);
+  --blur-header: 12px;
   --spacing-space-1: var(--space-1);
   --spacing-space-2: var(--space-2);
   --spacing-space-3: var(--space-3);
@@ -56,12 +57,16 @@
   --spacing-space-20: var(--space-20);
   --spacing-space-24: var(--space-24);
   --spacing-media-gap: 2px;
-  --spacing-column: 640px;
-  --container-column: 640px;
+  --spacing-column: 600px;
+  --container-column: 600px;
+  --spacing-column-header: 53px;
+  --spacing-icon-action: 18px;
+  --spacing-badge: 18px;
   --spacing-titlebar: 52px;
   --spacing-traffic: 80px;
   --spacing-avatar: 40px;
   --spacing-avatar-small: 20px;
+  --spacing-repost-icon: 16px;
   --spacing-avatar-preview: 28px;
   --spacing-mark: 56px;
   --spacing-icon-control: 44px;
@@ -103,9 +108,45 @@
 }
 
 :root {
-  --selection: color-mix(in oklab, var(--accent) 6%, transparent);
+  --font-body:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-display: var(--font-body);
+  --tracking-body: 0;
+  --tracking-display: -0.01em;
+  --leading-body: 1.3125;
+  --background: #ffffff;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-muted: #f7f9f9;
+  --foreground: #0f1419;
+  --text-secondary: #536471;
+  --text-muted: #8b98a5;
+  --border: #eff3f4;
+  --border-subtle: #eff3f4;
+  --accent: #1d9bf0;
+  --accent-strong: #1a8cd8;
+  --accent-subtle: rgb(29 155 240 / 0.1);
+  --accent-foreground: #ffffff;
+  --control-on: #1d9bf0;
+  --hover: rgb(15 20 25 / 0.03);
+  --selection: rgb(29 155 240 / 0.06);
 }
 
 :root[data-theme="dark"] {
-  --selection: color-mix(in oklab, var(--accent) 9%, transparent);
+  --background: #000000;
+  --surface: #000000;
+  --surface-raised: #16181c;
+  --surface-muted: #16181c;
+  --foreground: #e7e9ea;
+  --text-secondary: #71767b;
+  --text-muted: #536471;
+  --border: #2f3336;
+  --border-subtle: #2f3336;
+  --accent: #1d9bf0;
+  --accent-strong: #4cb0f5;
+  --accent-subtle: rgb(29 155 240 / 0.15);
+  --accent-foreground: #ffffff;
+  --control-on: #1d9bf0;
+  --hover: rgb(231 233 234 / 0.03);
+  --selection: rgb(29 155 240 / 0.08);
 }

@@ -7,7 +7,7 @@ export function Signin() {
   const host = useHost();
   const reduced = useReducedMotion();
   return (
-    <main className="grid flex-1 place-items-center p-space-8">
+    <main className="grid flex-1 place-items-center p-space-8" data-tauri-drag-region>
       <motion.div
         className="flex max-w-column flex-col items-center gap-space-6 text-center"
         initial={reduced ? false : { opacity: 0, y: 8 }}
@@ -31,7 +31,7 @@ export function Signin() {
             strokeLinejoin="round"
           />
         </svg>
-        <h1 className="font-display text-3xl font-medium tracking-display">
+        <h1 className="font-display text-3xl font-bold tracking-display">
           Your timeline, without the noise
         </h1>
         <p className="max-w-prose text-lg text-secondary">
@@ -39,6 +39,7 @@ export function Signin() {
           reaches you.
         </p>
         <Button
+          className="rounded-pill! px-space-8! font-bold!"
           size="lg"
           onClick={() =>
             void host.transport
