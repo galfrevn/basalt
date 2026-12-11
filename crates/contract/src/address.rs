@@ -114,6 +114,35 @@ mod tests {
     }
 
     #[test]
+    fn the_cursor_in_the_variables_parameter_is_the_requested_cursor() {
+        assert_eq!(
+            requested_cursor(
+                "https://api.x.com/graphql/abc/HomeTimeline?variables=%7B%22count%22%3A20%2C%22cursor%22%3A%22DAABCgAB%2B%2F%3D%3D%22%7D"
+            )
+            .as_deref(),
+            Some("DAABCgAB+/==")
+        );
+    }
+
+    #[test]
+    fn an_address_without_variables_requests_no_cursor() {
+        assert_eq!(
+            requested_cursor("https://api.x.com/graphql/abc/HomeTimeline"),
+            None
+        );
+    }
+
+    #[test]
+    fn variables_without_a_cursor_request_no_cursor() {
+        assert_eq!(
+            requested_cursor(
+                "https://api.x.com/graphql/abc/HomeTimeline?variables=%7B%22count%22%3A20%2C%22seenTweetIds%22%3A%5B%5D%7D"
+            ),
+            None
+        );
+    }
+
+    #[test]
     fn sign_in_paths_are_located() {
         assert_eq!(
             locate("https://x.com/i/flow/login").unwrap(),

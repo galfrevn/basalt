@@ -1,3 +1,6 @@
+use super::lenient::Lenient;
+use super::timeline::WireEntry;
+
 #[derive(serde::Deserialize)]
 pub(crate) struct TimelineResponse {
     #[serde(default)]
@@ -12,12 +15,24 @@ pub(crate) struct TimelineData {
 
 #[derive(serde::Deserialize)]
 pub(crate) struct TimelineHome {
-    #[serde(rename = "home_timeline_urt", default)]
-    pub home_timeline_urt: Option<TimelineUrt>,
+    #[serde(default)]
+    pub home_timeline_urt: Option<TimelineInstructions>,
 }
 
 #[derive(serde::Deserialize)]
-pub(crate) struct TimelineUrt {
+pub(crate) struct TimelineInstructions {
     #[serde(default)]
-    pub instructions: Vec<serde_json::Value>,
+    pub instructions: Vec<Lenient<WireInstruction>>,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(tag = "__typename")]
+pub(crate) enum WireInstruction {
+    #[serde(rename = "TimelineAddEntries")]
+    AddEntries {
+        #[serde(default)]
+        entries: Vec<Lenient<WireEntry>>,
+    },
+    #[serde(other)]
+    Unknown,
 }
