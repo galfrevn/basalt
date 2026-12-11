@@ -5,6 +5,8 @@
 - sign in on the site's own page, with the session kept between launches
 - a single-column home timeline in the layout readers already know, with photos, video, reposts,
   quotes and counts, loading more at the end
+- long posts fold behind show more, counts read as 1.2K, 15K and 2.1M, and each count tints in
+  its own tone on hover
 - a slop filter for ads, engagement bait and a word list, with a panel that shows each reason
 - light and dark themes on a translucent window with an integrated title bar
 - keyboard shortcuts: `j`, `k`, `Enter`, `t`, `f` and `?`

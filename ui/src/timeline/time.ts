@@ -7,7 +7,13 @@ export function relativeTime(value: string, now: Date = new Date()): string {
   return new Intl.DateTimeFormat("en-US", {
     month: "short",
     day: "numeric",
-    timeZone: "UTC",
-    ...(date.getUTCFullYear() !== now.getUTCFullYear() ? { year: "numeric" } : {}),
+    ...(date.getFullYear() !== now.getFullYear() ? { year: "numeric" } : {}),
   }).format(date);
+}
+
+export function fullTime(value: string): string {
+  const date = new Date(value);
+  const clock = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
+  const day = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
+  return `${clock.format(date)} · ${day.format(date)}`;
 }
