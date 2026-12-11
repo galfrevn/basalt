@@ -1,55 +1,53 @@
 (() => {
-  const TIMELINE_PATTERN = /\/i\/api\/graphql\/[^/]+\/(HomeTimeline|HomeLatestTimeline)/;
+  const timeline = /\/i\/api\/graphql\/[^/]+\/(HomeTimeline|HomeLatestTimeline)$/;
+  const addresses = new WeakMap();
+
+  const resolve = (target) => {
+    try {
+      const text = target instanceof Request ? target.url : String(target);
+      return new URL(text, location.href);
+    } catch {
+      return null;
+    }
+  };
+
+  const isTimeline = (address) => address !== null && timeline.test(address.pathname);
+
+  const deliver = (address, body) => {
+    const internals = window.__TAURI_INTERNALS__;
+    if (!internals || typeof body !== "string") return;
+    Promise.resolve(internals.invoke("capture", { address: address.href, body })).catch(() => {});
+  };
 
   const originalFetch = window.fetch;
-  window.fetch = function (url, options) {
-    const promise = originalFetch.call(this, url, options);
-    captureIfTimeline(url, promise);
-    return promise;
+  window.fetch = function (target, options) {
+    const pending = originalFetch.call(this, target, options);
+    const address = resolve(target);
+    if (isTimeline(address)) {
+      pending
+        .then((response) => response.clone().text())
+        .then((body) => deliver(address, body))
+        .catch(() => {});
+    }
+    return pending;
   };
 
-  const OriginalXHR = XMLHttpRequest;
-  const originalOpen = OriginalXHR.prototype.open;
-  const originalSend = OriginalXHR.prototype.send;
-
-  OriginalXHR.prototype.open = function (method, url) {
-    this._basalt_url = url;
-    return originalOpen.apply(this, arguments);
+  const originalOpen = XMLHttpRequest.prototype.open;
+  XMLHttpRequest.prototype.open = function (method, target, ...rest) {
+    addresses.set(this, resolve(target));
+    return originalOpen.call(this, method, target, ...rest);
   };
 
-  OriginalXHR.prototype.send = function () {
-    const url = this._basalt_url;
-    if (url && testUrl(url)) {
+  const originalSend = XMLHttpRequest.prototype.send;
+  XMLHttpRequest.prototype.send = function (...rest) {
+    const address = addresses.get(this) ?? null;
+    if (isTimeline(address)) {
       this.addEventListener("load", () => {
-        sendCapture(url, this.responseText);
+        if (this.responseType === "" || this.responseType === "text") {
+          deliver(address, this.responseText);
+        }
       });
     }
-    return originalSend.apply(this, arguments);
+    return originalSend.apply(this, rest);
   };
-
-  function captureIfTimeline(url, promise) {
-    if (!testUrl(url)) return;
-    promise.then(response => {
-      const cloned = response.clone();
-      cloned.text().then(body => sendCapture(url, body));
-    });
-  }
-
-  function testUrl(url) {
-    try {
-      const u = typeof url === "string" ? new URL(url, location.origin) : url;
-      return TIMELINE_PATTERN.test(u.pathname);
-    } catch (_) {
-      return false;
-    }
-  }
-
-  function sendCapture(url, body) {
-    try {
-      window.__TAURI_INTERNALS__.invoke("capture", {
-        address: typeof url === "string" ? url : url.href,
-        body: body,
-      });
-    } catch (_) {}
-  }
 })();
