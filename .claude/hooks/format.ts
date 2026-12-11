@@ -1,4 +1,4 @@
-import { relative } from "node:path";
+import { isAbsolute, relative } from "node:path";
 
 type HookInput = {
   tool_input?: {
@@ -24,6 +24,8 @@ async function main(): Promise<void> {
   }
   const filePath = parsed.tool_input?.file_path;
   if (filePath === undefined) return;
+  const projectPath = relative(projectDirectory, filePath);
+  if (projectPath.startsWith("..") || isAbsolute(projectPath)) return;
 
   const formatter = formatterFor(filePath);
   if (formatter !== null) {
@@ -37,7 +39,7 @@ async function main(): Promise<void> {
   }
 
   const naming = Bun.spawnSync({
-    cmd: ["bun", `${projectDirectory}/scripts/naming.ts`, relative(projectDirectory, filePath)],
+    cmd: ["bun", `${projectDirectory}/scripts/naming.ts`, projectPath],
     cwd: projectDirectory,
     stdout: "pipe",
     stderr: "pipe",
