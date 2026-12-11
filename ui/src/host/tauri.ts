@@ -1,0 +1,15 @@
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import type { Snapshot } from "@basalt/sdk";
+import type { Transport } from "./transport";
+
+export const tauri: Transport = {
+  snapshot: () => invoke<Snapshot>("snapshot"),
+  listen: (listener) => listen<Snapshot>("snapshot", (event) => listener(event.payload)),
+  signIn: () => invoke("sign_in"),
+  cancelSignIn: () => invoke("cancel_sign_in"),
+  loadMore: () => invoke("load_more"),
+  open: (post) => invoke("open", { post }),
+  setTheme: (theme) => invoke("set_theme", { theme }),
+  setWords: (source, words) => invoke("set_words", { source, words }),
+};

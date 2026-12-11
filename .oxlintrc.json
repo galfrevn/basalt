@@ -5,7 +5,8 @@
     "suspicious": "error"
   },
   "rules": {
-    "no-unused-vars": "error"
+    "no-unused-vars": "error",
+    "react/react-in-jsx-scope": "off"
   },
   "env": {
     "builtin": true
