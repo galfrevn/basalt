@@ -6,7 +6,7 @@ import { PostText } from "./text";
 
 export function Quote({ post }: { post: Post }) {
   return (
-    <div className="mt-space-3 overflow-hidden rounded-media border border-border transition-colors hover:bg-hover">
+    <div className="mt-space-3 overflow-hidden rounded-media border border-border transition-colors hover:bg-hover motion-reduce:transition-none">
       <div className="px-space-3 pt-space-3">
         <div className="flex min-w-0 items-center gap-space-1">
           <Avatar

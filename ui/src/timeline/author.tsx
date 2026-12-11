@@ -18,6 +18,7 @@ export function Byline({ author, createdAt }: { author: Author; createdAt: strin
           className="size-badge shrink-0 text-background"
           fill="var(--accent)"
           strokeWidth={2}
+          role="img"
           aria-label="Verified"
         />
       )}
