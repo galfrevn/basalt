@@ -92,7 +92,12 @@ Shortcuts do not run while the reader types in a field.
 | `context.selection.current`                  | the selected entry, or `null`                                   |
 | `context.selection.move(offset)`             | moves the selection by `offset` entries                         |
 | `context.selection.set(entry)`               | selects an entry, or clears with `null`                         |
-| `context.panels.toggle(panel)`               | opens or closes `"filtered"` or `"shortcuts"`                   |
+| `context.panels.toggle(panel)`               | opens or closes `"filtered"`, `"shortcuts"` or `"settings"`     |
+| `context.navigation.current`                 | the destination and the views stacked on it                     |
+| `context.navigation.go(destination)`         | shows a destination, such as `"home"` or `"search"`             |
+| `context.navigation.open(view)`              | stacks a profile or a post on the current destination           |
+| `context.navigation.back()`                  | returns from the last stacked view                              |
+| `context.layout.update(change)`              | changes the sidebar, column width, density or context panel     |
 
 `register`, `contribute` and `subscribe` return a `Disposable`. The types live in `sdk/src`; the
 model types are generated from the Rust model by `bun run generate`.

@@ -10,13 +10,23 @@ Open the app and sign in on the site's own page; Basalt never sees your password
 session stays on your computer between launches. The timeline shows whichever tab you last chose
 on the site, and reaching the end loads more.
 
-| Key       | Action                                |
-| --------- | ------------------------------------- |
-| `j` / `k` | Next and previous post                |
-| `Enter`   | Open the selected post in the browser |
-| `t`       | Switch between light and dark         |
-| `f`       | Show what was filtered and why        |
-| `?`       | Show the shortcuts                    |
+The sidebar on the left leads to Home, Search, Notifications, Bookmarks, Lists and your Profile,
+and folds into a rail of icons. The reading column sits in the middle, and a context panel can
+open on the right. Settings, at the foot of the sidebar, choose the theme, whether the sidebar is
+collapsed, a comfortable or wide column, a comfortable or compact density and whether the context
+panel shows; Basalt remembers them between launches.
+
+| Key                | Action                                 |
+| ------------------ | -------------------------------------- |
+| `j` / `k`          | Next and previous post                 |
+| `Enter`            | Open the selected post in the browser  |
+| `1` to `6`         | Go to Home, Search, Notifications, ... |
+| `Command [` or Esc | Go back from a profile or a post       |
+| `[` / `]`          | Collapse the sidebar, show the context |
+| `Command ,`        | Open the settings                      |
+| `t`                | Switch between light and dark          |
+| `f`                | Show what was filtered and why         |
+| `?`                | Show the shortcuts                     |
 
 Ads, engagement bait and a short word list are filtered before they reach the screen. Plugins
 can add their own words; see [plugins.md](plugins.md).
