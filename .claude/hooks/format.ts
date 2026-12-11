@@ -14,6 +14,10 @@ function formatterFor(filePath: string): string[] | null {
   return null;
 }
 
+function withinCheckout(projectPath: string): string {
+  return projectPath.replace(/^\.claude\/worktrees\/[^/]+\//, "");
+}
+
 async function main(): Promise<void> {
   const input = await Bun.stdin.text();
   let parsed: HookInput;
@@ -24,7 +28,7 @@ async function main(): Promise<void> {
   }
   const filePath = parsed.tool_input?.file_path;
   if (filePath === undefined) return;
-  const projectPath = relative(projectDirectory, filePath);
+  const projectPath = withinCheckout(relative(projectDirectory, filePath));
   if (projectPath.startsWith("..") || isAbsolute(projectPath)) return;
 
   const formatter = formatterFor(filePath);
