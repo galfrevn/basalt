@@ -1,33 +1,58 @@
 import type { Fragment } from "@basalt/sdk";
+import { ExpandableText } from "@/components/arc/expandable-text/expandable-text";
 import { useHost } from "@/host/context";
 import { classes } from "@/styles/classes";
 
-export function PostText({ fragments, className }: { fragments: Fragment[]; className?: string }) {
+const clampedLines = 8;
+
+function label(fragment: Exclude<Fragment, { kind: "text" }>): string {
+  if (fragment.kind === "link") return fragment.label;
+  const prefix = fragment.kind === "mention" ? "@" : "#";
+  const raw = fragment.kind === "mention" ? fragment.handle : fragment.label;
+  return raw.startsWith(prefix) ? raw : `${prefix}${raw}`;
+}
+
+export function hasText(fragments: Fragment[]): boolean {
+  return fragments.some((fragment) => fragment.kind !== "text" || fragment.text.trim() !== "");
+}
+
+export function Fragments({ fragments }: { fragments: Fragment[] }) {
   const host = useHost();
+  return fragments.map((fragment, position) =>
+    fragment.kind === "text" ? (
+      <span key={position}>{fragment.text}</span>
+    ) : (
+      <a
+        key={position}
+        href={fragment.target}
+        className="text-link underline-offset-2 hover:underline"
+        onClick={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          void host.links.open(fragment.target);
+        }}
+      >
+        {label(fragment)}
+      </a>
+    ),
+  );
+}
+
+export function PostText({ fragments, className }: { fragments: Fragment[]; className?: string }) {
+  if (!hasText(fragments)) return null;
   return (
-    <div
-      className={classes("whitespace-pre-wrap break-words text-base text-foreground", className)}
+    <ExpandableText
+      className={classes(
+        "text-base! text-foreground! [&>button]:text-link! [&>button]:font-normal!",
+        className,
+      )}
+      lines={clampedLines}
+      moreLabel="Show more"
+      lessLabel="Show less"
     >
-      {fragments.map((fragment, position) => {
-        if (fragment.kind === "text") return <span key={position}>{fragment.text}</span>;
-        const raw = fragment.kind === "mention" ? fragment.handle : fragment.label;
-        const prefix = fragment.kind === "mention" ? "@" : fragment.kind === "tag" ? "#" : "";
-        const label = prefix && !raw.startsWith(prefix) ? `${prefix}${raw}` : raw;
-        return (
-          <a
-            key={position}
-            href={fragment.target}
-            className="text-link underline-offset-2 hover:underline"
-            onClick={(event) => {
-              event.preventDefault();
-              event.stopPropagation();
-              void host.links.open(fragment.target);
-            }}
-          >
-            {label}
-          </a>
-        );
-      })}
-    </div>
+      <div className="whitespace-pre-wrap wrap-break-word">
+        <Fragments fragments={fragments} />
+      </div>
+    </ExpandableText>
   );
 }

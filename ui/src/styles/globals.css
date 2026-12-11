@@ -18,8 +18,15 @@
   --color-accent-strong: var(--accent-strong);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
+  --color-tone-sky: var(--tone-sky);
+  --color-tone-sky-subtle: var(--tone-sky-subtle);
+  --color-tone-green: var(--tone-green);
+  --color-tone-green-subtle: var(--tone-green-subtle);
+  --color-tone-pink: var(--tone-pink);
+  --color-tone-pink-subtle: var(--tone-pink-subtle);
   --font-display: var(--font-display);
   --font-body: var(--font-body);
+  --text-2xs: 0.5625rem;
   --text-xs: var(--text-xs);
   --text-sm: var(--text-sm);
   --text-base: var(--text-base);
@@ -44,6 +51,7 @@
   --shadow-raised: var(--shadow-raised);
   --shadow-floating: var(--shadow-floating);
   --shadow-selected: inset 2px 0 0 var(--accent);
+  --shadow-hairline: inset 0 0 0 1px var(--avatar-hairline);
   --spacing-space-1: var(--space-1);
   --spacing-space-2: var(--space-2);
   --spacing-space-3: var(--space-3);
@@ -61,7 +69,10 @@
   --container-column: 600px;
   --spacing-column-header: 53px;
   --spacing-icon-action: 18px;
+  --spacing-action: 32px;
+  --spacing-action-inset: 7px;
   --spacing-badge: 18px;
+  --spacing-badge-gap: 2px;
   --spacing-titlebar: 52px;
   --spacing-traffic: 80px;
   --spacing-avatar: 40px;
@@ -131,6 +142,14 @@
   --link: #0c72b6;
   --hover: rgb(15 20 25 / 0.03);
   --selection: rgb(29 155 240 / 0.06);
+  --avatar-hairline: rgb(15 20 25 / 0.08);
+  --tone-sky: #1d9bf0;
+  --tone-sky-subtle: rgb(29 155 240 / 0.1);
+  --tone-green: #00ba7c;
+  --tone-green-subtle: rgb(0 186 124 / 0.1);
+  --tone-pink: #f91880;
+  --tone-pink-subtle: rgb(249 24 128 / 0.1);
+  --focus-outline-inset: -2px;
 }
 
 :root[data-theme="dark"] {
@@ -151,4 +170,5 @@
   --link: #1d9bf0;
   --hover: rgb(231 233 234 / 0.03);
   --selection: rgb(29 155 240 / 0.08);
+  --avatar-hairline: transparent;
 }

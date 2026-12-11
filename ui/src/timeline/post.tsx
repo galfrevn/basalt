@@ -1,14 +1,13 @@
 import type { Entry } from "@basalt/sdk";
 import { Repeat2 } from "lucide-react";
-import { Avatar } from "@/components/arc/avatar/avatar";
 import { useHost, useSelection } from "@/host/context";
 import { classes } from "@/styles/classes";
-import { Byline } from "./author";
+import { stroke } from "@/styles/icons";
+import { AuthorAvatar, Byline } from "./author";
 import { PostCounts } from "./counts";
 import { PostMedia } from "./media";
 import { Quote } from "./quote";
 import { PostText } from "./text";
-import { stroke } from "@/styles/icons";
 import { relativeTime } from "./time";
 
 export function Post({
@@ -22,17 +21,24 @@ export function Post({
 }) {
   const host = useHost();
   const selection = useSelection();
-  const { post } = entry;
+  const { post, repostedBy } = entry;
   const isSelected = selection === entry.identifier;
   return (
     <article
       className={classes(
-        "cursor-pointer border-b border-border px-space-4 pt-space-3 pb-space-1 transition-colors ease-standard hover:bg-hover motion-reduce:transition-none",
-        isSelected && "bg-selection shadow-selected hover:bg-selection",
+        "cursor-pointer border-b border-border px-space-4 pt-space-3 pb-space-1 transition-colors ease-standard motion-reduce:transition-none [--focus-outline-offset:var(--focus-outline-inset)]",
+        isSelected ? "bg-selection shadow-selected" : "hover:bg-hover",
       )}
       data-entry={entry.identifier}
       data-selected={isSelected || undefined}
-      aria-label={`${post.author.name}, ${relativeTime(post.createdAt)}`}
+      aria-label={[
+        post.author.name,
+        repostedBy && `reposted by ${repostedBy.name}`,
+        relativeTime(post.createdAt),
+      ]
+        .filter(Boolean)
+        .join(", ")}
+      aria-current={isSelected || undefined}
       aria-posinset={position}
       aria-setsize={total}
       tabIndex={0}
@@ -50,20 +56,19 @@ export function Post({
         }
       }}
     >
-      {entry.repostedBy && (
-        <div className="mb-space-1 flex items-center gap-space-3 text-sm font-bold text-secondary">
+      {repostedBy && (
+        <div className="mb-space-1 flex items-center gap-space-2 text-sm font-bold text-secondary">
           <div className="flex w-avatar shrink-0 justify-end">
             <Repeat2 className="size-repost-icon" strokeWidth={stroke.strong} aria-hidden="true" />
           </div>
-          <span className="min-w-0 truncate">{entry.repostedBy.name} reposted</span>
+          <span className="flex min-w-0 gap-space-1">
+            <span className="min-w-0 truncate">{repostedBy.name}</span>
+            <span className="shrink-0">reposted</span>
+          </span>
         </div>
       )}
-      <div className="flex items-start gap-space-3">
-        <Avatar
-          className="size-avatar! shrink-0"
-          name={post.author.name}
-          {...(post.author.avatar ? { src: post.author.avatar } : {})}
-        />
+      <div className="flex items-start gap-space-2">
+        <AuthorAvatar author={post.author} className="size-avatar! text-sm!" />
         <div className="min-w-0 flex-1">
           <Byline author={post.author} createdAt={post.createdAt} />
           <PostText fragments={post.text} />
