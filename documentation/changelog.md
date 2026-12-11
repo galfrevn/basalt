@@ -9,6 +9,8 @@
   its own tone on hover
 - a slop filter for ads, engagement bait and a word list, with a panel that shows each reason
 - light and dark themes on a translucent window with an integrated title bar
+- a calmer shell: round title bar controls with tooltips, a sign in screen with the basalt mark,
+  a quiet delayed spinner at startup, card-shaped loading placeholders and a floating error alert
 - keyboard shortcuts: `j`, `k`, `Enter`, `t`, `f` and `?`
 - voiceover labels for posts, counts and controls, and reduce motion respected everywhere
 - a typescript plugin sdk for commands, themes and filter words, with key chords such as

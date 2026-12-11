@@ -1,13 +1,9 @@
-import { TextShimmer } from "@/components/arc/text-shimmer/text-shimmer";
+import { Spinner } from "@/components/spinner";
 
 export function Starting() {
   return (
-    <main
-      className="grid flex-1 place-items-center p-space-8 text-secondary"
-      role="status"
-      data-tauri-drag-region
-    >
-      <TextShimmer>Opening your session</TextShimmer>
-    </main>
+    <div className="grid flex-1 place-items-center" data-tauri-drag-region>
+      <Spinner className="animate-appear" label="Opening your session" />
+    </div>
   );
 }

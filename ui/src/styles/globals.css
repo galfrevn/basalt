@@ -26,6 +26,10 @@
   --color-tone-green-subtle: var(--tone-green-subtle);
   --color-tone-pink: var(--tone-pink);
   --color-tone-pink-subtle: var(--tone-pink-subtle);
+  --color-control-hover: var(--control-hover);
+  --color-glass: var(--glass);
+  --color-placeholder: var(--placeholder);
+  --color-spinner-track: var(--spinner-track);
   --font-display: var(--font-display);
   --font-body: var(--font-body);
   --text-2xs: 0.5625rem;
@@ -36,6 +40,7 @@
   --text-xl: var(--text-xl);
   --text-2xl: var(--text-2xl);
   --text-3xl: var(--text-3xl);
+  --text-4xl: var(--text-4xl);
   --text-xs--line-height: var(--leading-body);
   --text-sm--line-height: var(--leading-body);
   --text-base--line-height: var(--leading-body);
@@ -43,6 +48,7 @@
   --text-xl--line-height: var(--leading-body);
   --text-2xl--line-height: var(--leading-body);
   --text-3xl--line-height: var(--leading-display);
+  --text-4xl--line-height: var(--leading-display);
   --tracking-display: var(--tracking-display);
   --radius-control: var(--radius-control);
   --radius-surface: var(--radius-surface);
@@ -92,6 +98,11 @@
   --spacing-shortcut-row: 36px;
   --spacing-mark: 56px;
   --spacing-icon-control: 44px;
+  --spacing-control: 32px;
+  --spacing-spinner: 26px;
+  --spacing-line: calc(var(--text-base) * var(--leading-body));
+  --spacing-primary-action: 300px;
+  --blur-glass: 20px;
   --ease-standard: var(--ease-standard);
   --ease-enter: var(--ease-enter);
   --duration-fast: var(--duration-fast);
@@ -99,6 +110,13 @@
   --duration-considered: var(--duration-considered);
   --default-transition-duration: var(--duration-fast);
   --default-transition-timing-function: var(--ease-standard);
+  --animate-appear: appear var(--duration-considered) var(--ease-enter) var(--delay-appear) both;
+
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
 }
 
 @layer base {
@@ -163,6 +181,11 @@
   --tone-pink: #f91880;
   --tone-pink-subtle: rgb(249 24 128 / 0.1);
   --focus-outline-inset: -2px;
+  --control-hover: rgb(15 20 25 / 0.1);
+  --glass: rgb(255 255 255 / 0.72);
+  --placeholder: #eff3f4;
+  --spinner-track: rgb(29 155 240 / 0.2);
+  --delay-appear: 400ms;
 }
 
 :root[data-theme="dark"] {
@@ -184,4 +207,8 @@
   --hover: rgb(231 233 234 / 0.03);
   --selection: rgb(29 155 240 / 0.08);
   --avatar-hairline: transparent;
+  --control-hover: rgb(231 233 234 / 0.1);
+  --glass: rgb(22 24 28 / 0.72);
+  --placeholder: #1d1f23;
+  --spinner-track: rgb(29 155 240 / 0.25);
 }

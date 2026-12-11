@@ -1,7 +1,7 @@
 export const stroke = {
   regular: 1.75,
   strong: 2,
-  spinner: 2.5,
+  spinner: 3,
 } as const;
 
 export const iconSize = {

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Alert } from "@/components/arc/alert/alert";
 import { useFailure, useHost, useSnapshot } from "@/host/context";
 import { Timeline } from "@/timeline/timeline";
@@ -11,30 +12,31 @@ export function Shell() {
   const host = useHost();
   const { session } = useSnapshot();
   const failure = useFailure();
+  const [message, setMessage] = useState(failure);
+  if (failure !== null && failure !== message) setMessage(failure);
   return (
     <div className="relative flex h-full min-h-0 flex-col" data-tauri-drag-region>
       <Titlebar />
-      {failure && (
-        <div className="absolute bottom-space-4 left-1/2 z-10 w-full max-w-column -translate-x-1/2 px-space-4">
-          <Alert
-            className="shadow-floating!"
-            tone="danger"
-            title={failure}
-            onDismiss={() => host.failure.set(null)}
-          >
-            Please try again.
-          </Alert>
-        </div>
-      )}
-      {session === "starting" ? (
-        <Starting />
-      ) : session === "signedOut" ? (
-        <Signin />
-      ) : session === "signedIn" ? (
-        <Timeline />
-      ) : (
-        <main className="flex-1" />
-      )}
+      <main className="mx-auto flex min-h-0 w-full max-w-column flex-1 flex-col overflow-hidden border-x border-border bg-background">
+        {session === "starting" ? (
+          <Starting />
+        ) : session === "signedOut" ? (
+          <Signin />
+        ) : session === "signedIn" ? (
+          <Timeline />
+        ) : null}
+      </main>
+      <div className="pointer-events-none absolute inset-x-0 bottom-space-6 z-60 mx-auto w-full max-w-column px-space-4 *:pointer-events-auto">
+        <Alert
+          className="border-border! bg-surface-raised! shadow-floating!"
+          tone="danger"
+          title={message ?? ""}
+          open={failure !== null}
+          onDismiss={() => host.failure.set(null)}
+        >
+          Please try again.
+        </Alert>
+      </div>
       <Filtered />
       <Shortcuts />
     </div>
