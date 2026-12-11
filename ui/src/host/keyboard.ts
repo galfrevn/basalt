@@ -8,7 +8,9 @@ export function installKeyboard(host: Host, target: EventTarget = window): Dispo
     if (
       typeof HTMLElement !== "undefined" &&
       focused instanceof HTMLElement &&
-      (focused.isContentEditable || focused.closest("input, textarea, [contenteditable='true']"))
+      (focused.isContentEditable ||
+        focused.closest("input, textarea, [contenteditable='true']") ||
+        ((event.key === "Enter" || event.key === " ") && focused.closest("button, a")))
     )
       return;
     if (event.key === "Escape" && host.panels.open) {

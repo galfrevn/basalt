@@ -8,6 +8,7 @@ import { PostCounts } from "./counts";
 import { PostMedia } from "./media";
 import { Quote } from "./quote";
 import { PostText } from "./text";
+import { stroke } from "@/styles/icons";
 
 export function Post({
   entry,
@@ -50,7 +51,7 @@ export function Post({
       {entry.repostedBy && (
         <div className="mb-space-1 flex items-center gap-space-3 text-sm font-bold text-secondary">
           <div className="flex w-avatar shrink-0 justify-end">
-            <Repeat2 className="size-repost-icon" strokeWidth={2} aria-hidden="true" />
+            <Repeat2 className="size-repost-icon" strokeWidth={stroke.strong} aria-hidden="true" />
           </div>
           <span className="min-w-0 truncate">{entry.repostedBy.name} reposted</span>
         </div>

@@ -3,6 +3,7 @@ import { Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { prefersReducedMotion } from "@/host/document";
 import { classes } from "@/styles/classes";
+import { iconSize } from "@/styles/icons";
 
 function Video({ media }: { media: Extract<Media, { kind: "video" }> }) {
   const video = useRef<HTMLVideoElement>(null);
@@ -44,7 +45,7 @@ function Video({ media }: { media: Extract<Media, { kind: "video" }> }) {
             void video.current?.play().catch(() => {});
           }}
         >
-          <Play size={24} fill="currentColor" aria-hidden="true" />
+          <Play size={iconSize.large} fill="currentColor" aria-hidden="true" />
         </button>
       )}
     </div>

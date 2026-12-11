@@ -5,6 +5,7 @@ import { ThemeSwitch } from "@/components/arc/theme-switch/theme-switch";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
 import { useHost, useSnapshot } from "@/host/context";
 import { classes } from "@/styles/classes";
+import { stroke, iconSize } from "@/styles/icons";
 
 export function Titlebar() {
   const host = useHost();
@@ -48,7 +49,7 @@ export function Titlebar() {
                 aria-label={`${snapshot.feed.filtered.length} filtered posts`}
                 onClick={() => host.panels.toggle("filtered")}
               >
-                <ListFilter size={16} strokeWidth={1.75} aria-hidden="true" />
+                <ListFilter size={iconSize.small} strokeWidth={stroke.regular} aria-hidden="true" />
                 <SlotText className="tabular-nums" value={snapshot.feed.filtered.length} />{" "}
                 <span>filtered</span>
               </Button>
@@ -59,7 +60,11 @@ export function Titlebar() {
                   aria-label="Show shortcuts"
                   onClick={() => host.panels.toggle("shortcuts")}
                 >
-                  <Keyboard size={20} strokeWidth={1.75} aria-hidden="true" />
+                  <Keyboard
+                    size={iconSize.regular}
+                    strokeWidth={stroke.regular}
+                    aria-hidden="true"
+                  />
                 </Button>
               </Tooltip>
             </>

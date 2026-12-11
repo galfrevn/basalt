@@ -1,6 +1,7 @@
 import type { Counts } from "@basalt/sdk";
 import { BarChart3, Heart, MessageCircle, Repeat2, Share } from "lucide-react";
 import { compactNumber } from "./number";
+import { stroke } from "@/styles/icons";
 
 const iconClass = "size-icon-action";
 
@@ -21,7 +22,7 @@ export function PostCounts({ counts, onOpen }: { counts: Counts; onOpen: () => v
         >
           {value !== null && (
             <>
-              <Icon className={iconClass} strokeWidth={1.75} aria-hidden="true" />
+              <Icon className={iconClass} strokeWidth={stroke.regular} aria-hidden="true" />
               {value > 0 && compactNumber(value)}
             </>
           )}
@@ -36,7 +37,7 @@ export function PostCounts({ counts, onOpen }: { counts: Counts; onOpen: () => v
           onOpen();
         }}
       >
-        <Share className={iconClass} strokeWidth={1.75} aria-hidden="true" />
+        <Share className={iconClass} strokeWidth={stroke.regular} aria-hidden="true" />
       </button>
     </div>
   );

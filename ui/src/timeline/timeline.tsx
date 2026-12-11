@@ -4,6 +4,7 @@ import { ScrollArea } from "@/components/arc/scroll-area/scroll-area";
 import { Skeleton } from "@/components/arc/skeleton/skeleton";
 import { LoaderCircle } from "lucide-react";
 import { useHost, useSnapshot } from "@/host/context";
+import { stroke } from "@/styles/icons";
 import { Post } from "./post";
 
 export function Timeline() {
@@ -25,6 +26,12 @@ export function Timeline() {
   }
   return (
     <main className="mx-auto flex min-h-0 w-full max-w-column flex-1 flex-col overflow-hidden border-x border-border bg-background">
+      <header
+        className="flex h-column-header shrink-0 items-center border-b border-border px-space-4"
+        data-tauri-drag-region
+      >
+        <h1 className="text-xl font-bold text-foreground">Home</h1>
+      </header>
       <ScrollArea
         className="h-full min-h-0"
         viewportClassName="h-full"
@@ -38,12 +45,6 @@ export function Timeline() {
           aria-label="Timeline"
           aria-busy={feed.status !== "ready"}
         >
-          <header
-            className="sticky top-0 z-10 flex h-column-header items-center border-b border-border bg-background/85 px-space-4 backdrop-blur-header"
-            data-tauri-drag-region
-          >
-            <h1 className="text-xl font-bold text-foreground">Home</h1>
-          </header>
           {feed.status === "loading" && !feed.entries.length
             ? Array.from({ length: 6 }, (_, position) => (
                 <div className="border-b border-border px-space-4 py-space-3" key={position}>
@@ -68,7 +69,7 @@ export function Timeline() {
             <div className="grid place-items-center py-space-8 text-accent" role="status">
               <LoaderCircle
                 className="size-space-8 motion-safe:animate-spin"
-                strokeWidth={2.5}
+                strokeWidth={stroke.spinner}
                 aria-label="Loading more posts"
               />
             </div>

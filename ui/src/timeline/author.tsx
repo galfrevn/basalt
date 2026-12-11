@@ -2,6 +2,7 @@ import type { Author } from "@basalt/sdk";
 import { BadgeCheck } from "lucide-react";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
 import { relativeTime } from "./time";
+import { stroke } from "@/styles/icons";
 
 const fullDate = new Intl.DateTimeFormat("en-US", {
   dateStyle: "full",
@@ -17,7 +18,7 @@ export function Byline({ author, createdAt }: { author: Author; createdAt: strin
         <BadgeCheck
           className="size-badge shrink-0 text-background"
           fill="var(--accent)"
-          strokeWidth={2}
+          strokeWidth={stroke.strong}
           aria-label="Verified"
         />
       )}

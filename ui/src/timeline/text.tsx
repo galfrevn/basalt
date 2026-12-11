@@ -17,7 +17,7 @@ export function PostText({ fragments, className }: { fragments: Fragment[]; clas
           <a
             key={position}
             href={fragment.target}
-            className="text-accent underline-offset-2 hover:underline"
+            className="text-link underline-offset-2 hover:underline"
             onClick={(event) => {
               event.preventDefault();
               event.stopPropagation();
