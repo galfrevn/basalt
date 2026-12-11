@@ -32,9 +32,6 @@ pub(crate) enum WireEntryContent {
 
 #[derive(serde::Deserialize)]
 pub(crate) struct WireItemContent {
-    #[serde(rename = "itemType", default)]
-    #[allow(dead_code)]
-    pub item_type: Option<String>,
     #[serde(default)]
     pub tweet_results: Option<TweetResults>,
     #[serde(rename = "promotedMetadata", default)]

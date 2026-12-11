@@ -8,7 +8,6 @@ pub(crate) struct TweetResults {
 #[serde(untagged)]
 pub(crate) enum TweetResult {
     Known(KnownTweetResult),
-    #[allow(dead_code)]
     Unknown(serde_json::Value),
 }
 
@@ -32,8 +31,8 @@ pub(crate) struct WireTweet {
     pub legacy: Option<WireLegacy>,
     #[serde(default)]
     pub views: Option<WireViews>,
-    #[serde(default)]
-    pub quoted_status_result: Option<WireNestedResult>,
+    #[serde(rename = "quoted_status_result", default)]
+    pub quoted: Option<WireNestedResult>,
     #[serde(default)]
     pub note_tweet: Option<WireNoteTweet>,
 }
@@ -99,7 +98,7 @@ pub(crate) struct WireLegacy {
     #[serde(default)]
     pub extended_entities: Option<WireExtendedEntities>,
     #[serde(rename = "retweeted_status_result")]
-    pub retweeted_status_result: Option<WireNestedResult>,
+    pub reposted: Option<WireNestedResult>,
 }
 
 #[derive(serde::Deserialize, Default)]
@@ -116,8 +115,6 @@ pub(crate) struct WireEntities {
 
 #[derive(serde::Deserialize)]
 pub(crate) struct WireUrl {
-    #[allow(dead_code)]
-    pub url: String,
     pub expanded_url: String,
     pub display_url: String,
     pub indices: [u32; 2],
