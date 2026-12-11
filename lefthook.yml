@@ -1,0 +1,21 @@
+pre-commit:
+  parallel: false
+  commands:
+    naming:
+      run: bun scripts/naming.ts
+    rules:
+      run: bun scripts/rules.ts
+    format:
+      glob: "*.{ts,tsx,json,css,md}"
+      run: bunx oxfmt --check {staged_files}
+    lint:
+      glob: "*.{ts,tsx}"
+      run: bunx oxlint {staged_files}
+    rustfmt:
+      glob: "*.rs"
+      run: cargo fmt --all -- --check
+
+commit-msg:
+  commands:
+    commitlint:
+      run: bunx commitlint --edit {1}

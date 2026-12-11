@@ -1,0 +1,31 @@
+{
+  "name": "basalt",
+  "private": true,
+  "workspaces": [
+    "ui",
+    "sdk",
+    "plugins"
+  ],
+  "type": "module",
+  "scripts": {
+    "generate": "TS_RS_EXPORT_DIR=$PWD/sdk/src/generated cargo test -p basalt-model --quiet export_bindings",
+    "dev": "bun run generate && bunx tauri dev --config app/tauri.conf.json",
+    "build": "bun run generate && bun run --filter @basalt/ui build && cargo build --workspace",
+    "lint": "bun scripts/naming.ts && bun scripts/rules.ts && bunx oxlint && bun run --filter '*' typecheck && bunx knip && cargo clippy --workspace --all-targets -- -D warnings && cargo machete",
+    "format": "bunx oxfmt . && cargo fmt --all",
+    "test": "bun run generate && cargo test --workspace && bun test",
+    "prepare": "lefthook install"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@tauri-apps/cli": "^2.13.0",
+    "@types/bun": "^1.4.5",
+    "knip": "^6.55.0",
+    "lefthook": "^2.3.2",
+    "oxfmt": "^0.82.0",
+    "oxlint": "^1.97.0",
+    "typescript": "^7.0.2"
+  },
+  "packageManager": "bun@1.4.5"
+}
