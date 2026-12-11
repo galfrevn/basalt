@@ -31,7 +31,7 @@ fn open(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     let window = WindowBuilder::new(app, "main")
         .title("Basalt")
         .inner_size(WIDTH, HEIGHT)
-        .min_inner_size(720.0, 560.0)
+        .min_inner_size(800.0, 560.0)
         .title_bar_style(TitleBarStyle::Overlay)
         .hidden_title(true)
         .transparent(true)
