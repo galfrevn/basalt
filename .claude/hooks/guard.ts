@@ -22,7 +22,18 @@ const blockedPatterns: BlockedPattern[] = [
     pattern: /\bgit\s+push\b[^\n]*(?:--force-with-lease|--force|(?:^|\s)-f(?:\s|$))/,
     reason: "force push is not allowed",
   },
+  {
+    pattern: /\bgit\s+push\b[^\n]*\s\+[^\s]/,
+    reason: "force push is not allowed",
+  },
 ];
+
+export function blockedReason(command: string): string | null {
+  for (const blocked of blockedPatterns) {
+    if (blocked.pattern.test(command)) return blocked.reason;
+  }
+  return null;
+}
 
 async function main(): Promise<void> {
   const input = await Bun.stdin.text();
@@ -34,12 +45,11 @@ async function main(): Promise<void> {
   }
   const command = parsed.tool_input?.command;
   if (command === undefined) return;
-  for (const blocked of blockedPatterns) {
-    if (blocked.pattern.test(command)) {
-      process.stderr.write(`${blocked.reason}\n`);
-      process.exit(2);
-    }
+  const reason = blockedReason(command);
+  if (reason !== null) {
+    process.stderr.write(`${reason}\n`);
+    process.exit(2);
   }
 }
 
-await main();
+if (import.meta.main) await main();

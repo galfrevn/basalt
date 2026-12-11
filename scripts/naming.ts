@@ -72,12 +72,12 @@ function globToRegExp(pattern: string): RegExp {
   return new RegExp(`${source}$`);
 }
 
-function isException(path: string): boolean {
-  const name = path.split("/").pop() ?? path;
-  return exceptions.some((pattern) => {
-    const expression = globToRegExp(pattern);
-    return expression.test(path) || (!pattern.includes("/") && expression.test(name));
-  });
+function isPathException(path: string): boolean {
+  return exceptions.some((pattern) => pattern.includes("/") && globToRegExp(pattern).test(path));
+}
+
+function isFileNameException(name: string): boolean {
+  return exceptions.some((pattern) => !pattern.includes("/") && globToRegExp(pattern).test(name));
 }
 
 function checkFileName(path: string, name: string): Violation | null {
@@ -93,13 +93,15 @@ function checkFileName(path: string, name: string): Violation | null {
   return null;
 }
 
-function checkPath(path: string): Violation[] {
-  if (isException(path)) return [];
+export function checkPath(path: string): Violation[] {
+  if (isPathException(path)) return [];
   const segments = path.split("/");
+  const name = segments[segments.length - 1] ?? path;
   const violations: Violation[] = [];
   segments.forEach((segment, index) => {
     if (segment.startsWith(".")) return;
     if (index === segments.length - 1) {
+      if (isFileNameException(name)) return;
       const violation = checkFileName(path, segment);
       if (violation !== null) violations.push(violation);
       return;
@@ -123,7 +125,7 @@ function listRepositoryFiles(): string[] {
     .filter((line) => line.length > 0);
 }
 
-function main(): void {
+export function main(): void {
   const filePaths = process.argv.slice(2);
   const paths = filePaths.length > 0 ? filePaths.map(normalizePath) : listRepositoryFiles();
   const violations = paths.flatMap(checkPath);
@@ -133,4 +135,4 @@ function main(): void {
   if (violations.length > 0) process.exit(1);
 }
 
-main();
+if (import.meta.main) main();
