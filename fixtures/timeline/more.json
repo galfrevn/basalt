@@ -1,0 +1,65 @@
+{
+  "data": {
+    "home": {
+      "home_timeline_urt": {
+        "instructions": [
+          {
+            "type": "TimelineAddEntries",
+            "entries": [
+              {
+                "entryId": "tweet-more-1",
+                "sortIndex": "1000",
+                "content": {
+                  "entryType": "TimelineTimelineItem",
+                  "itemContent": {
+                    "itemType": "TimelineTweet",
+                    "tweet_results": {
+                      "result": {
+                        "__typename": "Tweet",
+                        "rest_id": "2000000000000000001",
+                        "core": {
+                          "user_results": {
+                            "result": {
+                              "rest_id": "121212121",
+                              "core": {
+                                "name": "Page Two Author",
+                                "screen_name": "pagetwo"
+                              },
+                              "is_blue_verified": false
+                            }
+                          }
+                        },
+                        "legacy": {
+                          "full_text": "This is on the second page",
+                          "display_text_range": [0, 26],
+                          "created_at": "Tue Dec 10 15:00:00 +0000 2024",
+                          "reply_count": 0,
+                          "retweet_count": 1,
+                          "quote_count": 0,
+                          "favorite_count": 2,
+                          "bookmark_count": 0
+                        },
+                        "views": { "count": "20" }
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "type": "TimelineReplaceEntry",
+            "entry": {
+              "entryId": "cursor-bottom-2",
+              "content": {
+                "entryType": "TimelineTimelineCursor",
+                "cursorType": "Bottom",
+                "value": "HC:another-cursor"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}
