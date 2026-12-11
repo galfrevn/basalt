@@ -10,3 +10,14 @@ name = "basalt"
 path = "src/main.rs"
 
 [dependencies]
+basalt-model.workspace = true
+basalt-contract.workspace = true
+basalt-engine.workspace = true
+log.workspace = true
+serde.workspace = true
+tauri.workspace = true
+tauri-plugin-opener.workspace = true
+tauri-plugin-log.workspace = true
+
+[build-dependencies]
+tauri-build.workspace = true

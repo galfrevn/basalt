@@ -1,0 +1,9 @@
+{
+  "identifier": "site",
+  "description": "The site's own page: it can only hand over captured responses.",
+  "webviews": ["site"],
+  "remote": {
+    "urls": ["https://x.com/*", "https://*.x.com/*"]
+  },
+  "permissions": ["allow-capture"]
+}
