@@ -17,8 +17,10 @@ The MVP is a demo that looks great in a short video. It is not v0.1.
 **In**
 - macOS 14 or later only.
 - Login with an X username and password only, on the real x.com page, with 2FA when the account has it. The app never sees the password, and the session survives quitting and reopening the app.
-- The home timeline, read-only, on whichever tab is selected on x.com (For you or Following). Reaching the end loads more posts.
-- One column. Cards with author, avatar, text with expanded links, date, photos, video, counts, repost and quote.
+- Everything is read-only. Reaching the end of any feed loads more posts.
+- The home timeline with its two tabs (For you and Following), switched from the app, and a notice for new posts that shows them without moving what the reader is looking at.
+- Profiles (header and the posts, replies and media tabs), a post with its replies, search (posts and people), notifications, bookmarks and lists.
+- A layout of our own: a navigation sidebar and a reading column, customizable by the reader. Cards with author, avatar, text with expanded links, date, photos, video, counts, repost and quote.
 - Two themes, light and dark. Integrated title bar and translucent macOS background.
 - A slop filter with fixed rules: ads, engagement bait and a word list. Every hidden post keeps its reason, and a counter shows how many were filtered.
 - Shortcuts: `j` and `k` to move, `Enter` to open the post in the browser, `t` to switch theme, `f` to show what was filtered.
@@ -26,10 +28,8 @@ The MVP is a demo that looks great in a short video. It is not v0.1.
 **Out**
 - Windows and Linux.
 - Login with Google, Apple or passkeys.
-- Likes, replies, reposts and bookmarks.
-- Profiles, threads, notifications and X search.
+- Writing anything: likes, replies, reposts, bookmarking, following and posting.
 - Local database and local search.
-- Multiple columns and a command palette.
 - Signing, notarization, updater and CI.
 - Publishing crates.
 
@@ -95,6 +95,7 @@ These rules come from [galfrevn/blossom](https://github.com/galfrevn/blossom), a
 - React 19 and Tailwind 4, whose theme is the design tokens in `ui/src/styles/globals.css`; `clsx` with `tailwind-merge` for class names.
 - Every visual value (color, font, spacing, size, radius, duration) is a token. A component that needs a value the tokens lack adds the token first.
 - Respect Reduce Motion. Every interactive element is reachable by keyboard and labeled for VoiceOver.
+- Every screen holds 120 frames per second while scrolling and switching: long lists are virtualized, scroll handlers never read layout, animations touch only `transform` and `opacity`, images decode off the main thread, and rows re-render only when their own data changes.
 
 ### Tests
 
