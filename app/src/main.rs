@@ -22,6 +22,11 @@ fn effects() -> WindowEffectsConfig {
 }
 
 fn open(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
+    app.manage(Core::new(
+        Contract,
+        app.handle().clone(),
+        app.path().app_data_dir()?,
+    ));
     let window = WindowBuilder::new(app, "main")
         .title("Basalt")
         .inner_size(WIDTH, HEIGHT)
@@ -39,9 +44,7 @@ fn open(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         LogicalPosition::new(0.0, 0.0),
         LogicalSize::new(WIDTH, HEIGHT),
     )?;
-    let engine = Core::new(Contract, app.handle().clone(), app.path().app_data_dir()?);
-    engine.attach(&window)?;
-    app.manage(engine);
+    app.state::<Core>().attach(&window)?;
     Ok(())
 }
 
