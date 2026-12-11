@@ -8,4 +8,5 @@ export const iconSize = {
   small: 16,
   regular: 20,
   large: 24,
+  play: 26,
 } as const;
