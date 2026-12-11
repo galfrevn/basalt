@@ -7,3 +7,9 @@ publish.workspace = true
 
 [dependencies]
 basalt-model.workspace = true
+log.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tauri.workspace = true
+thiserror.workspace = true
+url.workspace = true
