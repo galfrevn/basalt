@@ -10,11 +10,12 @@ pub struct Store {
     bottom: Option<Cursor>,
 }
 
-enum Arrival {
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Arrival {
     Replace,
     Append,
     Prepend,
-    Stale,
+    Ignored,
 }
 
 impl Store {
@@ -22,8 +23,9 @@ impl Store {
         Self::default()
     }
 
-    pub fn receive(&mut self, page: &Page) {
-        match self.arrival(page) {
+    pub fn receive(&mut self, page: &Page) -> Arrival {
+        let arrival = self.arrival(page);
+        match arrival {
             Arrival::Replace => {
                 self.known.clear();
                 self.entries = self.fresh(page);
@@ -44,8 +46,9 @@ impl Store {
                     self.top = page.top.clone();
                 }
             }
-            Arrival::Stale => {}
+            Arrival::Ignored => {}
         }
+        arrival
     }
 
     pub fn entries(&self) -> &[Entry] {
@@ -54,10 +57,11 @@ impl Store {
 
     fn arrival(&self, page: &Page) -> Arrival {
         match &page.requested {
+            None if is_empty(page) => Arrival::Ignored,
             None => Arrival::Replace,
             Some(cursor) if self.top.as_ref() == Some(cursor) => Arrival::Prepend,
             Some(cursor) if self.bottom.as_ref() == Some(cursor) => Arrival::Append,
-            Some(_) => Arrival::Stale,
+            Some(_) => Arrival::Ignored,
         }
     }
 
@@ -68,6 +72,10 @@ impl Store {
             .cloned()
             .collect()
     }
+}
+
+fn is_empty(page: &Page) -> bool {
+    page.entries.is_empty() && page.top.is_none() && page.bottom.is_none()
 }
 
 #[cfg(test)]
@@ -102,103 +110,139 @@ mod tests {
     }
 
     fn make_page(
-        entries: Vec<Entry>,
+        identifiers: &[&str],
         requested: Option<&str>,
         top: Option<&str>,
         bottom: Option<&str>,
-    ) -> basalt_model::Page {
-        basalt_model::Page {
-            entries,
+    ) -> Page {
+        Page {
+            entries: identifiers.iter().map(|value| make_entry(value)).collect(),
             requested: requested.map(|value| Cursor(value.to_string())),
             top: top.map(|value| Cursor(value.to_string())),
             bottom: bottom.map(|value| Cursor(value.to_string())),
         }
     }
 
+    fn identifiers(store: &Store) -> Vec<&str> {
+        store
+            .entries()
+            .iter()
+            .map(|entry| entry.identifier.0.as_str())
+            .collect()
+    }
+
+    fn loaded(identifiers: &[&str]) -> Store {
+        let mut store = Store::new();
+        store.receive(&make_page(identifiers, None, Some("top"), Some("bottom")));
+        store
+    }
+
     #[test]
     fn a_page_with_no_requested_cursor_replaces_all_entries() {
         let mut store = Store::new();
-        let page = make_page(
-            vec![make_entry("1"), make_entry("2")],
-            None,
-            Some("top"),
-            Some("bottom"),
-        );
-        store.receive(&page);
-        assert_eq!(store.entries().len(), 2);
-        assert_eq!(store.entries()[0].identifier, EntryIdentifier("1".into()));
+        let arrival = store.receive(&make_page(&["1", "2"], None, Some("top"), Some("bottom")));
+        assert_eq!(arrival, Arrival::Replace);
+        assert_eq!(identifiers(&store), ["1", "2"]);
     }
 
     #[test]
-    fn an_append_page_adds_entries_not_yet_known() {
-        let mut store = Store::new();
-        let page = make_page(
-            vec![make_entry("1"), make_entry("2")],
-            None,
-            Some("top1"),
-            Some("bottom1"),
-        );
-        store.receive(&page);
-
-        let page2 = make_page(
-            vec![make_entry("2"), make_entry("3")],
-            Some("bottom1"),
+    fn a_page_for_the_bottom_cursor_appends_entries_not_yet_known() {
+        let mut store = loaded(&["1", "2"]);
+        let arrival = store.receive(&make_page(
+            &["2", "3"],
+            Some("bottom"),
             Some("top2"),
             Some("bottom2"),
-        );
-        store.receive(&page2);
-        assert_eq!(store.entries().len(), 3);
-        assert_eq!(store.entries()[2].identifier, EntryIdentifier("3".into()));
-        assert_eq!(
-            store.bottom.as_ref().expect("a bottom cursor"),
-            &Cursor("bottom2".into())
-        );
+        ));
+        assert_eq!(arrival, Arrival::Append);
+        assert_eq!(identifiers(&store), ["1", "2", "3"]);
+        assert_eq!(store.bottom, Some(Cursor("bottom2".into())));
+        assert_eq!(store.top, Some(Cursor("top".into())));
     }
 
     #[test]
-    fn a_prepend_page_adds_entries_not_yet_known_in_page_order() {
-        let mut store = Store::new();
-        let page = make_page(
-            vec![make_entry("2"), make_entry("3")],
-            None,
-            Some("top_initial"),
-            Some("bot_initial"),
-        );
-        store.receive(&page);
+    fn a_page_for_the_top_cursor_prepends_new_posts_and_keeps_the_end() {
+        let mut store = loaded(&["2", "3"]);
+        let arrival = store.receive(&make_page(
+            &["0", "1", "2"],
+            Some("top"),
+            Some("top2"),
+            Some("gap"),
+        ));
+        assert_eq!(arrival, Arrival::Prepend);
+        assert_eq!(identifiers(&store), ["0", "1", "2", "3"]);
+        assert_eq!(store.top, Some(Cursor("top2".into())));
+        assert_eq!(store.bottom, Some(Cursor("bottom".into())));
+    }
 
-        let page2 = make_page(
-            vec![make_entry("0"), make_entry("1")],
-            Some("top_initial"),
-            Some("top_new"),
-            Some("bot_new"),
-        );
-        store.receive(&page2);
-        assert_eq!(store.entries().len(), 4);
-        assert_eq!(store.entries()[0].identifier, EntryIdentifier("0".into()));
-        assert_eq!(store.entries()[1].identifier, EntryIdentifier("1".into()));
-        assert_eq!(
-            store.top.as_ref().expect("a top cursor"),
-            &Cursor("top_new".into())
-        );
+    #[test]
+    fn a_polled_top_page_without_new_posts_only_moves_the_top_cursor() {
+        let mut store = loaded(&["1", "2"]);
+        store.receive(&make_page(&[], Some("top"), Some("top2"), None));
+        assert_eq!(identifiers(&store), ["1", "2"]);
+        assert_eq!(store.top, Some(Cursor("top2".into())));
+        let next = store.receive(&make_page(&["0"], Some("top2"), Some("top3"), None));
+        assert_eq!(next, Arrival::Prepend);
+        assert_eq!(identifiers(&store), ["0", "1", "2"]);
     }
 
     #[test]
     fn a_page_for_a_cursor_the_feed_no_longer_holds_is_ignored() {
-        let mut store = Store::new();
-        let page = make_page(vec![make_entry("1")], None, Some("top1"), Some("bottom1"));
-        store.receive(&page);
-
-        let page2 = make_page(
-            vec![make_entry("2")],
+        let mut store = loaded(&["1"]);
+        let arrival = store.receive(&make_page(
+            &["2"],
             Some("unknown"),
             Some("top2"),
             Some("bottom2"),
-        );
-        store.receive(&page2);
-        assert_eq!(store.entries().len(), 1);
-        assert_eq!(
-            store.bottom.as_ref().expect("a bottom cursor"),
-            &Cursor("bottom1".into())
-        );
+        ));
+        assert_eq!(arrival, Arrival::Ignored);
+        assert_eq!(identifiers(&store), ["1"]);
+        assert_eq!(store.bottom, Some(Cursor("bottom".into())));
+    }
+
+    #[test]
+    fn a_fresh_first_page_after_a_tab_switch_replaces_the_feed_and_its_cursors() {
+        let mut store = loaded(&["1", "2"]);
+        store.receive(&make_page(&["3"], Some("bottom"), None, Some("bottom2")));
+        let arrival = store.receive(&make_page(
+            &["2", "9"],
+            None,
+            Some("other-top"),
+            Some("other-bottom"),
+        ));
+        assert_eq!(arrival, Arrival::Replace);
+        assert_eq!(identifiers(&store), ["2", "9"]);
+        assert_eq!(store.top, Some(Cursor("other-top".into())));
+        assert_eq!(store.bottom, Some(Cursor("other-bottom".into())));
+    }
+
+    #[test]
+    fn a_late_page_from_the_previous_tab_is_ignored_after_a_switch() {
+        let mut store = loaded(&["1"]);
+        store.receive(&make_page(
+            &["5"],
+            None,
+            Some("other-top"),
+            Some("other-bottom"),
+        ));
+        let arrival = store.receive(&make_page(&["2"], Some("bottom"), None, Some("bottom2")));
+        assert_eq!(arrival, Arrival::Ignored);
+        assert_eq!(identifiers(&store), ["5"]);
+    }
+
+    #[test]
+    fn an_empty_first_page_without_cursors_keeps_the_feed() {
+        let mut store = loaded(&["1"]);
+        let arrival = store.receive(&make_page(&[], None, None, None));
+        assert_eq!(arrival, Arrival::Ignored);
+        assert_eq!(identifiers(&store), ["1"]);
+    }
+
+    #[test]
+    fn a_page_on_an_empty_feed_that_asks_for_a_cursor_is_ignored() {
+        let mut store = Store::new();
+        let arrival = store.receive(&make_page(&["1"], Some("bottom"), None, None));
+        assert_eq!(arrival, Arrival::Ignored);
+        assert!(store.entries().is_empty());
     }
 }

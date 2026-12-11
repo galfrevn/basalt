@@ -26,8 +26,8 @@ pub fn cancel_sign_in(engine: State<'_, Core>) -> Outcome {
 }
 
 #[tauri::command]
-pub fn load_more(engine: State<'_, Core>) -> Outcome {
-    engine.load_more().map_err(describe)
+pub fn load_more(engine: State<'_, Core>) {
+    engine.load_more();
 }
 
 #[tauri::command]
