@@ -70,8 +70,9 @@ export function Timeline() {
               <LoaderCircle
                 className="size-space-8 motion-safe:animate-spin"
                 strokeWidth={stroke.spinner}
-                aria-label="Loading more posts"
+                aria-hidden="true"
               />
+              <span className="sr-only">Loading more posts</span>
             </div>
           )}
         </div>

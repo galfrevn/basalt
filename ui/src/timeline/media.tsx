@@ -36,7 +36,7 @@ function Video({ media }: { media: Extract<Media, { kind: "video" }> }) {
       />
       {!isPlaying && (
         <button
-          className="absolute inset-0 m-auto grid size-icon-control cursor-pointer place-items-center rounded-pill bg-surface text-foreground"
+          className="absolute inset-0 m-auto grid size-icon-control cursor-pointer place-items-center rounded-pill bg-surface text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-strong"
           type="button"
           aria-label="Play video"
           onClick={(event) => {

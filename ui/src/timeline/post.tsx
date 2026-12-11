@@ -9,6 +9,7 @@ import { PostMedia } from "./media";
 import { Quote } from "./quote";
 import { PostText } from "./text";
 import { stroke } from "@/styles/icons";
+import { relativeTime } from "./time";
 
 export function Post({
   entry,
@@ -31,6 +32,7 @@ export function Post({
       )}
       data-entry={entry.identifier}
       data-selected={isSelected || undefined}
+      aria-label={`${post.author.name}, ${relativeTime(post.createdAt)}`}
       aria-posinset={position}
       aria-setsize={total}
       tabIndex={0}
