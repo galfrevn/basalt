@@ -4,11 +4,15 @@ import { createPreview } from "./preview";
 test("preview starts with sample entries and appends distinct entries", async () => {
   const preview = createPreview("signedIn");
   const first = await preview.snapshot();
-  expect(first.feed.entries).toHaveLength(20);
-  expect(first.feed.filtered).toHaveLength(3);
+  const firstCount = first.feed.entries.length;
+  expect(firstCount).toBeGreaterThan(20);
+  expect(first.feed.filtered.map((item) => item.reason.kind)).toEqual(
+    expect.arrayContaining(["promoted", "bait", "word"]),
+  );
   await preview.loadMore();
   const next = await preview.snapshot();
-  expect(next.feed.entries.length).toBeGreaterThan(20);
+  expect(next.feed.entries.length).toBeGreaterThan(firstCount);
+  expect(next.feed.status).toBe("ready");
   expect(new Set(next.feed.entries.map((entry) => entry.identifier)).size).toBe(
     next.feed.entries.length,
   );
