@@ -1,4 +1,4 @@
-(() => {
+{
   const timeline = /\/i\/api\/graphql\/[^/]+\/(HomeTimeline|HomeLatestTimeline)$/;
   const addresses = new WeakMap();
 
@@ -53,4 +53,4 @@
     }
     return originalSend.apply(this, rest);
   };
-})();
+}

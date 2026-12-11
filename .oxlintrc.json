@@ -6,8 +6,15 @@
   },
   "rules": {
     "no-unused-vars": "error",
-    "react/react-in-jsx-scope": "off"
+    "react/react-in-jsx-scope": "off",
+    "no-underscore-dangle": ["error", { "allow": ["__TAURI_INTERNALS__"] }]
   },
+  "overrides": [
+    {
+      "files": ["crates/contract/src/hook.js"],
+      "rules": { "unicorn/consistent-function-scoping": "off" }
+    }
+  ],
   "env": {
     "builtin": true
   },
