@@ -44,7 +44,7 @@ impl Selection {
                 let entries: Vec<PostEntry> = identifiers
                     .iter()
                     .filter_map(|identifier| index.get(identifier).copied())
-                    .filter(|entry| filter.apply(entry).is_none())
+                    .filter(|entry| filter.reason(entry).is_none())
                     .filter_map(|entry| match entry {
                         Entry::Post(post) => Some(post.clone()),
                         _ => None,
@@ -81,7 +81,7 @@ pub fn missed<'a>(
         let is_wanted = existing.is_none_or(|position| {
             kept[position].reposted_by.is_some() && post.reposted_by.is_none()
         });
-        if !is_wanted || filter.apply(entry).is_some() {
+        if !is_wanted || filter.reason(entry).is_some() {
             continue;
         }
         match existing {

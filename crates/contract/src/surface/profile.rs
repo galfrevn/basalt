@@ -37,14 +37,21 @@ fn read(request: &Request, body: &str, tab: ProfileTab) -> Result<Option<Capture
     struct Variables {
         #[serde(rename = "userId")]
         user_identifier: Option<String>,
+        #[serde(rename = "screenName")]
+        handle: Option<String>,
     }
-    let Some(identifier) = request
-        .variables::<Variables>()
+    let variables = request.variables::<Variables>();
+    let handle = variables
+        .handle
+        .filter(|value| !value.is_empty())
+        .map(|value| value.to_lowercase());
+    let identifier = variables
         .user_identifier
         .filter(|value| !value.is_empty())
-    else {
+        .map(AuthorIdentifier);
+    if handle.is_none() && identifier.is_none() {
         return Ok(None);
-    };
+    }
     let Some(mut timeline) = read_timeline(request.cursor(), body)? else {
         return Ok(None);
     };
@@ -59,12 +66,12 @@ fn read(request: &Request, body: &str, tab: ProfileTab) -> Result<Option<Capture
     }
     Ok(Some(Capture {
         surface: Surface::Profile {
-            handle: String::new(),
+            handle: handle.clone().unwrap_or_default(),
             tab,
         },
         page: timeline.page,
         header: None,
-        profile_identifier: Some(AuthorIdentifier(identifier)),
+        profile_identifier: if handle.is_some() { None } else { identifier },
         trends: Vec::new(),
     }))
 }

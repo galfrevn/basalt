@@ -3,7 +3,7 @@ use basalt_assistant::{Keychain, Request, Secret, SystemKeychain, Target};
 use basalt_engine::{ExportFormat, ImageRequest, InstalledFonts, font_catalog};
 use basalt_model::{
     Action, Article, AssistantEvent, AssistantFailure, AssistantSettings, AssistantTask,
-    DigestRules, FontCatalog, Layout, Portrait, Position, PostIdentifier, Snapshot, Surface,
+    DigestRules, FontCatalog, Layout, Portrait, Position, PostIdentifier, Published, Surface,
 };
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -24,7 +24,7 @@ fn describe(error: impl ToString) -> String {
 }
 
 #[tauri::command]
-pub fn snapshot(engine: State<'_, Arc<Core>>) -> Snapshot {
+pub fn snapshot(engine: State<'_, Arc<Core>>) -> Published {
     engine.snapshot()
 }
 
@@ -363,7 +363,7 @@ mod tests {
 
     #[test]
     fn every_command_accepts_its_managed_state() {
-        let _: fn(State<'_, Arc<Core>>) -> Snapshot = snapshot;
+        let _: fn(State<'_, Arc<Core>>) -> Published = snapshot;
         let _: fn(State<'_, Arc<Core>>) -> Outcome = sign_in;
         let _: fn(State<'_, Arc<Core>>) -> Outcome = cancel_sign_in;
         let _: fn(State<'_, Arc<Core>>) = load_more;

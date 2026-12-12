@@ -81,7 +81,7 @@ export const FocalPost = memo(function FocalPost({
     <article
       className={classes(
         "cursor-pointer border-b border-border px-space-4 transition-colors ease-standard motion-reduce:transition-none [--focus-outline-offset:var(--focus-outline-inset)]",
-        isSelected ? "bg-selection shadow-selected" : "hover:bg-hover",
+        isSelected && "bg-selection shadow-selected",
       )}
       data-selected={isSelected || undefined}
       aria-label={[post.author.name, `@${post.author.handle}`, fullTime(post.createdAt)].join(", ")}

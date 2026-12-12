@@ -5,15 +5,15 @@ use std::time::{Duration, Instant, SystemTime};
 
 use basalt_model::{
     Action, ActionKind, Author, Capture, Confirmation, DigestRules, Entry, Feed, FeedStatus,
-    HomeTab, KeptFeed, Location, Page, Portrait, Position, Post, PostEntry, PostIdentifier,
-    Session, Snapshot, Surface, Trend, Visit,
+    Filtered, HomeTab, KeptFeed, Location, Page, Portrait, Position, Post, PostEntry,
+    PostIdentifier, Session, Snapshot, Surface, Trend, Visit,
 };
 
 use crate::action::{Ledger, Step, apply, inverse, is_sendable};
 use crate::conversation::Outline;
 use crate::digest::{self, Selection};
 use crate::feed::{Arrival, Cache, Slot};
-use crate::filter::Rules;
+use crate::filter::{Rules, Verdicts};
 use crate::history::History;
 use crate::home::window;
 use crate::portrait;
@@ -38,7 +38,7 @@ fn first_visible(rules: &Rules, entries: &[Entry], positions: &[Position]) -> Op
         .iter()
         .find(|position| {
             entries.iter().any(|entry| {
-                entry.identifier() == &position.identifier && rules.apply(entry).is_none()
+                entry.identifier() == &position.identifier && rules.reason(entry).is_none()
             })
         })
         .cloned()
@@ -62,6 +62,7 @@ pub struct State {
     pub history: History,
     visit_baseline: Option<String>,
     digest: Option<Selection>,
+    verdicts: Verdicts,
     pub rules: Rules,
     pub preferences: PreferencesFile,
 }
@@ -93,6 +94,7 @@ impl State {
             history,
             visit_baseline: preferences.current().caught_up_at.clone(),
             digest: None,
+            verdicts: Verdicts::default(),
             rules,
             preferences,
         }
@@ -633,7 +635,7 @@ impl State {
                 .store
                 .entries()
                 .iter()
-                .find(|entry| self.rules.apply(entry).is_none())
+                .find(|entry| self.rules.reason(entry).is_none())
                 .map(|entry| entry.identifier().clone())
             else {
                 continue;
@@ -669,11 +671,15 @@ impl State {
                 filtered: Vec::new(),
             };
         }
+        let reasons = self.verdicts.judge(&self.rules, slot.store.entries());
         let mut entries = Vec::new();
         let mut filtered = Vec::new();
-        for entry in slot.store.entries() {
-            match self.rules.apply(entry) {
-                Some(hidden) => filtered.push(hidden),
+        for (entry, reason) in slot.store.entries().iter().zip(&reasons) {
+            match reason {
+                Some(reason) => filtered.push(Filtered {
+                    entry: entry.clone(),
+                    reason: reason.clone(),
+                }),
                 None => entries.push(entry.clone()),
             }
         }
@@ -820,21 +826,23 @@ impl State {
             identifier: identifier.clone(),
         };
         let entries = self.feeds.get(&surface)?.store.entries();
-        let focal = entries.iter().find_map(|entry| match entry {
-            Entry::Post(post)
-                if &post.post.identifier == identifier && self.rules.apply(entry).is_none() =>
-            {
-                Some(post)
-            }
+        let reasons = self.verdicts.judge(&self.rules, entries);
+        let shown = || {
+            entries
+                .iter()
+                .zip(&reasons)
+                .filter(|(_, reason)| reason.is_none())
+                .map(|(entry, _)| entry)
+        };
+        let focal = shown().find_map(|entry| match entry {
+            Entry::Post(post) if &post.post.identifier == identifier => Some(post),
             _ => None,
         })?;
         let author = &focal.post.author.identifier;
         let mut posts = HashMap::new();
         let mut replies: HashMap<_, Vec<_>> = HashMap::new();
-        for entry in entries {
-            if let Entry::Post(post) = entry
-                && self.rules.apply(entry).is_none()
-            {
+        for entry in shown() {
+            if let Entry::Post(post) = entry {
                 posts.entry(&post.post.identifier).or_insert(post);
                 if &post.post.author.identifier == author
                     && let Some(parent) = &post.reply_to
@@ -966,7 +974,7 @@ impl State {
     }
 
     fn visible_post<'a>(&self, entry: &'a Entry) -> Option<&'a basalt_model::Post> {
-        if self.rules.apply(entry).is_some() {
+        if self.rules.reason(entry).is_some() {
             return None;
         }
         match entry {
@@ -982,7 +990,7 @@ impl State {
                     is_pinned: false,
                     line: None,
                 });
-                self.rules.apply(&candidate).is_none().then_some(post)
+                self.rules.reason(&candidate).is_none().then_some(post)
             }
             _ => None,
         }
@@ -1004,7 +1012,7 @@ impl State {
                         is_pinned: false,
                         line: None,
                     });
-                    self.rules.apply(&candidate).is_none()
+                    self.rules.reason(&candidate).is_none()
                 });
                 iter::once(post).chain(quote)
             })
@@ -1606,6 +1614,30 @@ mod tests {
             state.preferences.current().for_you_reading.seen,
             Some(EntryIdentifier("new".into()))
         );
+    }
+
+    #[test]
+    fn a_snapshot_after_an_appended_page_filters_only_the_new_entries() {
+        let mut state = state();
+        state.receive(&page(&["1", "2"], None));
+        state.snapshot();
+        let before = state.rules.applications();
+        state.snapshot();
+        assert_eq!(state.rules.applications(), before);
+        state.receive(&page(&["3"], Some("bottom-after-1-2")));
+        state.snapshot();
+        assert_eq!(state.rules.applications(), before + 1);
+    }
+
+    #[test]
+    fn changing_the_words_filters_every_entry_again() {
+        let mut state = state();
+        state.receive(&page(&["1", "2"], None));
+        state.snapshot();
+        let before = state.rules.applications();
+        state.set_words(String::from("plugin"), vec![String::from("calm")]);
+        state.snapshot();
+        assert_eq!(state.rules.applications(), before + 2);
     }
 
     #[test]

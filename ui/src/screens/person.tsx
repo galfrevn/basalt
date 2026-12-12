@@ -18,6 +18,35 @@ function Bio({ bio }: { bio: Fragment[] }) {
   );
 }
 
+const PersonBody = memo(function PersonBody({ person }: { person: PersonEntry["person"] }) {
+  return (
+    <div className="flex items-start gap-space-2">
+      <AuthorAvatar author={person} size={avatarSize.regular} className="size-avatar! text-sm!" />
+      <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 items-center gap-badge-gap">
+          <span className="min-w-0 truncate text-base font-bold text-foreground">
+            {person.name}
+          </span>
+          {person.isVerified && (
+            <BadgeCheck
+              className="size-badge shrink-0 text-background"
+              fill="var(--accent)"
+              strokeWidth={stroke.strong}
+              role="img"
+              aria-label="Verified"
+            />
+          )}
+        </div>
+        <div className="truncate text-base text-secondary">@{person.handle}</div>
+        <Bio bio={person.bio} />
+        {person.followers !== null && (
+          <div className="text-base text-secondary">{`${compactNumber(person.followers)} followers`}</div>
+        )}
+      </div>
+    </div>
+  );
+});
+
 export const PersonRow = memo(function PersonRow({
   entry,
   position,
@@ -36,7 +65,7 @@ export const PersonRow = memo(function PersonRow({
     <article
       className={classes(
         "cursor-pointer border-b border-border px-space-4 pt-post-top pb-post-bottom transition-colors ease-standard motion-reduce:transition-none [--focus-outline-offset:var(--focus-outline-inset)]",
-        isSelected ? "bg-selection shadow-selected" : "hover:bg-hover",
+        isSelected && "bg-selection shadow-selected",
       )}
       data-selected={isSelected || undefined}
       aria-label={`${person.name}, @${person.handle}`}
@@ -58,30 +87,7 @@ export const PersonRow = memo(function PersonRow({
         }
       }}
     >
-      <div className="flex items-start gap-space-2">
-        <AuthorAvatar author={person} size={avatarSize.regular} className="size-avatar! text-sm!" />
-        <div className="min-w-0 flex-1">
-          <div className="flex min-w-0 items-center gap-badge-gap">
-            <span className="min-w-0 truncate text-base font-bold text-foreground">
-              {person.name}
-            </span>
-            {person.isVerified && (
-              <BadgeCheck
-                className="size-badge shrink-0 text-background"
-                fill="var(--accent)"
-                strokeWidth={stroke.strong}
-                role="img"
-                aria-label="Verified"
-              />
-            )}
-          </div>
-          <div className="truncate text-base text-secondary">@{person.handle}</div>
-          <Bio bio={person.bio} />
-          {person.followers !== null && (
-            <div className="text-base text-secondary">{`${compactNumber(person.followers)} followers`}</div>
-          )}
-        </div>
-      </div>
+      <PersonBody person={person} />
     </article>
   );
 });

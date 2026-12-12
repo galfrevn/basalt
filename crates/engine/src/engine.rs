@@ -5,17 +5,19 @@ use std::time::{Duration, Instant};
 
 use basalt_model::{
     Action, AssistantSettings, DigestRules, HomeTab, Layout, Location, Portrait, Position, Post,
-    PostIdentifier, Preferences, Session, Site, Snapshot, Surface,
+    PostIdentifier, Preferences, Published, Session, Site, Surface,
 };
 use tauri::utils::config::BackgroundThrottlingPolicy;
 use tauri::webview::WebviewBuilder;
 use tauri::{AppHandle, Emitter, LogicalSize, Manager, Runtime, Url, Webview, WebviewUrl, Window};
 
 use crate::action::Step;
+use crate::delivery::{Delivery, delay};
 use crate::error::EngineError;
 use crate::feed::Arrival;
 use crate::font::{FontLibrary, font_catalog};
 use crate::home::HomeFile;
+use crate::outbox::Outbox;
 use crate::placement::Placement;
 use crate::position::Deadline;
 use crate::pursuit::{self, Pursuit};
@@ -24,7 +26,7 @@ use crate::state::State;
 
 const INTERFACE: &str = "interface";
 const SITE: &str = "site";
-const SNAPSHOT: &str = "snapshot";
+const UPDATE: &str = "update";
 const USER_AGENT: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15";
 const SCROLL_TO_END: &str = r#"(() => {
   const move = (top) => {
@@ -44,11 +46,14 @@ const LOAD_MORE_PATIENCE: Duration = Duration::from_secs(4);
 const OPEN_PATIENCE: Duration = Duration::from_secs(8);
 const REFRESH_INTERVAL: Duration = Duration::from_secs(20);
 const ACTION_PATIENCE: Duration = Duration::from_secs(20);
+const DELIVERY_PATIENCE: Duration = Duration::from_secs(1);
 
 struct Shared<S: Site, R: Runtime> {
     site: S,
     handle: AppHandle<R>,
     state: Mutex<State>,
+    outbox: Mutex<Outbox>,
+    delivery: Arc<Delivery>,
     window: OnceLock<Window<R>>,
     webview: OnceLock<Webview<R>>,
     position_deadline: Mutex<Deadline>,
@@ -75,19 +80,22 @@ impl<S: Site, R: Runtime> Engine<S, R> {
             "home resumed entries={resumed} elapsed_ms={}",
             started.elapsed().as_millis()
         );
-        Self {
-            shared: Arc::new(Shared {
-                site,
-                handle,
-                state: Mutex::new(state),
-                window: OnceLock::new(),
-                webview: OnceLock::new(),
-                position_deadline: Mutex::new(Deadline::default()),
-                history_deadline: Mutex::new(Deadline::default()),
-                home: Mutex::new(home),
-                home_deadline: Mutex::new(Deadline::default()),
-            }),
-        }
+        let outbox = Outbox::new(state.snapshot());
+        let shared = Arc::new(Shared {
+            site,
+            handle,
+            state: Mutex::new(state),
+            outbox: Mutex::new(outbox),
+            delivery: Arc::new(Delivery::default()),
+            window: OnceLock::new(),
+            webview: OnceLock::new(),
+            position_deadline: Mutex::new(Deadline::default()),
+            history_deadline: Mutex::new(Deadline::default()),
+            home: Mutex::new(home),
+            home_deadline: Mutex::new(Deadline::default()),
+        });
+        deliver(&shared);
+        Self { shared }
     }
 
     pub fn attach(&self, window: &Window<R>) -> Result<(), EngineError> {
@@ -107,8 +115,8 @@ impl<S: Site, R: Runtime> Engine<S, R> {
         self.shared.place()
     }
 
-    pub fn snapshot(&self) -> Snapshot {
-        self.shared.state().snapshot()
+    pub fn snapshot(&self) -> Published {
+        self.shared.outbox().published()
     }
 
     pub fn sign_in(&self) -> Result<(), EngineError> {
@@ -386,9 +394,13 @@ impl<S: Site, R: Runtime> Engine<S, R> {
             return Ok(());
         }
         let catalog = font_catalog(library);
-        let mut state = self.shared.state();
-        if state.preferences.keep_available_fonts(&catalog)? {
-            self.shared.emit(&state);
+        if self
+            .shared
+            .state()
+            .preferences
+            .keep_available_fonts(&catalog)?
+        {
+            self.shared.delivery.request();
         }
         Ok(())
     }
@@ -420,7 +432,7 @@ impl<S: Site, R: Runtime> Engine<S, R> {
             return;
         };
         if is_seen_changed {
-            self.shared.emit(&state);
+            self.shared.delivery.request();
         }
         drop(state);
         let is_new = deadline.schedule(Instant::now());
@@ -589,6 +601,10 @@ impl<S: Site, R: Runtime> Shared<S, R> {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
+    fn outbox(&self) -> MutexGuard<'_, Outbox> {
+        self.outbox.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
     fn home(&self) -> MutexGuard<'_, HomeFile> {
         self.home.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -637,19 +653,19 @@ impl<S: Site, R: Runtime> Shared<S, R> {
     }
 
     fn update<Output>(&self, change: impl FnOnce(&mut State) -> Output) -> Output {
-        let mut state = self.state();
-        let output = change(&mut state);
-        self.emit(&state);
+        let output = change(&mut self.state());
+        self.delivery.request();
         output
     }
 
-    fn emit(&self, state: &State) {
-        if self
-            .handle
-            .emit_to(INTERFACE, SNAPSHOT, &state.snapshot())
-            .is_err()
-        {
-            log::warn!("snapshot not delivered");
+    fn send(&self) {
+        self.delivery.take();
+        let snapshot = self.state().snapshot();
+        let Some(update) = self.outbox().update(snapshot) else {
+            return;
+        };
+        if self.handle.emit_to(INTERFACE, UPDATE, &update).is_err() {
+            log::warn!("snapshot update not delivered");
         }
     }
 
@@ -718,9 +734,9 @@ impl<S: Site, R: Runtime> Shared<S, R> {
             if !state.observe(location) {
                 return;
             }
-            self.emit(&state);
             state.session()
         };
+        self.delivery.request();
         log::info!("session observed session={session:?}");
         if session == Session::SignedOut && location == Location::SignIn {
             self.forget_home();
@@ -925,6 +941,25 @@ fn watch<S: Site, R: Runtime>(shared: Weak<Shared<S, R>>) {
             if let Some(address) = address {
                 shared.observe(shared.site.locate(address.as_str()));
             }
+        }
+    });
+}
+
+fn deliver<S: Site, R: Runtime>(shared: &Arc<Shared<S, R>>) {
+    let requests = Arc::clone(&shared.delivery);
+    let shared = Arc::downgrade(shared);
+    thread::spawn(move || {
+        let mut sent = None;
+        while shared.strong_count() > 0 {
+            if !requests.wait(DELIVERY_PATIENCE) {
+                continue;
+            }
+            thread::sleep(delay(sent, Instant::now()));
+            let Some(shared) = shared.upgrade() else {
+                break;
+            };
+            shared.send();
+            sent = Some(Instant::now());
         }
     });
 }

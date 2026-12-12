@@ -10,6 +10,14 @@
     bookmark: ["bookmark"],
     removeBookmark: ["removeBookmark"],
   };
+  const opposites = {
+    like: "unlike",
+    unlike: "like",
+    repost: "unretweet",
+    undoRepost: "retweet",
+    bookmark: "removeBookmark",
+    removeBookmark: "bookmark",
+  };
   const path = `/i/web/status/${action.identifier}`;
   const report = (step) => {
     const internals = window.__TAURI_INTERNALS__;
@@ -41,22 +49,34 @@
       look();
     });
   const isOwnLink = (link) => {
-    const parts = (link.getAttribute("href") ?? "").split("/");
-    return parts[parts.length - 2] === "status" && parts[parts.length - 1] === action.identifier;
+    const parts = (link.getAttribute("href") ?? "").split("?")[0].split("/");
+    const index = parts.indexOf("status");
+    return index >= 0 && parts[index + 1] === action.identifier;
   };
   const article = () =>
     [...document.querySelectorAll("article")].find((candidate) =>
-      [...candidate.querySelectorAll("a[href*='/status/'] time")].some((time) =>
-        isOwnLink(time.closest("a")),
+      [...candidate.querySelectorAll("a[href*='/status/']")].some(
+        (link) => isOwnLink(link) && link.closest("article") === candidate,
       ),
     );
   const control = (scope, name) => scope.querySelector(`[data-testid="${name}"]`);
   const isEnabled = (button) =>
     button.getAttribute("aria-disabled") !== "true" && !button.hasAttribute("disabled");
+  const reportControls = (scope) => {
+    const names = new Set(
+      [...scope.querySelectorAll("[data-testid]")]
+        .map((element) => element.getAttribute("data-testid") ?? "")
+        .filter((name) => /^[A-Za-z0-9-]{1,40}$/.test(name)),
+    );
+    const buttons = scope.querySelectorAll("button, [role='button']").length;
+    report(`controls-buttons-${buttons}-names-${names.size}`);
+    for (const name of names) report(`control-${name}`);
+  };
   const press = async (scope, name) => {
     const button = await wait(() => control(scope, name));
     if (!button) {
       report(`control-missing-${name}`);
+      reportControls(scope);
       return false;
     }
     button.click();
@@ -94,10 +114,9 @@
     const post = await wait(article);
     if (!post) {
       const articles = document.querySelectorAll("article").length;
-      const links = document.querySelectorAll("a[href*='/status/'] time").length;
-      report(
-        `post-missing-articles-${articles}-times-${links}-visible-${document.visibilityState}`,
-      );
+      const links = [...document.querySelectorAll("a[href*='/status/']")];
+      const own = links.filter(isOwnLink).length;
+      report(`post-missing-articles-${articles}-links-${links.length}-own-${own}`);
       return;
     }
     report("post-found");
@@ -106,6 +125,11 @@
       return;
     }
     const [first, confirm] = controls[action.kind] ?? [];
+    const opposite = opposites[action.kind];
+    if (opposite && control(post, opposite) && !control(post, first)) {
+      report(`already-${action.kind}`);
+      return;
+    }
     if (!first || !(await press(post, first))) return;
     if (confirm) await press(document, confirm);
   };

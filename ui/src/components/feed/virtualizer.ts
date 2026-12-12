@@ -163,7 +163,7 @@ export function createVirtualizer(initialHeight: number, overscanRatio: number):
         notifyIfMoved(before);
       };
       const viewport = new ResizeObserver(measureViewport);
-      element.addEventListener("scroll", scrolled, { passive: true });
+      element.addEventListener("scroll", scrolled, { passive: true, capture: true });
       viewport.observe(element);
       if (header) viewport.observe(header);
       if (sticky) viewport.observe(sticky);
@@ -175,7 +175,7 @@ export function createVirtualizer(initialHeight: number, overscanRatio: number):
         if (index >= 0) reveal(index, request.isMotionReduced, request.isTopRequest);
       }
       return () => {
-        element.removeEventListener("scroll", scrolled);
+        element.removeEventListener("scroll", scrolled, { capture: true });
         clearTimeout(resting);
         viewport.disconnect();
         if (scroller === element) scroller = null;

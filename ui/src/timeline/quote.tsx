@@ -12,7 +12,7 @@ export function Quote({ post }: { post: Post }) {
   const isMediaShown = post.media.length > 0;
   return (
     <article
-      className="mt-space-3 overflow-hidden rounded-media border border-border transition-colors ease-standard hover:bg-hover motion-reduce:transition-none [--focus-outline-offset:var(--focus-outline-inset)]"
+      className="mt-space-3 overflow-hidden rounded-media border border-border [--focus-outline-offset:var(--focus-outline-inset)]"
       aria-label={`Quoted post from ${post.author.name}`}
       tabIndex={0}
       onDoubleClick={(event) => {
