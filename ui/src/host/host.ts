@@ -69,6 +69,15 @@ export interface ApplicationHost {
     subscribe(listener: Listener<Route>): Disposable;
   };
   readonly layout: Context["layout"];
+  readonly appearance: {
+    setAccent(accent: string): Promise<void>;
+    setFont(font: string): Promise<void>;
+    setTextSize(textSize: string): Promise<void>;
+  };
+  readonly plugins: {
+    list(): readonly Plugin[];
+    setEnabled(identifier: string, isEnabled: boolean): Promise<void>;
+  };
   readonly links: { open(address: string): Promise<void> };
   readonly transport: Transport;
   readonly failure: Store<string | null>;
@@ -87,6 +96,10 @@ const initial: Snapshot = {
   notice: null,
   preferences: {
     theme: "dark",
+    accent: "blue",
+    font: "system",
+    textSize: "medium",
+    disabledPlugins: [],
     layout: {
       isSidebarCollapsed: false,
       width: "comfortable",
@@ -124,6 +137,11 @@ export function createHost(transport: Transport, report: Report = () => {}): App
     entries: snapshot.value.feed.entries,
   }));
   const activePlugins = new Set<string>();
+  const registeredPlugins = new Map<string, { plugin: Plugin; activation?: Disposable }>();
+  const pendingPlugins = new Map<string, { isEnabled: boolean; version: number }>();
+  let pluginWrites = Promise.resolve();
+  let pluginVersion = 0;
+  let writingPluginVersion = 0;
   let opened: Surface | null = null;
   let recentCommands: readonly string[] = [];
 
@@ -134,7 +152,39 @@ export function createHost(transport: Transport, report: Report = () => {}): App
     selections.set(next);
   };
   const publish = (next: Snapshot) => {
+    const previouslyDisabled = snapshot.value.preferences.disabledPlugins;
+    const disabledPlugins = new Set(next.preferences.disabledPlugins);
+    for (const [identifier, { isEnabled, version }] of pendingPlugins) {
+      if (version <= writingPluginVersion && disabledPlugins.has(identifier) !== isEnabled)
+        pendingPlugins.delete(identifier);
+      else if (isEnabled) disabledPlugins.delete(identifier);
+      else disabledPlugins.add(identifier);
+    }
+    next = { ...next, preferences: { ...next.preferences, disabledPlugins: [...disabledPlugins] } };
+    if (typeof document !== "undefined") {
+      document.documentElement.dataset.accent = next.preferences.accent;
+      document.documentElement.dataset.font = next.preferences.font;
+      document.documentElement.dataset.textSize = next.preferences.textSize;
+    }
     snapshot.set(reconcile(snapshot.value, next));
+    for (const record of registeredPlugins.values()) {
+      const isEnabled =
+        record.plugin.isRequired ||
+        !next.preferences.disabledPlugins.includes(record.plugin.identifier);
+      if (!isEnabled && record.activation) {
+        const currentTheme = themes.find(snapshot.value.preferences.theme);
+        record.activation.dispose();
+        delete record.activation;
+        if (currentTheme && !themes.find(currentTheme.identifier)) void host.themes.apply("dark");
+      } else if (
+        isEnabled &&
+        !record.activation &&
+        previouslyDisabled.includes(record.plugin.identifier)
+      ) {
+        const activation = start(record.plugin);
+        if (activation) record.activation = activation;
+      }
+    }
     notices.sync();
   };
 
@@ -233,10 +283,19 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       },
       list: themes.list,
       async apply(identifier) {
-        const theme = themes.find(identifier);
-        if (!theme) return;
+        const theme = themes.find(identifier) ??
+          themes.find("dark") ?? {
+            identifier: "dark",
+            title: "Dark",
+            appearance: "dark" as const,
+          };
+        const { preferences } = snapshot.value;
+        snapshot.set({
+          ...snapshot.value,
+          preferences: { ...preferences, theme: theme.identifier },
+        });
         applyTheme(theme);
-        await attempt(() => transport.setTheme(identifier), "The theme could not be saved.");
+        await attempt(() => transport.setTheme(theme.identifier), "The theme could not be saved.");
       },
     },
     feed: {
@@ -317,9 +376,86 @@ export function createHost(transport: Transport, report: Report = () => {}): App
         await attempt(() => transport.setLayout(layout), "The layout could not be saved.");
       },
     },
+    appearance: {
+      async setTextSize(textSize) {
+        if (typeof document !== "undefined") document.documentElement.dataset.textSize = textSize;
+        const { preferences } = snapshot.value;
+        snapshot.set({ ...snapshot.value, preferences: { ...preferences, textSize } });
+        await attempt(() => transport.setTextSize(textSize), "The text size could not be saved.");
+      },
+      async setFont(font) {
+        if (typeof document !== "undefined") document.documentElement.dataset.font = font;
+        const { preferences } = snapshot.value;
+        snapshot.set({ ...snapshot.value, preferences: { ...preferences, font } });
+        await attempt(() => transport.setFont(font), "The font could not be saved.");
+      },
+      async setAccent(accent) {
+        if (typeof document !== "undefined") document.documentElement.dataset.accent = accent;
+        const { preferences } = snapshot.value;
+        snapshot.set({ ...snapshot.value, preferences: { ...preferences, accent } });
+        await attempt(() => transport.setAccent(accent), "The accent could not be saved.");
+      },
+    },
+    plugins: {
+      list: () => [...registeredPlugins.values()].map(({ plugin }) => plugin),
+      async setEnabled(identifier, isEnabled) {
+        const record = registeredPlugins.get(identifier);
+        if (!record || record.plugin.isRequired) return;
+        const { preferences } = snapshot.value;
+        const disabledPlugins = preferences.disabledPlugins.filter((item) => item !== identifier);
+        if (!isEnabled) disabledPlugins.push(identifier);
+        const version = ++pluginVersion;
+        pendingPlugins.set(identifier, { isEnabled, version });
+        if (isEnabled && !record.activation) {
+          const activation = start(record.plugin);
+          if (activation) record.activation = activation;
+        }
+        if (!isEnabled) {
+          const currentTheme = themes.find(preferences.theme);
+          record.activation?.dispose();
+          delete record.activation;
+          if (currentTheme && !themes.find(currentTheme.identifier)) void host.themes.apply("dark");
+        }
+        snapshot.set({
+          ...snapshot.value,
+          preferences: { ...snapshot.value.preferences, disabledPlugins },
+        });
+        pluginWrites = pluginWrites.then(() => {
+          writingPluginVersion = version;
+          return attempt(
+            () => transport.setDisabledPlugins(disabledPlugins),
+            "The plugins could not be saved.",
+          );
+        });
+        await pluginWrites;
+      },
+    },
     activate(plugins) {
-      const started = plugins.flatMap((plugin) => start(plugin) ?? []);
-      return { dispose: () => started.forEach((plugin) => plugin.dispose()) };
+      const registered: string[] = [];
+      for (const plugin of plugins) {
+        if (registeredPlugins.has(plugin.identifier)) {
+          report(`The plugin "${plugin.identifier}" was ignored: it is already active.`);
+          continue;
+        }
+        const record: { plugin: Plugin; activation?: Disposable } = { plugin };
+        registeredPlugins.set(plugin.identifier, record);
+        registered.push(plugin.identifier);
+        if (
+          plugin.isRequired ||
+          !snapshot.value.preferences.disabledPlugins.includes(plugin.identifier)
+        ) {
+          const activation = start(plugin);
+          if (activation) record.activation = activation;
+        }
+      }
+      return {
+        dispose: () => {
+          for (const identifier of registered) {
+            registeredPlugins.get(identifier)?.activation?.dispose();
+            registeredPlugins.delete(identifier);
+          }
+        },
+      };
     },
     async start() {
       let received = false;

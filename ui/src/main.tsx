@@ -25,13 +25,11 @@ const host = createHost(
   "__TAURI_INTERNALS__" in window ? tauri : createPreview(session),
   import.meta.env.DEV ? console.warn : undefined,
 );
-host.activate(plugins);
 installKeyboard(host);
-const first = host.subscribe((snapshot) => {
-  first.dispose();
-  void host.themes.apply(snapshot.preferences.theme);
+void host.start().then(() => {
+  host.activate(plugins);
+  void host.themes.apply(host.snapshot.preferences.theme);
 });
-void host.start();
 const root = document.getElementById("root");
 if (!root) throw new Error("The application root is missing");
 createRoot(root).render(

@@ -17,6 +17,8 @@ export interface Scope extends Disposable {
   readonly context: Context;
 }
 
+const inactive = (): Disposable => ({ dispose: () => {} });
+
 export function createScope(plugin: Plugin, services: Services): Scope {
   const { host, commands, themes, report, publishWords } = services;
   const registrations = new Set<Disposable>();
@@ -44,28 +46,41 @@ export function createScope(plugin: Plugin, services: Services): Scope {
       return host.snapshot;
     },
     subscribe: (listener) =>
-      track(
-        host.subscribe((snapshot) => {
-          try {
-            listener(snapshot);
-          } catch (cause) {
-            report(`A snapshot listener of the plugin "${plugin.identifier}" failed.`, cause);
-          }
-        }),
-      ),
+      isStopped
+        ? inactive()
+        : track(
+            host.subscribe((snapshot) => {
+              try {
+                listener(snapshot);
+              } catch (cause) {
+                report(`A snapshot listener of the plugin "${plugin.identifier}" failed.`, cause);
+              }
+            }),
+          ),
     commands: {
-      register: (command) => track(commands.register(command, plugin.title)),
+      register: (command) =>
+        isStopped ? inactive() : track(commands.register(command, plugin.title)),
     },
-    palette: host.palette,
+    palette: {
+      close: () => {
+        if (!isStopped) host.palette.close();
+      },
+      toggle: () => {
+        if (!isStopped) host.palette.toggle();
+      },
+    },
     themes: {
       get current() {
         return host.themes.current;
       },
-      register: (theme) => track(themes.register(theme)),
-      apply: host.themes.apply,
+      register: (theme) => (isStopped ? inactive() : track(themes.register(theme))),
+      apply: async (identifier) => {
+        if (!isStopped) await host.themes.apply(identifier);
+      },
     },
     filter: {
       contribute(words) {
+        if (isStopped) return inactive();
         const contribution = [...words];
         contributions.add(contribution);
         publish();
@@ -78,31 +93,71 @@ export function createScope(plugin: Plugin, services: Services): Scope {
       },
     },
     actions: {
-      like: host.actions.like,
-      repost: host.actions.repost,
-      bookmark: host.actions.bookmark,
-      reply: host.actions.reply,
-      compose: host.actions.compose,
+      like: async (post) => {
+        if (!isStopped) await host.actions.like(post);
+      },
+      repost: async (post) => {
+        if (!isStopped) await host.actions.repost(post);
+      },
+      bookmark: async (post) => {
+        if (!isStopped) await host.actions.bookmark(post);
+      },
+      reply: async (post, text) => {
+        if (!isStopped) await host.actions.reply(post, text);
+      },
+      compose: (post) => {
+        if (!isStopped) host.actions.compose(post);
+      },
     },
-    feed: host.feed,
+    feed: {
+      loadMore: async () => {
+        if (!isStopped) await host.feed.loadMore();
+      },
+      browse: async (post) => {
+        if (!isStopped) await host.feed.browse(post);
+      },
+      toTop: () => {
+        if (!isStopped) host.feed.toTop();
+      },
+    },
     selection: {
       get current() {
         return host.selection.current;
       },
-      move: host.selection.move,
-      set: host.selection.set,
+      move: (offset) => {
+        if (!isStopped) host.selection.move(offset);
+      },
+      set: (entry) => {
+        if (!isStopped) host.selection.set(entry);
+      },
     },
-    panels: { toggle: host.panels.toggle },
+    panels: {
+      toggle: (panel) => {
+        if (!isStopped) host.panels.toggle(panel);
+      },
+    },
     navigation: {
       get current() {
         return host.navigation.current;
       },
-      go: host.navigation.go,
-      open: host.navigation.open,
-      select: host.navigation.select,
-      back: host.navigation.back,
+      go: (destination) => {
+        if (!isStopped) host.navigation.go(destination);
+      },
+      open: (surface) => {
+        if (!isStopped) host.navigation.open(surface);
+      },
+      select: (surface) => {
+        if (!isStopped) host.navigation.select(surface);
+      },
+      back: () => {
+        if (!isStopped) host.navigation.back();
+      },
     },
-    layout: host.layout,
+    layout: {
+      update: async (change) => {
+        if (!isStopped) await host.layout.update(change);
+      },
+    },
   };
 
   return {

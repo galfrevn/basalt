@@ -171,6 +171,30 @@ impl<S: Site, R: Runtime> Engine<S, R> {
             .update(|state| state.preferences.set_theme(theme))?)
     }
 
+    pub fn set_accent(&self, accent: String) -> Result<(), EngineError> {
+        Ok(self
+            .shared
+            .update(|state| state.preferences.set_accent(accent))?)
+    }
+
+    pub fn set_font(&self, font: String) -> Result<(), EngineError> {
+        Ok(self
+            .shared
+            .update(|state| state.preferences.set_font(font))?)
+    }
+
+    pub fn set_text_size(&self, text_size: String) -> Result<(), EngineError> {
+        Ok(self
+            .shared
+            .update(|state| state.preferences.set_text_size(text_size))?)
+    }
+
+    pub fn set_disabled_plugins(&self, disabled_plugins: Vec<String>) -> Result<(), EngineError> {
+        Ok(self
+            .shared
+            .update(|state| state.preferences.set_disabled_plugins(disabled_plugins))?)
+    }
+
     pub fn set_layout(&self, layout: Layout) -> Result<(), EngineError> {
         Ok(self
             .shared

@@ -13,6 +13,13 @@
 - reply opens a composer with the parent post, a count of the characters left, `Command Enter`
   to send and `Esc` to cancel, and the reply appears under its parent in the conversation
 - posts show whether you liked, reposted or bookmarked them, in pink, green and the accent color
+- keep plugin and appearance settings reliable when snapshots or saves arrive out of order, and
+  improve light-theme accent contrast and selection indicators
+- adjust appearance and layout in a settings dialog and turn optional plugins on or off live
+- choose from four text sizes
+- choose a system, serif, rounded or monospace font
+- choose an accent color for links, selection and controls
+- choose dim, midnight, paper or slate alongside light and dark with theme previews in settings
 - list headers load independently, list pagination continues correctly, and keyboard selection and
   scrolling stay aligned on list screens
 - post conversations keep their replies when the single-post response arrives late, and enter opens the focal post in the browser

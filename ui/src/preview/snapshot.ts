@@ -1268,6 +1268,10 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
     viewer: "maravale",
     preferences: {
       theme: "light",
+      accent: "blue",
+      font: "system",
+      textSize: "medium",
+      disabledPlugins: [],
       layout: {
         isSidebarCollapsed: false,
         width: "comfortable",

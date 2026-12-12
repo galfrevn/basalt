@@ -57,6 +57,28 @@ pub fn set_theme(theme: String, engine: State<'_, Core>) -> Outcome {
 }
 
 #[tauri::command]
+pub fn set_accent(accent: String, engine: State<'_, Core>) -> Outcome {
+    engine.set_accent(accent).map_err(describe)
+}
+
+#[tauri::command]
+pub fn set_font(font: String, engine: State<'_, Core>) -> Outcome {
+    engine.set_font(font).map_err(describe)
+}
+
+#[tauri::command]
+pub fn set_text_size(text_size: String, engine: State<'_, Core>) -> Outcome {
+    engine.set_text_size(text_size).map_err(describe)
+}
+
+#[tauri::command]
+pub fn set_disabled_plugins(disabled_plugins: Vec<String>, engine: State<'_, Core>) -> Outcome {
+    engine
+        .set_disabled_plugins(disabled_plugins)
+        .map_err(describe)
+}
+
+#[tauri::command]
 pub fn set_layout(layout: Layout, engine: State<'_, Core>) -> Outcome {
     engine.set_layout(layout).map_err(describe)
 }
@@ -69,4 +91,22 @@ pub fn set_words(source: String, words: Vec<String>, engine: State<'_, Core>) {
 #[tauri::command(async)]
 pub fn capture(address: String, body: String, engine: State<'_, Core>) {
     engine.capture(&address, &body);
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn appearance_preferences_are_available_only_to_the_interface() {
+        let interface = include_str!("../capabilities/interface.json");
+        let site = include_str!("../capabilities/site.json");
+        for permission in [
+            "allow-set-accent",
+            "allow-set-font",
+            "allow-set-text-size",
+            "allow-set-disabled-plugins",
+        ] {
+            assert!(interface.contains(permission));
+            assert!(!site.contains(permission));
+        }
+    }
 }

@@ -3,6 +3,7 @@ import { definePlugin } from "@basalt/sdk";
 export const panels = definePlugin({
   identifier: "panels",
   title: "Panels",
+  description: "Open shortcuts and filtered posts.",
   setup(context) {
     context.commands.register({
       identifier: "panel.filtered",
@@ -17,13 +18,6 @@ export const panels = definePlugin({
       group: "View",
       keys: ["?"],
       run: () => context.panels.toggle("shortcuts"),
-    });
-    context.commands.register({
-      identifier: "panel.settings",
-      title: "Show settings",
-      group: "View",
-      keys: ["mod+,"],
-      run: () => context.panels.toggle("settings"),
     });
   },
 });
