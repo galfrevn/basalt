@@ -116,6 +116,7 @@ Shortcuts do not run while the reader types in a field.
 | `context.navigation.select(surface)`                                  | replaces the surface shown, such as another tab, without a step                                              |
 | `context.navigation.back()`                                           | returns from the last stacked surface                                                                        |
 | `context.layout.update(change)`                                       | changes the sidebar, column width, density or context panel                                                  |
+| `context.hover.start()`                                               | shows cards for people and links under the pointer or keyboard focus until disposed                          |
 
 The built-in History plugin in `plugins/history` is a short example of a destination with its own
 keys and commands. Turning it off in Settings also stops the core from recording history.

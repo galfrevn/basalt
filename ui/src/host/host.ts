@@ -19,6 +19,7 @@ import { isSameSurface, shownSurface, surfaceKey } from "@basalt/sdk";
 
 import { createCommands, type ListedCommand } from "./commands";
 import { applyTheme } from "./document";
+import { createHover, type Hover } from "./hover";
 import { createNavigation } from "./navigation";
 import { findPost } from "./posts";
 import { createNotices, type Notices } from "./notice";
@@ -98,6 +99,7 @@ export interface ApplicationHost {
     subscribe(listener: Listener<boolean>): Disposable;
   };
   readonly bridge: NonNullable<Context["bridge"]> & { settled(): Promise<void> };
+  readonly hover: Hover;
   readonly copied: Store<boolean>;
   readonly appearance: {
     setAccent(accent: string): Promise<void>;
@@ -303,6 +305,8 @@ export function createHost(transport: Transport, report: Report = () => {}): App
     reader.set(false);
     if (!isSameSurface(shownSurface(route), readerRequest)) readerRequest = null;
   });
+  const hover = createHover((handle) => transport.portrait(handle));
+  navigation.route.subscribe(() => hover.dismiss());
   snapshot.subscribe(() => navigation.viewerArrived());
 
   const start = (plugin: Plugin): Disposable | undefined => {
@@ -334,6 +338,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
 
   const host: ApplicationHost = {
     transport,
+    hover,
     filter: {
       setHidden: (post, isHidden) =>
         attempt(() => transport.setHidden(post, isHidden), "The filter could not be updated."),

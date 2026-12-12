@@ -1,5 +1,6 @@
 use basalt_model::{
-    Entry, EntryIdentifier, FeedStatus, Header, Page, Post, PostEntry, PostIdentifier, Surface,
+    Entry, EntryIdentifier, FeedStatus, Header, Page, Post, PostEntry, PostIdentifier, Profile,
+    Surface,
 };
 use std::time::SystemTime;
 
@@ -131,13 +132,6 @@ impl Cache {
         }
     }
 
-    pub fn profile(&self, handle: &str) -> Option<&basalt_model::Profile> {
-        self.profiles.iter().find_map(|(key, header)| match header {
-            Header::Profile(profile) if key.eq_ignore_ascii_case(handle) => Some(profile),
-            _ => None,
-        })
-    }
-
     pub fn profile_handle(&self, identifier: &basalt_model::AuthorIdentifier) -> Option<&str> {
         self.profiles
             .iter()
@@ -147,6 +141,13 @@ impl Cache {
                 }
                 _ => None,
             })
+    }
+
+    pub fn profiles(&self) -> impl Iterator<Item = &Profile> {
+        self.profiles.iter().filter_map(|(_, header)| match header {
+            Header::Profile(profile) => Some(profile),
+            Header::List(_) => None,
+        })
     }
 
     pub fn entries(&self) -> impl Iterator<Item = &Entry> {

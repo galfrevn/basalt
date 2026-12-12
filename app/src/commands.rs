@@ -1,5 +1,5 @@
 use basalt_engine::ExportFormat;
-use basalt_model::{Action, Layout, Position, PostIdentifier, Snapshot, Surface};
+use basalt_model::{Action, Layout, Portrait, Position, PostIdentifier, Snapshot, Surface};
 use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, State};
 use tauri_plugin_opener::OpenerExt;
@@ -52,6 +52,11 @@ pub fn browse(post: PostIdentifier, engine: State<'_, Arc<Core>>, handle: AppHan
         .opener()
         .open_url(permalink, None::<&str>)
         .map_err(describe)
+}
+
+#[tauri::command]
+pub fn portrait(handle: String, engine: State<'_, Arc<Core>>) -> Option<Portrait> {
+    engine.portrait(&handle)
 }
 
 #[tauri::command]
@@ -197,6 +202,7 @@ mod tests {
         let _: fn(Surface, State<'_, Arc<Core>>) -> Outcome = open;
         let _: fn(Action, State<'_, Arc<Core>>) = act;
         let _: fn(PostIdentifier, State<'_, Arc<Core>>, AppHandle) -> Outcome = browse;
+        let _: fn(String, State<'_, Arc<Core>>) -> Option<Portrait> = portrait;
         let _: ExportCommand = export;
         let _: fn(String, State<'_, Arc<Core>>) -> Outcome = set_theme;
         let _: fn(String, State<'_, Arc<Core>>) -> Outcome = set_accent;
@@ -236,6 +242,7 @@ mod tests {
             "allow-filter-history",
             "allow-clear-history",
             "allow-set-history-paused",
+            "allow-portrait",
         ] {
             assert!(interface.contains(permission));
             assert!(!site.contains(permission));

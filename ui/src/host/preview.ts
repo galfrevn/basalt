@@ -21,6 +21,7 @@ import {
   sampleNextMentions,
   sampleNextNotifications,
   sampleNextPage,
+  samplePortrait,
   sampleReply,
   sampleSnapshot,
   sampleVisits,
@@ -447,6 +448,7 @@ export function createPreview(
       if (entry?.kind === "post" && typeof window !== "undefined")
         window.open(entry.post.permalink, "_blank", "noopener,noreferrer");
     },
+    portrait: async (handle) => samplePortrait(handle),
     export: async (identifiers, format) => {
       if (format !== "json") return "Preview output";
       const posts = identifiers.map((identifier) => {

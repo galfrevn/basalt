@@ -13,6 +13,7 @@
     "allow-open",
     "allow-act",
     "allow-browse",
+    "allow-portrait",
     "allow-export",
     "allow-export-thread",
     "allow-set-theme",

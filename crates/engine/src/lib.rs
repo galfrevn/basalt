@@ -9,6 +9,7 @@ mod filter;
 mod history;
 mod metadata;
 mod placement;
+mod portrait;
 mod position;
 mod preferences;
 mod pursuit;

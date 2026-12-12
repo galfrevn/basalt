@@ -5,13 +5,14 @@ use std::time::{Duration, Instant, SystemTime};
 
 use basalt_model::{
     Action, ActionKind, Author, Capture, Confirmation, Entry, Feed, FeedStatus, HomeTab, Location,
-    Page, Position, Post, PostIdentifier, Session, Snapshot, Surface, Trend, Visit,
+    Page, Portrait, Position, Post, PostIdentifier, Session, Snapshot, Surface, Trend, Visit,
 };
 
 use crate::action::{Ledger, Step, apply, inverse, is_sendable};
 use crate::feed::{Arrival, Cache};
 use crate::filter::Rules;
 use crate::history::History;
+use crate::portrait;
 use crate::preferences::PreferencesFile;
 use crate::session::Watch;
 
@@ -265,7 +266,11 @@ impl State {
     }
 
     fn known_author(&self, handle: &str) -> Option<Author> {
-        let Some(profile) = self.feeds.profile(handle) else {
+        let Some(profile) = self
+            .feeds
+            .profiles()
+            .find(|profile| profile.handle.eq_ignore_ascii_case(handle))
+        else {
             return self.history.author(handle).cloned();
         };
         Some(Author {
@@ -653,6 +658,10 @@ impl State {
                 .map(|post| post.post.clone()),
         );
         (ancestors.len() >= 2).then_some(ancestors)
+    }
+
+    pub fn portrait(&self, handle: &str) -> Option<Portrait> {
+        portrait::find(&self.feeds, handle)
     }
 
     pub fn permalink(&self, post: &PostIdentifier) -> Option<String> {
