@@ -25,6 +25,18 @@ test("preview hiding and muting can be undone", async () => {
   ).toBe(true);
 });
 import { sampleEntries, sampleMoreReplies } from "../preview/snapshot";
+test("preview keeps the sample thread when a reply is inserted among its posts", async () => {
+  const preview = createPreview();
+  await preview.open({ kind: "post", identifier: "just-now" });
+  await preview.act({ kind: "reply", identifier: "just-now", text: "A new reply" });
+  expect((await preview.snapshot()).thread?.map((post) => post.identifier)).toEqual([
+    "just-now",
+    "article-2",
+    "article-3",
+    "article-4",
+    "article-5",
+  ]);
+});
 test("preview exposes a five post author thread only on its conversation", async () => {
   const preview = createPreview();
   await preview.open({ kind: "post", identifier: "just-now" });

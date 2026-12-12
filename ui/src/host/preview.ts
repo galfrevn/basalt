@@ -123,13 +123,16 @@ export function createPreview(session: Session = "signedIn"): Transport {
   const replay = (entries: readonly Entry[]): Entry[] =>
     history.reduce((changed, touch) => changedPosts(changed, touch), [...entries]);
   const update = (next: Snapshot) => {
+    const identifiers = ["just-now", "article-2", "article-3", "article-4", "article-5"];
     const thread =
       next.surface.kind === "post" && next.surface.identifier === "just-now"
-        ? next.feed.entries
-            .slice(0, 5)
-            .flatMap((entry) => (entry.kind === "post" ? [entry.post] : []))
+        ? identifiers.flatMap((identifier) => {
+            const entry = next.feed.entries.find(
+              (candidate) => candidate.kind === "post" && candidate.post.identifier === identifier,
+            );
+            return entry?.kind === "post" ? [entry.post] : [];
+          })
         : [];
-    const identifiers = ["just-now", "article-2", "article-3", "article-4", "article-5"];
     current = {
       ...next,
       thread:
