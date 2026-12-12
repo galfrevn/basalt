@@ -115,6 +115,17 @@ mod tests {
     }
 
     #[test]
+    fn the_lists_paths_are_the_management_page_and_a_named_list() {
+        assert_eq!(path(&Surface::Lists), "/i/lists");
+        assert_eq!(
+            path(&Surface::List {
+                identifier: String::from("1960000000000000004")
+            }),
+            "/i/lists/1960000000000000004"
+        );
+    }
+
+    #[test]
     fn identifiers_must_be_numbers() {
         let post = |identifier: &str| Surface::Post {
             identifier: PostIdentifier(String::from(identifier)),
