@@ -1,6 +1,6 @@
 use basalt_model::{Capture, Location, Navigation, Site, Surface};
 
-use crate::address::{locate, operation};
+use crate::address::{is_viewer, locate, operation};
 use crate::error::ContractError;
 use crate::operation::{find, names};
 
@@ -34,6 +34,15 @@ impl Site for Contract {
 
     fn navigation(&self, surface: &Surface) -> Result<Navigation, Self::Error> {
         crate::navigation::navigation(surface)
+    }
+
+    fn viewer(&self, address: &str, body: &str) -> Option<String> {
+        if !is_viewer(address) {
+            return None;
+        }
+        crate::navigation::valid_handle(body.trim())
+            .ok()
+            .map(String::from)
     }
 
     fn read(&self, address: &str, body: &str) -> Result<Option<Capture>, Self::Error> {

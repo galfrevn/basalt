@@ -14,5 +14,6 @@ pub(crate) fn read(_request: &Request, body: &str) -> Result<Option<Capture>, Co
         page: Page::default(),
         header: None,
         trends,
+        profile_identifier: None,
     }))
 }

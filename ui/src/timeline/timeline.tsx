@@ -43,11 +43,13 @@ export const Timeline = memo(function Timeline({
   surface,
   title,
   tabs,
+  header,
   empty,
 }: {
   surface: Surface;
   title: string;
   tabs?: ReactNode;
+  header?: ReactNode;
   empty: ReactNode;
 }) {
   const host = useHost();
@@ -65,6 +67,7 @@ export const Timeline = memo(function Timeline({
   const isLoading = feed.status === "loading" && !feed.entries.length;
   return (
     <Screen title={title} label={title} tabs={tabs}>
+      {header}
       <Feed
         label={title}
         items={feed.entries}

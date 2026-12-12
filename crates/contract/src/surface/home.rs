@@ -24,5 +24,6 @@ fn read(request: &Request, body: &str, tab: HomeTab) -> Result<Option<Capture>, 
             page: page(request, timeline),
             header: None,
             trends: Vec::new(),
+            profile_identifier: None,
         }))
 }

@@ -1,0 +1,60 @@
+import { expect, test } from "bun:test";
+import type { Author, NotificationEntry } from "@basalt/sdk";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { HostProvider } from "../host/context";
+import { createHost } from "../host/host";
+import { createPreview } from "../host/preview";
+import { Byline } from "./author";
+import { NotificationRow } from "./notification";
+
+const person: Author = {
+  identifier: "ann",
+  name: "Ann",
+  handle: "ann",
+  avatar: null,
+  isVerified: false,
+};
+
+function render(element: React.ReactNode): string {
+  return renderToStaticMarkup(
+    <HostProvider host={createHost(createPreview())}>{element}</HostProvider>,
+  );
+}
+
+test("invalid dates do not render a time element in post bylines", () => {
+  for (const createdAt of ["", "invalid"]) {
+    expect(render(createElement(Byline, { author: person, createdAt }))).not.toContain("<time");
+  }
+});
+
+test("notification names are bold only as whole words and all supplied avatars are rendered", () => {
+  const people = [
+    person,
+    ...Array.from({ length: 8 }, (_, position) => ({
+      ...person,
+      identifier: `p${position}`,
+      name: `Person${position}`,
+    })),
+  ];
+  const entry: NotificationEntry = {
+    identifier: "notification",
+    notification: {
+      identifier: "notification",
+      kind: "liked",
+      people,
+      peopleCount: 9,
+      message: [{ kind: "text", text: "Annabelle and Ann liked your post" }],
+      createdAt: "invalid",
+      post: null,
+      target: null,
+    },
+  };
+  const markup = render(
+    createElement(NotificationRow, { entry, position: 1, total: 1, isSelected: false }),
+  );
+  expect(markup).toContain("Annabelle and <strong");
+  expect(markup).toContain(">Ann</strong>");
+  expect(markup).toContain('aria-label="Person7"');
+  expect(markup).not.toContain("<time");
+});

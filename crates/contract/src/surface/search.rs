@@ -53,6 +53,7 @@ pub(crate) fn read(request: &Request, body: &str) -> Result<Option<Capture>, Con
         page,
         header: None,
         trends: Vec::new(),
+        profile_identifier: None,
     }))
 }
 
@@ -72,5 +73,6 @@ fn people(request: &Request, body: &str) -> Result<Page, ContractError> {
         requested: request.cursor(),
         top: people.top,
         bottom: people.bottom,
+        is_placeholder: false,
     })
 }

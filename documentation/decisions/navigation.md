@@ -34,6 +34,17 @@ the text of a script.
   A surface that brings no page within eight seconds is shown as ready and empty.
 - Each captured response names its surface. Pages go to that surface's feed in a cache of the
   eight most recent surfaces; only the current surface reaches the snapshot.
+- A profile is several surfaces, one per tab, that share one header. The header operation answers
+  with the handle and the profile; the engine files that header under the handle, so any tab of
+  that handle reads it, and reads it before the page that made it current. A timeline operation
+  names the user by identifier and never by handle in its response, so the contract files it
+  under an empty handle and the engine keeps the handle of the profile it opened, giving the page
+  to that surface. A header that carries a handle keeps it, so a page for another profile is
+  never mistaken for the open one.
+- The reader's own profile has no handle in the app until the page says who it is. The hook
+  reads `viewerScreenName` once and hands it over through the capture command under a fixed
+  address the contract recognizes; the engine keeps it and sends it as `viewer` in the snapshot,
+  and the interface maps the profile destination to that handle.
 - While a session exists, any page of the site other than the sign in pages counts as signed in.
 
 ## Consequences

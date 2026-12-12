@@ -10,6 +10,7 @@ pub struct Snapshot {
     pub session: Session,
     pub surface: Surface,
     pub header: Option<Header>,
+    pub viewer: Option<String>,
     pub feed: Feed,
     pub preferences: Preferences,
     pub trends: Vec<Trend>,

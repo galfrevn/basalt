@@ -1,5 +1,31 @@
 import { expect, test } from "bun:test";
 import { createPreview } from "./preview";
+import { sampleEntries, sampleMoreReplies } from "../preview/snapshot";
+
+test("preview post routes use the requested timeline post as focal", () => {
+  const timeline = sampleEntries({ kind: "home", tab: "forYou" }, 0);
+  for (const identifier of ["just-now", "landscape"]) {
+    const original = timeline.find(
+      (entry) => entry.kind === "post" && entry.post.identifier === identifier,
+    );
+    const conversation = sampleEntries({ kind: "post", identifier }, 0);
+    const focal = conversation.find((entry) => entry.kind === "post" && entry.line?.isFocal);
+    expect(focal?.kind === "post" && focal.post).toEqual(
+      original?.kind === "post" && original.post,
+    );
+  }
+});
+
+test("preview reply pages advance through the remaining samples and stop", () => {
+  const first = sampleMoreReplies(1, 0);
+  const second = sampleMoreReplies(2, 0);
+  expect(first).toHaveLength(2);
+  expect(second).toHaveLength(2);
+  expect(first.map((entry) => entry.kind === "post" && entry.post.text)).not.toEqual(
+    second.map((entry) => entry.kind === "post" && entry.post.text),
+  );
+  expect(sampleMoreReplies(3, 0)).toEqual([]);
+});
 
 test("preview starts with sample entries and appends distinct entries", async () => {
   const preview = createPreview("signedIn");
@@ -24,6 +50,22 @@ test("preview sign in and cancellation change the session", async () => {
   expect((await preview.snapshot()).session).toBe("signingIn");
   await preview.cancelSignIn();
   expect((await preview.snapshot()).session).toBe("signedOut");
+});
+
+test("preview opens a profile with its header and one pinned post", async () => {
+  const preview = createPreview("signedIn");
+  const profile = { kind: "profile", handle: "maravale", tab: "posts" } as const;
+  await preview.open(profile);
+  const opened = await preview.snapshot();
+  expect(opened.header?.kind).toBe("profile");
+  expect(
+    opened.feed.entries.filter((entry) => entry.kind === "post" && entry.isPinned),
+  ).toHaveLength(1);
+  await preview.loadMore();
+  const more = await preview.snapshot();
+  expect(more.feed.entries.filter((entry) => entry.kind === "post" && entry.isPinned)).toHaveLength(
+    1,
+  );
 });
 
 test("preview opens every surface with sample posts and keeps them for going back", async () => {
@@ -59,4 +101,43 @@ test("preview media search pages contain only posts with media", async () => {
   const entries = (await preview.snapshot()).feed.entries;
   expect(entries.length).toBeGreaterThan(initialEntries.length);
   expect(entries.every((entry) => entry.kind === "post" && entry.post.media.length > 0)).toBe(true);
+});
+
+test("a page finishes loading for its own surface after switching tabs", async () => {
+  const preview = createPreview("signedIn");
+  const all = { kind: "notifications", tab: "all" } as const;
+  const mentions = { kind: "notifications", tab: "mentions" } as const;
+  await preview.open(all);
+  const initialCount = (await preview.snapshot()).feed.entries.length;
+  const loading = preview.loadMore();
+  await preview.open(mentions);
+  await loading;
+  expect((await preview.snapshot()).surface).toEqual(mentions);
+  await preview.open(all);
+  const returned = await preview.snapshot();
+  expect(returned.feed.status).toBe("ready");
+  expect(returned.feed.entries.length).toBeGreaterThan(initialCount);
+});
+
+test("an initial page finishes loading after switching surfaces", async () => {
+  const preview = createPreview("signedIn");
+  const all = { kind: "notifications", tab: "all" } as const;
+  const opening = preview.open(all);
+  await preview.open({ kind: "home", tab: "forYou" });
+  await opening;
+  await preview.open(all);
+  expect((await preview.snapshot()).feed.status).toBe("ready");
+  expect((await preview.snapshot()).feed.entries.length).toBeGreaterThan(0);
+});
+
+test("returning while another tab is still loading more shows a ready feed", async () => {
+  const preview = createPreview("signedIn");
+  const all = { kind: "notifications", tab: "all" } as const;
+  const home = { kind: "home", tab: "forYou" } as const;
+  await preview.open(all);
+  const loading = preview.loadMore();
+  await preview.open(home);
+  await preview.open(all);
+  expect((await preview.snapshot()).feed.status).toBe("ready");
+  await loading;
 });
