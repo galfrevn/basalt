@@ -1,8 +1,9 @@
 import { isSameSurface, surfaceKey, type Feed, type Session, type Snapshot } from "@basalt/sdk";
-import { sampleEntries, sampleNextPage, sampleSnapshot } from "../preview/snapshot";
+import { sampleArrivals, sampleEntries, sampleNextPage, sampleSnapshot } from "../preview/snapshot";
 import type { Transport } from "./transport";
 
 const arrival = 400;
+const refresh = 20_000;
 
 function wait(duration: number): Promise<void> {
   return new Promise<void>((resolve) => setTimeout(resolve, duration));
@@ -13,11 +14,25 @@ export function createPreview(session: Session = "signedIn"): Transport {
   const feeds = new Map<string, Feed>([[surfaceKey(current.surface), current.feed]]);
   const listeners = new Set<(snapshot: Snapshot) => void>();
   let page = 0;
+  let sequence = 0;
   const update = (next: Snapshot) => {
     current = next;
     feeds.set(surfaceKey(current.surface), current.feed);
     listeners.forEach((listener) => listener(current));
   };
+  if (typeof window !== "undefined") {
+    window.setInterval(() => {
+      if (current.surface.kind !== "home" || current.feed.status !== "ready") return;
+      sequence += 1;
+      update({
+        ...current,
+        feed: {
+          ...current.feed,
+          entries: [...sampleArrivals(sequence), ...current.feed.entries],
+        },
+      });
+    }, refresh);
+  }
   return {
     snapshot: async () => current,
     listen: async (listener) => {
