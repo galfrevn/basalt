@@ -47,8 +47,9 @@ position of each tab.
 
 ## Consequences
 
-- Home draws its posts as soon as the interface has loaded, without waiting for the site. Reading
-  and parsing two full tabs took under a millisecond in a release test.
+- Home draws its posts as soon as the interface has loaded, without waiting for the site. In a
+  release benchmark, creating the engine with two full tabs (73 kB) and taking its first snapshot
+  took 0.43 ms at the median, against 0.015 ms with nothing to resume.
 - Posts from the last visit show for a moment even when the session has expired; the sign in page
   then replaces them. Offline, the cached Home stays until the watch gives up after fifteen seconds,
   as a starting session always did, and comes back on the next launch.
