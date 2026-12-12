@@ -27,3 +27,6 @@
 - home has for you and following tabs, switched from the app with `<` and `>`; names, avatars,
   mentions and posts open inside the app, the browser stays one `o` away, and the last eight
   feeds are kept so going back is instant
+- bookmarks show the posts saved for later, and lists sit in titled sections with their banner
+  thumbnail, owner and member summary; opening a list shows its banner, description, owner and
+  counts above its own feed, each read from the site's own responses
