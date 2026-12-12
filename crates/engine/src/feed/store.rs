@@ -57,6 +57,7 @@ impl Store {
 
     fn arrival(&self, page: &Page) -> Arrival {
         match &page.requested {
+            _ if page.is_placeholder && !self.entries.is_empty() => Arrival::Ignored,
             None if is_empty(page) => Arrival::Ignored,
             None => Arrival::Replace,
             Some(cursor) if self.top.as_ref() == Some(cursor) => Arrival::Prepend,
@@ -120,6 +121,7 @@ pub(crate) mod tests {
     ) -> Page {
         Page {
             entries: identifiers.iter().map(|value| make_entry(value)).collect(),
+            is_placeholder: false,
             requested: requested.map(|value| Cursor(value.to_string())),
             top: top.map(|value| Cursor(value.to_string())),
             bottom: bottom.map(|value| Cursor(value.to_string())),
@@ -146,6 +148,26 @@ pub(crate) mod tests {
         let arrival = store.receive(&make_page(&["1", "2"], None, Some("top"), Some("bottom")));
         assert_eq!(arrival, Arrival::Replace);
         assert_eq!(identifiers(&store), ["1", "2"]);
+    }
+
+    #[test]
+    fn a_placeholder_never_replaces_a_conversation_in_either_arrival_order() {
+        let mut placeholder = make_page(&["focal"], None, None, None);
+        placeholder.is_placeholder = true;
+        let detail = make_page(&["ancestor", "focal", "reply"], None, None, Some("more"));
+        for placeholder_first in [true, false] {
+            let mut store = Store::new();
+            if placeholder_first {
+                store.receive(&placeholder);
+                assert_eq!(identifiers(&store), ["focal"]);
+                store.receive(&detail);
+            } else {
+                store.receive(&detail);
+                assert_eq!(store.receive(&placeholder), Arrival::Ignored);
+            }
+            assert_eq!(identifiers(&store), ["ancestor", "focal", "reply"]);
+            assert_eq!(store.bottom, Some(Cursor("more".into())));
+        }
     }
 
     #[test]

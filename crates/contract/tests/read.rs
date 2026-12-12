@@ -515,6 +515,56 @@ fn a_post_detail_maps_to_the_post_surface_in_reading_order() {
 }
 
 #[test]
+fn an_unavailable_requested_post_does_not_mark_an_ancestor_as_focal() {
+    let address = "https://api.x.com/graphql/hash/TweetDetail?variables=%7B%22focalTweetId%22%3A%22missing%22%7D";
+    let capture = Contract
+        .read(address, &conversation_fixture("detail"))
+        .unwrap()
+        .unwrap();
+    assert!(capture.page.entries.iter().all(|entry| {
+        !post_entry(entry)
+            .line
+            .as_ref()
+            .is_some_and(|line| line.is_focal)
+    }));
+}
+
+#[test]
+fn the_requested_post_is_focal_even_when_another_top_level_post_follows() {
+    let address = "https://api.x.com/graphql/hash/TweetDetail?variables=%7B%22focalTweetId%22%3A%221910000000000000001%22%7D";
+    let capture = Contract
+        .read(address, &conversation_fixture("detail"))
+        .unwrap()
+        .unwrap();
+    assert!(
+        post(&capture.page, "1910000000000000001")
+            .line
+            .as_ref()
+            .unwrap()
+            .is_focal
+    );
+    assert!(
+        !post(&capture.page, "1910000000000000002")
+            .line
+            .as_ref()
+            .unwrap()
+            .is_focal
+    );
+}
+
+#[test]
+fn a_thread_cursor_is_the_bottom_cursor_when_the_page_has_none() {
+    let capture = Contract
+        .read(DETAIL_ADDRESS, &conversation_fixture("module"))
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        capture.page.bottom,
+        Some(basalt_model::Cursor("DAACShowMoreThread0002".into()))
+    );
+}
+
+#[test]
 fn ancestors_and_replies_carry_the_line_that_joins_them() {
     let capture = Contract
         .read(DETAIL_ADDRESS, &conversation_fixture("detail"))
@@ -591,6 +641,7 @@ fn a_single_post_is_a_quick_first_paint_of_the_focal_post() {
         .expect("the page parses")
         .expect("the operation is read");
     assert_eq!(capture.surface, post_surface("1910000000000000002"));
+    assert!(capture.page.is_placeholder);
     assert_eq!(capture.page.entries.len(), 1);
     let entry = post_entry(&capture.page.entries[0]);
     assert_eq!(entry.post.identifier.0, "1910000000000000002");

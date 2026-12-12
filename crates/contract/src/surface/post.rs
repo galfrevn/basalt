@@ -27,9 +27,9 @@ pub(crate) fn detail(request: &Request, body: &str) -> Result<Option<Capture>, C
     let conversation = read_conversation(body)?;
     Ok(Some(Capture {
         surface: Surface::Post {
-            identifier: PostIdentifier(identifier),
+            identifier: PostIdentifier(identifier.clone()),
         },
-        page: page(request, conversation),
+        page: page(request, conversation, &identifier),
         header: None,
     }))
 }
@@ -43,10 +43,10 @@ pub(crate) fn single(request: &Request, body: &str) -> Result<Option<Capture>, C
     };
     let entry = Entry::Post(PostEntry {
         identifier: EntryIdentifier(format!("{ENTRY_PREFIX}{}", post.identifier.0)),
+        line: (post.identifier.0 == identifier).then(focal_line),
         post,
         reposted_by: None,
         is_promoted: false,
-        line: Some(focal_line()),
     });
     Ok(Some(Capture {
         surface: Surface::Post {
@@ -54,6 +54,7 @@ pub(crate) fn single(request: &Request, body: &str) -> Result<Option<Capture>, C
         },
         page: Page {
             entries: vec![entry],
+            is_placeholder: true,
             requested: request.cursor(),
             ..Page::default()
         },
@@ -61,7 +62,7 @@ pub(crate) fn single(request: &Request, body: &str) -> Result<Option<Capture>, C
     }))
 }
 
-fn page(request: &Request, conversation: Conversation) -> Page {
+fn page(request: &Request, conversation: Conversation, identifier: &str) -> Page {
     let Conversation {
         ancestors,
         focal,
@@ -75,15 +76,15 @@ fn page(request: &Request, conversation: Conversation) -> Page {
         ..Page::default()
     };
     let mut chain = ancestors;
-    let focal_position = match focal {
-        Some(entry) => {
-            chain.push(entry);
-            Some(chain.len() - 1)
-        }
-        None => None,
-    };
+    chain.extend(focal);
+    let focal_position = chain.iter().position(
+        |entry| matches!(entry, Entry::Post(post) if post.post.identifier.0 == identifier),
+    );
     place_chain(&mut page, chain, focal_position);
     for thread in threads {
+        if page.bottom.is_none() {
+            page.bottom = thread.more;
+        }
         place_chain(&mut page, thread.entries, None);
     }
     page
