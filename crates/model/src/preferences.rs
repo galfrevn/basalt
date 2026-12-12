@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::{HomeTab, Layout, Reading};
+use crate::{DigestRules, HomeTab, Layout, Reading};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -26,6 +26,10 @@ pub struct Preferences {
     pub for_you_reading: Reading,
     #[serde(default)]
     pub following_reading: Reading,
+    #[serde(default)]
+    pub digest: DigestRules,
+    #[serde(default)]
+    pub caught_up_at: Option<String>,
 }
 
 impl Default for Preferences {
@@ -41,6 +45,8 @@ impl Default for Preferences {
             layout: Layout::default(),
             for_you_reading: Reading::default(),
             following_reading: Reading::default(),
+            digest: DigestRules::default(),
+            caught_up_at: None,
         }
     }
 }

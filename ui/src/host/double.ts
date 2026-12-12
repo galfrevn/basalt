@@ -9,6 +9,8 @@ export const snapshot: Snapshot = {
   viewer: null,
   restorePosition: null,
   leftOff: null,
+  missed: null,
+  digest: null,
   thread: null,
   preferences: {
     theme: "light",
@@ -20,6 +22,15 @@ export const snapshot: Snapshot = {
     mutedHandles: [],
     forYouReading: { positions: [], seen: null },
     followingReading: { positions: [], seen: null },
+    digest: {
+      accounts: [],
+      keywords: [],
+      isEngagementWeighted: true,
+      areRepostsDemoted: false,
+      areRepliesDemoted: false,
+      authorLimit: 3,
+    },
+    caughtUpAt: null,
     layout: {
       isSidebarCollapsed: false,
       width: "comfortable",

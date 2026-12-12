@@ -400,6 +400,8 @@ impl State {
                 _ => None,
             },
             left_off,
+            missed: None,
+            digest: None,
         }
     }
 

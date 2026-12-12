@@ -1301,6 +1301,8 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
     viewer: "maravale",
     restorePosition: null,
     leftOff: null,
+    missed: null,
+    digest: null,
     preferences: {
       theme: "light",
       accent: "blue",
@@ -1311,6 +1313,15 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
       mutedHandles: [],
       forYouReading: { positions: [], seen: null },
       followingReading: { positions: [], seen: null },
+      digest: {
+        accounts: [],
+        keywords: [],
+        isEngagementWeighted: true,
+        areRepostsDemoted: false,
+        areRepliesDemoted: false,
+        authorLimit: 3,
+      },
+      caughtUpAt: null,
       layout: {
         isSidebarCollapsed: false,
         width: "comfortable",
