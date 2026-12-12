@@ -330,13 +330,29 @@ describe("host", () => {
         title: "Places",
         setup: (context) => {
           context.navigation.go("bookmarks");
-          context.navigation.open({ kind: "post", post: "first" });
+          context.navigation.open({ kind: "post", identifier: "first" });
         },
       }),
     ]);
     expect(host.navigation.current).toEqual({
       destination: "bookmarks",
-      stack: [{ kind: "post", post: "first" }],
+      surface: { kind: "bookmarks" },
+      stack: [{ kind: "post", identifier: "first" }],
     });
+  });
+
+  test("the surface shown is opened at start and whenever the route changes it", async () => {
+    const connection = createTransport();
+    const host = createHost(connection);
+    await host.start();
+    host.navigation.select({ kind: "home", tab: "following" });
+    host.navigation.go("search");
+    host.navigation.open({ kind: "profile", handle: "reader", tab: "posts" });
+    host.navigation.back();
+    expect(connection.opened).toEqual([
+      { kind: "home", tab: "forYou" },
+      { kind: "home", tab: "following" },
+      { kind: "profile", handle: "reader", tab: "posts" },
+    ]);
   });
 });

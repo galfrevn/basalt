@@ -1,13 +1,21 @@
-import type { Session, Snapshot } from "@basalt/sdk";
-import { sampleNextPage, sampleSnapshot } from "../preview/snapshot";
+import { isSameSurface, surfaceKey, type Feed, type Session, type Snapshot } from "@basalt/sdk";
+import { sampleEntries, sampleNextPage, sampleSnapshot } from "../preview/snapshot";
 import type { Transport } from "./transport";
+
+const arrival = 400;
+
+function wait(duration: number): Promise<void> {
+  return new Promise<void>((resolve) => setTimeout(resolve, duration));
+}
 
 export function createPreview(session: Session = "signedIn"): Transport {
   let current = { ...sampleSnapshot(), session };
+  const feeds = new Map<string, Feed>([[surfaceKey(current.surface), current.feed]]);
   const listeners = new Set<(snapshot: Snapshot) => void>();
   let page = 0;
   const update = (next: Snapshot) => {
     current = next;
+    feeds.set(surfaceKey(current.surface), current.feed);
     listeners.forEach((listener) => listener(current));
   };
   return {
@@ -20,10 +28,25 @@ export function createPreview(session: Session = "signedIn"): Transport {
     },
     signIn: async () => update({ ...current, session: "signingIn" }),
     cancelSignIn: async () => update({ ...current, session: "signedOut" }),
+    open: async (surface) => {
+      const cached = feeds.get(surfaceKey(surface));
+      update({
+        ...current,
+        surface,
+        feed: cached ?? { status: "loading", entries: [], filtered: [] },
+      });
+      if (cached) return;
+      await wait(arrival);
+      if (!isSameSurface(current.surface, surface)) return;
+      const filtered = sampleSnapshot().feed.filtered;
+      update({ ...current, feed: { status: "ready", entries: sampleEntries(surface), filtered } });
+    },
     loadMore: async () => {
       if (current.feed.status !== "ready") return;
+      const surface = current.surface;
       update({ ...current, feed: { ...current.feed, status: "loadingMore" } });
-      await new Promise<void>((resolve) => setTimeout(resolve, 600));
+      await wait(600);
+      if (!isSameSurface(current.surface, surface)) return;
       page += 1;
       const more = sampleNextPage(page);
       update({
@@ -31,7 +54,7 @@ export function createPreview(session: Session = "signedIn"): Transport {
         feed: { ...current.feed, status: "ready", entries: [...current.feed.entries, ...more] },
       });
     },
-    open: async (post) => {
+    browse: async (post) => {
       const entry = current.feed.entries.find((item) => item.post.identifier === post);
       if (entry && typeof window !== "undefined")
         window.open(entry.post.permalink, "_blank", "noopener,noreferrer");

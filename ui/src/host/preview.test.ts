@@ -25,3 +25,16 @@ test("preview sign in and cancellation change the session", async () => {
   await preview.cancelSignIn();
   expect((await preview.snapshot()).session).toBe("signedOut");
 });
+
+test("preview opens every surface with sample posts and keeps them for going back", async () => {
+  const preview = createPreview("signedIn");
+  const search = { kind: "search", query: "calm", tab: "latest" } as const;
+  await preview.open(search);
+  const opened = await preview.snapshot();
+  expect(opened.surface).toEqual(search);
+  expect(opened.feed.status).toBe("ready");
+  expect(opened.feed.entries.length).toBeGreaterThan(0);
+  await preview.open({ kind: "home", tab: "forYou" });
+  await preview.open(search);
+  expect((await preview.snapshot()).feed.entries).toBe(opened.feed.entries);
+});

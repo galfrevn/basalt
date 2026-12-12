@@ -1,4 +1,4 @@
-import type { Layout, PostIdentifier, Snapshot } from "@basalt/sdk";
+import type { Layout, PostIdentifier, Snapshot, Surface } from "@basalt/sdk";
 
 export interface Transport {
   snapshot(): Promise<Snapshot>;
@@ -6,7 +6,8 @@ export interface Transport {
   signIn(): Promise<void>;
   cancelSignIn(): Promise<void>;
   loadMore(): Promise<void>;
-  open(post: PostIdentifier): Promise<void>;
+  open(surface: Surface): Promise<void>;
+  browse(post: PostIdentifier): Promise<void>;
   openLink(address: string): Promise<void>;
   setTheme(theme: string): Promise<void>;
   setLayout(layout: Layout): Promise<void>;

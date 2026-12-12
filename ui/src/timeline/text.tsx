@@ -29,7 +29,9 @@ export function Fragments({ fragments }: { fragments: Fragment[] }) {
         onClick={(event) => {
           event.preventDefault();
           event.stopPropagation();
-          void host.links.open(fragment.target);
+          if (fragment.kind === "mention")
+            host.navigation.open({ kind: "profile", handle: fragment.handle, tab: "posts" });
+          else void host.links.open(fragment.target);
         }}
       >
         {label(fragment)}

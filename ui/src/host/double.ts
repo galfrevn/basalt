@@ -1,9 +1,10 @@
-import type { Layout, Snapshot } from "@basalt/sdk";
+import type { Layout, Snapshot, Surface } from "@basalt/sdk";
 
 import type { Transport } from "./transport";
 
 export const snapshot: Snapshot = {
   session: "signedIn",
+  surface: { kind: "home", tab: "forYou" },
   preferences: {
     theme: "light",
     layout: {
@@ -35,6 +36,7 @@ export const snapshot: Snapshot = {
 };
 
 export interface TransportDouble extends Transport {
+  readonly opened: Surface[];
   readonly words: Map<string, readonly string[]>;
   readonly layouts: Layout[];
   emit(next: Snapshot): void;
@@ -43,10 +45,12 @@ export interface TransportDouble extends Transport {
 export function createTransport(): TransportDouble {
   const words = new Map<string, readonly string[]>();
   const layouts: Layout[] = [];
+  const opened: Surface[] = [];
   const listeners = new Set<(next: Snapshot) => void>();
   return {
     words,
     layouts,
+    opened,
     emit: (next) => listeners.forEach((listener) => listener(next)),
     snapshot: async () => snapshot,
     listen: async (listener) => {
@@ -56,7 +60,10 @@ export function createTransport(): TransportDouble {
     signIn: async () => {},
     cancelSignIn: async () => {},
     loadMore: async () => {},
-    open: async () => {},
+    open: async (surface) => {
+      opened.push(surface);
+    },
+    browse: async () => {},
     openLink: async () => {},
     setTheme: async () => {},
     setLayout: async (layout) => {
