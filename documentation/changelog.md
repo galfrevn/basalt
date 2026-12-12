@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- drag the window from a slim title bar strip across the top, clear of the traffic lights
+- headers stay opaque in every mode, focus mode included
+- the context panel slides in over the reading column instead of pushing it aside
+- the collapsed sidebar is only as wide as its icons
+- hovering, clicking and collapsing the sidebar and toggling the context panel redraw far less
 - voiceover announces the focus mode hint once and stops reading it after it fades
 - tab moves once per post author instead of stopping on both the avatar and the name
 - with reduce motion on, the command palette and delayed spinners appear and leave without fading
