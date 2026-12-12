@@ -109,6 +109,7 @@ fn main() {
             commands::sign_in,
             commands::cancel_sign_in,
             commands::load_more,
+            commands::prefetch_images,
             commands::open,
             commands::keep,
             commands::act,
