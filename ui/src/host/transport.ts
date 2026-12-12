@@ -33,6 +33,7 @@ export interface Transport {
   export(identifiers: readonly PostIdentifier[], format: ExportFormat): Promise<string>;
   exportThread(): Promise<string>;
   openLink(address: string): Promise<void>;
+  image(address: string, size: number): string;
   readArticle(address: string): Promise<Article>;
   exportArticle(address: string): Promise<string>;
   setTheme(theme: string): Promise<void>;

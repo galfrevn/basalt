@@ -28,4 +28,6 @@ pub trait Site: Send + Sync + 'static {
     fn diagnosis(&self, address: &str) -> Option<String>;
 
     fn shape(&self, address: &str, body: &str) -> String;
+
+    fn image(&self, address: &str, pixels: u32) -> Option<String>;
 }

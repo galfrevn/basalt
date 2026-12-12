@@ -17,7 +17,7 @@ pub(crate) fn parse_media(entities: &[WireMedia]) -> Vec<Media> {
     media
 }
 
-fn sized_address(address: &str, size: &str) -> String {
+pub(crate) fn sized_address(address: &str, size: &str) -> String {
     let Ok(mut address) = url::Url::parse(address) else {
         return address.to_owned();
     };
