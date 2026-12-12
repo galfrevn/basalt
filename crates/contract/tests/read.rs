@@ -3,7 +3,8 @@ use std::path::Path;
 
 use basalt_contract::Contract;
 use basalt_model::{
-    Fragment, HomeTab, Location, Media, Page, Photo, PostEntry, Site, Surface, Video,
+    Cursor, Fragment, HomeTab, Location, Media, Page, Photo, PostEntry, SearchTab, Site, Surface,
+    Video,
 };
 
 mod support;
@@ -17,6 +18,26 @@ fn fixture(name: &str) -> String {
         .join("../../fixtures/timeline")
         .join(format!("{name}.json"));
     fs::read_to_string(path).expect("the fixture exists")
+}
+
+fn search_fixture(name: &str) -> String {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/search")
+        .join(format!("{name}.json"));
+    fs::read_to_string(path).expect("the fixture exists")
+}
+
+fn search_address(product: &str) -> String {
+    search_address_with(product, None)
+}
+
+fn search_address_with(product: &str, cursor: Option<&str>) -> String {
+    let cursor = cursor
+        .map(|value| format!(r#","cursor":"{value}""#))
+        .unwrap_or_default();
+    let variables = format!(r#"{{"product":"{product}","rawQuery":"calm"{cursor}}}"#);
+    let encoded: String = url::form_urlencoded::byte_serialize(variables.as_bytes()).collect();
+    format!("https://api.x.com/graphql/hash/SearchByRawQuery?variables={encoded}")
 }
 
 fn read(address: &str, name: &str) -> Page {
@@ -459,9 +480,49 @@ fn each_home_operation_maps_to_its_tab() {
 }
 
 #[test]
+fn a_search_operation_maps_each_product_to_its_surface() {
+    let cases = [
+        ("Top", "top", SearchTab::Top),
+        ("Latest", "top", SearchTab::Latest),
+        ("People", "people", SearchTab::People),
+        ("Media", "media", SearchTab::Media),
+    ];
+    for (product, name, tab) in cases {
+        let capture = Contract
+            .read(&search_address(product), &search_fixture(name))
+            .expect("the page parses")
+            .expect("the search operation is read");
+        assert_eq!(
+            capture.surface,
+            Surface::Search {
+                query: String::from("calm"),
+                tab
+            },
+            "{product}"
+        );
+        assert!(!capture.page.entries.is_empty(), "{product}");
+    }
+}
+
+#[test]
+fn a_search_page_carries_the_cursor_it_asked_for() {
+    let capture = Contract
+        .read(
+            &search_address_with("Top", Some("DAACCgACSearchBottom0001")),
+            &search_fixture("top"),
+        )
+        .expect("the page parses")
+        .expect("the search operation is read");
+    assert_eq!(
+        capture.page.requested,
+        Some(Cursor(String::from("DAACCgACSearchBottom0001")))
+    );
+}
+
+#[test]
 fn the_hook_watches_every_read_operation() {
     let hook = Contract.hook().expect("the hook is built");
-    assert!(
-        hook.ends_with(r#"(["HomeTimeline","HomeLatestTimeline","HomeLatestTimelineQuery"]);"#)
-    );
+    assert!(hook.ends_with(
+        r#"(["HomeTimeline","HomeLatestTimeline","HomeLatestTimelineQuery","SearchByRawQuery","exploreSidebarQuery","explorePageQuery"]);"#
+    ));
 }
