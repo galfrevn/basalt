@@ -53,6 +53,10 @@ export interface Context {
   readonly inspector: {
     toggle(): void;
   };
+  readonly links: {
+    toggle(): void;
+    copy(): Promise<void>;
+  };
   readonly bridge?: {
     start(): Disposable;
   };

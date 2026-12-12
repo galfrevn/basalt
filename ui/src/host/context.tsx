@@ -14,6 +14,7 @@ import { isSameSurface } from "@basalt/sdk";
 import { createContext, useContext, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import type { ApplicationHost } from "./host";
+import type { LinkedArticle } from "./linked";
 import type { Unseen } from "./notice";
 
 const HostContext = createContext<ApplicationHost | null>(null);
@@ -142,4 +143,14 @@ export function useReader(): boolean {
 export function useInspector(): boolean {
   const { inspector } = useHost();
   return useObserved(inspector.subscribe, () => inspector.isOpen);
+}
+
+export function useLinked(): LinkedArticle | null {
+  const { links } = useHost();
+  return useObserved(links.subscribe, () => links.current);
+}
+
+export function useIsLinkShown(): boolean {
+  const { links } = useHost();
+  return useObserved(links.subscribe, () => links.current !== null);
 }

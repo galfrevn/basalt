@@ -7,6 +7,7 @@ import { destinations } from "./destinations";
 import { focus } from "./focus";
 import { inspector } from "./inspector";
 import { layout } from "./layout";
+import { links } from "./links";
 import { media } from "./media";
 import { navigation } from "./navigation";
 import { palette } from "./palette";
@@ -34,4 +35,5 @@ export const plugins: readonly Plugin[] = [
   panels,
   quiet,
   reader,
+  links,
 ];

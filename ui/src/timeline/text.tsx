@@ -97,6 +97,8 @@ export function Fragments({
           event.stopPropagation();
           if (fragment.kind === "mention")
             host.navigation.open({ kind: "profile", handle: fragment.handle, tab: "posts" });
+          else if (fragment.kind === "link" && event.altKey && host.links.isEnabled)
+            host.links.read(fragment.target);
           else void host.links.open(fragment.target);
         }}
       >

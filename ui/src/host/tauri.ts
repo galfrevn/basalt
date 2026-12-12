@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import type { Snapshot } from "@basalt/sdk";
+import type { Article, Snapshot } from "@basalt/sdk";
 import type { BridgeStatus, Transport } from "./transport";
 
 export const tauri: Transport = {
@@ -16,6 +16,8 @@ export const tauri: Transport = {
   export: (identifiers, format) => invoke("export", { identifiers, format }),
   exportThread: () => invoke("export_thread"),
   openLink: (address) => openUrl(address),
+  readArticle: (address) => invoke<Article>("read_article", { address }),
+  exportArticle: (address) => invoke<string>("export_article", { address }),
   setTheme: (theme) => invoke("set_theme", { theme }),
   setAccent: (accent) => invoke("set_accent", { accent }),
   setFont: (font) => invoke("set_font", { font }),

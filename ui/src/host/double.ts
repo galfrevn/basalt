@@ -1,4 +1,4 @@
-import type { Action, Layout, Snapshot, Surface } from "@basalt/sdk";
+import type { Action, Article, Layout, Snapshot, Surface } from "@basalt/sdk";
 
 import type { Transport } from "./transport";
 
@@ -59,8 +59,23 @@ export const snapshot: Snapshot = {
   notice: null,
 };
 
+export function linkedArticle(address: string): Article {
+  return {
+    address,
+    title: "A linked article",
+    byline: null,
+    published: null,
+    site: "Example",
+    image: null,
+    blocks: [{ kind: "paragraph", inlines: [{ kind: "text", text: "Words worth reading." }] }],
+    minutes: 1,
+  };
+}
+
 export interface TransportDouble extends Transport {
   readonly opened: Surface[];
+  readonly readArticles: string[];
+  readonly exportedArticles: string[];
   readonly words: Map<string, readonly string[]>;
   readonly layouts: Layout[];
   readonly acted: Action[];
@@ -76,6 +91,8 @@ export function createTransport(): TransportDouble {
   const acted: Action[] = [];
   const hidden: [string, boolean][] = [];
   const muted: [string, boolean][] = [];
+  const readArticles: string[] = [];
+  const exportedArticles: string[] = [];
   const listeners = new Set<(next: Snapshot) => void>();
   return {
     words,
@@ -84,6 +101,8 @@ export function createTransport(): TransportDouble {
     acted,
     hidden,
     muted,
+    readArticles,
+    exportedArticles,
     emit: (next) => listeners.forEach((listener) => listener(next)),
     snapshot: async () => snapshot,
     listen: async (listener) => {
@@ -103,6 +122,15 @@ export function createTransport(): TransportDouble {
     export: async () => "",
     exportThread: async () => "",
     openLink: async () => {},
+    readArticle: async (address) => {
+      readArticles.push(address);
+      if (address.includes("unreachable")) throw "The site could not be reached.";
+      return linkedArticle(address);
+    },
+    exportArticle: async (address) => {
+      exportedArticles.push(address);
+      return `# A linked article\n\n${address}\n`;
+    },
     setTheme: async () => {},
     setAccent: async () => {},
     setFont: async () => {},
