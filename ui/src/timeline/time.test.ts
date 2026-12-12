@@ -1,5 +1,5 @@
 import { beforeAll, expect, test } from "bun:test";
-import { fullTime, monthAndYear, relativeTime } from "./time";
+import { clockTime, dayLabel, fullTime, isSameLocalDay, monthAndYear, relativeTime } from "./time";
 
 beforeAll(() => {
   process.env.TZ = "UTC";
@@ -35,4 +35,20 @@ test("an empty or unparseable date returns an empty label", () => {
   expect(relativeTime("not a date")).toBe("");
   expect(fullTime("")).toBe("");
   expect(fullTime("garbage")).toBe("");
+});
+
+test("history days read as today, yesterday or their weekday and date", () => {
+  const now = new Date("2026-03-05T12:00:00Z");
+  expect(dayLabel("2026-03-05T00:30:00Z", now)).toBe("Today");
+  expect(dayLabel("2026-03-04T23:59:00Z", now)).toBe("Yesterday");
+  expect(dayLabel("2026-03-01T08:00:00Z", now)).toBe("Sunday, March 1");
+  expect(dayLabel("2025-12-31T08:00:00Z", now)).toBe("Wednesday, December 31, 2025");
+  expect(dayLabel("not a date", now)).toBe("");
+});
+
+test("visits on the same local day share a day and show their clock time", () => {
+  expect(isSameLocalDay("2026-03-05T00:30:00Z", "2026-03-05T23:30:00Z")).toBe(true);
+  expect(isSameLocalDay("2026-03-04T23:59:00Z", "2026-03-05T00:00:00Z")).toBe(false);
+  expect(clockTime("2026-03-05T15:45:00Z")).toBe("3:45 PM");
+  expect(clockTime("not a date")).toBe("");
 });

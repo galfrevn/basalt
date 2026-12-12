@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- history lists the posts, profiles, searches and articles you opened, by day, with a search box,
+  pause and clear; it stays on your computer and its plugin can be turned off
 - voiceover announces the focus mode hint once and stops reading it after it fades
 - tab moves once per post author instead of stopping on both the avatar and the name
 - with reduce motion on, the command palette and delayed spinners appear and leave without fading

@@ -43,6 +43,12 @@ function label(fragment: Extract<Fragment, { target: string }>): string {
   return raw.startsWith(prefix) ? raw : `${prefix}${raw}`;
 }
 
+export function plainText(fragments: Fragment[]): string {
+  return fragments
+    .map((fragment) => ("text" in fragment ? fragment.text : label(fragment)))
+    .join("");
+}
+
 export function hasText(fragments: Fragment[]): boolean {
   return fragments.some((fragment) => fragment.kind !== "text" || fragment.text.trim() !== "");
 }

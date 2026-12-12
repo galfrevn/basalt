@@ -6,6 +6,17 @@ const dayWithYear = new Intl.DateTimeFormat("en-US", {
 });
 const clock = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
 const monthAndYearFormat = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" });
+const weekday = new Intl.DateTimeFormat("en-US", {
+  weekday: "long",
+  month: "long",
+  day: "numeric",
+});
+const weekdayWithYear = new Intl.DateTimeFormat("en-US", {
+  weekday: "long",
+  month: "long",
+  day: "numeric",
+  year: "numeric",
+});
 
 function isValidDate(date: Date): boolean {
   return !isNaN(date.getTime());
@@ -25,6 +36,32 @@ export function fullTime(value: string): string {
   const date = new Date(value);
   if (!isValidDate(date)) return "";
   return `${clock.format(date)} · ${dayWithYear.format(date)}`;
+}
+
+function isSameDay(first: Date, second: Date): boolean {
+  return (
+    first.getFullYear() === second.getFullYear() &&
+    first.getMonth() === second.getMonth() &&
+    first.getDate() === second.getDate()
+  );
+}
+
+export function isSameLocalDay(first: string, second: string): boolean {
+  return isSameDay(new Date(first), new Date(second));
+}
+
+export function dayLabel(value: string, now: Date = new Date()): string {
+  const date = new Date(value);
+  if (!isValidDate(date)) return "";
+  if (isSameDay(date, now)) return "Today";
+  if (isSameDay(date, new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)))
+    return "Yesterday";
+  return (date.getFullYear() === now.getFullYear() ? weekday : weekdayWithYear).format(date);
+}
+
+export function clockTime(value: string): string {
+  const date = new Date(value);
+  return isValidDate(date) ? clock.format(date) : "";
 }
 
 export function monthAndYear(value: string): string {

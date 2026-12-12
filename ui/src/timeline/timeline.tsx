@@ -53,6 +53,7 @@ export const Timeline = memo(function Timeline({
   surface,
   title,
   tabs,
+  actions,
   empty,
   header = null,
   renderRow = renderPost,
@@ -63,6 +64,7 @@ export const Timeline = memo(function Timeline({
   surface: Surface;
   title: string;
   tabs?: ReactNode;
+  actions?: ReactNode;
   empty: ReactNode;
   header?: ReactNode;
   renderRow?: (entry: Entry, row: FeedRow) => ReactNode;
@@ -136,6 +138,7 @@ export const Timeline = memo(function Timeline({
       title={title}
       label={title}
       tabs={tabs}
+      actions={actions}
       notice={hasNotice ? <Notice unseen={unseen} /> : null}
     >
       {notice && (

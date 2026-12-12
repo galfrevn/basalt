@@ -17,6 +17,7 @@ import { iconSize, stroke } from "@/styles/icons";
 import { dialogLoaders } from "./dialogs";
 
 const loadBookmarks = () => import("@/screens/bookmarks");
+const loadHistory = () => import("@/screens/history");
 const loadList = () => import("@/screens/list");
 const loadLists = () => import("@/screens/lists");
 const loadNotifications = () => import("@/screens/notifications");
@@ -28,6 +29,7 @@ function createScreens() {
     BookmarksScreen: lazy(() =>
       loadBookmarks().then((screen) => ({ default: screen.BookmarksScreen })),
     ),
+    HistoryScreen: lazy(() => loadHistory().then((screen) => ({ default: screen.HistoryScreen }))),
     ListScreen: lazy(() => loadList().then((screen) => ({ default: screen.ListScreen }))),
     ListsScreen: lazy(() => loadLists().then((screen) => ({ default: screen.ListsScreen }))),
     NotificationsScreen: lazy(() =>
@@ -123,6 +125,7 @@ function Unhomed({
     BookmarksScreen,
     ListsScreen,
     ListScreen,
+    HistoryScreen,
   } = screens;
   if (surface === null)
     return destination === "search" ? (
@@ -147,6 +150,8 @@ function Unhomed({
       return <ListsScreen surface={surface} />;
     case "list":
       return <ListScreen surface={surface} />;
+    case "history":
+      return <HistoryScreen surface={surface} />;
   }
 }
 
@@ -180,6 +185,7 @@ export const Screens = memo(function Screens() {
     return prefetchChunks(
       [
         loadBookmarks,
+        loadHistory,
         loadList,
         loadLists,
         loadNotifications,
