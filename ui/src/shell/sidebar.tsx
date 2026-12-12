@@ -82,7 +82,7 @@ function FilteredRow() {
           count > 0 && (
             <>
               <SlotText
-                className="relative shrink-0 text-sm text-secondary tabular-nums transition-opacity duration-standard ease-standard group-data-collapsed/sidebar:opacity-0 motion-reduce:transition-none"
+                className="relative inline-flex! shrink-0 items-center text-sm text-secondary tabular-nums transition-opacity duration-standard ease-standard group-data-collapsed/sidebar:opacity-0 motion-reduce:transition-none"
                 value={count}
                 announce={false}
               />

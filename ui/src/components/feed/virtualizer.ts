@@ -159,11 +159,16 @@ export function createVirtualizer(initialHeight: number, overscanRatio: number):
         rowContainer?.firstElementChild;
       const focused = document.activeElement;
       if (
-        (isFocusRequired || scroller?.contains(focused)) &&
+        (isFocusRequired || scroller?.contains(focused) || row === focused) &&
         row instanceof HTMLElement &&
-        !row.contains(focused)
-      )
-        row.focus({ preventScroll: true });
+        (!row.contains(focused) || row === focused)
+      ) {
+        row.setAttribute("data-shortcut-focus", "");
+        row.addEventListener("blur", () => row.removeAttribute("data-shortcut-focus"), {
+          once: true,
+        });
+        if (row !== focused) row.focus({ preventScroll: true });
+      }
     },
   };
 }
