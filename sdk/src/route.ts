@@ -7,7 +7,8 @@ export type Destination =
   | "bookmarks"
   | "lists"
   | "profile"
-  | "digest";
+  | "digest"
+  | "history";
 
 export interface Route {
   readonly destination: Destination;

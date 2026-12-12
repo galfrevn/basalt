@@ -27,10 +27,12 @@ export const snapshot: Snapshot = {
     theme: "light",
     accent: "blue",
     font: "system",
+    codeFont: "mono",
     textSize: "medium",
     disabledPlugins: [],
     hiddenPosts: [],
     mutedHandles: [],
+    isHistoryPaused: false,
     forYouReading: { positions: [], seen: null },
     followingReading: { positions: [], seen: null },
     digest: {
@@ -112,6 +114,7 @@ export interface TransportDouble extends Transport {
   readonly acted: Action[];
   readonly hidden: [string, boolean][];
   readonly muted: [string, boolean][];
+  readonly history: string[];
   readonly collapsed: [string, boolean][];
   readonly digestRequests: string[];
   readonly digestRules: DigestRules[];
@@ -133,6 +136,7 @@ export function createTransport(): TransportDouble {
   const acted: Action[] = [];
   const hidden: [string, boolean][] = [];
   const muted: [string, boolean][] = [];
+  const history: string[] = [];
   const collapsed: [string, boolean][] = [];
   const digestRequests: string[] = [];
   const digestRules: DigestRules[] = [];
@@ -156,6 +160,7 @@ export function createTransport(): TransportDouble {
     acted,
     hidden,
     muted,
+    history,
     collapsed,
     digestRequests,
     digestRules,
@@ -194,6 +199,11 @@ export function createTransport(): TransportDouble {
     setTheme: async () => {},
     setAccent: async () => {},
     setFont: async () => {},
+    setCodeFont: async () => {},
+    fonts: async () => ({
+      body: { curated: [{ identifier: "system", title: "System" }], installed: [] },
+      code: { curated: [{ identifier: "mono", title: "SF Mono" }], installed: [] },
+    }),
     setTextSize: async () => {},
     setDisabledPlugins: async () => {},
     bridgeStatus: async () => null,
@@ -225,6 +235,18 @@ export function createTransport(): TransportDouble {
     },
     setMuted: async (handle, isMuted) => {
       muted.push([handle, isMuted]);
+    },
+    recordArticle: async () => {
+      history.push("read");
+    },
+    filterHistory: async (query) => {
+      history.push(`filter ${query}`);
+    },
+    clearHistory: async () => {
+      history.push("clear");
+    },
+    setHistoryPaused: async (isPaused) => {
+      history.push(isPaused ? "pause" : "resume");
     },
     setCollapsed: async (post, isCollapsed) => {
       collapsed.push([post, isCollapsed]);

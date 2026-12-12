@@ -17,6 +17,7 @@ mod entry;
 mod feed;
 mod figure;
 mod filtered;
+mod font;
 mod fragment;
 mod header;
 mod inline;
@@ -48,6 +49,7 @@ mod thread;
 mod trend;
 mod update;
 mod video;
+mod visit;
 mod website;
 mod width;
 
@@ -64,10 +66,13 @@ pub use conversation::Conversation;
 pub use counts::Counts;
 pub use density::Density;
 pub use digest::{Digest, DigestRules, DigestSection, DigestSectionKind};
-pub use entry::{Entry, EntryIdentifier, ListEntry, NotificationEntry, PersonEntry, PostEntry};
+pub use entry::{
+    Entry, EntryIdentifier, ListEntry, NotificationEntry, PersonEntry, PostEntry, VisitEntry,
+};
 pub use feed::{Feed, FeedStatus};
 pub use figure::Figure;
 pub use filtered::Filtered;
+pub use font::{FontCatalog, FontChoice, FontGroup};
 pub use fragment::Fragment;
 pub use header::Header;
 pub use inline::Inline;
@@ -99,5 +104,6 @@ pub use thread::{Thread, ThreadIdentifier};
 pub use trend::Trend;
 pub use update::Update;
 pub use video::Video;
+pub use visit::Visit;
 pub use website::Website;
 pub use width::Width;

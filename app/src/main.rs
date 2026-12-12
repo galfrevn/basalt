@@ -11,10 +11,11 @@ mod startup;
 use basalt_article::Articles;
 use basalt_assistant::{Assistant, Network};
 use basalt_contract::Contract;
-use basalt_engine::{Engine, IMAGE_BUDGET, ImageCache};
+use basalt_engine::{Engine, IMAGE_BUDGET, ImageCache, InstalledFonts};
 use basalt_model::Site;
 use startup::Startup;
 use std::sync::{Arc, Mutex};
+use std::thread;
 use std::time::Instant;
 use tauri::utils::config::WindowEffectsConfig;
 use tauri::webview::WebviewBuilder;
@@ -52,6 +53,12 @@ fn open(app: &mut App, startup: Startup) -> Result<(), Box<dyn std::error::Error
         4747,
         Arc::new(cache::Cached(Arc::clone(&engine))),
     );
+    let validating = Arc::clone(&engine);
+    thread::spawn(move || {
+        if validating.keep_available_fonts(&InstalledFonts).is_err() {
+            log::warn!("font fallback not saved");
+        }
+    });
     let images = Images::new(
         app.path().app_cache_dir()?.join("images"),
         IMAGE_BUDGET,
@@ -113,6 +120,8 @@ fn main() {
             commands::set_theme,
             commands::set_accent,
             commands::set_font,
+            commands::set_code_font,
+            commands::fonts,
             commands::set_text_size,
             commands::set_disabled_plugins,
             commands::bridge_status,
@@ -128,6 +137,10 @@ fn main() {
             commands::set_words,
             commands::set_hidden,
             commands::set_muted,
+            commands::record_article,
+            commands::filter_history,
+            commands::clear_history,
+            commands::set_history_paused,
             commands::set_collapsed,
             commands::set_assistant,
             commands::consent_assistant,

@@ -12,6 +12,8 @@ pub struct Preferences {
     pub accent: String,
     #[serde(default = "default_font")]
     pub font: String,
+    #[serde(default = "default_code_font")]
+    pub code_font: String,
     #[serde(default = "default_text_size")]
     pub text_size: String,
     #[serde(default = "default_disabled_plugins")]
@@ -20,6 +22,8 @@ pub struct Preferences {
     pub hidden_posts: Vec<String>,
     #[serde(default)]
     pub muted_handles: Vec<String>,
+    #[serde(default)]
+    pub is_history_paused: bool,
     #[serde(default)]
     pub layout: Layout,
     #[serde(default)]
@@ -42,10 +46,12 @@ impl Default for Preferences {
             theme: String::from("dark"),
             accent: default_accent(),
             font: default_font(),
+            code_font: default_code_font(),
             text_size: default_text_size(),
             disabled_plugins: default_disabled_plugins(),
             hidden_posts: Vec::new(),
             muted_handles: Vec::new(),
+            is_history_paused: false,
             layout: Layout::default(),
             for_you_reading: Reading::default(),
             following_reading: Reading::default(),
@@ -89,6 +95,10 @@ fn default_font() -> String {
     String::from("system")
 }
 
+fn default_code_font() -> String {
+    String::from("mono")
+}
+
 fn default_text_size() -> String {
     String::from("medium")
 }
@@ -102,6 +112,7 @@ mod tests {
         let preferences = Preferences::default();
         assert_eq!(preferences.accent, "blue");
         assert_eq!(preferences.font, "system");
+        assert_eq!(preferences.code_font, "mono");
         assert_eq!(preferences.text_size, "medium");
         assert_eq!(
             preferences.disabled_plugins,

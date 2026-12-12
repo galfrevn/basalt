@@ -12,7 +12,12 @@ serde.workspace = true
 serde_json.workspace = true
 tauri.workspace = true
 thiserror.workspace = true
+time.workspace = true
 url.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-core-foundation.workspace = true
+objc2-core-text.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true
