@@ -11,7 +11,7 @@ export interface Virtualizer {
   attachContainer(element: HTMLElement | null): void;
   attachRow(element: HTMLElement | null): (() => void) | undefined;
   place(): void;
-  reveal(index: number, isMotionReduced: boolean): void;
+  reveal(index: number, isMotionReduced: boolean, isTopRequest?: boolean): void;
   focusRow(key: string): void;
 }
 
@@ -102,15 +102,17 @@ export function createVirtualizer(initialHeight: number, overscanRatio: number):
         if (rows.get(key) === element) rows.delete(key);
       };
     },
-    reveal(index, isMotionReduced) {
+    reveal(index, isMotionReduced, isTopRequest = false) {
       if (!scroller) return;
-      const target = revealedTop(layout.starts, index, layout.top, layout.height);
+      const target = isTopRequest
+        ? 0
+        : revealedTop(layout.starts, index, layout.top, layout.height);
       const distance = Math.abs(target - layout.top);
       if (distance === 0) return;
       const isNear = distance <= layout.height * smoothDistanceRatio;
       scroller.scrollTo({
         top: target,
-        behavior: isNear && !isMotionReduced ? "smooth" : "instant",
+        behavior: (isNear || isTopRequest) && !isMotionReduced ? "smooth" : "instant",
       });
     },
     focusRow(key) {

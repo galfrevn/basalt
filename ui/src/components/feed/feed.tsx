@@ -124,7 +124,7 @@ export function Feed<Item>({
     if (revealTop === revealed.current) return;
     revealed.current = revealTop;
     if (!isActive) return;
-    virtualizer.reveal(0, prefersReducedMotion());
+    virtualizer.reveal(0, prefersReducedMotion(), true);
   }, [revealTop, isActive, virtualizer]);
 
   return (

@@ -1,4 +1,6 @@
 import { expect, test } from "bun:test";
+import { plugins } from "@basalt/plugins";
+import { createHost } from "./host";
 import { createPreview } from "./preview";
 
 test("preview starts with sample entries and appends distinct entries", async () => {
@@ -37,4 +39,34 @@ test("preview opens every surface with sample posts and keeps them for going bac
   await preview.open({ kind: "home", tab: "forYou" });
   await preview.open(search);
   expect((await preview.snapshot()).feed.entries).toBe(opened.feed.entries);
+});
+
+test("preview home tabs keep their selections when switched by keyboard commands", async () => {
+  const preview = createPreview("signedIn");
+  const open = preview.open;
+  let opening = Promise.resolve();
+  preview.open = (surface) => (opening = open(surface));
+  const host = createHost(preview);
+  host.activate(plugins);
+  await host.start();
+  await opening;
+  host.selection.move(1);
+  const first = host.selection.current;
+  expect(first).not.toBeNull();
+  expect(host.commands.bound(">")?.identifier).toBe("tab.next");
+  await host.commands.run("tab.next");
+  await opening;
+  expect(host.snapshot.surface).toEqual({ kind: "home", tab: "following" });
+  expect(host.selection.current).toBeNull();
+  host.selection.move(1);
+  const following = host.selection.current;
+  expect(following).not.toBeNull();
+  expect(host.commands.bound("<")?.identifier).toBe("tab.previous");
+  await host.commands.run("tab.previous");
+  await opening;
+  expect(host.snapshot.surface).toEqual({ kind: "home", tab: "forYou" });
+  expect(host.selection.current).toBe(first);
+  await host.commands.run("tab.next");
+  await opening;
+  expect(host.selection.current).toBe(following);
 });

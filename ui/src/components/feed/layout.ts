@@ -130,7 +130,7 @@ export function createLayout(initialHeight: number, overscanRatio: number): Layo
         )
       )
         return;
-      const anchor = keys.length ? indexAt(starts, top) : -1;
+      const anchor = keys.length && top > negligible ? indexAt(starts, top) : -1;
       const anchorKey = keys[anchor];
       const anchorOffset = top - (starts[anchor] ?? 0);
       keys = nextKeys;

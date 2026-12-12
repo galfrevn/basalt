@@ -79,6 +79,14 @@ describe("layout", () => {
     expect(layout.takeCorrectedTop()).toBeNull();
   });
 
+  test("prepended rows appear immediately when the reader is at the top", () => {
+    const layout = createLayout(100, 0);
+    layout.setItems(keys, estimates);
+    layout.setItems(["new", ...keys], [80, ...estimates]);
+    expect(layout.top).toBe(0);
+    expect(layout.takeCorrectedTop()).toBeNull();
+  });
+
   test("appended rows leave the scroll position alone", () => {
     const layout = createLayout(100, 0);
     layout.setItems(keys, estimates);
