@@ -27,6 +27,7 @@ import {
   sampleVisits,
   placeVisit,
 } from "../preview/snapshot";
+import { createPreviewAssistant } from "../preview/assistant";
 import type { Transport } from "./transport";
 
 const arrival = 400;
@@ -347,7 +348,12 @@ export function createPreview(
           current.feed.status === "loading" ? restore(surface, feed) : current.restorePosition,
       });
   };
+  const assistant = createPreviewAssistant(
+    () => current.preferences,
+    (preferences) => update({ ...current, preferences }),
+  );
   return {
+    ...assistant,
     snapshot: async () => current,
     listen: async (listener) => {
       listeners.add(listener);

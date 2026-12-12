@@ -2,7 +2,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use basalt_model::{EntryIdentifier, HomeTab, Layout, Position, Preferences};
+use basalt_model::{AssistantSettings, EntryIdentifier, HomeTab, Layout, Position, Preferences};
 
 pub struct PreferencesFile {
     path: PathBuf,
@@ -43,6 +43,16 @@ impl PreferencesFile {
 
     pub fn set_disabled_plugins(&mut self, disabled_plugins: Vec<String>) -> io::Result<()> {
         self.update(|preferences| preferences.disabled_plugins = disabled_plugins)
+    }
+
+    pub fn set_assistant(&mut self, settings: AssistantSettings) -> io::Result<()> {
+        self.update(|preferences| preferences.assistant = settings)
+    }
+
+    pub fn consent_assistant(&mut self) -> io::Result<()> {
+        self.update(|preferences| {
+            preferences.assistant_consent = Some(preferences.assistant.remote_address.clone());
+        })
     }
 
     pub fn set_layout(&mut self, layout: Layout) -> io::Result<()> {
@@ -128,6 +138,14 @@ fn read(path: &Path) -> Option<Preferences> {
     {
         preferences.disabled_plugins.push(String::from("inspector"));
     }
+    if stored.assistant_plugin_version.is_none()
+        && !preferences
+            .disabled_plugins
+            .iter()
+            .any(|identifier| identifier == "assistant")
+    {
+        preferences.disabled_plugins.push(String::from("assistant"));
+    }
     Some(preferences)
 }
 
@@ -142,6 +160,8 @@ struct StoredPreferences {
     bridge_plugin_version: Option<u8>,
     #[serde(default)]
     inspector_plugin_version: Option<u8>,
+    #[serde(default)]
+    assistant_plugin_version: Option<u8>,
 }
 
 fn write(path: &Path, preferences: &Preferences) -> io::Result<()> {
@@ -153,6 +173,7 @@ fn write(path: &Path, preferences: &Preferences) -> io::Result<()> {
         is_bridge_enabled: None,
         bridge_plugin_version: Some(1),
         inspector_plugin_version: Some(1),
+        assistant_plugin_version: Some(1),
     })
     .map_err(io::Error::other)?;
     fs::write(path, content)
@@ -218,6 +239,51 @@ mod tests {
             .is_err()
         );
         assert_eq!(file.current(), &original);
+    }
+
+    #[test]
+    fn the_assistant_is_disabled_for_existing_preferences_until_enabled() {
+        let folder = tempfile::tempdir().unwrap();
+        fs::write(
+            folder.path().join("preferences.json"),
+            r#"{"theme":"dark","disabledPlugins":[],"bridgePluginVersion":1,"inspectorPluginVersion":1}"#,
+        )
+        .unwrap();
+        let mut file = PreferencesFile::open(folder.path().to_path_buf());
+        assert_eq!(file.current().disabled_plugins, ["assistant"]);
+        file.set_disabled_plugins(vec![]).unwrap();
+        assert!(
+            PreferencesFile::open(folder.path().to_path_buf())
+                .current()
+                .disabled_plugins
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn consent_covers_only_the_remote_address_chosen_when_it_was_given() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut file = PreferencesFile::open(folder.path().to_path_buf());
+        let first = AssistantSettings {
+            remote_address: String::from("https://first.example.com/v1"),
+            ..AssistantSettings::default()
+        };
+        file.set_assistant(first).unwrap();
+        file.consent_assistant().unwrap();
+        file.set_assistant(AssistantSettings {
+            remote_address: String::from("https://second.example.com/v1"),
+            ..AssistantSettings::default()
+        })
+        .unwrap();
+        let reopened = PreferencesFile::open(folder.path().to_path_buf());
+        assert_eq!(
+            reopened.current().assistant_consent.as_deref(),
+            Some("https://first.example.com/v1")
+        );
+        assert_eq!(
+            reopened.current().assistant.remote_address,
+            "https://second.example.com/v1"
+        );
     }
 
     #[test]
@@ -423,14 +489,14 @@ mod tests {
     }
 
     #[test]
-    fn an_older_file_disables_the_bridge_and_inspector_plugins() {
+    fn an_older_file_disables_the_bridge_inspector_and_assistant_plugins() {
         let location = folder("older-plugins");
         fs::create_dir_all(&location).expect("the folder is created");
         fs::write(location.join("preferences.json"), r#"{ "theme": "light" }"#)
             .expect("the file is written");
         assert_eq!(
             PreferencesFile::open(location).current().disabled_plugins,
-            ["inspector", "bridge"]
+            ["inspector", "assistant", "bridge"]
         );
     }
 
@@ -440,7 +506,10 @@ mod tests {
         fs::create_dir_all(&location).unwrap();
         fs::write(location.join("preferences.json"), r#"{"theme":"light"}"#).unwrap();
         let mut file = PreferencesFile::open(location.clone());
-        assert_eq!(file.current().disabled_plugins, ["inspector", "bridge"]);
+        assert_eq!(
+            file.current().disabled_plugins,
+            ["inspector", "assistant", "bridge"]
+        );
         file.set_disabled_plugins(vec![]).unwrap();
         assert!(
             PreferencesFile::open(location)
@@ -563,6 +632,9 @@ mod tests {
         assert_eq!(file.current().accent, "blue");
         assert_eq!(file.current().font, "system");
         assert_eq!(file.current().text_size, "medium");
-        assert_eq!(file.current().disabled_plugins, ["inspector", "bridge"]);
+        assert_eq!(
+            file.current().disabled_plugins,
+            ["inspector", "assistant", "bridge"]
+        );
     }
 }

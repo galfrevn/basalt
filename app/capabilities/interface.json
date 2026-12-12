@@ -33,6 +33,13 @@
     "allow-read-article",
     "allow-filter-history",
     "allow-clear-history",
-    "allow-set-history-paused"
+    "allow-set-history-paused",
+    "allow-set-assistant",
+    "allow-consent-assistant",
+    "allow-assistant-key",
+    "allow-save-assistant-key",
+    "allow-delete-assistant-key",
+    "allow-run-assistant",
+    "allow-cancel-assistant"
   ]
 }
