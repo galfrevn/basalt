@@ -5,6 +5,7 @@ import { appearance } from "./appearance";
 import { bridge } from "./bridge";
 import { destinations } from "./destinations";
 import { focus } from "./focus";
+import { history } from "./history";
 import { inspector } from "./inspector";
 import { layout } from "./layout";
 import { media } from "./media";
@@ -23,6 +24,7 @@ export const plugins: readonly Plugin[] = [
   palette,
   actions,
   destinations,
+  history,
   focus,
   inspector,
   search,
