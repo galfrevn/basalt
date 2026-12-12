@@ -32,6 +32,14 @@ When an open post has a connected thread by its author, choose Read as article o
 or `Command Shift C` copies the author thread, including links, code, media and quotes. Only
 posts already loaded and not filtered are included. The Reader plugin can be turned off in Settings.
 
+Replies in an open post nest under the post they answer, the author's own replies first. Thread
+lines show which reply answers which, up to four levels deep; deeper replies, and replies the page
+has not loaded, sit behind Continue this thread, which opens that reply as its own post. Press `h`
+or the left arrow on a selected reply to fold its replies, again to go to its parent, and the right
+arrow to show them again or step into the first one; `shift p` selects the parent post. The header
+shows which reply sits at the top of the screen, how many there are and how long after the post it
+came. The Conversation plugin can be turned off in Settings to show replies in the site's order.
+
 Rest the pointer on an author's name or avatar, or on a mention, for half a second to see a card
 with their avatar, name, handle, bio, counts and whether they follow you, as far as Basalt already
 knows them from what it has loaded; tabbing to a name or mention does the same. A link shows its

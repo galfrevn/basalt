@@ -1,5 +1,5 @@
 import { beforeAll, expect, test } from "bun:test";
-import { fullTime, monthAndYear, relativeTime } from "./time";
+import { fullTime, laterTime, monthAndYear, relativeTime } from "./time";
 
 beforeAll(() => {
   process.env.TZ = "UTC";
@@ -35,4 +35,13 @@ test("an empty or unparseable date returns an empty label", () => {
   expect(relativeTime("not a date")).toBe("");
   expect(fullTime("")).toBe("");
   expect(fullTime("garbage")).toBe("");
+});
+
+test("a reply reads how long after the post it came", () => {
+  const post = "2026-03-05T12:00:00Z";
+  expect(laterTime(post, "2026-03-05T12:00:40Z")).toBe("moments later");
+  expect(laterTime(post, "2026-03-05T12:25:00Z")).toBe("25m later");
+  expect(laterTime(post, "2026-03-05T15:10:00Z")).toBe("3h later");
+  expect(laterTime(post, "2026-03-07T13:00:00Z")).toBe("2d later");
+  expect(laterTime(post, "garbage")).toBe("");
 });

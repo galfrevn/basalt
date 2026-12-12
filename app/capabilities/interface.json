@@ -32,6 +32,7 @@
     "allow-set-words",
     "allow-set-hidden",
     "allow-set-muted",
+    "allow-set-collapsed",
     "allow-set-assistant",
     "allow-consent-assistant",
     "allow-assistant-key",

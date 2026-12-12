@@ -4,6 +4,7 @@ import { actions } from "./actions";
 import { appearance } from "./appearance";
 import { assistant } from "./assistant";
 import { bridge } from "./bridge";
+import { conversation } from "./conversation";
 import { destinations } from "./destinations";
 import { focus } from "./focus";
 import { hover } from "./hover";
@@ -37,6 +38,7 @@ export const plugins: readonly Plugin[] = [
   panels,
   quiet,
   reader,
+  conversation,
   links,
   hover,
   assistant,
