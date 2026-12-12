@@ -30,7 +30,7 @@ function postEstimate(entry: Entry): number {
   const { post, repostedBy } = entry;
   const characters = post.text.reduce(
     (total, fragment) =>
-      total + (fragment.kind === "text" ? fragment.text.length : fragment.target.length),
+      total + ("text" in fragment ? fragment.text.length : fragment.target.length),
     0,
   );
   return (

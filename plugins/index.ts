@@ -9,6 +9,7 @@ import { navigation } from "./navigation";
 import { palette } from "./palette";
 import { panels } from "./panels";
 import { search } from "./search";
+import { share } from "./share";
 import { tabs } from "./tabs";
 
 export const plugins: readonly Plugin[] = [
@@ -18,6 +19,7 @@ export const plugins: readonly Plugin[] = [
   actions,
   destinations,
   search,
+  share,
   tabs,
   appearance,
   layout,

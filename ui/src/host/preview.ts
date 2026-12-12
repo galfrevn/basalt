@@ -242,6 +242,7 @@ export function createPreview(session: Session = "signedIn"): Transport {
       if (entry?.kind === "post" && typeof window !== "undefined")
         window.open(entry.post.permalink, "_blank", "noopener,noreferrer");
     },
+    export: async () => "Preview output",
     openLink: async (address) => {
       window.open(address, "_blank", "noopener,noreferrer");
     },

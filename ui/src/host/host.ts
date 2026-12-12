@@ -77,6 +77,8 @@ export interface ApplicationHost {
     subscribe(listener: Listener<Route>): Disposable;
   };
   readonly layout: Context["layout"];
+  readonly share: Context["share"];
+  readonly copied: Store<boolean>;
   readonly appearance: {
     setAccent(accent: string): Promise<void>;
     setFont(font: string): Promise<void>;
@@ -138,6 +140,8 @@ export function createHost(transport: Transport, report: Report = () => {}): App
   const failure = createStore<string | null>(null);
   const media = createStore<{ items: Media[]; position: number; revision: number } | null>(null);
   let mediaRevision = 0;
+  const copied = createStore(false);
+  let copiedTimer: ReturnType<typeof setTimeout> | undefined;
   const composing = createStore<PostIdentifier | null>(null);
   const navigation = createNavigation(() => snapshot.value.viewer);
   const commands = createCommands(report);
@@ -261,6 +265,23 @@ export function createHost(transport: Transport, report: Report = () => {}): App
   const host: ApplicationHost = {
     transport,
     failure,
+    copied,
+    share: {
+      export: (identifiers, format) => transport.export(identifiers, format),
+      async copy(text) {
+        if (typeof ClipboardItem === "undefined") {
+          await navigator.clipboard.writeText(await text);
+        } else {
+          const contents = Promise.resolve(text).then(
+            (value) => new Blob([value], { type: "text/plain" }),
+          );
+          await navigator.clipboard.write([new ClipboardItem({ "text/plain": contents })]);
+        }
+        copied.set(true);
+        clearTimeout(copiedTimer);
+        copiedTimer = setTimeout(() => copied.set(false), 2000);
+      },
+    },
     get snapshot() {
       return snapshot.value;
     },

@@ -4,6 +4,9 @@
 
 - media viewer copying, zoomed panning, keyboard controls and reduced-motion playback are more reliable
 - a full-window media viewer with navigation, zoom, panning, alternative text and copy controls
+- copying exports preserves the clipboard gesture and keeps code, links and videos readable
+- inline and fenced code in posts appear in a monospaced surface, with a copy button for blocks
+- copy post links, markdown, json and loaded conversations with commands and keyboard shortcuts
 - screen loading failures offer a retry, and long posts fold to their actual rendered size
 - long posts expand without a blank gap, and feed images request variants sized for their slots
 - other screens load after home and are prefetched when the app is idle

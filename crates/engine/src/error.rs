@@ -12,6 +12,8 @@ pub enum EngineError {
     Site,
     #[error("the surface cannot be reached")]
     Unreachable,
+    #[error("the post is no longer in a feed")]
+    PostUnavailable,
     #[error(transparent)]
     Script(#[from] serde_json::Error),
     #[error(transparent)]

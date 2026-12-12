@@ -35,7 +35,7 @@ function estimate(entry: Entry): number {
   const isFocal = entry.line?.isFocal === true;
   const characters = post.text.reduce(
     (total, fragment) =>
-      total + (fragment.kind === "text" ? fragment.text.length : fragment.target.length),
+      total + ("text" in fragment ? fragment.text.length : fragment.target.length),
     0,
   );
   return (
