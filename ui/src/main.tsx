@@ -18,7 +18,10 @@ const foundationStyle = document.createElement("style");
 foundationStyle.textContent = foundation;
 document.head.prepend(foundationStyle);
 const session: Session =
-  requested === "signedOut" || requested === "starting" || requested === "signingIn"
+  requested === "signedOut" ||
+  requested === "starting" ||
+  requested === "signingIn" ||
+  requested === "resuming"
     ? requested
     : "signedIn";
 function start(transport: Transport) {
