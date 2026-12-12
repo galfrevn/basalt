@@ -3,9 +3,12 @@
 mod bridge;
 mod cache;
 mod commands;
+mod media;
+mod network;
 
 use basalt_contract::Contract;
-use basalt_engine::Engine;
+use basalt_engine::{Engine, IMAGE_BUDGET, ImageCache};
+use basalt_model::Site;
 use std::sync::{Arc, Mutex};
 use tauri::utils::config::WindowEffectsConfig;
 use tauri::webview::WebviewBuilder;
@@ -15,6 +18,7 @@ use tauri::{
 };
 
 type Core = Engine<Contract>;
+type Images = ImageCache<network::Network>;
 
 const WIDTH: f64 = 1100.0;
 const HEIGHT: f64 = 820.0;
@@ -37,8 +41,15 @@ fn open(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         4747,
         Arc::new(cache::Cached(Arc::clone(&engine))),
     );
+    let images = Images::new(
+        app.path().app_cache_dir()?.join("images"),
+        IMAGE_BUDGET,
+        |address, pixels| Contract.image(address, pixels),
+        network::Network::new(),
+    );
     app.manage(engine);
     app.manage(Mutex::new(bridge));
+    app.manage(Arc::new(images));
     let window = WindowBuilder::new(app, "main")
         .title("Basalt")
         .inner_size(WIDTH, HEIGHT)
@@ -68,6 +79,7 @@ fn main() {
                 .level(log::LevelFilter::Info)
                 .build(),
         )
+        .register_asynchronous_uri_scheme_protocol(media::SCHEME, media::handle)
         .setup(open)
         .invoke_handler(tauri::generate_handler![
             commands::snapshot,
