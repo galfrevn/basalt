@@ -58,3 +58,29 @@ test("notification names are bold only as whole words and all supplied avatars a
   expect(markup).toContain('aria-label="Person7"');
   expect(markup).not.toContain("<time");
 });
+
+test("the longest name wins where names overlap and names keep their punctuation", () => {
+  const people = [
+    person,
+    { ...person, identifier: "lee", name: "Ann Lee" },
+    { ...person, identifier: "bob", name: "Bob (he/him)" },
+  ];
+  const entry: NotificationEntry = {
+    identifier: "notification",
+    notification: {
+      identifier: "notification",
+      kind: "liked",
+      people,
+      peopleCount: 3,
+      message: [{ kind: "text", text: "Ann Lee, Ann Leex, Bob (he/him) and Ann liked your post" }],
+      createdAt: "invalid",
+      post: null,
+      target: null,
+    },
+  };
+  const markup = render(
+    createElement(NotificationRow, { entry, position: 1, total: 1, isSelected: false }),
+  );
+  const bold = [...markup.matchAll(/<strong[^>]*>([^<]*)<\/strong>/g)].map((match) => match[1]);
+  expect(bold).toEqual(["Ann Lee", "Ann", "Bob (he/him)", "Ann"]);
+});
