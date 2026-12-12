@@ -5,12 +5,14 @@ use std::time::{Duration, Instant};
 
 use basalt_model::{
     Action, ActionKind, Capture, Confirmation, Entry, Feed, FeedStatus, HomeTab, Location, Page,
-    Position, PostIdentifier, Session, Snapshot, Surface, Trend,
+    Portrait, Position, PostIdentifier, Session, Snapshot, Surface, Trend,
 };
 
 use crate::action::{Ledger, Step, apply, inverse, is_sendable};
 use crate::feed::{Arrival, Cache};
 use crate::filter::Rules;
+use crate::home::window;
+use crate::portrait;
 use crate::preferences::PreferencesFile;
 use crate::session::Watch;
 
@@ -66,6 +68,36 @@ impl State {
             rules,
             preferences,
         }
+    }
+
+    pub fn resume(&mut self, tab: HomeTab, entries: Vec<Entry>) {
+        if entries.is_empty() {
+            return;
+        }
+        self.request_restore(tab, &entries);
+        self.feeds.restore(Surface::Home { tab }, entries);
+        self.session = Session::Resuming;
+    }
+
+    pub fn home_windows(&self) -> Vec<(HomeTab, Vec<Entry>)> {
+        let preferences = self.preferences.current();
+        [HomeTab::ForYou, HomeTab::Following]
+            .into_iter()
+            .filter_map(|tab| {
+                let entries = self.feeds.get(&Surface::Home { tab })?.store.entries();
+                let anchor = preferences
+                    .layout
+                    .is_reading_position_remembered
+                    .then(|| preferences.reading(tab).positions.first())
+                    .flatten()
+                    .map(|position| &position.identifier);
+                (!entries.is_empty()).then(|| (tab, window(entries, anchor)))
+            })
+            .collect()
+    }
+
+    pub fn session_generation(&self) -> u64 {
+        self.session_generation
     }
 
     pub fn set_hidden(&mut self, identifier: String, is_hidden: bool) -> std::io::Result<()> {
@@ -134,7 +166,7 @@ impl State {
             self.session_generation = self.session_generation.wrapping_add(1);
         }
         if session == Session::SignedOut {
-            self.feeds = Cache::new(self.surface().clone());
+            self.forget();
         }
         self.session = session;
     }
@@ -146,12 +178,15 @@ impl State {
         }
         if next == Session::SignedOut {
             self.session_generation = self.session_generation.wrapping_add(1);
-        }
-        if next == Session::SignedOut {
-            self.feeds = Cache::new(self.surface().clone());
+            self.forget();
         }
         self.session = next;
         true
+    }
+
+    fn forget(&mut self) {
+        self.feeds = Cache::new(self.surface().clone());
+        self.ledger = Ledger::default();
     }
 
     pub fn open(&mut self, surface: Surface) {
@@ -190,23 +225,7 @@ impl State {
             && arrival == Arrival::Replace
             && !capture.page.is_placeholder
         {
-            let index = home_index(tab);
-            let candidates = std::mem::take(&mut self.restore_candidates[index]);
-            let is_remembered = self
-                .preferences
-                .current()
-                .layout
-                .is_reading_position_remembered;
-            self.restore_requests[index] = if is_remembered {
-                candidates.into_iter().find(|position| {
-                    capture.page.entries.iter().any(|entry| {
-                        entry.identifier() == &position.identifier
-                            && self.rules.apply(entry).is_none()
-                    })
-                })
-            } else {
-                None
-            };
+            self.request_restore(tab, &capture.page.entries);
         }
         for action in self.ledger.actions() {
             let (identifier, kind) = (action.identifier(), action.kind());
@@ -217,6 +236,25 @@ impl State {
             });
         }
         arrival
+    }
+
+    fn request_restore(&mut self, tab: HomeTab, entries: &[Entry]) {
+        let index = home_index(tab);
+        let candidates = std::mem::take(&mut self.restore_candidates[index]);
+        let is_remembered = self
+            .preferences
+            .current()
+            .layout
+            .is_reading_position_remembered;
+        self.restore_requests[index] = if is_remembered {
+            candidates.into_iter().find(|position| {
+                entries.iter().any(|entry| {
+                    entry.identifier() == &position.identifier && self.rules.apply(entry).is_none()
+                })
+            })
+        } else {
+            None
+        };
     }
 
     pub fn capture_generation(&self) -> Option<u64> {
@@ -232,8 +270,9 @@ impl State {
 
     pub fn act(&mut self, action: Action) -> bool {
         let (identifier, kind) = (action.identifier().clone(), action.kind());
-        let is_accepted =
-            self.session == Session::SignedIn && is_sendable(&action) && self.ledger.begin(action);
+        let is_accepted = matches!(self.session, Session::SignedIn | Session::Resuming)
+            && is_sendable(&action)
+            && self.ledger.begin(action);
         if is_accepted {
             self.mark(&identifier, kind);
         }
@@ -300,7 +339,8 @@ impl State {
 
     pub fn give_up_opening(&mut self, surface: &Surface) -> bool {
         let current = self.feeds.current_mut();
-        let is_waiting = &current.surface == surface && current.status == FeedStatus::Loading;
+        let is_waiting = &current.surface == surface
+            && matches!(current.status, FeedStatus::Loading | FeedStatus::Cached);
         if is_waiting {
             current.status = FeedStatus::Ready;
         }
@@ -519,6 +559,10 @@ impl State {
         (ancestors.len() >= 2).then_some(ancestors)
     }
 
+    pub fn portrait(&self, handle: &str) -> Option<Portrait> {
+        portrait::find(&self.feeds, handle)
+    }
+
     pub fn permalink(&self, post: &PostIdentifier) -> Option<String> {
         self.feeds
             .entries()
@@ -665,6 +709,40 @@ impl State {
             ));
         }
         Some(basalt_model::CachedPost::Post(Box::new(post.clone())))
+    }
+
+    pub fn post(&self, identifier: &PostIdentifier) -> Option<basalt_model::Post> {
+        match self.cached_post(identifier)? {
+            basalt_model::CachedPost::Post(post) => Some(*post),
+            basalt_model::CachedPost::Conversation(posts) => posts
+                .into_iter()
+                .find(|post| &post.identifier == identifier),
+        }
+    }
+
+    pub fn parent(&self, identifier: &PostIdentifier) -> Option<basalt_model::Post> {
+        let parent = self.feeds.entries().find_map(|entry| match entry {
+            Entry::Post(entry) if &entry.post.identifier == identifier => entry.reply_to.clone(),
+            _ => None,
+        })?;
+        self.post(&parent)
+    }
+
+    pub fn missed(&self, tab: HomeTab) -> Vec<basalt_model::Post> {
+        let seen = self.preferences.current().reading(tab).seen.as_ref();
+        let slot = self.feeds.get(&Surface::Home { tab });
+        let (Some(seen), Some(slot)) = (seen, slot) else {
+            return Vec::new();
+        };
+        let entries = slot.store.entries();
+        let Some(index) = entries.iter().position(|entry| entry.identifier() == seen) else {
+            return Vec::new();
+        };
+        entries[..index]
+            .iter()
+            .filter_map(|entry| self.visible_post(entry))
+            .cloned()
+            .collect()
     }
 }
 
@@ -882,27 +960,15 @@ mod tests {
     }
 
     #[test]
-    fn a_removed_restore_target_is_not_requested_when_it_returns() {
+    fn a_later_first_page_keeps_a_pending_restore_on_the_row_it_still_shows() {
         let (_folder, mut state) = saved(
             r#"{"theme":"dark","forYouReading":{"positions":[{"identifier":"second","offset":1}]}}"#,
         );
         state.receive(&page(&["first", "second"], None));
         assert!(state.snapshot().restore_position.is_some());
-        state.receive(&page(&["first"], None));
-        assert!(state.snapshot().restore_position.is_none());
-        state.receive(&page(&["first", "second"], None));
-        assert!(state.snapshot().restore_position.is_none());
-    }
-
-    #[test]
-    fn replacing_the_feed_cancels_a_pending_restore_even_when_its_row_remains() {
-        let (_folder, mut state) = saved(
-            r#"{"theme":"dark","forYouReading":{"positions":[{"identifier":"second","offset":1}]}}"#,
-        );
-        state.receive(&page(&["first", "second"], None));
-        assert!(state.snapshot().restore_position.is_some());
-        state.receive(&page(&["newer", "first", "second"], None));
-        assert!(state.snapshot().restore_position.is_none());
+        state.receive(&page(&["newer"], None));
+        assert_eq!(identifiers(&state), ["newer", "first", "second"]);
+        assert_eq!(state.snapshot().restore_position, Some(at("second", 1)));
     }
 
     #[test]
@@ -1012,6 +1078,42 @@ mod tests {
     }
 
     #[test]
+    fn the_posts_above_the_newest_seen_post_are_what_the_reader_missed() {
+        let (_folder, mut state) = saved(r#"{"theme":"dark","forYouReading":{"seen":"seen"}}"#);
+        state.receive(&page(&["newest", "newer", "seen", "older"], None));
+        let missed = state.missed(HomeTab::ForYou);
+        let identifiers: Vec<&str> = missed
+            .iter()
+            .map(|post| post.identifier.0.as_str())
+            .collect();
+        assert_eq!(identifiers, ["newest", "newer"]);
+        assert!(state.missed(HomeTab::Following).is_empty());
+    }
+
+    #[test]
+    fn nothing_is_missed_without_a_seen_post_in_the_feed() {
+        let (_folder, mut state) = saved(r#"{"theme":"dark","forYouReading":{"seen":"gone"}}"#);
+        state.receive(&page(&["newest", "older"], None));
+        assert!(state.missed(HomeTab::ForYou).is_empty());
+    }
+
+    #[test]
+    fn a_reply_knows_the_post_it_answers() {
+        let mut state = state();
+        let surface = Surface::Post {
+            identifier: PostIdentifier("reply".into()),
+        };
+        let mut capture = captured(surface, &["question", "reply"], None);
+        if let Entry::Post(post) = &mut capture.page.entries[1] {
+            post.reply_to = Some(PostIdentifier("question".into()));
+        }
+        state.receive(&capture);
+        let parent = state.parent(&PostIdentifier("reply".into())).unwrap();
+        assert_eq!(parent.identifier.0, "question");
+        assert!(state.parent(&PostIdentifier("question".into())).is_none());
+    }
+
+    #[test]
     fn unseen_posts_above_the_newest_seen_post_show_the_marker() {
         let (_folder, mut state) = saved(r#"{"theme":"dark","forYouReading":{"seen":"seen"}}"#);
         state.receive(&page(&["new", "seen", "older"], None));
@@ -1059,11 +1161,11 @@ mod tests {
 
     #[test]
     fn a_missing_or_first_seen_post_has_no_marker() {
-        let (_folder, mut state) = saved(r#"{"theme":"dark","forYouReading":{"seen":"seen"}}"#);
-        state.receive(&page(&["seen", "older"], None));
-        assert!(state.snapshot().left_off.is_none());
-        state.receive(&page(&["other"], None));
-        assert!(state.snapshot().left_off.is_none());
+        for shown in [["seen", "older"], ["other", "older"]] {
+            let (_folder, mut state) = saved(r#"{"theme":"dark","forYouReading":{"seen":"seen"}}"#);
+            state.receive(&page(&shown, None));
+            assert!(state.snapshot().left_off.is_none());
+        }
     }
 
     #[test]
@@ -1089,6 +1191,124 @@ mod tests {
         assert_eq!(reopened.snapshot().left_off.unwrap().0, "first");
         reopened.open(following());
         assert_eq!(reopened.snapshot().left_off.unwrap().0, "second");
+    }
+
+    fn resumed(preferences: &str, identifiers: &[&str]) -> (tempfile::TempDir, State) {
+        let (folder, mut state) = saved(preferences);
+        state.resume(
+            HomeTab::ForYou,
+            identifiers.iter().map(|value| entry(value)).collect(),
+        );
+        (folder, state)
+    }
+
+    #[test]
+    fn a_resumed_home_is_shown_at_once_as_cached_while_the_session_resumes() {
+        let (_folder, state) = resumed(r#"{"theme":"dark"}"#, &["first", "second"]);
+        let snapshot = state.snapshot();
+        assert_eq!(snapshot.session, Session::Resuming);
+        assert_eq!(snapshot.feed.status, FeedStatus::Cached);
+        assert_eq!(identifiers(&state), ["first", "second"]);
+    }
+
+    #[test]
+    fn nothing_saved_keeps_the_session_starting() {
+        let (_folder, mut state) = saved(r#"{"theme":"dark"}"#);
+        state.resume(HomeTab::ForYou, Vec::new());
+        assert_eq!(state.session(), Session::Starting);
+        assert_eq!(status(&state), FeedStatus::Loading);
+    }
+
+    #[test]
+    fn a_resumed_home_restores_the_saved_position_before_any_page() {
+        let (_folder, state) = resumed(
+            r#"{"theme":"dark","forYouReading":{"positions":[{"identifier":"second","offset":-40}]}}"#,
+            &["first", "second", "third"],
+        );
+        assert_eq!(state.snapshot().restore_position, Some(at("second", -40)));
+    }
+
+    #[test]
+    fn the_first_live_page_merges_over_a_resumed_home_and_keeps_its_anchor() {
+        let (_folder, mut state) = resumed(
+            r#"{"theme":"dark","forYouReading":{"positions":[{"identifier":"second","offset":-40}],"seen":"first"}}"#,
+            &["first", "second", "third"],
+        );
+        let mut live = page(&["newest", "newer", "second"], None);
+        if let Entry::Post(post) = &mut live.page.entries[2] {
+            post.post.counts.likes = 9;
+        }
+        assert_eq!(state.receive(&live), Arrival::Merge);
+        let snapshot = state.snapshot();
+        assert_eq!(
+            identifiers(&state),
+            ["newest", "newer", "first", "second", "third"]
+        );
+        assert_eq!(snapshot.feed.status, FeedStatus::Ready);
+        assert_eq!(snapshot.restore_position, Some(at("second", -40)));
+        assert_eq!(snapshot.left_off, Some(EntryIdentifier("first".into())));
+        assert_eq!(shown_post(&state, "second").counts.likes, 9);
+        assert!(state.begin_load_more().is_some());
+    }
+
+    #[test]
+    fn a_resumed_home_loads_more_only_after_the_live_page() {
+        let (_folder, mut state) = resumed(r#"{"theme":"dark"}"#, &["first"]);
+        assert!(state.begin_load_more().is_none());
+        assert!(state.give_up_opening(&Surface::default()));
+        assert_eq!(status(&state), FeedStatus::Ready);
+    }
+
+    #[test]
+    fn a_live_home_page_never_replaces_the_feed_it_shows() {
+        let mut state = ready();
+        state.receive(&page(&["2"], Some("bottom-after-1")));
+        state.receive(&page(&["0", "2"], None));
+        assert_eq!(identifiers(&state), ["0", "1", "2"]);
+        state.receive(&page(&["3"], Some("bottom-after-0-2")));
+        assert_eq!(identifiers(&state), ["0", "1", "2", "3"]);
+    }
+
+    #[test]
+    fn actions_on_a_resumed_home_wait_for_the_session_and_vanish_on_sign_out() {
+        let (_folder, mut state) = resumed(r#"{"theme":"dark"}"#, &["first"]);
+        assert!(state.act(like("first")));
+        assert!(shown_post(&state, "first").is_liked);
+        assert_eq!(state.snapshot().pending, [PostIdentifier("first".into())]);
+        for _ in 0..STEADY {
+            state.observe(Location::SignIn);
+        }
+        assert_eq!(state.session(), Session::SignedOut);
+        assert!(state.snapshot().feed.entries.is_empty());
+        assert!(state.snapshot().pending.is_empty());
+        assert_eq!(state.next_action(), Step::Idle);
+    }
+
+    #[test]
+    fn a_resumed_session_signs_in_with_the_live_timeline() {
+        let (_folder, mut state) = resumed(r#"{"theme":"dark"}"#, &["first"]);
+        for _ in 0..STEADY {
+            state.observe(Location::Timeline);
+        }
+        assert_eq!(state.session(), Session::SignedIn);
+        assert_eq!(identifiers(&state), ["first"]);
+    }
+
+    #[test]
+    fn the_saved_window_follows_the_reading_position_of_each_tab() {
+        let (_folder, mut state) = saved(r#"{"theme":"dark"}"#);
+        let many: Vec<String> = (0..60).map(|index| index.to_string()).collect();
+        let many: Vec<&str> = many.iter().map(String::as_str).collect();
+        state.receive(&page(&many, None));
+        state.receive(&captured(following(), &["other"], None));
+        state.remember_position(&Surface::default(), vec![at("30", 0)]);
+        let windows = state.home_windows();
+        let (tab, for_you) = &windows[0];
+        assert_eq!(*tab, HomeTab::ForYou);
+        assert_eq!(for_you.first().unwrap().identifier().0, "20");
+        assert_eq!(for_you.len(), 40);
+        assert_eq!(windows[1].0, HomeTab::Following);
+        assert_eq!(windows[1].1.len(), 1);
     }
 
     #[test]

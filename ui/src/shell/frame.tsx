@@ -1,8 +1,11 @@
 import { PanelRight } from "lucide-react";
 import { motion } from "motion/react";
-import { useState } from "react";
+import { lazy, Suspense, useState, type ReactNode } from "react";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
-import { useHost, useLayoutValue } from "@/host/context";
+import { CoveredContext } from "@/components/feed/scroller";
+import { Spinner } from "@/components/spinner";
+import { useHost, useIsLinkShown, useLayoutValue } from "@/host/context";
+import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
 import { Aside, useIsAsideOpen } from "./aside";
 import { useGlide } from "./glide";
@@ -28,6 +31,7 @@ function ContextToggle() {
           aria-controls="context"
           onClick={() => {
             if (host.inspector.isOpen) host.inspector.close();
+            if (host.assistant.current.phase !== "closed") void host.assistant.close();
             if (host.snapshot.preferences.layout.isContextOpen || !isOpen)
               void host.layout.update({ isContextOpen: !isOpen });
           }}
@@ -57,6 +61,37 @@ function FocusHint({ isFocusMode }: { isFocusMode: boolean }) {
   );
 }
 
+const LinkedScreen = lazy(() =>
+  import("@/screens/linked").then((screen) => ({ default: screen.LinkedScreen })),
+);
+
+function Covered({ children }: { children: ReactNode }) {
+  const isCovered = useIsLinkShown();
+  return (
+    <>
+      <CoveredContext value={isCovered}>
+        <div
+          className={classes("absolute inset-0", isCovered && "[content-visibility:hidden]")}
+          inert={isCovered}
+        >
+          {children}
+        </div>
+      </CoveredContext>
+      {isCovered && (
+        <Suspense
+          fallback={
+            <div className="flex justify-center pt-space-16">
+              <Spinner className="animate-appear" label="Loading article" />
+            </div>
+          }
+        >
+          <LinkedScreen />
+        </Suspense>
+      )}
+    </>
+  );
+}
+
 export function Frame() {
   const isFocusMode = useLayoutValue((layout) => layout.isFocusMode);
   const isSidebarCollapsed = useLayoutValue((layout) => layout.isSidebarCollapsed);
@@ -75,7 +110,9 @@ export function Frame() {
         ref={region}
         style={{ x: offset }}
       >
-        <Screens />
+        <Covered>
+          <Screens />
+        </Covered>
         <Toast />
         <FocusHint isFocusMode={isFocusMode} />
       </motion.div>

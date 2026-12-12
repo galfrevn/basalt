@@ -1,4 +1,14 @@
-import type { Action, Layout, Snapshot, Surface } from "@basalt/sdk";
+import type {
+  Action,
+  Article,
+  AssistantEvent,
+  AssistantFailure,
+  AssistantSettings,
+  AssistantTask,
+  Layout,
+  Snapshot,
+  Surface,
+} from "@basalt/sdk";
 
 import type { Transport } from "./transport";
 
@@ -28,6 +38,15 @@ export const snapshot: Snapshot = {
       isFocusMode: false,
       isReadingPositionRemembered: true,
     },
+    assistant: {
+      provider: "local",
+      localAddress: "http://127.0.0.1:11434/v1",
+      localModel: "small-model",
+      remoteAddress: "https://router.example.com/api/v1",
+      remoteModel: "",
+      language: "English",
+    },
+    assistantConsent: null,
   },
   feed: {
     status: "ready",
@@ -59,13 +78,36 @@ export const snapshot: Snapshot = {
   notice: null,
 };
 
+export function linkedArticle(address: string): Article {
+  return {
+    address,
+    title: "A linked article",
+    byline: null,
+    published: null,
+    site: "Example",
+    image: null,
+    blocks: [{ kind: "paragraph", inlines: [{ kind: "text", text: "Words worth reading." }] }],
+    minutes: 1,
+  };
+}
+
 export interface TransportDouble extends Transport {
   readonly opened: Surface[];
+  readonly readArticles: string[];
+  readonly exportedArticles: string[];
   readonly words: Map<string, readonly string[]>;
   readonly layouts: Layout[];
   readonly acted: Action[];
   readonly hidden: [string, boolean][];
   readonly muted: [string, boolean][];
+  readonly assistant: {
+    readonly tasks: AssistantTask[];
+    readonly settings: AssistantSettings[];
+    refusal: AssistantFailure | null;
+    consents: number;
+    cancels: number;
+    send(event: AssistantEvent): void;
+  };
   emit(next: Snapshot): void;
 }
 
@@ -76,14 +118,28 @@ export function createTransport(): TransportDouble {
   const acted: Action[] = [];
   const hidden: [string, boolean][] = [];
   const muted: [string, boolean][] = [];
+  const readArticles: string[] = [];
+  const exportedArticles: string[] = [];
   const listeners = new Set<(next: Snapshot) => void>();
+  let assistantListener: ((event: AssistantEvent) => void) | null = null;
+  const assistant: TransportDouble["assistant"] = {
+    tasks: [],
+    settings: [],
+    refusal: null,
+    consents: 0,
+    cancels: 0,
+    send: (event) => assistantListener?.(event),
+  };
   return {
     words,
+    assistant,
     layouts,
     opened,
     acted,
     hidden,
     muted,
+    readArticles,
+    exportedArticles,
     emit: (next) => listeners.forEach((listener) => listener(next)),
     snapshot: async () => snapshot,
     listen: async (listener) => {
@@ -100,9 +156,19 @@ export function createTransport(): TransportDouble {
       acted.push(action);
     },
     browse: async () => {},
+    portrait: async () => null,
     export: async () => "",
     exportThread: async () => "",
     openLink: async () => {},
+    readArticle: async (address) => {
+      readArticles.push(address);
+      if (address.includes("unreachable")) throw "The site could not be reached.";
+      return linkedArticle(address);
+    },
+    exportArticle: async (address) => {
+      exportedArticles.push(address);
+      return `# A linked article\n\n${address}\n`;
+    },
     setTheme: async () => {},
     setAccent: async () => {},
     setFont: async () => {},
@@ -126,5 +192,24 @@ export function createTransport(): TransportDouble {
     setMuted: async (handle, isMuted) => {
       muted.push([handle, isMuted]);
     },
+    setAssistant: async (settings) => {
+      assistant.settings.push(settings);
+    },
+    consentAssistant: async () => {
+      assistant.consents += 1;
+      assistant.refusal = null;
+    },
+    assistantKey: async () => false,
+    saveAssistantKey: async () => {},
+    deleteAssistantKey: async () => {},
+    runAssistant: async (task, listener) => {
+      assistant.tasks.push(task);
+      if (assistant.refusal) throw assistant.refusal;
+      assistantListener = listener;
+    },
+    cancelAssistant: async () => {
+      assistant.cancels += 1;
+    },
+    painted: async () => {},
   };
 }

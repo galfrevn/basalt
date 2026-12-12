@@ -6,8 +6,11 @@ const COMMANDS: &[&str] = &[
     "open",
     "act",
     "browse",
+    "portrait",
     "export",
     "export_thread",
+    "read_article",
+    "export_article",
     "set_theme",
     "set_accent",
     "set_font",
@@ -22,7 +25,15 @@ const COMMANDS: &[&str] = &[
     "set_words",
     "set_hidden",
     "set_muted",
+    "set_assistant",
+    "consent_assistant",
+    "assistant_key",
+    "save_assistant_key",
+    "delete_assistant_key",
+    "run_assistant",
+    "cancel_assistant",
     "capture",
+    "painted",
 ];
 
 fn main() {

@@ -1,22 +1,29 @@
 import { PanelRight } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { lazy, Suspense } from "react";
 import { EmptyState } from "@/components/arc/empty-state/empty-state";
 import { motionTokens } from "@/components/arc/lib/motion-tokens";
 import { iconSize, stroke } from "@/styles/icons";
-import { useInspector, useLayoutValue } from "@/host/context";
+import { useInspector, useIsAssisting, useLayoutValue } from "@/host/context";
 import { Inspector } from "@/inspector/inspector";
+
+const AssistantPanel = lazy(() =>
+  import("@/assistant/panel").then((panel) => ({ default: panel.AssistantPanel })),
+);
 
 export function useIsAsideOpen(): boolean {
   const isContextOpen = useLayoutValue((layout) => layout.isContextOpen);
   const isFocusMode = useLayoutValue((layout) => layout.isFocusMode);
   const isInspecting = useInspector();
-  return (isContextOpen || isInspecting) && !isFocusMode;
+  const isAssisting = useIsAssisting();
+  return ((isContextOpen || isInspecting) && !isFocusMode) || isAssisting;
 }
 
 export function Aside() {
   const isOpen = useIsAsideOpen();
   const reduced = useReducedMotion();
   const isInspecting = useInspector();
+  const isAssisting = useIsAssisting();
   const hidden = reduced ? { opacity: 0 } : { x: "100%" };
   return (
     <AnimatePresence initial={false}>
@@ -33,7 +40,11 @@ export function Aside() {
           }
         >
           <div className="h-titlebar shrink-0" />
-          {isInspecting ? (
+          {isAssisting ? (
+            <Suspense fallback={null}>
+              <AssistantPanel />
+            </Suspense>
+          ) : isInspecting ? (
             <Inspector />
           ) : (
             <div

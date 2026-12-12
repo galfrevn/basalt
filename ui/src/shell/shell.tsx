@@ -4,6 +4,7 @@ import { Kbd } from "@/components/arc/kbd/kbd";
 import { useCopied, useFailure, useHost, useLayoutValue, useSnapshotValue } from "@/host/context";
 import { Dialogs } from "./dialogs";
 import { Frame } from "./frame";
+import { Hover } from "./hover";
 import { Signin } from "./signin";
 import { Starting } from "./starting";
 import { Titlebar } from "./titlebar";
@@ -50,7 +51,7 @@ export function Shell() {
     >
       <div className="absolute inset-x-0 top-0 z-20 h-titlebar" data-tauri-drag-region />
       <Titlebar />
-      {session === "signedIn" ? (
+      {session === "signedIn" || session === "resuming" ? (
         <main className="min-h-0 flex-1">
           <Frame />
         </main>
@@ -82,6 +83,7 @@ export function Shell() {
         )}
       </div>
       <Dialogs />
+      <Hover />
       <PendingKeys />
     </div>
   );

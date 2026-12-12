@@ -1,6 +1,7 @@
 import type { Fragment } from "@basalt/sdk";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { useHost } from "@/host/context";
+import { linkAnchor, personAnchor } from "@/host/hover";
 import { classes } from "@/styles/classes";
 
 const measurements = new Map<string, boolean>();
@@ -36,7 +37,7 @@ export function restorePostPosition(post: {
     post.scrollIntoView({ block: "start", behavior: "instant" });
 }
 
-function label(fragment: Extract<Fragment, { target: string }>): string {
+export function fragmentLabel(fragment: Extract<Fragment, { target: string }>): string {
   if (fragment.kind === "link") return fragment.label;
   const prefix = fragment.kind === "mention" ? "@" : "#";
   const raw = fragment.kind === "mention" ? fragment.handle : fragment.label;
@@ -91,16 +92,23 @@ export function Fragments({
       <a
         key={position}
         href={fragment.target}
+        {...(fragment.kind === "mention"
+          ? personAnchor(fragment.handle)
+          : fragment.kind === "link"
+            ? linkAnchor(fragment.target)
+            : {})}
         className="text-link underline-offset-2 hover:underline"
         onClick={(event) => {
           event.preventDefault();
           event.stopPropagation();
           if (fragment.kind === "mention")
             host.navigation.open({ kind: "profile", handle: fragment.handle, tab: "posts" });
+          else if (fragment.kind === "link" && event.altKey && host.links.isEnabled)
+            host.links.read(fragment.target);
           else void host.links.open(fragment.target);
         }}
       >
-        {isLinkExpanded && fragment.kind === "link" ? fragment.target : label(fragment)}
+        {isLinkExpanded && fragment.kind === "link" ? fragment.target : fragmentLabel(fragment)}
       </a>
     ),
   );

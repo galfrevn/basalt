@@ -18,3 +18,10 @@ export function prefersReducedMotion(): boolean {
     typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
   );
 }
+
+export function tokenDuration(name: string, fallback: number): number {
+  if (typeof document === "undefined") return fallback;
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const amount = Number.parseFloat(value) * (value.endsWith("ms") ? 1 : 1000);
+  return Number.isFinite(amount) ? amount : fallback;
+}
