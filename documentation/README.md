@@ -60,6 +60,15 @@ four fonts and four text sizes, which optional plugins are enabled, whether the 
 collapsed, a comfortable or wide column, a comfortable or compact density and whether the context
 panel shows, and whether the reading position is restored; Basalt remembers them between launches.
 
+Three arrangements are offered under Layout in settings and in the command palette. Single is one
+reading column. Split puts the feed on the left and a reading pane with the selected post and its
+replies on the right; the pane follows `j` and `k`, `Enter` moves into it and `Escape` comes
+back. Columns shows two or three surfaces side by side, such as a home tab, a list,
+notifications, bookmarks, a search or a profile; `Control 1` to `Control 3` focus a column,
+which then loads fresh posts, while the others show their last copy and say how old it is. The
+palette adds the shown screen as a column or removes the focused one. Compact density shows each
+post on one line; `Enter` or `Space` expands it in place.
+
 Focus mode hides the sidebar and context panel, centers the reading column and keeps post actions
 quiet until hovered or selected. Turn it on in Layout settings or with `z`; press `z` or Escape to
 leave. Its optional plugin can be disabled in Settings.
@@ -96,6 +105,7 @@ Press `?` to open the shortcuts sheet and type immediately to filter its command
 | `g b` / `g l` / `g p`           | Go to Bookmarks, Lists or Profile                          |
 | `Command [` or Esc              | Go back; Esc also clears selection                         |
 | `[` / `]`                       | Collapse the sidebar, show the context                     |
+| `Control 1` to `Control 3`      | Focus a column in the columns arrangement                  |
 | `Command ,`                     | Open the settings                                          |
 | `t`                             | Switch between light and dark                              |
 | `z` / `Esc`                     | Enter or leave focus mode                                  |

@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- choose how screens are arranged in layout settings or the command palette: single, split with a
+  reading pane beside the feed, or two to three columns
+- the reading pane shows the selected post with its replies as `j` and `k` move, `Enter` moves into
+  it and `Escape` comes back
+- columns show a home tab, a list, notifications, bookmarks, a search or a profile side by side;
+  `Control 1` to `Control 3` focus a column, which loads fresh posts while the others say when
+  they were last updated
+- add the shown screen as a column or remove the focused one from the command palette; switching
+  tabs inside a column keeps that tab
+- compact density shows each post on one line, and `Enter` or `Space` expands it in place
 - voiceover announces the focus mode hint once and stops reading it after it fades
 - tab moves once per post author instead of stopping on both the avatar and the name
 - with reduce motion on, the command palette and delayed spinners appear and leave without fading
