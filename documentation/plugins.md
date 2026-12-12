@@ -103,6 +103,8 @@ Shortcuts do not run while the reader types in a field.
 | `context.feed.browse(post)`                                           | opens a post in the browser                                                                                  |
 | `context.reader.toggle()`                                             | opens or closes the article reader when the current post has an author thread                                |
 | `context.inspector.toggle()`                                          | opens or closes the inspector for the selected post when the plugin is enabled                               |
+| `context.links.toggle()`                                              | reads the selected post's web link inside the app, or closes the article when it is open                     |
+| `context.links.copy()`                                                | copies the open linked article as markdown with its source                                                   |
 | `context.selection.current`                                           | the selected entry, or `null`                                                                                |
 | `context.selection.move(offset)`                                      | moves the selection by `offset` entries                                                                      |
 | `context.selection.set(entry)`                                        | selects an entry, or clears with `null`                                                                      |

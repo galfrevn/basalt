@@ -40,6 +40,13 @@ Inspect post. The context panel shows the core's JSON export and post facts; its
 the export, identifiers or post address. The inspector follows selection and closes with `i` or Escape.
 The browser preview uses invented sample data. Language is shown as unknown when unavailable.
 
+When a selected post links to a web page, press `Shift O`, choose Read here on its link card or
+Option-click the link to read the article inside the app, with its author, date and reading time.
+Copy as Markdown copies it with its source, Escape returns to the feed, and Open in browser is
+offered when the page cannot be read. Reading a link fetches only that page, directly from your
+computer and without cookies, so the linked site sees your address as it would in a browser. The
+Links plugin can be turned off in Settings; see [decisions/links.md](decisions/links.md).
+
 The optional, off-by-default [local bridge](bridge.md) lets agents and scripts read already cached
 posts without navigating the site or performing actions.
 
@@ -74,6 +81,7 @@ Press `?` to open the shortcuts sheet and type immediately to filter its command
 | `Space` / `Shift Space`         | Page down or up                                            |
 | `Enter`                         | Open the selected post                                     |
 | `o`                             | Open the selected post in the browser                      |
+| `Shift O`                       | Read the selected post's link inside the app               |
 | `v`                             | Open the selected post's media                             |
 | `i`                             | Toggle the developer inspector when enabled                |
 | `c`                             | Copy the selected post link                                |
@@ -136,11 +144,12 @@ To check the contract against real recorded responses, point `BASALT_RECORDED` a
 - `app` the desktop app and composition root
 - `ui` the interface
 - `sdk` the plugin surface and the generated model types
-- `plugins` the built-in plugins: appearance, navigation and panels
+- `plugins` the built-in plugins, such as appearance, navigation, panels and links
 - `crates/model` the stable types
 - `crates/contract` the site's responses turned into the model
 - `crates/engine` the site webview, the feed, the filter and the session
 - `crates/bridge` the authenticated, read-only local listener
+- `crates/article` linked pages fetched on a gesture and turned into a safe article
 - `fixtures` synthetic responses for tests, in the site's real shape; real recordings stay in the
   git-ignored `fixtures/recorded`
 - `documentation` the guide, the changelog and the decisions

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- read a post's linked article inside the app with `Shift O`, Read here on its link card, or
+  Option-click on the link; it shows the title, author, date and reading time, copies as markdown,
+  and offers the browser when the page cannot be read
 - voiceover announces the focus mode hint once and stops reading it after it fades
 - tab moves once per post author instead of stopping on both the avatar and the name
 - with reduce motion on, the command palette and delayed spinners appear and leave without fading
