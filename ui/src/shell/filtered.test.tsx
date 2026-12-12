@@ -1,23 +1,20 @@
 import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { HostProvider } from "@/host/context";
-import { createTransport, snapshot } from "@/host/double";
+import { createTransport } from "@/host/double";
 import { createHost } from "@/host/host";
-import { HiddenPost } from "./filtered";
+import { SavedQuietRules } from "./filtered";
 
-test("quieted posts offer an accessible way to undo their rule", () => {
-  const entry = snapshot.feed.entries[0];
-  if (!entry) throw new Error("missing post");
+test("saved quiet rules remain available when their posts are not loaded", () => {
   const host = createHost(createTransport());
-  for (const [kind, label] of [
-    ["hidden", "Undo hiding"],
-    ["muted", "Unmute"],
-  ] as const) {
-    const markup = renderToStaticMarkup(
-      <HostProvider host={host}>
-        <HiddenPost filtered={{ entry, reason: { kind } }} />
-      </HostProvider>,
-    );
-    expect(markup).toContain(label);
-  }
+  const markup = renderToStaticMarkup(
+    <HostProvider host={host}>
+      <SavedQuietRules hiddenPosts={["unloaded-post"]} mutedHandles={["unloaded-author"]} />
+    </HostProvider>,
+  );
+  expect(markup).toContain("Hidden and muted");
+  expect(markup).toContain("unloaded-post");
+  expect(markup).toContain("unloaded-author");
+  expect(markup).toContain("Undo");
+  expect(markup).toContain("Unmute");
 });

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- restore saved hidden posts and muted authors even when their posts are not loaded
+- quiet rules cover quoted posts and notification previews, and reading shortcuts follow focus across feeds
 - hide selected posts and mute authors locally, with undo in the filtered panel
 - page through the reading column with space and shift space, or reach the end with shift g
 - two-key destination shortcuts show a waiting hint and the shortcuts sheet can be searched

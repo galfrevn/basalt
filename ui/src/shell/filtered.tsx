@@ -76,10 +76,15 @@ function Thumbnail({ entry }: { entry: PostEntry }) {
   );
 }
 
-export function HiddenPost({ filtered }: { filtered: FilteredPost }) {
+function HiddenPost({ filtered }: { filtered: FilteredPost }) {
   const host = useHost();
-  if (filtered.entry.kind !== "post") return null;
-  const { post } = filtered.entry;
+  const post =
+    filtered.entry.kind === "post"
+      ? filtered.entry.post
+      : filtered.entry.kind === "notification"
+        ? filtered.entry.notification.post
+        : null;
+  if (!post) return null;
   return (
     <li>
       <button
@@ -116,29 +121,53 @@ export function HiddenPost({ filtered }: { filtered: FilteredPost }) {
           <ReasonDetail reason={filtered.reason} />
           <span className="sr-only">Open in browser</span>
         </div>
-        <Thumbnail entry={filtered.entry} />
+        {filtered.entry.kind === "post" && <Thumbnail entry={filtered.entry} />}
       </button>
-      {filtered.reason.kind === "hidden" && (
-        <Button
-          variant="ghost"
-          size="sm"
-          aria-label={`Undo hiding post by ${post.author.name}`}
-          onClick={() => void host.filter.setHidden(post.identifier, false)}
-        >
-          Undo
-        </Button>
-      )}
-      {filtered.reason.kind === "muted" && (
-        <Button
-          variant="ghost"
-          size="sm"
-          aria-label={`Unmute ${post.author.name}`}
-          onClick={() => void host.filter.setMuted(post.author.handle, false)}
-        >
-          Unmute
-        </Button>
-      )}
     </li>
+  );
+}
+
+export function SavedQuietRules({
+  hiddenPosts,
+  mutedHandles,
+}: {
+  hiddenPosts: string[];
+  mutedHandles: string[];
+}) {
+  const host = useHost();
+  if (!hiddenPosts.length && !mutedHandles.length) return null;
+  return (
+    <section aria-label="Hidden and muted">
+      <h3 className="font-medium text-secondary">Hidden and muted</h3>
+      <ul>
+        {hiddenPosts.map((identifier) => (
+          <li key={identifier} className="flex items-center justify-between gap-space-2">
+            <span className="break-all">{identifier}</span>
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label={`Undo hiding ${identifier}`}
+              onClick={() => void host.filter.setHidden(identifier, false)}
+            >
+              Undo
+            </Button>
+          </li>
+        ))}
+        {mutedHandles.map((handle) => (
+          <li key={handle} className="flex items-center justify-between gap-space-2">
+            <span className="break-all">@{handle}</span>
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label={`Unmute ${handle}`}
+              onClick={() => void host.filter.setMuted(handle, false)}
+            >
+              Unmute
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -178,6 +207,7 @@ export function Filtered() {
   const focus = useReturnFocus();
   const panel = usePanel();
   const filtered = useSnapshotValue((snapshot) => snapshot.feed.filtered);
+  const preferences = useSnapshotValue((snapshot) => snapshot.preferences);
   const count = filtered.length;
   return (
     <Drawer
@@ -192,8 +222,12 @@ export function Filtered() {
         description="Ads, engagement bait, muted words and your quiet rules are hidden before they reach your timeline."
         side="right"
       >
-        {count ? (
+        {count || preferences.hiddenPosts.length || preferences.mutedHandles.length ? (
           <div className="flex flex-col gap-space-6">
+            <SavedQuietRules
+              hiddenPosts={preferences.hiddenPosts}
+              mutedHandles={preferences.mutedHandles}
+            />
             {sections.map((section) => {
               const posts = filtered.filter(({ reason }) => reason.kind === section.kind);
               return posts.length ? (

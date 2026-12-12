@@ -28,7 +28,7 @@ export function installKeyboard(host: ApplicationHost, target: EventTarget = win
   };
   const togglePalette = (input: Event) => {
     const event = input as KeyboardEvent;
-    if (!host.palette.isOpen || event.defaultPrevented) return;
+    if (event.repeat || !host.palette.isOpen || event.defaultPrevented) return;
     const chord = chordOf(event);
     const command = chord === undefined ? undefined : host.commands.bound(chord);
     if (command?.identifier !== "palette.toggle") return;
@@ -37,6 +37,7 @@ export function installKeyboard(host: ApplicationHost, target: EventTarget = win
   };
   const listener = (input: Event) => {
     const event = input as KeyboardEvent;
+    if (event.repeat) return;
     if (host.palette.isOpen) {
       clear();
       return;

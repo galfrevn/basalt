@@ -2,14 +2,7 @@ import type { Entry, Feed as SurfaceFeed, Surface } from "@basalt/sdk";
 import { memo, useEffect, useEffectEvent, useRef, type ReactNode } from "react";
 import { Feed, type FeedAnchor, type FeedRow } from "@/components/feed/feed";
 import { Spinner } from "@/components/spinner";
-import {
-  useHost,
-  useLatest,
-  useSelection,
-  useRoute,
-  useSurfaceFeed,
-  useUnseen,
-} from "@/host/context";
+import { useHost, useSelection, useRoute, useSurfaceFeed, useUnseen } from "@/host/context";
 import { Screen } from "@/shell/screen";
 import { isActiveSurface } from "./activity";
 import { Notice } from "./notice";
@@ -74,7 +67,6 @@ export const Timeline = memo(function Timeline({
   const isActive = isActiveSurface(useRoute(), surface);
   const selection = useSelection(surface);
   const unseen = useUnseen();
-  const request = useLatest();
   const pending = useRef(false);
   function loadMore() {
     if (!isActive || feed.status !== "ready" || pending.current) return;
@@ -128,7 +120,6 @@ export const Timeline = memo(function Timeline({
         onEndReached={loadMore}
         header={header}
         isFocusRequired={isFocusRequired}
-        revealTop={request}
         {...(notice ? { onAnchorChange: reportAnchor } : {})}
       >
         {isLoading && (

@@ -12,6 +12,7 @@ interface Pressed {
   readonly key: string;
   readonly metaKey?: boolean;
   readonly shiftKey?: boolean;
+  readonly repeat?: boolean;
 }
 
 function press(target: EventTarget, pressed: Pressed): Event {
@@ -54,6 +55,19 @@ function recording() {
 }
 
 describe("keyboard", () => {
+  test("repeated keydowns neither run shortcuts nor complete a sequence", () => {
+    const { host, runs, target, keyboard } = recording();
+    host.activate([navigation]);
+    press(target, { key: "j", repeat: true });
+    expect(runs).toEqual([]);
+    press(target, { key: "g" });
+    press(target, { key: "g", repeat: true });
+    expect(host.feed.request).toBe(0);
+    expect(host.pendingKeys.value).toBe("g");
+    press(target, { key: "g" });
+    expect(host.feed.request).toBe(1);
+    keyboard.dispose();
+  });
   test("the tab aliases select the next and previous tabs", () => {
     const host = createHost(createTransport());
     host.activate([tabs]);

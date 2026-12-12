@@ -313,9 +313,26 @@ function Header({ surface }: { surface: Search | null }) {
 }
 
 export const SearchScreen = memo(function SearchScreen({ surface }: { surface: Search | null }) {
+  const route = useRoute();
   return (
     <Screen title="Search" label="Search" tabs={<Header surface={surface} />}>
-      {surface === null ? <Trends /> : <Results surface={surface} />}
+      {surface === null ? (
+        <Feed
+          label="Trending"
+          items={[]}
+          identify={entryIdentifier}
+          estimate={postEstimate}
+          renderRow={renderPost}
+          selected={null}
+          isBusy={false}
+          isActive={route.destination === "search" && route.stack.length === 0}
+          isEndEnabled={false}
+          onEndReached={() => {}}
+          header={<Trends />}
+        />
+      ) : (
+        <Results surface={surface} />
+      )}
     </Screen>
   );
 });
