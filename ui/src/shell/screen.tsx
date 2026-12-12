@@ -89,7 +89,7 @@ export function Screen({
           </div>
           {tabs}
         </header>
-        <div className="pointer-events-none sticky top-0 z-30 flex h-0 justify-center px-space-4">
+        <div className="pointer-events-none sticky top-0 z-30 flex h-0 items-start justify-center px-space-4">
           {notice}
         </div>
         <ScrollerContext value={scroller}>{children}</ScrollerContext>
