@@ -83,23 +83,20 @@ function portrait(handle: string): Portrait {
 
 async function setup() {
   const double = createTransport();
+  const asked: string[] = [];
   const connection = {
     ...double,
     snapshot: async () => withPhotos,
-    image: (address: string, size: number) => `${address}@${size}`,
+    image: (address: string, size: number) => {
+      asked.push(address);
+      return `${address}@${size}`;
+    },
     portrait: async (handle: string) => portrait(handle),
   };
   const host = createHost(connection);
   await host.start();
-  const loaded: string[] = [];
-  const loader = (name: string) => async () => void loaded.push(name);
   const window = new EventTarget();
-  const installation = installIntent(
-    host,
-    { post: loader("post"), profile: loader("profile"), viewer: loader("viewer") },
-    window,
-    delays,
-  );
+  const installation = installIntent(host, window, delays);
   const send = (type: string, target: unknown) => {
     const event = new Event(type);
     Object.defineProperty(event, "target", { value: target });
@@ -107,25 +104,24 @@ async function setup() {
     Object.defineProperty(event, "relatedTarget", { value: target });
     window.dispatchEvent(event);
   };
-  return { host, prefetched: double.prefetched, loaded, send, installation };
+  return { host, prefetched: double.prefetched, asked, send, installation };
 }
 
 describe("intent", () => {
   test("a selection resting on a post prefetches its first photo at the viewer's size", async () => {
-    const { host, prefetched, loaded } = await setup();
+    const { host, prefetched } = await setup();
     host.selection.set("first");
     await rested();
     expect(prefetched).toEqual([["photo.jpg@1600"]]);
-    expect(loaded).toEqual(["post", "viewer"]);
   });
 
   test("a selection that moves on before resting prefetches nothing for the post it left", async () => {
-    const { host, prefetched, loaded } = await setup();
+    const { host, prefetched, asked } = await setup();
     host.selection.set("first");
     host.selection.set("second");
     await rested();
+    expect(asked).toEqual([]);
     expect(prefetched).toEqual([]);
-    expect(loaded).toEqual(["post"]);
   });
 
   test("a pointer resting on a row prefetches like a resting selection", async () => {
@@ -136,34 +132,33 @@ describe("intent", () => {
   });
 
   test("scrolling before the pointer rests cancels it", async () => {
-    const { send, prefetched, loaded } = await setup();
+    const { send, prefetched, asked } = await setup();
     send("pointerover", row("first"));
     send("scroll", null);
     await rested();
+    expect(asked).toEqual([]);
     expect(prefetched).toEqual([]);
-    expect(loaded).toEqual([]);
   });
 
   test("a pointer resting on an author prefetches the avatar at the profile size", async () => {
-    const { send, prefetched, loaded } = await setup();
+    const { send, prefetched } = await setup();
     send("pointerover", new Node(row("first"), personAnchor("mara")));
     await rested();
     expect(prefetched).toEqual([["mara.jpg@134"]]);
-    expect(loaded).toEqual(["profile"]);
   });
 
   test("a pointer that stays on one row asks once, and nothing is asked after removal", async () => {
-    const { send, loaded, installation, host } = await setup();
+    const { send, asked, installation, host } = await setup();
     const first = row("first");
     send("pointerover", first);
     await rested();
     send("pointerover", first);
     await rested();
-    expect(loaded).toEqual(["post", "viewer"]);
+    expect(asked).toEqual(["photo.jpg"]);
     installation.dispose();
-    send("pointerover", row("second"));
-    host.selection.set("second");
+    send("pointerover", new Node(first, personAnchor("mara")));
+    host.selection.set("first");
     await rested();
-    expect(loaded).toEqual(["post", "viewer"]);
+    expect(asked).toEqual(["photo.jpg"]);
   });
 });

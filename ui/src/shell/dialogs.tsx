@@ -6,7 +6,7 @@ const loadFiltered = () => import("./filtered");
 const loadPalette = () => import("./palette");
 const loadSettings = () => import("./settings");
 const loadShortcuts = () => import("./shortcuts");
-export const loadViewer = () => import("@/viewer/viewer");
+const loadViewer = () => import("@/viewer/viewer");
 
 export const dialogLoaders = [
   loadPalette,

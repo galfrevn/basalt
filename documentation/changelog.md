@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-- resting on a post with `j` and `k` or the pointer prepares its first photo at full size and the
-  post screen, and resting on an author prepares their profile picture, so opening them is instant
+- resting on a post with `j` and `k` or the pointer downloads its first photo at full size, and
+  resting on an author downloads their profile picture, so opening either rarely waits on the network
 - a fast scroll asks for the next page earlier, about two seconds ahead of where you will be, so
   a quick reader rarely meets the loading spinner at the bottom
 - while you scroll, the photos and avatars of the next screen of posts in that direction download

@@ -28,8 +28,8 @@ const loadDigest = () => import("@/digest/screen");
 const loadList = () => import("@/screens/list");
 const loadLists = () => import("@/screens/lists");
 const loadNotifications = () => import("@/screens/notifications");
-export const loadPost = () => import("@/screens/post");
-export const loadProfile = () => import("@/screens/profile");
+const loadPost = () => import("@/screens/post");
+const loadProfile = () => import("@/screens/profile");
 const loadSearch = () => import("@/screens/search");
 function createScreens() {
   return {

@@ -8,8 +8,6 @@ import { installIntent } from "@/host/intent";
 import { installKeyboard } from "@/host/keyboard";
 import { tauri } from "@/host/tauri";
 import type { Transport } from "@/host/transport";
-import { loadViewer } from "@/shell/dialogs";
-import { loadPost, loadProfile } from "@/shell/screens";
 import { Shell } from "@/shell/shell";
 
 if (import.meta.env.DEV && !("__TAURI_INTERNALS__" in window)) {
@@ -30,7 +28,7 @@ const session: Session =
 function start(transport: Transport) {
   const host = createHost(transport, import.meta.env.DEV ? console.warn : undefined);
   installKeyboard(host);
-  installIntent(host, { post: loadPost, profile: loadProfile, viewer: loadViewer });
+  installIntent(host);
   void host.start().then(() => {
     host.activate(plugins);
     void host.themes.apply(host.snapshot.preferences.theme);

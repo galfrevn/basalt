@@ -9,12 +9,6 @@ type Interest =
   | { readonly kind: "entry"; readonly identifier: string }
   | { readonly kind: "person"; readonly handle: string };
 
-export interface IntentLoaders {
-  readonly post: () => Promise<unknown>;
-  readonly profile: () => Promise<unknown>;
-  readonly viewer: () => Promise<unknown>;
-}
-
 interface Delays {
   readonly selection: number;
   readonly pointer: number;
@@ -84,7 +78,6 @@ function isPhoto(media: Media): media is Extract<Media, { kind: "photo" }> {
 
 export function installIntent(
   host: ApplicationHost,
-  loaders: IntentLoaders,
   target: EventTarget = window,
   delays: Delays = restingDelays,
 ): Disposable {
@@ -92,7 +85,6 @@ export function installIntent(
   const rest = (interest: Interest) => {
     const current = ++generation;
     if (interest.kind === "person") {
-      void loaders.profile().catch(() => {});
       void host.transport
         .portrait(interest.handle)
         .then((portrait) => {
@@ -104,9 +96,7 @@ export function installIntent(
     }
     const entry = findEntry(host.snapshot, interest.identifier);
     if (entry?.kind !== "post") return;
-    void loaders.post().catch(() => {});
     const photo = entry.post.media.find(isPhoto);
-    if (photo) void loaders.viewer().catch(() => {});
     host.prefetch.intend(photo ? [host.transport.image(photo.original, fullSize(photo))] : []);
   };
   const selection = createDwell(delays.selection, rest);
