@@ -31,6 +31,7 @@ test("requested avatar sizes match the avatar tokens they render at", () => {
   expect(avatarSize.small).toBe(pixels("spacing-avatar-small"));
   expect(avatarSize.preview).toBe(pixels("spacing-avatar-preview"));
   expect(avatarSize.profile).toBe(pixels("spacing-avatar-profile"));
+  expect(avatarSize.hovercard).toBe(pixels("spacing-avatar-hovercard"));
 });
 
 test("requested media slots match the layout tokens they render in", () => {
