@@ -3,7 +3,8 @@ use std::path::Path;
 
 use basalt_contract::Contract;
 use basalt_model::{
-    Fragment, HomeTab, Location, Media, Page, Photo, PostEntry, Site, Surface, Video,
+    Entry, Fragment, HomeTab, Location, Media, NotificationsTab, Page, Photo, PostEntry, Site,
+    Surface, Video,
 };
 
 mod support;
@@ -11,10 +12,19 @@ use support::post_entry;
 
 const FIRST_ADDRESS: &str = "https://api.x.com/graphql/hash/HomeTimeline";
 const CURSOR_ADDRESS: &str = "https://api.x.com/graphql/hash/HomeTimeline?variables=%7B%22count%22%3A20%2C%22cursor%22%3A%22DAABCgABGlKjBottom0001%22%7D";
+const NOTIFICATIONS_ADDRESS: &str = "https://api.x.com/graphql/hash/NotificationsTimeline";
+const MENTIONS_ADDRESS: &str = "https://api.x.com/graphql/hash/NotificationsTimeline?variables=%7B%22timelineType%22%3A%22Mentions%22%7D";
 
 fn fixture(name: &str) -> String {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/timeline")
+        .join(format!("{name}.json"));
+    fs::read_to_string(path).expect("the fixture exists")
+}
+
+fn notification_fixture(name: &str) -> String {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/notifications")
         .join(format!("{name}.json"));
     fs::read_to_string(path).expect("the fixture exists")
 }
@@ -459,9 +469,45 @@ fn each_home_operation_maps_to_its_tab() {
 }
 
 #[test]
+fn the_notifications_operation_maps_the_timeline_type_to_its_tab() {
+    let all = Contract
+        .read(NOTIFICATIONS_ADDRESS, &notification_fixture("all"))
+        .expect("the page parses")
+        .expect("the operation is read");
+    assert_eq!(
+        all.surface,
+        Surface::Notifications {
+            tab: NotificationsTab::All
+        }
+    );
+    assert!(
+        all.page
+            .entries
+            .iter()
+            .any(|entry| matches!(entry, Entry::Notification(_)))
+    );
+    assert!(
+        all.page
+            .entries
+            .iter()
+            .any(|entry| matches!(entry, Entry::Post(_)))
+    );
+    let mentions = Contract
+        .read(MENTIONS_ADDRESS, &notification_fixture("mentions"))
+        .expect("the page parses")
+        .expect("the operation is read");
+    assert_eq!(
+        mentions.surface,
+        Surface::Notifications {
+            tab: NotificationsTab::Mentions
+        }
+    );
+}
+
+#[test]
 fn the_hook_watches_every_read_operation() {
     let hook = Contract.hook().expect("the hook is built");
-    assert!(
-        hook.ends_with(r#"(["HomeTimeline","HomeLatestTimeline","HomeLatestTimelineQuery"]);"#)
-    );
+    assert!(hook.ends_with(
+        r#"(["HomeTimeline","HomeLatestTimeline","HomeLatestTimelineQuery","NotificationsTimeline"]);"#
+    ));
 }
