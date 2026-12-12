@@ -430,6 +430,7 @@ export function createPreview(
     openLink: async (address) => {
       window.open(address, "_blank", "noopener,noreferrer");
     },
+    image: (address) => address,
     readArticle: async (address) => {
       await wait(arrival);
       if (isUnreadable(address)) throw "The site could not be reached.";
