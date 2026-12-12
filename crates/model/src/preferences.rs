@@ -92,11 +92,11 @@ fn default_accent() -> String {
 }
 
 fn default_font() -> String {
-    String::from("system")
+    String::from("jakarta")
 }
 
 fn default_code_font() -> String {
-    String::from("mono")
+    String::from("jetbrains")
 }
 
 fn default_text_size() -> String {

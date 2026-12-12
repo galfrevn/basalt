@@ -12,6 +12,10 @@ enum Suggestion {
 
 const BODY: &[Suggestion] = &[
     Suggestion::BuiltIn {
+        identifier: "jakarta",
+        title: "Plus Jakarta Sans",
+    },
+    Suggestion::BuiltIn {
         identifier: "system",
         title: "System",
     },
@@ -36,6 +40,10 @@ const BODY: &[Suggestion] = &[
 ];
 
 const CODE: &[Suggestion] = &[
+    Suggestion::BuiltIn {
+        identifier: "jetbrains",
+        title: "JetBrains Mono",
+    },
     Suggestion::BuiltIn {
         identifier: "mono",
         title: "SF Mono",
@@ -129,6 +137,7 @@ mod tests {
         assert_eq!(
             identifiers(&catalog.body.curated),
             [
+                "jakarta",
                 "system",
                 "serif",
                 "rounded",
@@ -139,7 +148,10 @@ mod tests {
             ]
         );
         assert_eq!(catalog.body.installed, ["Fira Sans", "Menlo", "Zapfino"]);
-        assert_eq!(identifiers(&catalog.code.curated), ["mono", "Menlo"]);
+        assert_eq!(
+            identifiers(&catalog.code.curated),
+            ["jetbrains", "mono", "Menlo"]
+        );
         assert_eq!(
             catalog.code.installed,
             ["Avenir Next", "Charter", "Fira Sans", "Georgia", "Zapfino"]
@@ -152,6 +164,7 @@ mod tests {
         assert_eq!(
             identifiers(&catalog.body.curated),
             [
+                "jakarta",
                 "system",
                 "serif",
                 "rounded",
@@ -166,7 +179,7 @@ mod tests {
         );
         assert_eq!(
             identifiers(&catalog.code.curated),
-            ["mono", "Menlo", "Monaco", "Courier New"]
+            ["jetbrains", "mono", "Menlo", "Monaco", "Courier New"]
         );
         assert!(catalog.body.installed.is_empty());
     }
@@ -174,6 +187,7 @@ mod tests {
     #[test]
     fn a_font_is_offered_when_suggested_or_installed() {
         let catalog = font_catalog(&listed(&["Fira Sans", "Georgia"]));
+        assert!(is_offered(&catalog.body, "jakarta"));
         assert!(is_offered(&catalog.body, "system"));
         assert!(is_offered(&catalog.body, "Georgia"));
         assert!(is_offered(&catalog.body, "Fira Sans"));
