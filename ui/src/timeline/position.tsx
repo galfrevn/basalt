@@ -55,6 +55,23 @@ export function useReadingPosition<Item>(
     const request = position.restore;
     const key = request && JSON.stringify([request.scope, request.key, request.offset]);
     let frame = 0;
+    const cancel = () => {
+      if (!request) return;
+      cancelAnimationFrame(frame);
+      restored.current = key;
+      position.acknowledge();
+    };
+    const cancelOnKey = (event: KeyboardEvent) => {
+      if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(event.key))
+        cancel();
+    };
+    const cancelOnPointer = (event: PointerEvent) => {
+      if (event.target === element) cancel();
+    };
+    element.addEventListener("wheel", cancel, { passive: true });
+    element.addEventListener("touchmove", cancel, { passive: true });
+    element.addEventListener("keydown", cancelOnKey);
+    element.addEventListener("pointerdown", cancelOnPointer);
     if (
       request &&
       restored.current !== key &&
@@ -78,6 +95,10 @@ export function useReadingPosition<Item>(
     return () => {
       observer.disconnect();
       cancelAnimationFrame(frame);
+      element.removeEventListener("wheel", cancel);
+      element.removeEventListener("touchmove", cancel);
+      element.removeEventListener("keydown", cancelOnKey);
+      element.removeEventListener("pointerdown", cancelOnPointer);
     };
   }, [scroller, header, position, isActive, items, identify, virtualizer]);
 

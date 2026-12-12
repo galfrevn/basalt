@@ -297,8 +297,7 @@ impl<S: Site, R: Runtime> Engine<S, R> {
     }
 
     pub fn set_words(&self, source: String, words: Vec<String>) {
-        self.shared
-            .update(|state| state.rules.set_words(source, words));
+        self.shared.update(|state| state.set_words(source, words));
     }
 
     pub fn set_hidden(&self, identifier: String, is_hidden: bool) -> Result<(), EngineError> {

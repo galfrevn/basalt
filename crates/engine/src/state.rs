@@ -72,6 +72,7 @@ impl State {
         self.preferences.set_hidden(identifier, is_hidden)?;
         self.rules
             .set_hidden(self.preferences.current().hidden_posts.clone());
+        self.prune_restores();
         Ok(())
     }
 
@@ -88,7 +89,31 @@ impl State {
         self.preferences.set_muted(handle, is_muted)?;
         self.rules
             .set_muted(self.preferences.current().muted_handles.clone());
+        self.prune_restores();
         Ok(())
+    }
+
+    pub fn set_words(&mut self, source: String, words: Vec<String>) {
+        self.rules.set_words(source, words);
+        self.prune_restores();
+    }
+
+    fn prune_restores(&mut self) {
+        for tab in [HomeTab::ForYou, HomeTab::Following] {
+            let index = home_index(tab);
+            let Some(position) = &self.restore_requests[index] else {
+                continue;
+            };
+            let surface = Surface::Home { tab };
+            let is_present = self.feeds.get(&surface).is_some_and(|slot| {
+                slot.store.entries().iter().any(|entry| {
+                    entry.identifier() == &position.identifier && self.rules.apply(entry).is_none()
+                })
+            });
+            if !is_present {
+                self.restore_requests[index] = None;
+            }
+        }
     }
 
     pub fn session(&self) -> Session {
@@ -179,6 +204,9 @@ impl State {
             {
                 self.restore_requests[index] = Some(position);
             }
+        }
+        if arrival == Arrival::Replace {
+            self.prune_restores();
         }
         for action in self.ledger.actions() {
             let (identifier, kind) = (action.identifier(), action.kind());
@@ -382,6 +410,7 @@ impl State {
 
     pub fn acknowledge_restore(&mut self, surface: &Surface) {
         if let Surface::Home { tab } = surface {
+            self.restore_candidates[home_index(*tab)] = None;
             self.restore_requests[home_index(*tab)] = None;
         }
     }
@@ -797,6 +826,54 @@ mod tests {
             reopened.snapshot().restore_position.unwrap().identifier.0,
             "repost-row"
         );
+    }
+
+    #[test]
+    fn a_removed_restore_target_is_not_requested_when_it_returns() {
+        let folder = tempfile::tempdir().unwrap();
+        std::fs::write(
+            folder.path().join("preferences.json"),
+            r#"{"theme":"dark","forYouPosition":{"identifier":"second","offset":1}}"#,
+        )
+        .unwrap();
+        let mut state = State::new(folder.path().to_path_buf());
+        state.receive(&page(&["first", "second"], None));
+        assert!(state.snapshot().restore_position.is_some());
+        state.receive(&page(&["first"], None));
+        assert!(state.snapshot().restore_position.is_none());
+        state.receive(&page(&["first", "second"], None));
+        assert!(state.snapshot().restore_position.is_none());
+    }
+
+    #[test]
+    fn hiding_a_restore_target_cancels_the_request_permanently() {
+        let folder = tempfile::tempdir().unwrap();
+        std::fs::write(
+            folder.path().join("preferences.json"),
+            r#"{"theme":"dark","forYouPosition":{"identifier":"second","offset":1}}"#,
+        )
+        .unwrap();
+        let mut state = State::new(folder.path().to_path_buf());
+        state.receive(&page(&["first", "second"], None));
+        assert!(state.snapshot().restore_position.is_some());
+        state.set_hidden("second".into(), true).unwrap();
+        assert!(state.snapshot().restore_position.is_none());
+        state.set_hidden("second".into(), false).unwrap();
+        assert!(state.snapshot().restore_position.is_none());
+    }
+
+    #[test]
+    fn acknowledging_a_scroll_before_the_first_page_cancels_the_restore() {
+        let folder = tempfile::tempdir().unwrap();
+        std::fs::write(
+            folder.path().join("preferences.json"),
+            r#"{"theme":"dark","forYouPosition":{"identifier":"second","offset":1}}"#,
+        )
+        .unwrap();
+        let mut state = State::new(folder.path().to_path_buf());
+        state.acknowledge_restore(&Surface::default());
+        state.receive(&page(&["first", "second"], None));
+        assert!(state.snapshot().restore_position.is_none());
     }
 
     #[test]
