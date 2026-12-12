@@ -7,6 +7,7 @@ export const snapshot: Snapshot = {
   surface: { kind: "home", tab: "forYou" },
   header: null,
   viewer: null,
+  thread: null,
   preferences: {
     theme: "light",
     accent: "blue",

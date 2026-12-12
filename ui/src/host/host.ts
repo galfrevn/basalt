@@ -106,6 +106,7 @@ const initial: Snapshot = {
   header: null,
   viewer: null,
   feed: { status: "loading", entries: [], filtered: [] },
+  thread: null,
   trends: [],
   pending: [],
   notice: null,

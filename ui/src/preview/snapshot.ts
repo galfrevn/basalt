@@ -1283,6 +1283,7 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
       },
     },
     feed: { status: "ready", entries: timeline(now), filtered: filtered(now) },
+    thread: null,
     trends: sampleTrends,
     pending: [],
     notice: null,

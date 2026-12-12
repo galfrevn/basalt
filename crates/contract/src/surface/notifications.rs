@@ -71,6 +71,7 @@ fn entry_of(mut notification: Notification, tab: NotificationsTab) -> Entry {
         && let Some(post) = notification.post.take()
     {
         return Entry::Post(PostEntry {
+            reply_to: None,
             identifier,
             post,
             reposted_by: None,

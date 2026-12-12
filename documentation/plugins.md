@@ -87,7 +87,7 @@ Shortcuts do not run while the reader types in a field.
 | Member                                                                | What it does                                                                                                 |
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `definePlugin({ identifier, title, description, isRequired, setup })` | declares a plugin; `title` is the default group of its commands; `description` and `isRequired` are optional |
-| `context.snapshot`                                                    | the session, the feed with its filtered posts, the preferences                                               |
+| `context.snapshot`                                                    | the session, feed, preferences and an optional connected author thread                                       |
 | `context.subscribe(listener)`                                         | calls `listener` with every new snapshot                                                                     |
 | `context.commands.register(command)`                                  | adds `{ identifier, title, group?, keys?, run }`                                                             |
 | `context.themes.register(theme)`                                      | adds `{ identifier, title, appearance, tokens? }`                                                            |

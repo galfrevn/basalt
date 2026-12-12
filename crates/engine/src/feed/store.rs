@@ -151,6 +151,7 @@ pub(crate) mod tests {
 
     pub(crate) fn make_entry(identifier: &str) -> Entry {
         Entry::Post(PostEntry {
+            reply_to: None,
             identifier: EntryIdentifier(identifier.to_string()),
             post: make_post(identifier),
             reposted_by: None,
