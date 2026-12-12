@@ -9,7 +9,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useState } from "react";
-import { Tooltip } from "@/components/arc/tooltip/tooltip";
+import { LazyTooltip } from "@/components/tooltip";
 import { useHost, useSnapshotValue } from "@/host/context";
 import { classes } from "@/styles/classes";
 import { stroke } from "@/styles/icons";
@@ -182,7 +182,7 @@ export function PostActions({ post, hasCounts = true }: { post: Post; hasCounts?
           </span>
         )}
       </div>
-      <Tooltip content="Open in browser">
+      <LazyTooltip content="Open in browser">
         <button
           className={classes(
             "-mr-action-inset grid size-action shrink-0 cursor-pointer place-items-center rounded-pill text-secondary hover:bg-tone-sky-subtle hover:text-tone-sky",
@@ -197,7 +197,7 @@ export function PostActions({ post, hasCounts = true }: { post: Post; hasCounts?
         >
           <Share className={iconClass} strokeWidth={stroke.regular} aria-hidden="true" />
         </button>
-      </Tooltip>
+      </LazyTooltip>
     </div>
   );
 }

@@ -2,7 +2,7 @@ import type { Author, Fragment, NotificationEntry, NotificationKind } from "@bas
 import { Bell, Heart, MessageSquareQuote, Repeat2, UserRound, type LucideIcon } from "lucide-react";
 import { memo, type ReactNode } from "react";
 import { Avatar } from "@/components/arc/avatar/avatar";
-import { Tooltip } from "@/components/arc/tooltip/tooltip";
+import { LazyTooltip } from "@/components/tooltip";
 import { useHost } from "@/host/context";
 import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
@@ -172,11 +172,11 @@ export const NotificationRow = memo(function NotificationRow({
           )}
           {created !== "" && (
             <div className="mt-space-1 text-sm text-secondary">
-              <Tooltip content={fullTime(notification.createdAt)}>
+              <LazyTooltip content={fullTime(notification.createdAt)}>
                 <time className="cursor-default" dateTime={notification.createdAt} tabIndex={0}>
                   {created}
                 </time>
-              </Tooltip>
+              </LazyTooltip>
             </div>
           )}
         </div>
