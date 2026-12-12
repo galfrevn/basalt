@@ -81,7 +81,7 @@ impl State {
 
     pub fn choose(&mut self, session: Session) {
         self.watch.restart();
-        if session != self.session && matches!(session, Session::SignedIn | Session::SignedOut) {
+        if session != self.session && session == Session::SignedOut {
             self.session_generation = self.session_generation.wrapping_add(1);
         }
         if session == Session::SignedOut {
@@ -95,7 +95,7 @@ impl State {
         if next == self.session {
             return false;
         }
-        if matches!(next, Session::SignedIn | Session::SignedOut) {
+        if next == Session::SignedOut {
             self.session_generation = self.session_generation.wrapping_add(1);
         }
         if next == Session::SignedOut {
@@ -149,7 +149,7 @@ impl State {
     }
 
     pub fn capture_generation(&self) -> Option<u64> {
-        (self.session == Session::SignedIn).then_some(self.session_generation)
+        (self.session != Session::SignedOut).then_some(self.session_generation)
     }
 
     pub fn receive_capture(&mut self, generation: u64, capture: &Capture) -> Arrival {
@@ -562,6 +562,16 @@ mod tests {
         }
         state.receive(&page(&["1"], None));
         state
+    }
+
+    #[test]
+    fn a_capture_that_arrives_while_the_session_is_starting_is_kept() {
+        let mut state = state();
+        let generation = state.capture_generation().unwrap();
+        state.receive_capture(generation, &page(&["first"], None));
+        assert_eq!(identifiers(&state), ["first"]);
+        state.choose(Session::SignedIn);
+        assert_eq!(state.capture_generation(), Some(generation));
     }
 
     #[test]
