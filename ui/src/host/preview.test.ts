@@ -4,6 +4,28 @@ import type { Snapshot } from "@basalt/sdk";
 import { createHost } from "./host";
 import { createPreview } from "./preview";
 
+test("preview retains a pending restore across tab switches until acknowledged", async () => {
+  const values = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => void values.set(key, value),
+  };
+  const preview = createPreview("signedIn", storage);
+  const entry = (await preview.snapshot()).feed.entries[4];
+  if (!entry || entry.kind !== "post") throw new Error("missing post");
+  const position = { identifier: entry.post.identifier, offset: 22 };
+  await preview.rememberPosition({ kind: "home", tab: "forYou" }, position);
+  const reopened = createPreview("signedIn", storage);
+  expect((await reopened.snapshot()).restorePosition).toEqual(position);
+  await reopened.open({ kind: "home", tab: "following" });
+  await reopened.open({ kind: "home", tab: "forYou" });
+  expect((await reopened.snapshot()).restorePosition).toEqual(position);
+  await reopened.acknowledgeRestore({ kind: "home", tab: "forYou" });
+  await reopened.open({ kind: "home", tab: "following" });
+  await reopened.open({ kind: "home", tab: "forYou" });
+  expect((await reopened.snapshot()).restorePosition).toBeNull();
+});
+
 test("preview restores a saved home position after reopening", async () => {
   const values = new Map<string, string>();
   const storage = {

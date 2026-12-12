@@ -132,6 +132,10 @@ export function createPreview(
     return null;
   };
   const candidates = { forYou: loadPosition("forYou"), following: loadPosition("following") };
+  const requests: Record<"forYou" | "following", Position | null> = {
+    forYou: null,
+    following: null,
+  };
   const loadSeen = (tab: string) => {
     try {
       return storage?.getItem(`basalt-seen-${tab}`) ?? null;
@@ -157,15 +161,18 @@ export function createPreview(
   } catch {}
   const restore = (surface: Surface, feed: Feed): Position | null => {
     if (surface.kind !== "home") return null;
+    if (requests[surface.tab]) return requests[surface.tab];
     const position = candidates[surface.tab];
     candidates[surface.tab] = null;
     if (!current.preferences.layout.isReadingPositionRemembered) return null;
-    return position &&
+    requests[surface.tab] =
+      position &&
       feed.entries.some(
         (entry) => entry.kind === "post" && entry.post.identifier === position.identifier,
       )
-      ? position
-      : null;
+        ? position
+        : null;
+    return requests[surface.tab];
   };
   current.restorePosition = restore(current.surface, current.feed);
   current.leftOff = marker(current.surface, current.feed);
@@ -361,6 +368,12 @@ export function createPreview(
       bridgeToken += 1;
     },
     setLayout: async (layout) => {
+      if (!layout.isReadingPositionRemembered) {
+        candidates.forYou = null;
+        candidates.following = null;
+        requests.forYou = null;
+        requests.following = null;
+      }
       try {
         storage?.setItem("basalt-remember-position", String(layout.isReadingPositionRemembered));
       } catch {}
@@ -396,6 +409,7 @@ export function createPreview(
       }
     },
     acknowledgeRestore: async (surface) => {
+      if (surface.kind === "home") requests[surface.tab] = null;
       if (isSameSurface(current.surface, surface)) update({ ...current, restorePosition: null });
     },
     setWords: async () => {},
