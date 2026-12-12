@@ -1,0 +1,269 @@
+{
+  "data": {
+    "search_by_raw_query": {
+      "id": "U2VhcmNoUXVlcnk6ZXhhbXBsZQ==",
+      "search_timeline": {
+        "id": "U2VhcmNoVGltZWxpbmU6ZXhhbXBsZQ==",
+        "timeline": {
+          "id": "VGltZWxpbmU6ZXhhbXBsZQ==",
+          "instructions": [
+            {
+              "__typename": "TimelineAddEntries",
+              "entries": [
+                {
+                  "content": {
+                    "__typename": "TimelineTimelineItem",
+                    "client_event_info": {
+                      "component": "result",
+                      "element": "tweet"
+                    },
+                    "content": {
+                      "__isTimelineTimelineItemContent": "TimelineTweet",
+                      "__typename": "TimelineTweet",
+                      "display_type": "Tweet",
+                      "tweet_results": {
+                        "id": "VHdlZXQ62100000000000000004",
+                        "rest_id": "2100000000000000004",
+                        "result": {
+                          "__isTweetResult": "Tweet",
+                          "__typename": "Tweet",
+                          "cashtag_attachments": [],
+                          "conversation_muted": false,
+                          "core": {
+                            "user_results": {
+                              "id": "VXNlcjo4100000001",
+                              "result": {
+                                "__typename": "User",
+                                "id": "VXNlcjo4100000001",
+                                "rest_id": "4100000001",
+                                "avatar": {
+                                  "image_url": "https://media.example.com/profile/adaquill_normal.jpg"
+                                },
+                                "core": {
+                                  "name": "Ada Quill",
+                                  "screen_name": "adaquill"
+                                },
+                                "follow_request_sent": false,
+                                "is_following": false,
+                                "parody_commentary_fan_label": "None",
+                                "privacy": {
+                                  "protected": false
+                                },
+                                "profile_image_shape": "Circle",
+                                "relationship_counts": {
+                                  "followers": 1200,
+                                  "following": 300
+                                },
+                                "verification": {
+                                  "is_blue_verified": true
+                                }
+                              }
+                            }
+                          },
+                          "counts": {
+                            "favorite_count": 9,
+                            "quote_count": 0,
+                            "reply_count": 1,
+                            "retweet_count": 0,
+                            "bookmark_count": 0
+                          },
+                          "details": {
+                            "cashtag_entities": [],
+                            "created_at_ms": 1765330000000,
+                            "display_text_range": [0, 25],
+                            "full_text": "This is exactly the point https://short.example/q1",
+                            "hashtag_entities": [],
+                            "smarttags": []
+                          },
+                          "edit_control": {
+                            "__typename": "EditControlInitial",
+                            "edit_tweet_ids": ["1900000000000000009"],
+                            "editable_until_msecs": "1765333600000",
+                            "edits_remaining": "5",
+                            "is_edit_eligible": true
+                          },
+                          "id": "VHdlZXQ62100000000000000004",
+                          "legacy": {
+                            "conversation_id_str": "1900000000000000009",
+                            "entities": {},
+                            "lang": "en",
+                            "possibly_sensitive": false,
+                            "quoted_status_permalink": {
+                              "expanded": "https://site.example/solambry/status/1900000000000000090"
+                            }
+                          },
+                          "media_entities2": [],
+                          "mention_entities": [],
+                          "quick_promote_eligibility": {
+                            "eligibility": "IneligibleNotProfessional"
+                          },
+                          "rest_id": "2100000000000000004",
+                          "unmention_data": {
+                            "id": "VW5tZW50aW9uRGF0YTo1900000000000000009"
+                          },
+                          "url_entities": [],
+                          "views": {
+                            "count": "700"
+                          },
+                          "quoted_tweet_results": {
+                            "__typename": "TweetResults",
+                            "id": "VHdlZXQ61900000000000000090",
+                            "rest_id": "1900000000000000090",
+                            "result": {
+                              "__isTweetResult": "Tweet",
+                              "__typename": "Tweet",
+                              "cashtag_attachments": [],
+                              "conversation_muted": false,
+                              "core": {
+                                "user_results": {
+                                  "id": "VXNlcjo4100000008",
+                                  "result": {
+                                    "__typename": "User",
+                                    "id": "VXNlcjo4100000008",
+                                    "rest_id": "4100000008",
+                                    "avatar": {
+                                      "image_url": "https://media.example.com/profile/solambry_normal.jpg"
+                                    },
+                                    "core": {
+                                      "name": "Sol Ambry",
+                                      "screen_name": "solambry"
+                                    },
+                                    "follow_request_sent": false,
+                                    "is_following": false,
+                                    "parody_commentary_fan_label": "None",
+                                    "privacy": {
+                                      "protected": false
+                                    },
+                                    "profile_image_shape": "Circle",
+                                    "relationship_counts": {
+                                      "followers": 1200,
+                                      "following": 300
+                                    },
+                                    "verification": {
+                                      "is_blue_verified": false
+                                    }
+                                  }
+                                }
+                              },
+                              "counts": {
+                                "favorite_count": 88,
+                                "quote_count": 2,
+                                "reply_count": 4,
+                                "retweet_count": 6
+                              },
+                              "details": {
+                                "cashtag_entities": [],
+                                "created_at_ms": 1765100000000,
+                                "display_text_range": [0, 32],
+                                "full_text": "Our first loaf from the new oven https://short.example/b1",
+                                "hashtag_entities": [],
+                                "smarttags": []
+                              },
+                              "edit_control": {
+                                "__typename": "EditControlInitial",
+                                "edit_tweet_ids": ["1900000000000000090"],
+                                "editable_until_msecs": "1765103600000",
+                                "edits_remaining": "5",
+                                "is_edit_eligible": true
+                              },
+                              "id": "VHdlZXQ61900000000000000090",
+                              "legacy": {
+                                "conversation_id_str": "1900000000000000090",
+                                "entities": {
+                                  "media": [
+                                    {
+                                      "expanded_url": "https://site.example/status/1900000000000000090/photo/1"
+                                    }
+                                  ]
+                                },
+                                "lang": "en",
+                                "possibly_sensitive": false
+                              },
+                              "media_entities2": [
+                                {
+                                  "__typename": "ApiMediaEntity",
+                                  "display_url": "pic.example.com/loaf",
+                                  "expanded_url": "https://site.example/status/1900000000000000090/photo/1",
+                                  "ext_media_availability": {
+                                    "status": "Available"
+                                  },
+                                  "ext_playlists": [],
+                                  "features": {},
+                                  "id_str": "1900000000000000900",
+                                  "indices": [33, 57],
+                                  "media_url_https": "https://media.example.com/media/loaf.jpg",
+                                  "original_info": {
+                                    "height": 1200,
+                                    "width": 1600
+                                  },
+                                  "type": "photo",
+                                  "url": "https://short.example/b1",
+                                  "ext_alt_text": "A round loaf on a board"
+                                }
+                              ],
+                              "mention_entities": [],
+                              "quick_promote_eligibility": {
+                                "eligibility": "IneligibleNotProfessional"
+                              },
+                              "rest_id": "1900000000000000090",
+                              "unmention_data": {
+                                "id": "VW5tZW50aW9uRGF0YTo1900000000000000090"
+                              },
+                              "url_entities": [],
+                              "views": {
+                                "count": "5100"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "highlights": {
+                        "text_highlights": [
+                          {
+                            "end_index": 12,
+                            "start_index": 4
+                          }
+                        ]
+                      }
+                    },
+                    "feedback_info": {
+                      "feedback_keys": ["3000001"]
+                    }
+                  },
+                  "entry_id": "tweet-2100000000000000004",
+                  "sort_index": "2100000000000000004"
+                }
+              ]
+            },
+            {
+              "__typename": "TimelineReplaceEntry",
+              "entry": {
+                "content": {
+                  "__typename": "TimelineTimelineCursor",
+                  "cursor_type": "Top",
+                  "value": "DAACCgACSearchTop0002"
+                },
+                "entry_id": "cursor-top-2100000000000000099",
+                "sort_index": "9223372036854775807"
+              },
+              "entry_id_to_replace": "cursor-top-2100000000000000099"
+            },
+            {
+              "__typename": "TimelineReplaceEntry",
+              "entry": {
+                "content": {
+                  "__typename": "TimelineTimelineCursor",
+                  "cursor_type": "Bottom",
+                  "value": "DAACCgACSearchBottom0002"
+                },
+                "entry_id": "cursor-bottom-0",
+                "sort_index": "0"
+              },
+              "entry_id_to_replace": "cursor-bottom-0"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,175 @@
+{
+  "data": {
+    "explore_page": {
+      "id": "RXhwbG9yZVBhZ2U6ZXhhbXBsZQ==",
+      "page_body": {
+        "__typename": "SegmentedTimelines",
+        "initial_timeline": {
+          "id": "for_you",
+          "timeline": {
+            "id": "VGltZWxpbmU6ZXhhbXBsZQ==",
+            "timeline": {
+              "instructions": [
+                {
+                  "__typename": "TimelineClearCache"
+                },
+                {
+                  "__typename": "TimelineAddEntries",
+                  "entries": [
+                    {
+                      "content": {
+                        "__typename": "TimelineTimelineItem",
+                        "client_event_info": {
+                          "component": "unified_events",
+                          "element": "trend"
+                        },
+                        "content": {
+                          "__isTimelineTimelineItemContent": "TimelineTrend",
+                          "__typename": "TimelineTrend",
+                          "name": "#slowweb",
+                          "trend_metadata": {
+                            "domain_context": "Trending in Example"
+                          },
+                          "url": {
+                            "url": "example://search/?query=%23slowweb&src=trend_click&pc=true&vertical=trends",
+                            "url_type": "DeepLink",
+                            "urt_endpoint_options": {}
+                          }
+                        }
+                      },
+                      "entry_id": "trend-#slowweb",
+                      "sort_index": "2100000000000000300"
+                    },
+                    {
+                      "content": {
+                        "__typename": "TimelineTimelineItem",
+                        "client_event_info": {
+                          "component": "unified_events",
+                          "element": "trend"
+                        },
+                        "content": {
+                          "__isTimelineTimelineItemContent": "TimelineTrend",
+                          "__typename": "TimelineTrend",
+                          "name": "Paper Lanterns",
+                          "trend_metadata": {
+                            "domain_context": "Arts · Trending"
+                          },
+                          "url": {
+                            "url": "example://search/?query=%22Paper+Lanterns%22&src=trend_click&pc=true&vertical=trends",
+                            "url_type": "DeepLink",
+                            "urt_endpoint_options": {}
+                          }
+                        }
+                      },
+                      "entry_id": "trend-Paper Lanterns",
+                      "sort_index": "2100000000000000299"
+                    },
+                    {
+                      "content": {
+                        "__typename": "TimelineTimelineItem",
+                        "content": {
+                          "__isTimelineTimelineItemContent": "TimelineTrend",
+                          "__typename": "TimelineTrend",
+                          "name": "Morning Fog",
+                          "trend_metadata": {
+                            "domain_context": ""
+                          },
+                          "url": {
+                            "url": "example://search/",
+                            "url_type": "DeepLink",
+                            "urt_endpoint_options": {}
+                          }
+                        }
+                      },
+                      "entry_id": "trend-Morning Fog",
+                      "sort_index": "2100000000000000290"
+                    },
+                    {
+                      "content": {
+                        "__typename": "TimelineTimelineModule",
+                        "display_type": "Vertical",
+                        "items": [
+                          {
+                            "entry_id": "who-to-follow-0-user-1",
+                            "item": {
+                              "content": {
+                                "__isTimelineTimelineItemContent": "TimelineUser",
+                                "__typename": "TimelineUser",
+                                "user_display_type": "User",
+                                "user_results": {
+                                  "id": "VXNlcjo4200000009",
+                                  "rest_id": "4200000009",
+                                  "result": {
+                                    "__typename": "User",
+                                    "avatar": {
+                                      "image_url": "https://media.example.com/profile/ivymarsh_normal.jpg"
+                                    },
+                                    "core": {
+                                      "name": "Ivy Marsh",
+                                      "screen_name": "ivymarsh"
+                                    },
+                                    "follow_request_sent": false,
+                                    "grok_translated_bio_with_availability": {
+                                      "is_available": false
+                                    },
+                                    "id": "VXNlcjo4200000009",
+                                    "is_followed_by": false,
+                                    "is_following": false,
+                                    "privacy": {
+                                      "protected": false
+                                    },
+                                    "profile_bio": {
+                                      "description": "",
+                                      "entities": {
+                                        "description": {}
+                                      }
+                                    },
+                                    "profile_image_shape": "Circle",
+                                    "relationship_perspectives": {
+                                      "blocking": false,
+                                      "followed_by": false,
+                                      "following": false,
+                                      "muting": false
+                                    },
+                                    "rest_id": "4200000009",
+                                    "super_follow_eligible": false,
+                                    "super_followed_by": false,
+                                    "super_following": false
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "entry_id": "who-to-follow-2100000000000000280",
+                      "sort_index": "2100000000000000280"
+                    },
+                    {
+                      "content": {
+                        "__typename": "TimelineTimelineCursor",
+                        "cursor_type": "Bottom",
+                        "value": "DAACCgACExploreBottom0001"
+                      },
+                      "entry_id": "cursor-bottom-2100000000000000270",
+                      "sort_index": "0"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        "timelines": [
+          {
+            "id": "for_you",
+            "label_text": "For you",
+            "timeline": {
+              "id": "VGltZWxpbmU6ZXhhbXBsZQ=="
+            }
+          }
+        ]
+      }
+    }
+  }
+}
