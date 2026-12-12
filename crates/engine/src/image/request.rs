@@ -2,8 +2,8 @@ use url::Url;
 
 use super::error::ImageError;
 
-const LARGEST_SIZE: u32 = 16_384;
-const DENSITIES: std::ops::RangeInclusive<f64> = 0.5..=8.0;
+pub(crate) const LARGEST_SIZE: u32 = 16_384;
+pub(crate) const DENSITIES: std::ops::RangeInclusive<f64> = 0.5..=8.0;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct ImageRequest {

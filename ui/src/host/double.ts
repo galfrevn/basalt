@@ -96,6 +96,7 @@ export const snapshot: Snapshot = {
   trends: [],
   pending: [],
   notice: null,
+  outgoing: [],
   kept: [],
 };
 
@@ -203,6 +204,7 @@ export function createTransport(): TransportDouble {
     exportThread: async () => "",
     openLink: async () => {},
     image: (address) => address,
+    video: (video) => video.source,
     prefetchImages: async (sources) => {
       prefetched.push(sources);
     },

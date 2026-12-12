@@ -7,11 +7,13 @@ mod library;
 mod media;
 mod network;
 mod startup;
+mod stream;
+mod video;
 
 use basalt_article::Articles;
 use basalt_assistant::{Assistant, Network};
 use basalt_contract::Contract;
-use basalt_engine::{Engine, IMAGE_BUDGET, ImageCache, InstalledFonts};
+use basalt_engine::{Engine, IMAGE_BUDGET, ImageCache, InstalledFonts, USER_AGENT, VideoStream};
 use basalt_model::Site;
 use startup::Startup;
 use std::sync::{Arc, Mutex};
@@ -25,6 +27,7 @@ use tauri::{
 
 type Core = Engine<Contract>;
 type Images = ImageCache<network::Session>;
+type Videos = VideoStream<stream::Stream>;
 type Helper = Assistant<Network>;
 
 const WIDTH: f64 = 1100.0;
@@ -60,7 +63,12 @@ fn open(app: &mut App, startup: Startup) -> Result<(), Box<dyn std::error::Error
     app.manage(engine);
     app.manage(Arc::new(Articles::default()));
     app.manage(Mutex::new(bridge));
+    let videos = Videos::new(
+        |variants, pixels| Contract.video(variants, pixels),
+        stream::Stream::new(Contract.referrer(), USER_AGENT),
+    );
     app.manage(Arc::new(images));
+    app.manage(Arc::new(videos));
     app.manage(Arc::new(Helper::new(Network)));
     let window = WindowBuilder::new(app, "main")
         .title("Basalt")
@@ -93,6 +101,7 @@ fn main() {
                 .build(),
         )
         .register_asynchronous_uri_scheme_protocol(media::SCHEME, media::handle)
+        .register_asynchronous_uri_scheme_protocol(video::SCHEME, video::handle)
         .setup(move |app| open(app, Startup::new(started)))
         .invoke_handler(tauri::generate_handler![
             commands::snapshot,

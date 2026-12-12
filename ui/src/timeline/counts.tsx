@@ -56,7 +56,6 @@ function ActionButton({ control, isPending }: { control: Control; isPending: boo
           transition,
           isActive ? control.activeTone : "text-secondary",
           control.tone,
-          isPending && "cursor-progress opacity-pending",
         )}
         type="button"
         aria-label={`${isActive ? activeLabel : label}, ${spoken(value, singular, plural)}`}

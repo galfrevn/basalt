@@ -221,7 +221,7 @@ fn searchable(visit: &Visit) -> String {
     parts.join(" ").to_lowercase()
 }
 
-fn stamp(time: SystemTime) -> String {
+pub(crate) fn stamp(time: SystemTime) -> String {
     let moment = OffsetDateTime::from(time);
     format!(
         "{:04}-{:02}-{:02}T{:02}:{:02}:{:02}Z",

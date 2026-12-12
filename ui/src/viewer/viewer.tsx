@@ -283,7 +283,7 @@ function Viewer({ items, initialPosition }: { items: Media[]; initialPosition: n
             ) : (
               <video
                 className="max-h-full max-w-full object-contain"
-                src={item.source}
+                src={host.transport.video(item, size)}
                 poster={host.transport.image(item.poster, size)}
                 controls
                 autoPlay={!prefersReducedMotion()}

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- videos play inline and in the viewer again: the core fetches them in ranges, at the size the
+  player needs inline and the largest in the viewer, and keeps only a little in memory
+- like, repost and bookmark fill and count at once and stay that way through the round trip; they
+  revert with a notice only when the site says no or does not answer, and a second tap before
+  the first is sent cancels it
+- a sent reply shows at once under its post as sending, then becomes the real reply, or says it
+  was not sent
+
 - resting on a post with `j` and `k` or the pointer downloads its first photo at full size, and
   resting on an author downloads their profile picture, so opening either rarely waits on the network
 - a fast scroll asks for the next page earlier, about two seconds ahead of where you will be, so

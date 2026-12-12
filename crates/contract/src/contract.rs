@@ -94,6 +94,14 @@ impl Site for Contract {
     fn image(&self, address: &str, pixels: u32) -> Option<String> {
         crate::image::image_variant(address, pixels)
     }
+
+    fn video(&self, variants: &[String], pixels: u32) -> Option<String> {
+        crate::video::video_variant(variants, pixels)
+    }
+
+    fn referrer(&self) -> &str {
+        crate::video::REFERRER
+    }
 }
 
 fn watched() -> Vec<&'static str> {

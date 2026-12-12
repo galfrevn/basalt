@@ -257,6 +257,7 @@ mod tests {
         let mut post = post();
         post.media = vec![Media::Video(Video {
             source: "https://example.test/video".into(),
+            variants: vec!["https://example.test/video".into()],
             poster: "https://example.test/poster".into(),
             width: 1,
             height: 1,

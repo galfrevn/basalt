@@ -100,6 +100,7 @@ function video(seed: string, width: number, height: number, isLooping: boolean):
   return {
     kind: "video",
     source: "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
+    variants: ["https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"],
     poster: `https://picsum.photos/seed/${seed}/${width}/${height}`,
     width,
     height,
@@ -1786,6 +1787,7 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
     trends: sampleTrends,
     pending: [],
     notice: null,
+    outgoing: [],
     kept: [],
   };
 }

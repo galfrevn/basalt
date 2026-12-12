@@ -137,6 +137,7 @@ fn apply(snapshot: &mut Snapshot, changes: Vec<Change>) {
             Change::Preferences(value) => snapshot.preferences = *value,
             Change::Trends(value) => snapshot.trends = value,
             Change::Pending(value) => snapshot.pending = value,
+            Change::Outgoing(value) => snapshot.outgoing = value,
             Change::Notice(value) => snapshot.notice = value,
             Change::RestorePosition(value) => snapshot.restore_position = value,
             Change::LeftOff(value) => snapshot.left_off = value,
@@ -441,6 +442,11 @@ fn every_update_rebuilds_the_snapshot_a_full_fetch_returns() {
     state.set_collapsed(PostIdentifier(String::from("first")), true);
     reader.follow(&state);
     state.set_collapsed(PostIdentifier(String::from("first")), false);
+    reader.follow(&state);
+    state.act(basalt_model::Action::Reply {
+        identifier: PostIdentifier(String::from("first")),
+        text: String::from("calm"),
+    });
     reader.follow(&state);
     state.open(Surface::Bookmarks);
     reader.follow(&state);

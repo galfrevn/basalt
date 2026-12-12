@@ -272,6 +272,11 @@ fn a_video_plays_its_best_mp4_variant_with_its_poster() {
         video(entry),
         &Video {
             source: String::from("https://video.example.com/storm/1280x720.mp4"),
+            variants: vec![
+                String::from("https://video.example.com/storm/480x270.mp4"),
+                String::from("https://video.example.com/storm/640x360.mp4"),
+                String::from("https://video.example.com/storm/1280x720.mp4"),
+            ],
             poster: String::from("https://media.example.com/thumb/storm.jpg?name=large"),
             width: 1280,
             height: 720,
@@ -289,6 +294,7 @@ fn a_gif_becomes_a_looping_video() {
         video(entry),
         &Video {
             source: String::from("https://video.example.com/celebration.mp4"),
+            variants: vec![String::from("https://video.example.com/celebration.mp4")],
             poster: String::from("https://media.example.com/thumb/celebration.jpg?name=large"),
             width: 498,
             height: 280,

@@ -428,6 +428,34 @@ test("a preview reply appears under its parent in the conversation", async () =>
   expect(postOf(shown, "just-now").counts.replies).toBe(replies + 1);
 });
 
+test("a second preview tap before the first settles withdraws it without a notice", async () => {
+  const preview = createPreview("signedIn");
+  const before = postOf(await preview.snapshot(), "just-now");
+  const liking = preview.act({ kind: "like", identifier: "just-now" });
+  await preview.act({ kind: "unlike", identifier: "just-now" });
+  const withdrawn = await preview.snapshot();
+  expect(postOf(withdrawn, "just-now")).toEqual(before);
+  expect(withdrawn.pending).toEqual([]);
+  await liking;
+  const settled = await preview.snapshot();
+  expect(postOf(settled, "just-now")).toEqual(before);
+  expect(settled.notice).toBeNull();
+});
+
+test("a preview reply shows as sending under its parent until the real one arrives", async () => {
+  const preview = createPreview("signedIn");
+  await preview.open({ kind: "post", identifier: "just-now" });
+  const sending = preview.act({ kind: "reply", identifier: "just-now", text: "On my way" });
+  const draft = await preview.snapshot();
+  expect(draft.outgoing).toEqual([{ entry: "draft-1", delivery: "sending" }]);
+  const position = draft.feed.entries.findIndex((entry) => entry.identifier === "draft-1");
+  expect(draft.feed.entries[position - 1]?.identifier).toBe("just-now");
+  await sending;
+  const settled = await preview.snapshot();
+  expect(settled.outgoing).toEqual([]);
+  expect(settled.feed.entries.some((entry) => entry.identifier === "draft-1")).toBe(false);
+});
+
 test("a preview conversation opened after an action shows the post as acted on", async () => {
   const preview = createPreview("signedIn");
   await preview.act({ kind: "like", identifier: "just-now" });

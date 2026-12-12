@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::{
-    Digest, Entry, EntryIdentifier, FeedStatus, Filtered, Header, Notice, Position, Post,
+    Digest, Entry, EntryIdentifier, FeedStatus, Filtered, Header, Notice, Outgoing, Position, Post,
     PostIdentifier, Preferences, Session, Surface, Trend,
 };
 
@@ -20,6 +20,7 @@ pub enum Change {
     Trends(Vec<Trend>),
     Pending(Vec<PostIdentifier>),
     Notice(Option<Notice>),
+    Outgoing(Vec<Outgoing>),
     RestorePosition(Option<Position>),
     LeftOff(Option<EntryIdentifier>),
     Kept(Vec<KeptChange>),

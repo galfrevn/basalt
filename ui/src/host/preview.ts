@@ -321,6 +321,16 @@ export function createPreview(
   let sequence = 0;
   let performed = 0;
   let notices = 0;
+  let drafts = 0;
+  const acting = new Map<string, { identifier: PostIdentifier; kind: Kind }>();
+  const sending = new Map<string, PostIdentifier>();
+  const stillPending = () => [
+    ...new Set([...[...acting.values()].map((wish) => wish.identifier), ...sending.values()]),
+  ];
+  const fail = (kind: Kind) => {
+    notices += 1;
+    return { identifier: notices, text: failures[kind] };
+  };
   let bridgeToken = 1;
   let isBridgeRunning = false;
   const history: ((post: Post) => Post)[] = [];
@@ -586,32 +596,93 @@ export function createPreview(
     },
     act: async (action) => {
       const { identifier } = action;
-      if (current.pending.includes(identifier)) return;
-      if (action.kind === "reply" && action.text.trim() === "") return;
+      if (action.kind === "reply") {
+        if (action.text.trim() === "") return;
+        performed += 1;
+        const isFailing = performed % failingEvery === 0;
+        drafts += 1;
+        const draftIdentifier = `draft-${drafts}`;
+        const sample = sampleReply(action.text, performed);
+        if (sample.kind !== "post") return;
+        const draft: Entry = {
+          ...sample,
+          identifier: draftIdentifier,
+          replyTo: identifier,
+          post: { ...sample.post, identifier: draftIdentifier, permalink: "" },
+        };
+        sending.set(draftIdentifier, identifier);
+        update({
+          ...current,
+          pending: stillPending(),
+          outgoing: [...current.outgoing, { entry: draftIdentifier, delivery: "sending" }],
+          feed:
+            current.surface.kind === "post"
+              ? withReply(current.feed, identifier, draft)
+              : current.feed,
+        });
+        await wait(arrival);
+        sending.delete(draftIdentifier);
+        if (isFailing) {
+          update({
+            ...current,
+            pending: stillPending(),
+            notice: fail(action.kind),
+            outgoing: current.outgoing.map((outgoing) =>
+              outgoing.entry === draftIdentifier
+                ? { entry: draftIdentifier, delivery: "failed" }
+                : outgoing,
+            ),
+          });
+          return;
+        }
+        const replied = replyEverywhere(identifier, sampleReply(action.text, performed));
+        update({
+          ...current,
+          pending: stillPending(),
+          outgoing: current.outgoing.filter((outgoing) => outgoing.entry !== draftIdentifier),
+          feed: {
+            ...replied,
+            entries: replied.entries.filter((entry) => entry.identifier !== draftIdentifier),
+          },
+        });
+        return;
+      }
+      const change = changes[action.kind];
+      if (!change) return;
+      const key = `${change.flag}:${identifier}`;
+      const waiting = acting.get(key);
+      if (waiting?.kind === action.kind) return;
+      if (waiting) {
+        acting.delete(key);
+        update({
+          ...current,
+          pending: stillPending(),
+          feed: changeEverywhere(identifier, (post) => applied(post, action.kind)),
+        });
+        return;
+      }
       performed += 1;
       const isFailing = performed % failingEvery === 0;
+      const wish = { identifier, kind: action.kind };
+      acting.set(key, wish);
       update({
         ...current,
-        pending: [...current.pending, identifier],
+        pending: stillPending(),
         feed: changeEverywhere(identifier, (post) => applied(post, action.kind)),
       });
       await wait(arrival);
-      const pending = current.pending.filter((candidate) => candidate !== identifier);
+      if (acting.get(key) !== wish) return;
+      acting.delete(key);
       if (isFailing) {
-        notices += 1;
         update({
           ...current,
-          pending,
-          notice: { identifier: notices, text: failures[action.kind] },
+          pending: stillPending(),
+          notice: fail(action.kind),
           feed: changeEverywhere(identifier, (post) => applied(post, inverses[action.kind])),
         });
         return;
       }
-      const feed =
-        action.kind === "reply"
-          ? replyEverywhere(identifier, sampleReply(action.text, performed))
-          : current.feed;
-      update({ ...current, pending, feed });
+      update({ ...current, pending: stillPending() });
     },
     browse: async (post) => {
       const entry = [...current.feed.entries, ...digestEntries(current)].find(
@@ -656,6 +727,7 @@ export function createPreview(
       window.open(address, "_blank", "noopener,noreferrer");
     },
     image: (address) => address,
+    video: (video) => video.source,
     prefetchImages: warm,
     readArticle: async (address) => {
       await wait(arrival);

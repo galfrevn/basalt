@@ -49,15 +49,20 @@ fn parse_one_media(entity: &WireMedia) -> Option<Media> {
             description: entity.ext_alt_text.clone(),
         })),
         "video" | "animated_gif" => {
-            let source = entity
+            let mut playable: Vec<_> = entity
                 .video_info
                 .iter()
                 .flat_map(|video_info| &video_info.variants)
                 .filter(|variant| variant.content_type.as_deref() == Some(MP4))
-                .max_by_key(|variant| variant.bitrate.unwrap_or(0))
-                .map(|variant| variant.url.clone())?;
+                .collect();
+            playable.sort_by_key(|variant| variant.bitrate.unwrap_or(0));
+            let variants: Vec<String> = playable
+                .into_iter()
+                .map(|variant| variant.url.clone())
+                .collect();
             Some(Media::Video(Video {
-                source,
+                source: variants.last()?.clone(),
+                variants,
                 poster: picture,
                 width,
                 height,
