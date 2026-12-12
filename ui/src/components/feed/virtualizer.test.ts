@@ -402,3 +402,40 @@ test("the rows ahead are announced when scrolling moves them and not otherwise",
     globalThis.ResizeObserver = previous;
   }
 });
+
+test("a fast scroll nears the end early and the lead shrinks once scrolling rests", async () => {
+  const previous = globalThis.ResizeObserver;
+  globalThis.ResizeObserver = class {
+    observe() {}
+    disconnect() {}
+    unobserve() {}
+  } as unknown as typeof ResizeObserver;
+  try {
+    let onScroll = nothing;
+    const scroller = {
+      scrollTop: 0,
+      clientHeight: 100,
+      addEventListener: (_type: string, listener: () => void) => {
+        onScroll = listener;
+      },
+      removeEventListener: nothing,
+    };
+    const virtualizer = createVirtualizer(100, 1);
+    virtualizer.setItems(
+      Array.from({ length: 40 }, (_, index) => `row-${index}`),
+      Array.from({ length: 40 }, () => 100),
+    );
+    const detach = virtualizer.attachScroller(scroller as unknown as HTMLElement, unsurrounded);
+    for (let step = 1; step <= 6; step++) {
+      scroller.scrollTop = 2000 + step * 50;
+      onScroll();
+      await Bun.sleep(16);
+    }
+    expect(virtualizer.span.isNearEnd).toBe(true);
+    await Bun.sleep(250);
+    expect(virtualizer.span.isNearEnd).toBe(false);
+    detach?.();
+  } finally {
+    globalThis.ResizeObserver = previous;
+  }
+});

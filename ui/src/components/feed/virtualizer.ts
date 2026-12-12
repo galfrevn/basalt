@@ -9,6 +9,7 @@ import {
 } from "./layout";
 
 const smoothDistanceRatio = 2;
+const restingAfter = 150;
 
 function documentOffset(element: HTMLElement): number {
   let offset = 0;
@@ -64,6 +65,12 @@ export function createVirtualizer(initialHeight: number, overscanRatio: number):
     if (layout.span !== before.span) listeners.forEach((listener) => listener());
     const { ahead } = layout;
     if (ahead !== before.ahead) aheadListeners.forEach((listener) => listener(ahead));
+  };
+
+  const rested = () => {
+    const before = moment();
+    layout.rested();
+    notifyIfMoved(before);
   };
 
   const positionOf = (key: string) => `translateY(${layout.startOf(key) ?? 0}px)`;
@@ -135,10 +142,13 @@ export function createVirtualizer(initialHeight: number, overscanRatio: number):
       if (!element) return undefined;
       scroller = element;
       let previousScroll = element.scrollTop;
+      let resting: ReturnType<typeof setTimeout> | undefined;
       const scrolled = () => {
         const before = moment();
         const scroll = element.scrollTop;
-        layout.scrolled(feedTop(scroll, offset), offset);
+        layout.scrolled(feedTop(scroll, offset), offset, performance.now());
+        clearTimeout(resting);
+        resting = setTimeout(rested, restingAfter);
         if (onDirectionChange && scroll !== previousScroll)
           onDirectionChange(scroll > previousScroll && scroll > 0);
         previousScroll = scroll;
@@ -166,6 +176,7 @@ export function createVirtualizer(initialHeight: number, overscanRatio: number):
       }
       return () => {
         element.removeEventListener("scroll", scrolled);
+        clearTimeout(resting);
         viewport.disconnect();
         if (scroller === element) scroller = null;
       };

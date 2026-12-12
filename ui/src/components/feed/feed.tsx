@@ -181,7 +181,7 @@ export function Feed<Item>({
 
   const reachEnd = useEffectEvent(() => onEndReached());
   useEffect(() => {
-    if (!isBusy && isEndEnabled && endReached(isNearEnd, entryCount)) reachEnd();
+    if (!isBusy && isEndEnabled && endReached(isNearEnd, entryCount, performance.now())) reachEnd();
   });
 
   useEffect(() => {

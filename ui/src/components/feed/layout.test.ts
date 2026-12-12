@@ -8,6 +8,7 @@ import {
   indexAt,
   firstFullyVisible,
   mountedSpan,
+  pagingLead,
   revealedTop,
   scrollerTop,
   spanOf,
@@ -34,13 +35,35 @@ describe("layout", () => {
 
   test("the end is reached again when entries grow without adding a grid row", () => {
     const reached = createEndTracker();
-    expect(reached(true, 1)).toBe(true);
-    expect(reached(true, 1)).toBe(false);
-    expect(reached(true, 2)).toBe(true);
-    expect(reached(true, 3)).toBe(true);
-    expect(reached(false, 3)).toBe(false);
-    expect(reached(true, 3)).toBe(true);
-    expect(reached(true, 0)).toBe(false);
+    expect(reached(true, 1, 0)).toBe(true);
+    expect(reached(true, 1, 10)).toBe(false);
+    expect(reached(true, 2, 20)).toBe(true);
+    expect(reached(true, 3, 30)).toBe(true);
+    expect(reached(false, 3, 2000)).toBe(false);
+    expect(reached(true, 3, 2010)).toBe(true);
+    expect(reached(true, 0, 4000)).toBe(false);
+  });
+
+  test("a near end that flickers loads the same page once until a second has passed", () => {
+    const reached = createEndTracker();
+    expect(reached(true, 5, 0)).toBe(true);
+    expect(reached(false, 5, 100)).toBe(false);
+    expect(reached(true, 5, 200)).toBe(false);
+    expect(reached(false, 5, 600)).toBe(false);
+    expect(reached(true, 5, 1100)).toBe(true);
+  });
+
+  test("a page that lands before the end is near loads the next one when it comes near", () => {
+    const reached = createEndTracker();
+    expect(reached(true, 5, 0)).toBe(true);
+    expect(reached(false, 9, 300)).toBe(false);
+    expect(reached(true, 9, 500)).toBe(true);
+  });
+
+  test("a new page reached at the end loads the next one at once", () => {
+    const reached = createEndTracker();
+    expect(reached(true, 5, 0)).toBe(true);
+    expect(reached(true, 9, 50)).toBe(true);
   });
   test("starts use measured sizes before estimates", () => {
     expect(startsOf(keys, new Map([["b", 250]]), estimates)).toEqual([0, 100, 350, 450, 550, 650]);
@@ -281,5 +304,58 @@ describe("rows ahead", () => {
     expect(layout.ahead).toEqual({ first: 7, last: 7 });
     layout.scrolled(300, 100);
     expect(layout.ahead).toEqual({ first: 6, last: 6 });
+  });
+});
+
+describe("paging lead", () => {
+  const longFeed = Array.from({ length: 100 }, (_, index) => `row-${index}`);
+  const evenSizes = longFeed.map(() => 100);
+
+  test("a slow reader starts loading one viewport before the end, a fast one earlier", () => {
+    expect(pagingLead(800, 0)).toBe(800);
+    expect(pagingLead(800, 0.2)).toBe(800);
+    expect(pagingLead(800, 2)).toBe(4000);
+    expect(pagingLead(800, -3)).toBe(800);
+  });
+
+  test("scrolling fast reaches the end sooner than scrolling slowly", () => {
+    const slow = createLayout(800, 1);
+    slow.setItems(longFeed, evenSizes);
+    const fast = createLayout(800, 1);
+    fast.setItems(longFeed, evenSizes);
+    for (let frame = 0; frame <= 10; frame++) {
+      slow.scrolled(6000 + frame * 2, 0, frame * 8);
+      fast.scrolled(6000 + frame * 24, 0, frame * 8);
+    }
+    expect(slow.span.isNearEnd).toBe(false);
+    expect(fast.span.isNearEnd).toBe(true);
+  });
+
+  test("the lead falls back to one viewport once the reader stops", () => {
+    const layout = createLayout(800, 1);
+    layout.setItems(longFeed, evenSizes);
+    for (let frame = 0; frame <= 10; frame++) layout.scrolled(6000 + frame * 24, 0, frame * 8);
+    expect(layout.span.isNearEnd).toBe(true);
+    layout.rested();
+    expect(layout.span.isNearEnd).toBe(false);
+  });
+
+  test("a pause resets the speed so a single jump after it is not a fast scroll", () => {
+    const layout = createLayout(800, 1);
+    layout.setItems(longFeed, evenSizes);
+    layout.scrolled(1000, 0, 0);
+    layout.scrolled(6200, 0, 1000);
+    expect(layout.span.isNearEnd).toBe(false);
+  });
+
+  test("a scroll correction for a measured row adds no speed", () => {
+    const layout = createLayout(800, 1);
+    layout.setItems(longFeed, evenSizes);
+    layout.scrolled(6000, 0, 0);
+    layout.scrolled(6010, 0, 8);
+    layout.measured([{ key: "row-1", size: 2000 }]);
+    layout.scrolled(layout.takeCorrectedTop() ?? 0, 0, 16);
+    expect(layout.top).toBe(7910);
+    expect(layout.span.isNearEnd).toBe(false);
   });
 });
