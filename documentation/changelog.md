@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- tabs on home, profiles, search and notifications are plain text with a short accent underline that
+  slides to the chosen tab, and stays still with reduce motion
+- choose the text font and the code font from a suggested set or any font installed on the mac,
+  with live previews and search, and set the text size with a slider
 - voiceover announces the focus mode hint once and stops reading it after it fades
 - tab moves once per post author instead of stopping on both the avatar and the name
 - with reduce motion on, the command palette and delayed spinners appear and leave without fading
