@@ -16,6 +16,12 @@ basalt-bridge = { path = "crates/bridge" }
 getrandom = "0.3"
 httparse = "1"
 log = "0.4"
+objc2-core-foundation = { version = "0.3", default-features = false, features = [
+  "std",
+  "CFArray",
+  "CFString",
+] }
+objc2-core-text = { version = "0.3", default-features = false, features = ["std", "CTFontManager"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tauri = { version = "2.13", features = ["unstable", "macos-private-api"] }

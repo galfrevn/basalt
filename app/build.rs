@@ -11,6 +11,8 @@ const COMMANDS: &[&str] = &[
     "set_theme",
     "set_accent",
     "set_font",
+    "set_code_font",
+    "fonts",
     "set_text_size",
     "set_disabled_plugins",
     "bridge_status",

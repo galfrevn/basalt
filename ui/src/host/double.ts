@@ -14,6 +14,7 @@ export const snapshot: Snapshot = {
     theme: "light",
     accent: "blue",
     font: "system",
+    codeFont: "mono",
     textSize: "medium",
     disabledPlugins: [],
     hiddenPosts: [],

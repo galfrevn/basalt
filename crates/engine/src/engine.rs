@@ -12,6 +12,7 @@ use tauri::{AppHandle, Emitter, LogicalSize, Manager, Runtime, Url, Webview, Web
 
 use crate::action::Step;
 use crate::error::EngineError;
+use crate::font::{FontLibrary, font_catalog};
 use crate::placement::Placement;
 use crate::position::Deadline;
 use crate::pursuit::{self, Pursuit};
@@ -262,6 +263,24 @@ impl<S: Site, R: Runtime> Engine<S, R> {
         Ok(self
             .shared
             .update(|state| state.preferences.set_font(font))?)
+    }
+
+    pub fn set_code_font(&self, code_font: String) -> Result<(), EngineError> {
+        Ok(self
+            .shared
+            .update(|state| state.preferences.set_code_font(code_font))?)
+    }
+
+    pub fn keep_available_fonts(&self, library: &impl FontLibrary) -> Result<(), EngineError> {
+        if library.families().is_empty() {
+            return Ok(());
+        }
+        let catalog = font_catalog(library);
+        let mut state = self.shared.state();
+        if state.preferences.keep_available_fonts(&catalog)? {
+            self.shared.emit(&state);
+        }
+        Ok(())
     }
 
     pub fn set_text_size(&self, text_size: String) -> Result<(), EngineError> {

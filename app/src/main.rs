@@ -5,8 +5,9 @@ mod cache;
 mod commands;
 
 use basalt_contract::Contract;
-use basalt_engine::Engine;
+use basalt_engine::{Engine, InstalledFonts};
 use std::sync::{Arc, Mutex};
+use std::thread;
 use tauri::utils::config::WindowEffectsConfig;
 use tauri::webview::WebviewBuilder;
 use tauri::window::{Effect, EffectState, EffectsBuilder, WindowBuilder};
@@ -37,6 +38,12 @@ fn open(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         4747,
         Arc::new(cache::Cached(Arc::clone(&engine))),
     );
+    let validating = Arc::clone(&engine);
+    thread::spawn(move || {
+        if validating.keep_available_fonts(&InstalledFonts).is_err() {
+            log::warn!("font fallback not saved");
+        }
+    });
     app.manage(engine);
     app.manage(Mutex::new(bridge));
     let window = WindowBuilder::new(app, "main")
@@ -82,6 +89,8 @@ fn main() {
             commands::set_theme,
             commands::set_accent,
             commands::set_font,
+            commands::set_code_font,
+            commands::fonts,
             commands::set_text_size,
             commands::set_disabled_plugins,
             commands::bridge_status,

@@ -127,6 +127,7 @@ const initial: Snapshot = {
     theme: "dark",
     accent: "blue",
     font: "system",
+    codeFont: "mono",
     textSize: "medium",
     disabledPlugins: ["bridge", "inspector"],
     hiddenPosts: [],
