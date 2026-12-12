@@ -1,6 +1,7 @@
 #![deny(unused, dead_code)]
 
 mod author;
+mod conversation;
 mod counts;
 mod density;
 mod entry;
@@ -18,10 +19,12 @@ mod reason;
 mod session;
 mod site;
 mod snapshot;
+mod thread;
 mod video;
 mod width;
 
 pub use author::{Author, AuthorIdentifier};
+pub use conversation::Conversation;
 pub use counts::Counts;
 pub use density::Density;
 pub use entry::{Entry, EntryIdentifier};
@@ -39,5 +42,6 @@ pub use reason::Reason;
 pub use session::Session;
 pub use site::Site;
 pub use snapshot::Snapshot;
+pub use thread::{Thread, ThreadIdentifier};
 pub use video::Video;
 pub use width::Width;
