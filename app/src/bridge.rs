@@ -1,14 +1,17 @@
+use std::collections::BTreeMap;
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use basalt_bridge::{AddressFile, Cache, Server, Token};
 use serde::Serialize;
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct BridgeStatus {
     address: String,
     token: String,
+    mcp_configuration: Option<String>,
 }
 
 pub struct Bridge {
@@ -52,6 +55,9 @@ impl Bridge {
             .map(|(server, token, _)| BridgeStatus {
                 address: format!("http://{}", server.address()),
                 token: token.value().to_string(),
+                mcp_configuration: std::env::current_exe().ok().and_then(|application| {
+                    mcp_configuration(&application.with_file_name("basalt-mcp"))
+                }),
             })
     }
 
@@ -64,6 +70,13 @@ impl Bridge {
         }
         Ok(())
     }
+}
+
+fn mcp_configuration(command: &Path) -> Option<String> {
+    let command = command.is_file().then(|| command.to_str())??;
+    let server = BTreeMap::from([("command", command)]);
+    let configuration = BTreeMap::from([("mcpServers", BTreeMap::from([("basalt", server)]))]);
+    serde_json::to_string_pretty(&configuration).ok()
 }
 
 #[cfg(test)]
@@ -135,6 +148,21 @@ mod tests {
         assert!(!published.exists());
         bridge.start().unwrap();
         assert_eq!(bridge.status().unwrap().token, next.token);
+    }
+
+    #[test]
+    fn the_mcp_configuration_names_the_server_binary_only_when_it_exists() {
+        let folder = tempfile::tempdir().unwrap();
+        let command = folder.path().join("basalt-mcp");
+        assert!(super::mcp_configuration(&command).is_none());
+        std::fs::write(&command, "").unwrap();
+        assert_eq!(
+            super::mcp_configuration(&command).unwrap(),
+            format!(
+                "{{\n  \"mcpServers\": {{\n    \"basalt\": {{\n      \"command\": \"{}\"\n    }}\n  }}\n}}",
+                command.display()
+            )
+        );
     }
 
     #[test]

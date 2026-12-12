@@ -394,7 +394,19 @@ export function createPreview(
       }),
     bridgeStatus: async () =>
       isBridgeRunning
-        ? { address: "http://127.0.0.1:4747", token: `preview-token-${bridgeToken}` }
+        ? {
+            address: "http://127.0.0.1:4747",
+            token: `preview-token-${bridgeToken}`,
+            mcpConfiguration: JSON.stringify(
+              {
+                mcpServers: {
+                  basalt: { command: "/Applications/Basalt.app/Contents/MacOS/basalt-mcp" },
+                },
+              },
+              null,
+              2,
+            ),
+          }
         : null,
     setBridgeEnabled: async (isEnabled) => {
       isBridgeRunning = isEnabled;
