@@ -1,0 +1,89 @@
+import { isSameSurface, type Entry, type Feed as SurfaceFeed, type Surface } from "@basalt/sdk";
+import { memo, useRef, type ReactNode } from "react";
+import { Feed, type FeedRow } from "@/components/feed/feed";
+import { Spinner } from "@/components/spinner";
+import { useHost, useSelection, useSnapshotValue, useSurfaceFeed } from "@/host/context";
+import { Screen } from "@/shell/screen";
+import { NotificationRow } from "./notification";
+import { Placeholder } from "./placeholder";
+import { Post } from "./post";
+
+const placeholders = 8;
+const estimatedHeight = { base: 124, preview: 44, post: 180 };
+
+const loading: SurfaceFeed = { status: "loading", entries: [], filtered: [] };
+
+function identify(entry: Entry): string {
+  return entry.identifier;
+}
+
+function estimate(entry: Entry): number {
+  if (entry.kind === "post") return estimatedHeight.post;
+  if (entry.kind === "notification")
+    return estimatedHeight.base + (entry.notification.post ? estimatedHeight.preview : 0);
+  return 0;
+}
+
+function renderRow(entry: Entry, { position, total, isSelected }: FeedRow) {
+  if (entry.kind === "notification")
+    return (
+      <NotificationRow entry={entry} position={position} total={total} isSelected={isSelected} />
+    );
+  if (entry.kind === "post")
+    return <Post entry={entry} position={position} total={total} isSelected={isSelected} />;
+  return null;
+}
+
+export const NotificationTimeline = memo(function NotificationTimeline({
+  surface,
+  title,
+  tabs,
+  empty,
+}: {
+  surface: Surface;
+  title: string;
+  tabs?: ReactNode;
+  empty: ReactNode;
+}) {
+  const host = useHost();
+  const feed = useSurfaceFeed(surface) ?? loading;
+  const isActive = useSnapshotValue((snapshot) => isSameSurface(surface, snapshot.surface));
+  const selection = useSelection();
+  const pending = useRef(false);
+  function loadMore() {
+    if (!isActive || feed.status !== "ready" || pending.current) return;
+    pending.current = true;
+    void host.feed.loadMore().finally(() => {
+      pending.current = false;
+    });
+  }
+  const isLoading = feed.status === "loading" && !feed.entries.length;
+  return (
+    <Screen title={title} label={title} tabs={tabs}>
+      <Feed
+        label={title}
+        items={feed.entries}
+        identify={identify}
+        estimate={estimate}
+        renderRow={renderRow}
+        selected={isActive ? selection : null}
+        isBusy={feed.status !== "ready"}
+        onEndReached={loadMore}
+      >
+        {isLoading && (
+          <div role="status" aria-label="Loading notifications">
+            {Array.from({ length: placeholders }, (_, position) => (
+              <Placeholder key={position} position={position} />
+            ))}
+          </div>
+        )}
+        {feed.status === "ready" && !feed.entries.length && empty}
+        {feed.status === "loadingMore" && (
+          <div className="grid place-items-center py-space-8">
+            <Spinner label="Loading more notifications" />
+          </div>
+        )}
+      </Feed>
+    </Screen>
+  );
+});

@@ -8,6 +8,7 @@ use crate::wire::timeline::{WireCursorType, WireEntry, WireEntryContent};
 pub(crate) fn page(request: &Request, timeline: TimelineInstructions) -> Page {
     let mut page = Page {
         requested: request.cursor(),
+        is_placeholder: false,
         ..Page::default()
     };
     let entries = timeline

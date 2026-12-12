@@ -37,6 +37,7 @@ pub(crate) fn read_timeline(
     let mut read = UserTimeline {
         page: Page {
             requested: cursor,
+            is_placeholder: false,
             ..Page::default()
         },
         pinned: None,

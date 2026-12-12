@@ -235,6 +235,7 @@ mod tests {
             profile_identifier: None,
             page: Page {
                 entries: identifiers.iter().map(|value| entry(value)).collect(),
+                is_placeholder: false,
                 requested: requested.map(|value| Cursor(value.to_string())),
                 top: Some(Cursor(format!("top-after-{}", identifiers.join("-")))),
                 bottom: Some(Cursor(format!("bottom-after-{}", identifiers.join("-")))),

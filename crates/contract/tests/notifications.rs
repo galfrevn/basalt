@@ -159,15 +159,15 @@ fn a_mention_is_a_full_post_from_its_author() {
 }
 
 #[test]
-fn a_post_that_quotes_is_a_quote_with_the_quoted_post() {
+fn a_tweet_entry_is_a_mention_even_if_it_quotes_another_post() {
     let page = page("all");
-    let quote = notification(&page, "notification-quote0001");
-    assert_eq!(quote.kind, NotificationKind::Quoted);
-    let quoted = quote
+    let mention = notification(&page, "notification-quote0001");
+    assert_eq!(mention.kind, NotificationKind::Mentioned);
+    let quoted = mention
         .post
         .as_ref()
         .and_then(|post| post.quote.as_deref())
-        .expect("the quote carries the quoted post");
+        .expect("the mention carries its quoted post");
     assert_eq!(quoted.text, plain("Notes on slow reading"));
 }
 

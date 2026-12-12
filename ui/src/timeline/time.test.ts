@@ -29,3 +29,10 @@ test("the join date reads as its month and year", () => {
   expect(monthAndYear("2018-10-10T20:19:24Z")).toBe("October 2018");
   expect(monthAndYear("2024-01-01T00:00:00Z")).toBe("January 2024");
 });
+
+test("an empty or unparseable date returns an empty label", () => {
+  expect(relativeTime("")).toBe("");
+  expect(relativeTime("not a date")).toBe("");
+  expect(fullTime("")).toBe("");
+  expect(fullTime("garbage")).toBe("");
+});

@@ -51,14 +51,20 @@ fn place(page: &mut NotificationPage, entry: NotificationsEntry) {
             WireCursorType::Bottom => page.bottom = Some(Cursor(value)),
             WireCursorType::Other => {}
         },
-        NotificationsEntryContent::Item { content } => {
+        NotificationsEntryContent::Item {
+            content,
+            client_event_info,
+        } => {
             let identifier = NotificationIdentifier(entry.identifier);
             let notification = match content {
                 NotificationsItemContent::Notification(notification) => {
                     Some(from_site(identifier, &notification))
                 }
                 NotificationsItemContent::Tweet { tweet_results } => {
-                    from_post(identifier, &tweet_results)
+                    let is_quote = client_event_info
+                        .and_then(|event| event.element)
+                        .is_some_and(|element| element == "user_quoted_you");
+                    from_post(identifier, &tweet_results, is_quote)
                 }
                 NotificationsItemContent::Unknown => None,
             };
@@ -126,16 +132,19 @@ fn message_of(rich_text: &WireRichText) -> Vec<Fragment> {
     }]
 }
 
-fn from_post(identifier: NotificationIdentifier, results: &TweetResults) -> Option<Notification> {
+fn from_post(
+    identifier: NotificationIdentifier,
+    results: &TweetResults,
+    is_quote: bool,
+) -> Option<Notification> {
     let post = build_post(results.result.as_ref()?.tweet()?, true)?;
-    let kind = if post.quote.is_some() {
-        NotificationKind::Quoted
-    } else {
-        NotificationKind::Mentioned
-    };
     Some(Notification {
         identifier,
-        kind,
+        kind: if is_quote {
+            NotificationKind::Quoted
+        } else {
+            NotificationKind::Mentioned
+        },
         people: vec![post.author.clone()],
         people_count: 1,
         message: Vec::new(),
