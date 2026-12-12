@@ -12,6 +12,8 @@
 - read a post's linked article inside the app with `Shift O`, Read here on its link card, or
   Option-click on the link; it shows the title, author, date and reading time, copies as markdown,
   and offers the browser when the page cannot be read
+- an optional mcp server lets agents list, read and search cached feeds, posts and author threads,
+  and the local bridge settings copy its configuration
 - an optional assistant, off by default, explains a post, summarizes a conversation, translates a
   post and sums up what you missed, with a model on this mac or a remote provider whose key stays
   in the keychain and which is shown what it will receive before the first request

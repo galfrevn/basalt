@@ -17,6 +17,7 @@ import type {
 export interface BridgeStatus {
   address: string;
   token: string;
+  mcpConfiguration: string | null;
 }
 
 export interface Transport {

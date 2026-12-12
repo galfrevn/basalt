@@ -116,6 +116,9 @@ function BridgeRow({ isEnabled }: { isEnabled: boolean }) {
       setBusy(false);
     }
   };
+  const copy = (text: string, failure: string) =>
+    void host.share.copy(text).catch(() => host.failure.set(failure));
+  const configuration = status?.mcpConfiguration ?? null;
   return (
     <div className="flex flex-col gap-space-2">
       {isEnabled && status && (
@@ -126,14 +129,19 @@ function BridgeRow({ isEnabled }: { isEnabled: boolean }) {
             <button
               type="button"
               className="text-link"
-              onClick={() =>
-                void host.share
-                  .copy(status.token)
-                  .catch(() => host.failure.set("The token could not be copied."))
-              }
+              onClick={() => copy(status.token, "The token could not be copied.")}
             >
               Copy token
             </button>
+            {configuration !== null && (
+              <button
+                type="button"
+                className="text-link"
+                onClick={() => copy(configuration, "The MCP configuration could not be copied.")}
+              >
+                Copy MCP configuration
+              </button>
+            )}
           </div>
         </div>
       )}

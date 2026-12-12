@@ -149,6 +149,14 @@ fn main() {
             {
                 log::warn!("reading state not saved on exit");
             }
+            if matches!(event, RunEvent::Exit)
+                && let Some(bridge) = handle.try_state::<Mutex<bridge::Bridge>>()
+            {
+                bridge
+                    .lock()
+                    .unwrap_or_else(|failure| failure.into_inner())
+                    .stop();
+            }
         })
     });
     if outcome.is_err() {

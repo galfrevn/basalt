@@ -37,6 +37,7 @@ export default {
         "repo",
         "ci",
         "assistant",
+        "mcp",
       ],
     ],
     "scope-empty": [2, "never"],
