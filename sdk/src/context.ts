@@ -50,6 +50,9 @@ export interface Context {
     toggle(): void;
     copy(): Promise<void>;
   };
+  readonly inspector: {
+    toggle(): void;
+  };
   readonly bridge?: {
     start(): Disposable;
   };
