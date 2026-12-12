@@ -73,6 +73,26 @@ describe("host", () => {
     ]);
     expect(host.commands.list().some((item) => item.identifier === "optional.command")).toBe(false);
   });
+
+  test("a plugin activated before saved preferences arrives is stopped when disabled", async () => {
+    const connection = createTransport();
+    connection.snapshot = async () => ({
+      ...snapshot,
+      preferences: { ...snapshot.preferences, disabledPlugins: ["optional"] },
+    });
+    const host = createHost(connection);
+    host.activate([
+      definePlugin({
+        identifier: "optional",
+        title: "Optional",
+        setup: (context) => {
+          context.commands.register(command("optional.command"));
+        },
+      }),
+    ]);
+    await host.start();
+    expect(host.commands.list().some((item) => item.identifier === "optional.command")).toBe(false);
+  });
   test("changing text size applies it and sends it to the core", async () => {
     const previous = globalThis.document;
     const root = { dataset: {} as Record<string, string> };

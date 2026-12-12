@@ -125,6 +125,18 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       document.documentElement.dataset.textSize = next.preferences.textSize;
     }
     snapshot.set(reconcile(snapshot.value, next));
+    for (const record of registeredPlugins.values()) {
+      const isEnabled =
+        record.plugin.isRequired ||
+        !next.preferences.disabledPlugins.includes(record.plugin.identifier);
+      if (!isEnabled && record.activation) {
+        record.activation.dispose();
+        delete record.activation;
+      } else if (isEnabled && !record.activation) {
+        const activation = start(record.plugin);
+        if (activation) record.activation = activation;
+      }
+    }
     notices.sync();
   };
 
