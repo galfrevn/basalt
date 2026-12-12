@@ -59,12 +59,25 @@ test("preview exposes a five post author thread only on its conversation", async
   expect((await preview.snapshot()).thread).toBeNull();
 });
 
-test("preview exports a clearly marked sample instead of rendering posts", async () => {
+test("preview exports sample post data as json", async () => {
   const preview = createPreview();
   const entry = (await preview.snapshot()).feed.entries.find((item) => item.kind === "post");
   if (!entry || entry.kind !== "post") throw new Error("missing post");
-  expect(await preview.export([entry.post.identifier], "json")).toBe("Preview output");
+  expect(JSON.parse(await preview.export([entry.post.identifier], "json"))).toMatchObject({
+    identifier: entry.post.identifier,
+    author: { name: entry.post.author.name, handle: entry.post.author.handle },
+  });
   expect(await preview.export([entry.post.identifier], "markdown")).toBe("Preview output");
+});
+
+test("preview exports a selected post after it is filtered", async () => {
+  const preview = createPreview();
+  const entry = (await preview.snapshot()).feed.entries.find((item) => item.kind === "post");
+  if (!entry || entry.kind !== "post") throw new Error("Post unavailable");
+  await preview.setHidden(entry.post.identifier, true);
+  expect(JSON.parse(await preview.export([entry.post.identifier], "json"))).toMatchObject({
+    identifier: entry.post.identifier,
+  });
 });
 
 test("preview post routes use the requested timeline post as focal", () => {

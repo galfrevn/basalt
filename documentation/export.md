@@ -16,4 +16,5 @@ more than one post is requested. Its fields are:
 
 Markdown export keeps post order, links, code, media and quoted posts. Export uses cached posts;
 an unavailable identifier fails the request rather than silently omitting a post.
-Videos are links, and the browser preview copies a marked sample rather than a real export.
+Videos are links. The browser preview produces sample JSON from invented posts; markdown remains a
+marked sample rather than a real export.

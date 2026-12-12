@@ -56,6 +56,22 @@ function recording() {
 }
 
 describe("keyboard", () => {
+  test("the inspector follows keyboard selection and escape closes it", async () => {
+    const host = createHost(createTransport());
+    host.activate(plugins);
+    await host.start();
+    await host.plugins.setEnabled("inspector", true);
+    host.selection.set("first");
+    const target = new EventTarget();
+    const keyboard = installKeyboard(host, target);
+    press(target, { key: "i" });
+    expect(host.inspector.isOpen).toBe(true);
+    press(target, { key: "j" });
+    expect(host.selection.current).toBe("second");
+    press(target, { key: "Escape" });
+    expect(host.inspector.isOpen).toBe(false);
+    keyboard.dispose();
+  });
   test("the article copy shortcut uses the thread export instead of the selected post", async () => {
     const connection = createTransport();
     connection.exportThread = async () => "thread markdown";

@@ -16,6 +16,24 @@ function command(identifier: string, keys: readonly string[] = []) {
 }
 
 describe("host", () => {
+  test("the inspector command toggles only for a selected post and stops when disabled", async () => {
+    const host = createHost(createTransport());
+    host.activate(plugins);
+    await host.start();
+    await host.plugins.setEnabled("inspector", true);
+    expect(host.commands.bound("i")?.identifier).toBe("inspector.toggle");
+    await host.commands.run("inspector.toggle");
+    expect(host.inspector.isOpen).toBe(false);
+    host.selection.set("first");
+    await host.commands.run("inspector.toggle");
+    expect(host.inspector.isOpen).toBe(true);
+    await host.commands.run("inspector.toggle");
+    expect(host.inspector.isOpen).toBe(false);
+    await host.commands.run("inspector.toggle");
+    await host.plugins.setEnabled("inspector", false);
+    expect(host.inspector.isOpen).toBe(false);
+    expect(host.commands.bound("i")).toBeUndefined();
+  });
   test("another plugin cannot open the reader while it is disabled", async () => {
     const connection = createTransport();
     const host = createHost(connection);

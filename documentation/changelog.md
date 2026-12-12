@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- inspect a selected post's export and facts in an optional developer panel
 - article reading preserves conversation selection, follows the longest author thread, and uses the chosen column width
 - copy an article thread from the command palette or shortcut sheet, without acting on hidden conversation posts
 - read connected author threads as articles, with a keyboard shortcut and an optional reader plugin

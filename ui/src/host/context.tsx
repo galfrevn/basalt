@@ -138,3 +138,8 @@ export function useReader(): boolean {
   const { reader } = useHost();
   return useObserved(reader.subscribe, () => reader.isOpen);
 }
+
+export function useInspector(): boolean {
+  const { inspector } = useHost();
+  return useObserved(inspector.subscribe, () => inspector.isOpen);
+}
