@@ -1,36 +1,13 @@
 use basalt_model::{Action, ActionKind, Entry, Post, Visit};
 
+use super::wish::Wish;
+
 const REPLY_LIMIT: usize = 280;
 
 pub fn apply(post: &mut Post, kind: ActionKind) {
-    let Post {
-        counts,
-        is_liked,
-        is_reposted,
-        is_bookmarked,
-        ..
-    } = post;
-    match kind {
-        ActionKind::Like => mark(is_liked, &mut counts.likes, true),
-        ActionKind::Unlike => mark(is_liked, &mut counts.likes, false),
-        ActionKind::Repost => mark(is_reposted, &mut counts.reposts, true),
-        ActionKind::UndoRepost => mark(is_reposted, &mut counts.reposts, false),
-        ActionKind::Bookmark => mark(is_bookmarked, &mut counts.bookmarks, true),
-        ActionKind::RemoveBookmark => mark(is_bookmarked, &mut counts.bookmarks, false),
-        ActionKind::Reply => {}
+    if let Some(wish) = Wish::of(kind) {
+        wish.show(post);
     }
-}
-
-fn mark(flag: &mut bool, count: &mut u32, is_wanted: bool) {
-    if *flag == is_wanted {
-        return;
-    }
-    *flag = is_wanted;
-    *count = if is_wanted {
-        count.saturating_add(1)
-    } else {
-        count.saturating_sub(1)
-    };
 }
 
 pub fn inverse(kind: ActionKind) -> ActionKind {
@@ -72,6 +49,20 @@ pub fn each_post(entry: &mut Entry, visit: &mut impl FnMut(&mut Post)) {
     if let Some(quote) = post.quote.as_deref_mut() {
         visit(quote);
     }
+}
+
+pub fn posts_in(entry: &Entry) -> impl Iterator<Item = &Post> {
+    let post = match entry {
+        Entry::Post(entry) => Some(&entry.post),
+        Entry::Notification(entry) => entry.notification.post.as_ref(),
+        Entry::Visit(entry) => match &entry.visit {
+            Visit::Post { post } | Visit::Article { post, .. } => Some(post),
+            Visit::Profile { .. } | Visit::Search { .. } => None,
+        },
+        Entry::Person(_) | Entry::List(_) => None,
+    };
+    post.into_iter()
+        .chain(post.and_then(|post| post.quote.as_deref()))
 }
 
 #[cfg(test)]
@@ -153,5 +144,9 @@ mod tests {
             visited.push(post.identifier.0.clone())
         });
         assert_eq!(visited, ["outer", "inner"]);
+        let read: Vec<&str> = posts_in(&entry)
+            .map(|post| post.identifier.0.as_str())
+            .collect();
+        assert_eq!(read, ["outer", "inner"]);
     }
 }

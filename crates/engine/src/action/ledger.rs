@@ -1,11 +1,35 @@
-use std::collections::VecDeque;
+use basalt_model::{Action, ActionKind, Delivery, Notice, Post, PostEntry, PostIdentifier};
 
-use basalt_model::{Action, ActionKind, Notice, PostIdentifier};
+use super::wish::Wish;
 
-struct Pending {
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Phase {
+    Queued,
+    Running,
+    Kept,
+    Unsent,
+}
+
+struct Tracked {
     token: u64,
     action: Action,
-    is_running: bool,
+    phase: Phase,
+    draft: Option<PostEntry>,
+}
+
+impl Tracked {
+    fn is_unsettled(&self) -> bool {
+        matches!(self.phase, Phase::Queued | Phase::Running)
+    }
+
+    fn wish(&self) -> Option<Wish> {
+        Wish::of(self.action.kind())
+    }
+
+    fn touches(&self, identifier: &PostIdentifier, wish: Wish) -> bool {
+        self.action.identifier() == identifier
+            && self.wish().is_some_and(|own| own.facet == wish.facet)
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -15,72 +39,199 @@ pub enum Step {
     Idle,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Begun {
+    Queued,
+    Withdrawn,
+    Ignored,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Failure {
+    Reverted(Action),
+    Withdrawn,
+    Unsent,
+}
+
 #[derive(Default)]
 pub struct Ledger {
-    queue: VecDeque<Pending>,
+    tracked: Vec<Tracked>,
     issued: u64,
     notice: Option<Notice>,
 }
 
 impl Ledger {
-    pub fn begin(&mut self, action: Action) -> bool {
-        if self.is_pending(action.identifier()) {
-            return false;
+    pub fn toggle(&mut self, action: Action) -> Begun {
+        let Some(wish) = Wish::of(action.kind()) else {
+            return Begun::Ignored;
+        };
+        let identifier = action.identifier().clone();
+        let latest = self
+            .tracked
+            .iter()
+            .rposition(|tracked| tracked.is_unsettled() && tracked.touches(&identifier, wish));
+        match latest {
+            Some(position) if self.tracked[position].action.kind() == action.kind() => {
+                Begun::Ignored
+            }
+            Some(position) if self.tracked[position].phase == Phase::Queued => {
+                self.tracked.remove(position);
+                Begun::Withdrawn
+            }
+            Some(_) => {
+                self.push(action, None);
+                Begun::Queued
+            }
+            None => {
+                self.tracked.retain(|tracked| {
+                    tracked.phase != Phase::Kept || !tracked.touches(&identifier, wish)
+                });
+                self.push(action, None);
+                Begun::Queued
+            }
         }
+    }
+
+    pub fn reply(&mut self, action: Action, draft: impl FnOnce(u64) -> PostEntry) -> Begun {
+        let draft = draft(self.issued + 1);
+        self.push(action, Some(draft));
+        Begun::Queued
+    }
+
+    fn push(&mut self, action: Action, draft: Option<PostEntry>) {
         self.issued += 1;
-        self.queue.push_back(Pending {
+        self.tracked.push(Tracked {
             token: self.issued,
             action,
-            is_running: false,
+            phase: Phase::Queued,
+            draft,
         });
-        true
     }
 
     pub fn step(&mut self) -> Step {
-        match self.queue.front_mut() {
+        if self
+            .tracked
+            .iter()
+            .any(|tracked| tracked.phase == Phase::Running)
+        {
+            return Step::Busy;
+        }
+        match self
+            .tracked
+            .iter_mut()
+            .find(|tracked| tracked.phase == Phase::Queued)
+        {
             None => Step::Idle,
-            Some(pending) if pending.is_running => Step::Busy,
-            Some(pending) => {
-                pending.is_running = true;
+            Some(tracked) => {
+                tracked.phase = Phase::Running;
                 Step::Run {
-                    token: pending.token,
-                    action: pending.action.clone(),
+                    token: tracked.token,
+                    action: tracked.action.clone(),
                 }
             }
         }
     }
 
     pub fn running(&self, kind: ActionKind, identifier: &PostIdentifier) -> Option<u64> {
-        self.queue
+        self.tracked
             .iter()
-            .find(|pending| {
-                pending.is_running
-                    && pending.action.kind() == kind
-                    && pending.action.identifier() == identifier
+            .find(|tracked| {
+                tracked.phase == Phase::Running
+                    && tracked.action.kind() == kind
+                    && tracked.action.identifier() == identifier
             })
-            .map(|pending| pending.token)
+            .map(|tracked| tracked.token)
     }
 
-    pub fn settle(&mut self, token: u64) -> Option<Action> {
-        let position = self
-            .queue
+    fn running_position(&self, token: u64) -> Option<usize> {
+        self.tracked
             .iter()
-            .position(|pending| pending.token == token)?;
-        self.queue.remove(position).map(|pending| pending.action)
+            .position(|tracked| tracked.token == token && tracked.phase == Phase::Running)
     }
 
-    pub fn actions(&self) -> impl Iterator<Item = &Action> {
-        self.queue.iter().map(|pending| &pending.action)
+    pub fn succeed(&mut self, token: u64) -> bool {
+        let Some(position) = self.running_position(token) else {
+            return false;
+        };
+        let Some(wish) = self.tracked[position].wish() else {
+            self.tracked.remove(position);
+            return true;
+        };
+        let identifier = self.tracked[position].action.identifier().clone();
+        self.tracked[position].phase = Phase::Kept;
+        self.tracked.retain(|tracked| {
+            tracked.token == token
+                || tracked.phase != Phase::Kept
+                || !tracked.touches(&identifier, wish)
+        });
+        true
     }
 
-    pub fn identifiers(&self) -> Vec<PostIdentifier> {
-        self.actions()
-            .map(|action| action.identifier().clone())
-            .collect()
+    pub fn fail(&mut self, token: u64) -> Option<Failure> {
+        let position = self.running_position(token)?;
+        let kind = self.tracked[position].action.kind();
+        let Some(wish) = self.tracked[position].wish() else {
+            self.tracked[position].phase = Phase::Unsent;
+            self.report(kind);
+            return Some(Failure::Unsent);
+        };
+        let failed = self.tracked.remove(position);
+        let undo = self.tracked.iter().position(|tracked| {
+            tracked.phase == Phase::Queued && tracked.touches(failed.action.identifier(), wish)
+        });
+        if let Some(undo) = undo {
+            self.tracked.remove(undo);
+            return Some(Failure::Withdrawn);
+        }
+        self.report(kind);
+        Some(Failure::Reverted(failed.action))
+    }
+
+    pub fn release(&mut self, token: u64) -> bool {
+        let count = self.tracked.len();
+        self.tracked
+            .retain(|tracked| tracked.token != token || tracked.is_unsettled());
+        self.tracked.len() != count
+    }
+
+    pub fn agree(&mut self, post: &Post) {
+        self.tracked.retain(|tracked| {
+            tracked.phase != Phase::Kept
+                || tracked.action.identifier() != &post.identifier
+                || !tracked.wish().is_some_and(|wish| wish.is_shown(post))
+        });
+    }
+
+    pub fn effects(&self) -> impl Iterator<Item = &Action> {
+        self.tracked
+            .iter()
+            .filter(|tracked| tracked.phase != Phase::Unsent)
+            .map(|tracked| &tracked.action)
+    }
+
+    pub fn pending(&self) -> Vec<PostIdentifier> {
+        let mut pending: Vec<PostIdentifier> = Vec::new();
+        for tracked in self.tracked.iter().filter(|tracked| tracked.is_unsettled()) {
+            if !pending.contains(tracked.action.identifier()) {
+                pending.push(tracked.action.identifier().clone());
+            }
+        }
+        pending
+    }
+
+    pub fn drafts(&self) -> impl Iterator<Item = (&PostEntry, Delivery)> {
+        self.tracked.iter().filter_map(|tracked| {
+            let delivery = match tracked.phase {
+                Phase::Queued | Phase::Running => Delivery::Sending,
+                Phase::Unsent => Delivery::Failed,
+                Phase::Kept => return None,
+            };
+            Some((tracked.draft.as_ref()?, delivery))
+        })
     }
 
     pub fn is_idle(&self) -> bool {
-        self.queue.is_empty()
+        !self.tracked.iter().any(Tracked::is_unsettled)
     }
 
     pub fn report(&mut self, kind: ActionKind) {
@@ -96,11 +247,6 @@ impl Ledger {
 
     pub fn notice(&self) -> Option<&Notice> {
         self.notice.as_ref()
-    }
-
-    fn is_pending(&self, identifier: &PostIdentifier) -> bool {
-        self.actions()
-            .any(|action| action.identifier() == identifier)
     }
 }
 
@@ -120,28 +266,97 @@ fn failure(kind: ActionKind) -> &'static str {
 mod tests {
     use super::*;
 
+    fn action(kind: ActionKind, identifier: &str) -> Action {
+        let identifier = PostIdentifier(String::from(identifier));
+        match kind {
+            ActionKind::Like => Action::Like { identifier },
+            ActionKind::Unlike => Action::Unlike { identifier },
+            ActionKind::Repost => Action::Repost { identifier },
+            ActionKind::UndoRepost => Action::UndoRepost { identifier },
+            ActionKind::Bookmark => Action::Bookmark { identifier },
+            ActionKind::RemoveBookmark => Action::RemoveBookmark { identifier },
+            ActionKind::Reply => Action::Reply {
+                identifier,
+                text: String::from("calm"),
+            },
+        }
+    }
+
     fn like(identifier: &str) -> Action {
-        Action::Like {
-            identifier: PostIdentifier(String::from(identifier)),
+        action(ActionKind::Like, identifier)
+    }
+
+    fn run(ledger: &mut Ledger) -> u64 {
+        match ledger.step() {
+            Step::Run { token, .. } => token,
+            other => panic!("expected an action to run, found {other:?}"),
         }
     }
 
     #[test]
-    fn a_second_gesture_on_a_pending_post_is_ignored() {
+    fn gestures_on_different_facets_of_one_post_are_all_queued() {
         let mut ledger = Ledger::default();
-        assert!(ledger.begin(like("1")));
-        assert!(!ledger.begin(Action::Bookmark {
-            identifier: PostIdentifier(String::from("1")),
-        }));
-        assert!(ledger.begin(like("2")));
-        assert_eq!(ledger.identifiers().len(), 2);
+        assert_eq!(ledger.toggle(like("1")), Begun::Queued);
+        assert_eq!(
+            ledger.toggle(action(ActionKind::Bookmark, "1")),
+            Begun::Queued
+        );
+        assert_eq!(ledger.toggle(like("2")), Begun::Queued);
+        assert_eq!(
+            ledger.pending(),
+            [
+                PostIdentifier(String::from("1")),
+                PostIdentifier(String::from("2"))
+            ]
+        );
+    }
+
+    #[test]
+    fn the_same_wish_twice_is_ignored() {
+        let mut ledger = Ledger::default();
+        ledger.toggle(like("1"));
+        assert_eq!(ledger.toggle(like("1")), Begun::Ignored);
+        run(&mut ledger);
+        assert_eq!(ledger.toggle(like("1")), Begun::Ignored);
+    }
+
+    #[test]
+    fn the_opposite_wish_before_the_action_runs_withdraws_it() {
+        let mut ledger = Ledger::default();
+        ledger.toggle(like("1"));
+        assert_eq!(
+            ledger.toggle(action(ActionKind::Unlike, "1")),
+            Begun::Withdrawn
+        );
+        assert_eq!(ledger.step(), Step::Idle);
+        assert!(ledger.is_idle());
+    }
+
+    #[test]
+    fn the_opposite_wish_while_the_action_runs_is_queued_after_it() {
+        let mut ledger = Ledger::default();
+        ledger.toggle(like("1"));
+        let first = run(&mut ledger);
+        assert_eq!(
+            ledger.toggle(action(ActionKind::Unlike, "1")),
+            Begun::Queued
+        );
+        assert_eq!(ledger.step(), Step::Busy);
+        assert!(ledger.succeed(first));
+        assert_eq!(
+            ledger.step(),
+            Step::Run {
+                token: 2,
+                action: action(ActionKind::Unlike, "1")
+            }
+        );
     }
 
     #[test]
     fn actions_run_one_at_a_time_in_the_order_they_were_asked() {
         let mut ledger = Ledger::default();
-        ledger.begin(like("1"));
-        ledger.begin(like("2"));
+        ledger.toggle(like("1"));
+        ledger.toggle(like("2"));
         assert_eq!(
             ledger.step(),
             Step::Run {
@@ -150,7 +365,7 @@ mod tests {
             }
         );
         assert_eq!(ledger.step(), Step::Busy);
-        assert_eq!(ledger.settle(1), Some(like("1")));
+        assert!(ledger.succeed(1));
         assert_eq!(
             ledger.step(),
             Step::Run {
@@ -158,15 +373,15 @@ mod tests {
                 action: like("2")
             }
         );
-        ledger.settle(2);
+        ledger.succeed(2);
         assert_eq!(ledger.step(), Step::Idle);
     }
 
     #[test]
     fn only_the_running_action_answers_a_confirmation() {
         let mut ledger = Ledger::default();
-        ledger.begin(like("1"));
-        ledger.begin(like("2"));
+        ledger.toggle(like("1"));
+        ledger.toggle(like("2"));
         ledger.step();
         let first = PostIdentifier(String::from("1"));
         let second = PostIdentifier(String::from("2"));
@@ -178,10 +393,65 @@ mod tests {
     #[test]
     fn a_settled_token_settles_nothing_the_second_time() {
         let mut ledger = Ledger::default();
-        ledger.begin(like("1"));
-        assert!(ledger.settle(1).is_some());
-        assert!(ledger.settle(1).is_none());
+        ledger.toggle(like("1"));
+        let token = run(&mut ledger);
+        assert!(ledger.succeed(token));
+        assert!(!ledger.succeed(token));
+        assert_eq!(ledger.fail(token), None);
         assert!(ledger.is_idle());
+    }
+
+    #[test]
+    fn a_confirmed_wish_is_kept_until_a_page_agrees() {
+        let mut ledger = Ledger::default();
+        ledger.toggle(like("1"));
+        let token = run(&mut ledger);
+        ledger.succeed(token);
+        assert_eq!(ledger.effects().count(), 1);
+        let mut post = crate::feed::tests::make_post("1");
+        ledger.agree(&post);
+        assert_eq!(ledger.effects().count(), 1);
+        post.is_liked = true;
+        ledger.agree(&post);
+        assert_eq!(ledger.effects().count(), 0);
+    }
+
+    #[test]
+    fn a_released_wish_is_forgotten_but_an_unsettled_one_is_not() {
+        let mut ledger = Ledger::default();
+        ledger.toggle(like("1"));
+        let token = run(&mut ledger);
+        assert!(!ledger.release(token));
+        ledger.succeed(token);
+        assert!(ledger.release(token));
+        assert_eq!(ledger.effects().count(), 0);
+    }
+
+    #[test]
+    fn a_failure_with_its_undo_waiting_leaves_no_notice() {
+        let mut ledger = Ledger::default();
+        ledger.toggle(like("1"));
+        let token = run(&mut ledger);
+        ledger.toggle(action(ActionKind::Unlike, "1"));
+        assert_eq!(ledger.fail(token), Some(Failure::Withdrawn));
+        assert!(ledger.is_idle());
+        assert_eq!(ledger.notice(), None);
+    }
+
+    #[test]
+    fn a_failed_reply_stays_as_unsent_until_released() {
+        let mut ledger = Ledger::default();
+        let basalt_model::Entry::Post(draft) = crate::feed::tests::make_entry("draft") else {
+            unreachable!()
+        };
+        ledger.reply(action(ActionKind::Reply, "1"), |_| draft.clone());
+        assert_eq!(ledger.drafts().count(), 1);
+        let token = run(&mut ledger);
+        assert_eq!(ledger.fail(token), Some(Failure::Unsent));
+        let delivery: Vec<Delivery> = ledger.drafts().map(|(_, delivery)| delivery).collect();
+        assert_eq!(delivery, [Delivery::Failed]);
+        assert!(ledger.release(token));
+        assert_eq!(ledger.drafts().count(), 0);
     }
 
     #[test]

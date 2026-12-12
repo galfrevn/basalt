@@ -11,7 +11,7 @@ use tauri::utils::config::BackgroundThrottlingPolicy;
 use tauri::webview::WebviewBuilder;
 use tauri::{AppHandle, Emitter, LogicalSize, Manager, Runtime, Url, Webview, WebviewUrl, Window};
 
-use crate::action::Step;
+use crate::action::{Begun, Step};
 use crate::delivery::{Delivery, delay};
 use crate::error::EngineError;
 use crate::feed::Arrival;
@@ -46,6 +46,7 @@ const LOAD_MORE_PATIENCE: Duration = Duration::from_secs(4);
 const OPEN_PATIENCE: Duration = Duration::from_secs(8);
 const REFRESH_INTERVAL: Duration = Duration::from_secs(20);
 const ACTION_PATIENCE: Duration = Duration::from_secs(20);
+const ACTION_HOLD: Duration = Duration::from_secs(120);
 const DELIVERY_PATIENCE: Duration = Duration::from_secs(1);
 
 struct Shared<S: Site, R: Runtime> {
@@ -184,9 +185,16 @@ impl<S: Site, R: Runtime> Engine<S, R> {
     }
 
     pub fn act(&self, action: Action) {
-        if !self.shared.update(|state| state.act(action)) {
-            log::info!("action ignored");
-            return;
+        match self.shared.update(|state| state.act(action)) {
+            Begun::Ignored => {
+                log::info!("action ignored");
+                return;
+            }
+            Begun::Withdrawn => {
+                log::info!("action withdrawn before it ran");
+                return;
+            }
+            Begun::Queued => {}
         }
         if self.shared.state().session() == Session::SignedIn {
             self.shared.advance();
@@ -213,11 +221,17 @@ impl<S: Site, R: Runtime> Engine<S, R> {
             return;
         }
         if let Some(confirmation) = self.shared.site.confirm(address, body) {
-            let is_settled = self.shared.update(|state| {
-                state.capture_generation() == Some(generation) && state.confirm(&confirmation)
+            let settled = self.shared.update(|state| {
+                (state.capture_generation() == Some(generation))
+                    .then(|| state.confirm(&confirmation))
+                    .flatten()
             });
-            log::info!("action confirmation captured is_settled={is_settled}");
-            if is_settled {
+            log::info!(
+                "action confirmation captured is_settled={}",
+                settled.is_some()
+            );
+            if let Some(token) = settled {
+                self.shared.hold(token);
                 self.shared.advance();
             }
             return;
@@ -799,6 +813,7 @@ impl<S: Site, R: Runtime> Shared<S, R> {
                 if self.perform(&action).is_err() {
                     log::warn!("action script failed");
                     self.update(|state| state.abandon(token));
+                    self.hold(token);
                     self.advance();
                     return;
                 }
@@ -829,7 +844,20 @@ impl<S: Site, R: Runtime> Shared<S, R> {
                     "action ended without a confirmation elapsed_ms={}",
                     started.elapsed().as_millis()
                 );
+                shared.hold(token);
                 shared.advance();
+            }
+        });
+    }
+
+    fn hold(self: &Arc<Self>, token: u64) {
+        let shared = Arc::downgrade(self);
+        thread::spawn(move || {
+            thread::sleep(ACTION_HOLD);
+            if let Some(shared) = shared.upgrade()
+                && shared.update(|state| state.release(token))
+            {
+                log::info!("action outcome released");
             }
         });
     }

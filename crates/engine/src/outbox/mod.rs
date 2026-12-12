@@ -53,6 +53,7 @@ fn changes(previous: &Snapshot, next: &Snapshot) -> Vec<Change> {
         trends,
         pending,
         notice,
+        outgoing,
         restore_position,
         left_off,
         kept,
@@ -92,6 +93,9 @@ fn changes(previous: &Snapshot, next: &Snapshot) -> Vec<Change> {
     }
     if notice != &next.notice {
         changes.push(Change::Notice(next.notice.clone()));
+    }
+    if outgoing != &next.outgoing {
+        changes.push(Change::Outgoing(next.outgoing.clone()));
     }
     if restore_position != &next.restore_position {
         changes.push(Change::RestorePosition(next.restore_position.clone()));

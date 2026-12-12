@@ -4,12 +4,13 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant, SystemTime};
 
 use basalt_model::{
-    Action, ActionKind, Author, Capture, Confirmation, DigestRules, Entry, Feed, FeedStatus,
-    Filtered, HomeTab, KeptFeed, Location, Page, Portrait, Position, Post, PostEntry,
-    PostIdentifier, Session, Snapshot, Surface, Trend, Visit,
+    Action, ActionKind, Author, AuthorIdentifier, Capture, Confirmation, Counts, DigestRules,
+    Entry, EntryIdentifier, Feed, FeedStatus, Filtered, Fragment, HomeTab, KeptFeed, Location,
+    Outgoing, Page, Portrait, Position, Post, PostEntry, PostIdentifier, Session, Snapshot,
+    Surface, Trend, Visit,
 };
 
-use crate::action::{Ledger, Step, apply, inverse, is_sendable};
+use crate::action::{Begun, Failure, Ledger, Step, Wish, apply, inverse, is_sendable, posts_in};
 use crate::conversation::Outline;
 use crate::digest::{self, Selection};
 use crate::feed::{Arrival, Cache, Slot};
@@ -42,6 +43,41 @@ fn first_visible(rules: &Rules, entries: &[Entry], positions: &[Position]) -> Op
             })
         })
         .cloned()
+}
+
+fn published_now() -> String {
+    crate::history::stamp(SystemTime::now())
+}
+
+fn draft(
+    token: u64,
+    parent: &PostIdentifier,
+    author: Author,
+    text: String,
+    created_at: String,
+) -> PostEntry {
+    let identifier = format!("draft-{token}");
+    PostEntry {
+        identifier: EntryIdentifier(identifier.clone()),
+        post: Post {
+            identifier: PostIdentifier(identifier),
+            author,
+            created_at,
+            text: vec![Fragment::Text { text }],
+            media: Vec::new(),
+            counts: Counts::default(),
+            quote: None,
+            permalink: String::new(),
+            is_liked: false,
+            is_reposted: false,
+            is_bookmarked: false,
+        },
+        reply_to: Some(parent.clone()),
+        reposted_by: None,
+        is_promoted: false,
+        is_pinned: false,
+        line: None,
+    }
 }
 
 pub struct State {
@@ -394,7 +430,10 @@ impl State {
         {
             self.request_restore(tab);
         }
-        for action in self.ledger.actions() {
+        for post in capture.page.entries.iter().flat_map(posts_in) {
+            self.ledger.agree(post);
+        }
+        for action in self.ledger.effects() {
             let (identifier, kind) = (action.identifier(), action.kind());
             self.feeds.each_post(|post| {
                 if &post.identifier == identifier {
@@ -429,22 +468,64 @@ impl State {
         self.receive(capture)
     }
 
-    pub fn act(&mut self, action: Action) -> bool {
-        let (identifier, kind) = (action.identifier().clone(), action.kind());
-        let is_accepted = matches!(self.session, Session::SignedIn | Session::Resuming)
+    pub fn act(&mut self, action: Action) -> Begun {
+        let is_ready = matches!(self.session, Session::SignedIn | Session::Resuming)
             && is_sendable(&action)
-            && self.ledger.begin(action);
-        if is_accepted {
+            && !self.is_shown(&action);
+        if !is_ready {
+            return Begun::Ignored;
+        }
+        let (identifier, kind) = (action.identifier().clone(), action.kind());
+        let begun = match &action {
+            Action::Reply { text, .. } => {
+                let (author, text) = (self.reader(), text.clone());
+                self.ledger.reply(action, |token| {
+                    draft(token, &identifier, author, text, published_now())
+                })
+            }
+            _ => self.ledger.toggle(action),
+        };
+        if begun != Begun::Ignored {
             self.mark(&identifier, kind);
         }
-        is_accepted
+        begun
+    }
+
+    fn is_shown(&self, action: &Action) -> bool {
+        let Some(wish) = Wish::of(action.kind()) else {
+            return false;
+        };
+        self.feeds
+            .entries()
+            .flat_map(posts_in)
+            .find(|post| &post.identifier == action.identifier())
+            .is_some_and(|post| wish.is_shown(post))
+    }
+
+    fn reader(&self) -> Author {
+        let handle = self.viewer.clone().unwrap_or_default();
+        self.known_author(&handle)
+            .or_else(|| {
+                self.feeds
+                    .entries()
+                    .flat_map(posts_in)
+                    .find(|post| post.author.handle.eq_ignore_ascii_case(&handle))
+                    .map(|post| post.author.clone())
+            })
+            .unwrap_or_else(|| Author {
+                identifier: AuthorIdentifier(handle.clone()),
+                name: handle.clone(),
+                handle,
+                avatar: None,
+                is_verified: false,
+            })
     }
 
     pub fn next_action(&mut self) -> Step {
         self.ledger.step()
     }
 
-    pub fn confirm(&mut self, confirmation: &Confirmation) -> bool {
+    pub fn confirm(&mut self, confirmation: &Confirmation) -> Option<u64> {
         match confirmation {
             Confirmation::Replied { parent, reply } => {
                 self.feeds.insert_reply(parent, reply);
@@ -455,39 +536,44 @@ impl State {
                 identifier,
             } => self.settle_reply(identifier),
             Confirmation::Succeeded { kind, identifier } => {
-                self.mark(identifier, *kind);
-                self.ledger
-                    .running(*kind, identifier)
-                    .and_then(|token| self.ledger.settle(token))
-                    .is_some()
+                let Some(token) = self.ledger.running(*kind, identifier) else {
+                    if !self.ledger.pending().contains(identifier) {
+                        self.mark(identifier, *kind);
+                    }
+                    return None;
+                };
+                self.ledger.succeed(token).then_some(token)
             }
-            Confirmation::Failed { kind, identifier } => self
-                .ledger
-                .running(*kind, identifier)
-                .is_some_and(|token| self.abandon(token)),
+            Confirmation::Failed { kind, identifier } => {
+                let token = self.ledger.running(*kind, identifier)?;
+                self.abandon(token).then_some(token)
+            }
         }
     }
 
     pub fn abandon(&mut self, token: u64) -> bool {
-        let Some(action) = self.ledger.settle(token) else {
+        let Some(failure) = self.ledger.fail(token) else {
             return false;
         };
-        self.mark(action.identifier(), inverse(action.kind()));
-        self.ledger.report(action.kind());
+        if let Failure::Reverted(action) = failure {
+            self.mark(action.identifier(), inverse(action.kind()));
+        }
         true
     }
 
-    fn settle_reply(&mut self, parent: &PostIdentifier) -> bool {
-        let Some(token) = self.ledger.running(ActionKind::Reply, parent) else {
-            return false;
-        };
-        self.ledger.settle(token);
+    pub fn release(&mut self, token: u64) -> bool {
+        self.ledger.release(token)
+    }
+
+    fn settle_reply(&mut self, parent: &PostIdentifier) -> Option<u64> {
+        let token = self.ledger.running(ActionKind::Reply, parent)?;
+        self.ledger.succeed(token);
         self.feeds.each_post(|post| {
             if &post.identifier == parent {
                 post.counts.replies = post.counts.replies.saturating_add(1);
             }
         });
-        true
+        Some(token)
     }
 
     fn mark(&mut self, identifier: &PostIdentifier, kind: ActionKind) {
@@ -684,6 +770,23 @@ impl State {
             }
         }
         if let Surface::Post { identifier } = &slot.surface {
+            let mut store = slot.store.entries().to_vec();
+            for (draft, _) in self.ledger.drafts() {
+                let Some(parent) = &draft.reply_to else {
+                    continue;
+                };
+                for list in [&mut store, &mut entries] {
+                    let below = list
+                        .iter()
+                        .position(|entry| {
+                            matches!(entry, Entry::Post(entry) if &entry.post.identifier == parent)
+                        })
+                        .map(|position| position + 1);
+                    if let Some(below) = below {
+                        list.insert(below, Entry::Post(draft.clone()));
+                    }
+                }
+            }
             entries = Outline {
                 focal: identifier,
                 focal_position: slot.store.focal_position(),
@@ -695,7 +798,7 @@ impl State {
                     .iter()
                     .any(|plugin| plugin == CONVERSATION_PLUGIN),
             }
-            .arrange(slot.store.entries(), entries);
+            .arrange(&store, entries);
         }
         Feed {
             status: slot.status,
@@ -730,7 +833,15 @@ impl State {
             thread: self.thread(),
             preferences: self.preferences.current().clone(),
             trends: self.trends.clone(),
-            pending: self.ledger.identifiers(),
+            pending: self.ledger.pending(),
+            outgoing: self
+                .ledger
+                .drafts()
+                .map(|(draft, delivery)| Outgoing {
+                    entry: draft.identifier.clone(),
+                    delivery,
+                })
+                .collect(),
             notice: self.ledger.notice().cloned(),
             restore_position: current.restore.clone(),
             left_off,
@@ -1092,8 +1203,8 @@ mod tests {
     use crate::refresh::{self, Refresh};
     use crate::session::{ABANDONED, STEADY};
     use basalt_model::{
-        Author, AuthorIdentifier, Counts, Cursor, Entry, EntryIdentifier, Fragment, Header,
-        HomeTab, Page, Post, PostEntry, Profile, ProfileTab,
+        Author, AuthorIdentifier, Counts, Cursor, Delivery, Entry, EntryIdentifier, Fragment,
+        Header, HomeTab, Page, Post, PostEntry, Profile, ProfileTab,
     };
 
     fn state() -> State {
@@ -1765,7 +1876,7 @@ mod tests {
     #[test]
     fn actions_on_a_resumed_home_wait_for_the_session_and_vanish_on_sign_out() {
         let (_folder, mut state) = resumed(r#"{"theme":"dark"}"#, &["first"]);
-        assert!(state.act(like("first")));
+        assert_eq!(state.act(like("first")), Begun::Queued);
         assert!(shown_post(&state, "first").is_liked);
         assert_eq!(state.snapshot().pending, [PostIdentifier("first".into())]);
         for _ in 0..STEADY {
@@ -2794,6 +2905,12 @@ mod tests {
         }
     }
 
+    fn unlike(identifier: &str) -> Action {
+        Action::Unlike {
+            identifier: PostIdentifier(String::from(identifier)),
+        }
+    }
+
     fn shown_post(state: &State, identifier: &str) -> Post {
         state
             .snapshot()
@@ -2805,6 +2922,11 @@ mod tests {
                 _ => None,
             })
             .expect("the post is shown")
+    }
+
+    fn liked(state: &State, identifier: &str) -> (bool, u32) {
+        let post = shown_post(state, identifier);
+        (post.is_liked, post.counts.likes)
     }
 
     fn running(state: &mut State) -> u64 {
@@ -2821,14 +2943,30 @@ mod tests {
         }
     }
 
+    fn failed(kind: ActionKind, identifier: &str) -> Confirmation {
+        Confirmation::Failed {
+            kind,
+            identifier: PostIdentifier(String::from(identifier)),
+        }
+    }
+
+    fn liked_page(identifiers: &[&str]) -> Capture {
+        let mut capture = page(identifiers, None);
+        for entry in &mut capture.page.entries {
+            if let Entry::Post(entry) = entry {
+                entry.post.is_liked = true;
+                entry.post.counts.likes = 1;
+            }
+        }
+        capture
+    }
+
     #[test]
     fn an_action_changes_the_post_at_once_in_every_cached_feed_and_marks_it_pending() {
         let mut state = ready();
         state.receive(&captured(following(), &["1"], None));
-        assert!(state.act(like("1")));
-        let post = shown_post(&state, "1");
-        assert!(post.is_liked);
-        assert_eq!(post.counts.likes, 1);
+        assert_eq!(state.act(like("1")), Begun::Queued);
+        assert_eq!(liked(&state, "1"), (true, 1));
         assert_eq!(
             state.snapshot().pending,
             [PostIdentifier(String::from("1"))]
@@ -2838,40 +2976,121 @@ mod tests {
     }
 
     #[test]
-    fn a_second_gesture_on_a_pending_post_changes_nothing() {
+    fn a_like_and_a_bookmark_on_one_post_are_both_shown_at_once() {
         let mut state = ready();
         state.act(like("1"));
-        assert!(!state.act(Action::Bookmark {
-            identifier: PostIdentifier(String::from("1")),
-        }));
-        assert!(!shown_post(&state, "1").is_bookmarked);
+        assert_eq!(
+            state.act(Action::Bookmark {
+                identifier: PostIdentifier(String::from("1")),
+            }),
+            Begun::Queued
+        );
+        let post = shown_post(&state, "1");
+        assert!(post.is_liked && post.is_bookmarked);
+        assert_eq!(
+            state.snapshot().pending,
+            [PostIdentifier(String::from("1"))]
+        );
+    }
+
+    #[test]
+    fn a_gesture_for_the_state_already_shown_changes_nothing() {
+        let mut state = ready();
+        assert_eq!(state.act(unlike("1")), Begun::Ignored);
+        state.act(like("1"));
+        assert_eq!(state.act(like("1")), Begun::Ignored);
+        assert_eq!(liked(&state, "1"), (true, 1));
+    }
+
+    #[test]
+    fn a_second_tap_before_the_action_runs_withdraws_it_and_sends_nothing() {
+        let mut state = ready();
+        state.act(like("1"));
+        assert_eq!(state.act(unlike("1")), Begun::Withdrawn);
+        assert_eq!(liked(&state, "1"), (false, 0));
+        assert!(state.snapshot().pending.is_empty());
+        assert_eq!(state.next_action(), Step::Idle);
+    }
+
+    #[test]
+    fn a_second_tap_while_the_action_runs_shows_the_undo_at_once_and_queues_it() {
+        let mut state = ready();
+        state.act(like("1"));
+        let token = running(&mut state);
+        assert_eq!(state.act(unlike("1")), Begun::Queued);
+        assert_eq!(liked(&state, "1"), (false, 0));
+        assert_eq!(
+            state.confirm(&confirmed(ActionKind::Like, "1")),
+            Some(token)
+        );
+        assert_eq!(liked(&state, "1"), (false, 0));
+        assert_eq!(
+            state.next_action(),
+            Step::Run {
+                token: token + 1,
+                action: unlike("1")
+            }
+        );
+        state.receive(&liked_page(&["1"]));
+        assert_eq!(liked(&state, "1"), (false, 0));
+    }
+
+    #[test]
+    fn a_third_tap_withdraws_the_queued_undo_and_keeps_the_running_wish() {
+        let mut state = ready();
+        state.act(like("1"));
+        running(&mut state);
+        state.act(unlike("1"));
+        assert_eq!(state.act(like("1")), Begun::Withdrawn);
+        assert_eq!(liked(&state, "1"), (true, 1));
+        assert_eq!(state.next_action(), Step::Busy);
+    }
+
+    #[test]
+    fn when_the_first_action_fails_its_waiting_undo_is_dropped_without_a_notice() {
+        let mut state = ready();
+        state.act(like("1"));
+        let token = running(&mut state);
+        state.act(unlike("1"));
+        assert_eq!(state.confirm(&failed(ActionKind::Like, "1")), Some(token));
+        assert_eq!(liked(&state, "1"), (false, 0));
+        assert!(state.snapshot().pending.is_empty());
+        assert_eq!(state.snapshot().notice, None);
+        assert_eq!(state.next_action(), Step::Idle);
     }
 
     #[test]
     fn a_reply_with_no_text_is_not_accepted() {
         let mut state = ready();
-        assert!(!state.act(Action::Reply {
-            identifier: PostIdentifier(String::from("1")),
-            text: String::from("  "),
-        }));
+        assert_eq!(
+            state.act(Action::Reply {
+                identifier: PostIdentifier(String::from("1")),
+                text: String::from("  "),
+            }),
+            Begun::Ignored
+        );
         assert!(state.snapshot().pending.is_empty());
+        assert!(state.snapshot().outgoing.is_empty());
     }
 
     #[test]
     fn actions_wait_until_the_reader_is_signed_in() {
         let mut state = state();
         state.receive(&page(&["1"], None));
-        assert!(!state.act(like("1")));
+        assert_eq!(state.act(like("1")), Begun::Ignored);
     }
 
     #[test]
     fn a_confirmation_settles_the_running_action_and_keeps_the_change() {
         let mut state = ready();
         state.act(like("1"));
-        running(&mut state);
-        assert!(state.confirm(&confirmed(ActionKind::Like, "1")));
+        let token = running(&mut state);
+        assert_eq!(
+            state.confirm(&confirmed(ActionKind::Like, "1")),
+            Some(token)
+        );
         assert!(state.snapshot().pending.is_empty());
-        assert!(shown_post(&state, "1").is_liked);
+        assert_eq!(liked(&state, "1"), (true, 1));
         assert_eq!(state.snapshot().notice, None);
         assert_eq!(state.next_action(), Step::Idle);
     }
@@ -2883,8 +3102,9 @@ mod tests {
         state.act(like("1"));
         state.act(like("2"));
         running(&mut state);
-        assert!(!state.confirm(&confirmed(ActionKind::Like, "2")));
+        assert_eq!(state.confirm(&confirmed(ActionKind::Like, "2")), None);
         assert_eq!(state.snapshot().pending.len(), 2);
+        assert_eq!(liked(&state, "2"), (true, 1));
     }
 
     #[test]
@@ -2892,13 +3112,8 @@ mod tests {
         let mut state = ready();
         state.act(like("1"));
         running(&mut state);
-        assert!(state.confirm(&Confirmation::Failed {
-            kind: ActionKind::Like,
-            identifier: PostIdentifier(String::from("1")),
-        }));
-        let post = shown_post(&state, "1");
-        assert!(!post.is_liked);
-        assert_eq!(post.counts.likes, 0);
+        assert!(state.confirm(&failed(ActionKind::Like, "1")).is_some());
+        assert_eq!(liked(&state, "1"), (false, 0));
         assert!(state.snapshot().pending.is_empty());
         assert_eq!(
             state.snapshot().notice.map(|notice| notice.text),
@@ -2928,45 +3143,113 @@ mod tests {
         state.act(like("1"));
         let token = running(&mut state);
         state.abandon(token);
-        assert!(!state.confirm(&confirmed(ActionKind::Like, "1")));
-        let post = shown_post(&state, "1");
-        assert!(post.is_liked);
-        assert_eq!(post.counts.likes, 1);
+        assert_eq!(state.confirm(&confirmed(ActionKind::Like, "1")), None);
+        assert_eq!(liked(&state, "1"), (true, 1));
     }
 
     #[test]
-    fn a_page_that_arrives_while_an_action_is_pending_keeps_the_change() {
+    fn a_stale_page_while_an_action_is_pending_keeps_the_change() {
         let mut state = ready();
         state.act(like("1"));
         state.receive(&page(&["1"], None));
-        let post = shown_post(&state, "1");
-        assert!(post.is_liked);
-        assert_eq!(post.counts.likes, 1);
+        assert_eq!(liked(&state, "1"), (true, 1));
     }
 
     #[test]
-    fn a_confirmed_reply_appears_under_its_parent_and_counts_once() {
+    fn a_stale_page_right_after_the_confirmation_keeps_the_change() {
+        let mut state = ready();
+        state.act(like("1"));
+        let token = running(&mut state);
+        state.confirm(&confirmed(ActionKind::Like, "1"));
+        state.receive(&page(&["1"], None));
+        assert_eq!(liked(&state, "1"), (true, 1));
+        assert!(state.release(token));
+        state.receive(&page(&["1"], None));
+        assert_eq!(liked(&state, "1"), (false, 0));
+    }
+
+    #[test]
+    fn a_page_that_agrees_with_the_change_ends_the_hold() {
+        let mut state = ready();
+        state.act(like("1"));
+        let token = running(&mut state);
+        state.confirm(&confirmed(ActionKind::Like, "1"));
+        state.receive(&liked_page(&["1"]));
+        assert_eq!(liked(&state, "1"), (true, 1));
+        assert!(!state.release(token));
+        state.receive(&page(&["1"], None));
+        assert_eq!(liked(&state, "1"), (false, 0));
+    }
+
+    fn conversation(state: &mut State) {
         let parent = Surface::Post {
             identifier: PostIdentifier(String::from("1")),
         };
-        let mut state = ready();
         state.receive(&captured(parent.clone(), &["1", "2"], None));
         state.open(parent);
-        state.act(Action::Reply {
+        state.set_viewer(String::from("a"));
+    }
+
+    fn reply(text: &str) -> Action {
+        Action::Reply {
             identifier: PostIdentifier(String::from("1")),
-            text: String::from("calm"),
-        });
+            text: String::from(text),
+        }
+    }
+
+    fn outgoing(state: &State) -> Vec<(String, Delivery)> {
+        state
+            .snapshot()
+            .outgoing
+            .into_iter()
+            .map(|outgoing| (outgoing.entry.0, outgoing.delivery))
+            .collect()
+    }
+
+    #[test]
+    fn a_sent_reply_shows_at_once_under_its_parent_as_sending() {
+        let mut state = ready();
+        conversation(&mut state);
+        assert_eq!(state.act(reply("calm")), Begun::Queued);
+        assert_eq!(identifiers(&state), ["1", "2", "draft-1"]);
+        let draft = shown_post(&state, "draft-1");
+        assert_eq!(draft.author.handle, "a");
+        assert_eq!(
+            draft.text,
+            [Fragment::Text {
+                text: String::from("calm")
+            }]
+        );
+        assert_eq!(
+            outgoing(&state),
+            [(String::from("draft-1"), Delivery::Sending)]
+        );
+        state.receive(&captured(
+            Surface::Post {
+                identifier: PostIdentifier(String::from("1")),
+            },
+            &["1", "2"],
+            None,
+        ));
+        assert_eq!(identifiers(&state), ["1", "2", "draft-1"]);
+    }
+
+    #[test]
+    fn a_confirmed_reply_takes_the_place_of_the_sending_one_and_counts_once() {
+        let mut state = ready();
+        conversation(&mut state);
+        state.act(reply("calm"));
         running(&mut state);
-        let mut reply = crate::feed::tests::make_post("answer");
-        reply.text = vec![Fragment::Text {
+        let mut answer = crate::feed::tests::make_post("answer");
+        answer.text = vec![Fragment::Text {
             text: String::from("calm"),
         }];
         let confirmation = Confirmation::Replied {
             parent: PostIdentifier(String::from("1")),
-            reply: Box::new(reply),
+            reply: Box::new(answer),
         };
-        assert!(state.confirm(&confirmation));
-        assert!(!state.confirm(&confirmation));
+        assert!(state.confirm(&confirmation).is_some());
+        assert!(state.confirm(&confirmation).is_none());
         assert_eq!(identifiers(&state), ["1", "2", "reply-answer"]);
         let parent = state
             .snapshot()
@@ -2982,6 +3265,29 @@ mod tests {
         assert_eq!(parent, Some(EntryIdentifier(String::from("1"))));
         assert_eq!(shown_post(&state, "1").counts.replies, 1);
         assert!(state.snapshot().pending.is_empty());
+        assert!(state.snapshot().outgoing.is_empty());
+    }
+
+    #[test]
+    fn a_failed_reply_stays_marked_as_failed_with_a_notice_until_released() {
+        let mut state = ready();
+        conversation(&mut state);
+        state.act(reply("calm"));
+        let token = running(&mut state);
+        assert!(state.abandon(token));
+        assert_eq!(identifiers(&state), ["1", "2", "draft-1"]);
+        assert_eq!(
+            outgoing(&state),
+            [(String::from("draft-1"), Delivery::Failed)]
+        );
+        assert_eq!(
+            state.snapshot().notice.map(|notice| notice.text),
+            Some(String::from("Could not send the reply"))
+        );
+        assert_eq!(shown_post(&state, "1").counts.replies, 0);
+        assert!(state.release(token));
+        assert_eq!(identifiers(&state), ["1", "2"]);
+        assert!(state.snapshot().outgoing.is_empty());
     }
 
     #[test]
