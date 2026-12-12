@@ -98,9 +98,9 @@ fn main() {
         .on_window_event(|window, event| {
             if matches!(event, WindowEvent::CloseRequested { .. })
                 && let Some(engine) = window.try_state::<Arc<Core>>()
-                && engine.flush_positions().is_err()
+                && engine.flush().is_err()
             {
-                log::warn!("reading position not saved on close");
+                log::warn!("reading state not saved on close");
             }
             if let WindowEvent::Resized(_) = event
                 && let Some(engine) = window.try_state::<Arc<Core>>()
@@ -114,9 +114,9 @@ fn main() {
         app.run(|handle, event| {
             if matches!(event, RunEvent::ExitRequested { .. })
                 && let Some(engine) = handle.try_state::<Arc<Core>>()
-                && engine.flush_positions().is_err()
+                && engine.flush().is_err()
             {
-                log::warn!("reading position not saved on exit");
+                log::warn!("reading state not saved on exit");
             }
         })
     });

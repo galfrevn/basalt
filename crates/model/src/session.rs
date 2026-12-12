@@ -6,6 +6,7 @@ use ts_rs::TS;
 #[ts(export)]
 pub enum Session {
     Starting,
+    Resuming,
     SignedOut,
     SigningIn,
     SignedIn,

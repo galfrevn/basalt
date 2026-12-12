@@ -19,10 +19,14 @@ pub struct Slot {
 
 impl Slot {
     fn new(surface: Surface) -> Self {
+        let store = match surface {
+            Surface::Home { .. } => Store::merging(),
+            _ => Store::new(),
+        };
         Self {
             surface,
             status: FeedStatus::Loading,
-            store: Store::new(),
+            store,
             header: None,
             updated_at: None,
             has_conversation: false,
@@ -37,7 +41,7 @@ impl Slot {
                 self.has_conversation = true;
             }
         }
-        if matches!(arrival, Arrival::Replace | Arrival::Append) {
+        if matches!(arrival, Arrival::Replace | Arrival::Merge | Arrival::Append) {
             self.status = FeedStatus::Ready;
         }
         arrival
@@ -84,16 +88,18 @@ impl Cache {
         self.slots.truncate(CAPACITY);
     }
 
+    pub fn restore(&mut self, surface: Surface, entries: Vec<Entry>) {
+        let position = self.place(surface);
+        let slot = &mut self.slots[position];
+        slot.store.receive(&Page {
+            entries,
+            ..Page::default()
+        });
+        slot.status = FeedStatus::Cached;
+    }
+
     pub fn receive(&mut self, surface: Surface, page: &Page, header: Option<&Header>) -> Arrival {
-        let surface = normalize(surface);
-        let position = match self.position(&surface) {
-            Some(position) => position,
-            None => {
-                self.slots.insert(1, Slot::new(surface));
-                self.slots.truncate(CAPACITY);
-                1
-            }
-        };
+        let position = self.place(surface);
         let slot = &mut self.slots[position];
         let is_header_only = header.is_some() && page.requested.is_none() && is_empty(page);
         let arrival = if is_header_only {
@@ -169,6 +175,15 @@ impl Cache {
                 slot.store.insert_after(parent, entry.clone());
             }
         }
+    }
+
+    fn place(&mut self, surface: Surface) -> usize {
+        let surface = normalize(surface);
+        self.position(&surface).unwrap_or_else(|| {
+            self.slots.insert(1, Slot::new(surface));
+            self.slots.truncate(CAPACITY);
+            1
+        })
     }
 
     fn position(&self, surface: &Surface) -> Option<usize> {

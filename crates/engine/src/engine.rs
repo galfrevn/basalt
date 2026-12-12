@@ -4,7 +4,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use basalt_model::{
-    Action, Layout, Location, Position, PostIdentifier, Session, Site, Snapshot, Surface,
+    Action, HomeTab, Layout, Location, Position, PostIdentifier, Session, Site, Snapshot, Surface,
 };
 use tauri::utils::config::BackgroundThrottlingPolicy;
 use tauri::webview::WebviewBuilder;
@@ -12,6 +12,8 @@ use tauri::{AppHandle, Emitter, LogicalSize, Manager, Runtime, Url, Webview, Web
 
 use crate::action::Step;
 use crate::error::EngineError;
+use crate::feed::Arrival;
+use crate::home::HomeFile;
 use crate::placement::Placement;
 use crate::position::Deadline;
 use crate::pursuit::{self, Pursuit};
@@ -48,6 +50,8 @@ struct Shared<S: Site, R: Runtime> {
     window: OnceLock<Window<R>>,
     webview: OnceLock<Webview<R>>,
     position_deadline: Mutex<Deadline>,
+    home: Mutex<HomeFile>,
+    home_deadline: Mutex<Deadline>,
 }
 
 pub struct Engine<S: Site, R: Runtime = tauri::Wry> {
@@ -56,14 +60,28 @@ pub struct Engine<S: Site, R: Runtime = tauri::Wry> {
 
 impl<S: Site, R: Runtime> Engine<S, R> {
     pub fn new(site: S, handle: AppHandle<R>, storage: PathBuf) -> Self {
+        let started = Instant::now();
+        let home = HomeFile::open(&storage);
+        let mut state = State::new(storage);
+        let mut resumed = 0;
+        for tab in [HomeTab::ForYou, HomeTab::Following] {
+            resumed += home.entries(tab).len();
+            state.resume(tab, home.entries(tab).to_vec());
+        }
+        log::info!(
+            "home resumed entries={resumed} elapsed_ms={}",
+            started.elapsed().as_millis()
+        );
         Self {
             shared: Arc::new(Shared {
                 site,
                 handle,
-                state: Mutex::new(State::new(storage)),
+                state: Mutex::new(state),
                 window: OnceLock::new(),
                 webview: OnceLock::new(),
                 position_deadline: Mutex::new(Deadline::default()),
+                home: Mutex::new(home),
+                home_deadline: Mutex::new(Deadline::default()),
             }),
         }
     }
@@ -114,7 +132,11 @@ impl<S: Site, R: Runtime> Engine<S, R> {
             log::info!("action ignored");
             return;
         }
-        self.shared.advance();
+        if self.shared.state().session() == Session::SignedIn {
+            self.shared.advance();
+        } else {
+            log::info!("action waits for the session");
+        }
     }
 
     pub fn capture(&self, address: &str, body: &str) {
@@ -151,6 +173,9 @@ impl<S: Site, R: Runtime> Engine<S, R> {
                     capture.page.entries.len(),
                     started.elapsed().as_millis()
                 );
+                if arrival != Arrival::Ignored && matches!(capture.surface, Surface::Home { .. }) {
+                    self.shared.save_home_later();
+                }
             }
             Ok(None) => {}
             Err(_) => log::warn!("captured page unreadable"),
@@ -280,6 +305,7 @@ impl<S: Site, R: Runtime> Engine<S, R> {
             let shared = Arc::downgrade(&self.shared);
             thread::spawn(move || save_position(shared));
         }
+        self.shared.save_home_later();
     }
 
     pub fn acknowledge_restore(&self, surface: Surface) {
@@ -287,13 +313,22 @@ impl<S: Site, R: Runtime> Engine<S, R> {
             .update(|state| state.acknowledge_restore(&surface));
     }
 
-    pub fn flush_positions(&self) -> Result<(), EngineError> {
+    pub fn flush(&self) -> Result<(), EngineError> {
         let mut deadline = self
             .shared
             .position_deadline
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
-        Ok(deadline.flush(|| self.shared.state().preferences.save_positions())?)
+        let positions = deadline.flush(|| self.shared.state().preferences.save_positions());
+        drop(deadline);
+        self.shared
+            .home_deadline
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clear();
+        let home = self.shared.save_home();
+        positions?;
+        Ok(home?)
     }
 
     pub fn set_words(&self, source: String, words: Vec<String>) {
@@ -342,9 +377,74 @@ fn save_position<S: Site, R: Runtime>(shared: Weak<Shared<S, R>>) {
     }
 }
 
+fn save_home<S: Site, R: Runtime>(shared: Weak<Shared<S, R>>) {
+    loop {
+        let Some(shared) = shared.upgrade() else {
+            return;
+        };
+        let mut deadline = shared
+            .home_deadline
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let Some(remaining) = deadline.remaining(Instant::now()) else {
+            return;
+        };
+        if remaining.is_zero() {
+            deadline.clear();
+            drop(deadline);
+            if shared.save_home().is_err() {
+                log::warn!("home not saved");
+            }
+            return;
+        }
+        drop(deadline);
+        drop(shared);
+        thread::sleep(remaining);
+    }
+}
+
 impl<S: Site, R: Runtime> Shared<S, R> {
     fn state(&self) -> MutexGuard<'_, State> {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn home(&self) -> MutexGuard<'_, HomeFile> {
+        self.home.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn save_home_later(self: &Arc<Self>) {
+        let is_new = self
+            .home_deadline
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .schedule(Instant::now());
+        if is_new {
+            let shared = Arc::downgrade(self);
+            thread::spawn(move || save_home(shared));
+        }
+    }
+
+    fn save_home(&self) -> std::io::Result<()> {
+        let started = Instant::now();
+        let (generation, windows) = {
+            let state = self.state();
+            (state.session_generation(), state.home_windows())
+        };
+        let entries: usize = windows.iter().map(|(_, entries)| entries.len()).sum();
+        if self.home().save(generation, windows)? {
+            log::info!(
+                "home saved entries={entries} elapsed_ms={}",
+                started.elapsed().as_millis()
+            );
+        }
+        Ok(())
+    }
+
+    fn forget_home(&self) {
+        let generation = self.state().session_generation();
+        if self.home().forget(generation).is_err() {
+            log::warn!("home not forgotten");
+        }
     }
 
     fn update<Output>(&self, change: impl FnOnce(&mut State) -> Output) -> Output {
@@ -388,6 +488,9 @@ impl<S: Site, R: Runtime> Shared<S, R> {
     fn choose(&self, session: Session) -> Result<(), EngineError> {
         self.update(|state| state.choose(session));
         log::info!("session chosen session={session:?}");
+        if session == Session::SigningIn {
+            self.forget_home();
+        }
         self.place()
     }
 
@@ -401,6 +504,9 @@ impl<S: Site, R: Runtime> Shared<S, R> {
             state.session()
         };
         log::info!("session observed session={session:?}");
+        if session == Session::SignedOut && location == Location::SignIn {
+            self.forget_home();
+        }
         if session == Session::SignedIn {
             self.arrive();
         } else if self.place().is_err() {
@@ -412,9 +518,7 @@ impl<S: Site, R: Runtime> Shared<S, R> {
         if self.place().is_err() {
             log::warn!("site placement failed after signing in");
         }
-        if self.navigate().is_err() {
-            log::warn!("navigation failed after signing in");
-        }
+        self.advance();
     }
 
     fn navigate(self: &Arc<Self>) -> Result<(), EngineError> {
