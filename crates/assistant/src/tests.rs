@@ -6,6 +6,8 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use serde::Deserialize;
+
 use basalt_model::{
     AssistantEvent, AssistantFailure, AssistantTask, Author, AuthorIdentifier, Counts, Fragment,
     HomeTab, Post, PostIdentifier,
@@ -188,14 +190,36 @@ fn the_request_body_is_a_streamed_chat_with_the_chosen_model() {
     let (head, body) = request.split_once("\r\n\r\n").unwrap();
     assert!(head.starts_with("POST /v1/chat/completions HTTP/1.1"));
     assert!(!head.contains("Authorization"));
-    let body: serde_json::Map<String, serde_json::value::Value> =
-        serde_json::from_str(body).unwrap();
-    assert_eq!(body["model"], "small-model");
-    assert_eq!(body["stream"], true);
-    assert_eq!(body["stream_options"]["include_usage"], true);
-    assert_eq!(body["messages"][0]["role"], "system");
-    assert_eq!(body["messages"][1]["role"], "user");
-    assert_eq!(body["messages"][1]["content"], "Hola");
+    let body: Sent = serde_json::from_str(body).unwrap();
+    assert_eq!(body.model, "small-model");
+    assert!(body.stream);
+    assert!(body.stream_options.include_usage);
+    let roles: Vec<&str> = body
+        .messages
+        .iter()
+        .map(|message| message.role.as_str())
+        .collect();
+    assert_eq!(roles, ["system", "user"]);
+    assert_eq!(body.messages[1].content, "Hola");
+}
+
+#[derive(Deserialize)]
+struct Sent {
+    model: String,
+    stream: bool,
+    stream_options: SentOptions,
+    messages: Vec<SentMessage>,
+}
+
+#[derive(Deserialize)]
+struct SentOptions {
+    include_usage: bool,
+}
+
+#[derive(Deserialize)]
+struct SentMessage {
+    role: String,
+    content: String,
 }
 
 #[test]
