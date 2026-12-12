@@ -32,6 +32,14 @@ When an open post has a connected thread by its author, choose Read as article o
 or `Command Shift C` copies the author thread, including links, code, media and quotes. Only
 posts already loaded and not filtered are included. The Reader plugin can be turned off in Settings.
 
+Replies in an open post nest under the post they answer, the author's own replies first. Thread
+lines show which reply answers which, up to four levels deep; deeper replies, and replies the page
+has not loaded, sit behind Continue this thread, which opens that reply as its own post. Press `h`
+or the left arrow on a selected reply to fold its replies, again to go to its parent, and the right
+arrow to show them again or step into the first one; `shift p` selects the parent post. The header
+shows which reply sits at the top of the screen, how many there are and how long after the post it
+came. The Conversation plugin can be turned off in Settings to show replies in the site's order.
+
 Rest the pointer on an author's name or avatar, or on a mention, for half a second to see a card
 with their avatar, name, handle, bio, counts and whether they follow you, as far as Basalt already
 knows them from what it has loaded; tabbing to a name or mention does the same. A link shows its
@@ -86,12 +94,12 @@ only when you click or press a key.
 
 The sidebar on the left leads to Home, Search, Notifications, Bookmarks, Lists and your Profile,
 and folds into a rail of icons. The reading column sits in the middle, and a context panel can
-open on the right. Settings, at the foot of the sidebar, choose among six themes and accent colors,
-a font for text and one for code, from a suggested set or any font installed on your Mac, a text
-size on a slider, which optional plugins are enabled, whether the sidebar is collapsed, a
-comfortable or wide column, a comfortable or compact density and whether the context panel shows,
-and whether the reading position is restored; Basalt remembers them between launches. If a chosen
-font is uninstalled, the next launch goes back to the system font.
+slide in over it from the right. Settings, at the foot of the sidebar, choose among six themes and
+accent colors, a font for text and one for code, from a suggested set or any font installed on your
+Mac, a text size on a slider, which optional plugins are enabled, whether the sidebar is collapsed,
+a comfortable or wide column, a comfortable or compact density and whether the context panel
+shows, and whether the reading position is restored; Basalt remembers them between launches. If a
+chosen font is uninstalled, the next launch goes back to the system font.
 
 Focus mode hides the sidebar and context panel, centers the reading column and keeps post actions
 quiet until hovered or selected. Turn it on in Layout settings or with `z`; press `z` or Escape to

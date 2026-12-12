@@ -1,6 +1,12 @@
-import { isSameSurface, type Entry, type Feed as SurfaceFeed, type Surface } from "@basalt/sdk";
+import {
+  isSameSurface,
+  type Entry,
+  type Feed as SurfaceFeed,
+  type PostEntry,
+  type Surface,
+} from "@basalt/sdk";
 import { MessageSquareText } from "lucide-react";
-import { lazy, Suspense, useRef } from "react";
+import { lazy, Suspense, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/arc/button/button";
 import { Feed, type FeedRow } from "@/components/feed/feed";
 import { Spinner } from "@/components/spinner";
@@ -17,6 +23,7 @@ import { isActiveSurface } from "@/timeline/activity";
 import { FocalPost } from "@/timeline/focal";
 import { Post } from "@/timeline/post";
 import { Placeholder } from "@/timeline/placeholder";
+import { createAnchor, Progress } from "@/timeline/progress";
 import { Empty } from "./empty";
 
 const Reader = lazy(() => import("./reader").then((screen) => ({ default: screen.Reader })));
@@ -31,6 +38,7 @@ const estimatedHeight = {
   media: 300,
   focalMedia: 440,
   quote: 110,
+  continuation: 28,
 };
 
 const loading: SurfaceFeed = { status: "loading", entries: [], filtered: [] };
@@ -57,22 +65,27 @@ function estimate(entry: Entry): number {
     ) *
       estimatedHeight.line +
     (post.media.length ? (isFocal ? estimatedHeight.focalMedia : estimatedHeight.media) : 0) +
-    (post.quote ? estimatedHeight.quote : 0)
+    (post.quote ? estimatedHeight.quote : 0) +
+    (entry.line?.isCollapsed || entry.line?.hasMore ? estimatedHeight.continuation : 0)
   );
 }
 
-function renderRow(entry: Entry, row: FeedRow) {
-  if (entry.kind !== "post") return null;
-  return entry.line?.isFocal === true ? (
-    <FocalPost
-      entry={entry}
-      position={row.position}
-      total={row.total}
-      isSelected={row.isSelected}
-    />
-  ) : (
-    <Post entry={entry} position={row.position} total={row.total} isSelected={row.isSelected} />
-  );
+function focalOf(entries: readonly Entry[]): PostEntry | null {
+  const focal = entries.find((entry) => entry.kind === "post" && entry.line?.isFocal);
+  return focal?.kind === "post" ? focal : null;
+}
+
+function rendering(size: number) {
+  return function renderRow(entry: Entry, row: FeedRow) {
+    if (entry.kind !== "post") return null;
+    const position = entry.line?.ordinal ?? row.position;
+    const total = entry.line ? size : row.total;
+    return entry.line?.isFocal === true ? (
+      <FocalPost entry={entry} position={position} total={total} isSelected={row.isSelected} />
+    ) : (
+      <Post entry={entry} position={position} total={total} isSelected={row.isSelected} />
+    );
+  };
 }
 
 export function PostScreen({ surface }: { surface: Extract<Surface, { kind: "post" }> }) {
@@ -83,6 +96,13 @@ export function PostScreen({ surface }: { surface: Extract<Surface, { kind: "pos
   const isReaderEnabled = useSnapshotValue(
     (snapshot) => !snapshot.preferences.disabledPlugins.includes("reader"),
   );
+  const isConversationEnabled = useSnapshotValue(
+    (snapshot) => !snapshot.preferences.disabledPlugins.includes("conversation"),
+  );
+  const [anchor] = useState(createAnchor);
+  const focal = useMemo(() => focalOf(feed.entries), [feed.entries]);
+  const size = focal?.line ? focal.line.ordinal + focal.line.replies : -1;
+  const renderRow = useMemo(() => rendering(size), [size]);
   const isReading = useReader();
   const isActive = useRouteValue((route) => isActiveSurface(route, surface)) && isShown;
   const selection = useSelection(surface);
@@ -106,11 +126,16 @@ export function PostScreen({ surface }: { surface: Extract<Surface, { kind: "pos
       title="Post"
       label="Post"
       actions={
-        isActive && thread && isReaderEnabled ? (
-          <Button variant="ghost" size="sm" onClick={host.reader.toggle}>
-            Read as article
-          </Button>
-        ) : null
+        <div className="flex items-center gap-space-3">
+          {isConversationEnabled && focal && (
+            <Progress entries={feed.entries} focal={focal} anchor={anchor} />
+          )}
+          {isActive && thread && isReaderEnabled && (
+            <Button variant="ghost" size="sm" onClick={host.reader.toggle}>
+              Read as article
+            </Button>
+          )}
+        </div>
       }
     >
       <Feed
@@ -123,6 +148,7 @@ export function PostScreen({ surface }: { surface: Extract<Surface, { kind: "pos
         isBusy={feed.status !== "ready"}
         isActive={isActive}
         onEndReached={loadMore}
+        onAnchorChange={anchor.report}
       >
         {isLoading && (
           <div role="status">

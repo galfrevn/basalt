@@ -1,7 +1,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { Alert } from "@/components/arc/alert/alert";
 import { Kbd } from "@/components/arc/kbd/kbd";
-import { useCopied, useFailure, useHost, useLayout, useSnapshotValue } from "@/host/context";
+import { useCopied, useFailure, useHost, useLayoutValue, useSnapshotValue } from "@/host/context";
 import { Dialogs } from "./dialogs";
 import { Frame } from "./frame";
 import { Hover } from "./hover";
@@ -34,7 +34,9 @@ export function PendingKeys() {
 export function Shell() {
   const host = useHost();
   const session = useSnapshotValue((snapshot) => snapshot.session);
-  const { width, density, isFocusMode } = useLayout();
+  const width = useLayoutValue((layout) => layout.width);
+  const density = useLayoutValue((layout) => layout.density);
+  const isFocusMode = useLayoutValue((layout) => layout.isFocusMode);
   const failure = useFailure();
   const isCopied = useCopied();
   const [message, setMessage] = useState(failure);
@@ -47,6 +49,7 @@ export function Shell() {
       data-density={density}
       data-focus={isFocusMode || undefined}
     >
+      <div className="absolute inset-x-0 top-0 z-20 h-titlebar" data-tauri-drag-region />
       <Titlebar />
       {session === "signedIn" || session === "resuming" ? (
         <main className="min-h-0 flex-1">

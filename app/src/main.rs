@@ -133,6 +133,7 @@ fn main() {
             commands::set_words,
             commands::set_hidden,
             commands::set_muted,
+            commands::set_collapsed,
             commands::set_assistant,
             commands::consent_assistant,
             commands::assistant_key,

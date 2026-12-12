@@ -58,6 +58,9 @@ export interface Context {
     toggle(): void;
     copy(): Promise<void>;
   };
+  readonly conversation: {
+    setCollapsed(post: PostIdentifier, isCollapsed: boolean): Promise<void>;
+  };
   readonly inspector: {
     toggle(): void;
   };

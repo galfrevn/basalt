@@ -84,6 +84,7 @@ export interface ApplicationHost {
   };
   readonly layout: Context["layout"];
   readonly filter: Pick<Context["filter"], "setHidden" | "setMuted">;
+  readonly conversation: Context["conversation"];
   readonly share: Context["share"];
   readonly reader: Context["reader"] & {
     readonly isOpen: boolean;
@@ -340,6 +341,13 @@ export function createHost(transport: Transport, report: Report = () => {}): App
         attempt(() => transport.setHidden(post, isHidden), "The filter could not be updated."),
       setMuted: (handle, isMuted) =>
         attempt(() => transport.setMuted(handle, isMuted), "The filter could not be updated."),
+    },
+    conversation: {
+      setCollapsed: (post, isCollapsed) =>
+        attempt(
+          () => transport.setCollapsed(post, isCollapsed),
+          "The replies could not be folded.",
+        ),
     },
     failure,
     pendingKeys,

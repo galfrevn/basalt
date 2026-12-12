@@ -72,6 +72,11 @@ export function useLayout(): Layout {
   return useObserved(host.subscribe, () => host.snapshot.preferences.layout);
 }
 
+export function useLayoutValue<Value>(select: (layout: Layout) => Value): Value {
+  const host = useHost();
+  return useObserved(host.subscribe, () => select(host.snapshot.preferences.layout));
+}
+
 export function useProfile(handle: string): Profile | null {
   const host = useHost();
   return useObserved(host.subscribe, () => {
@@ -160,6 +165,11 @@ export function useIsLinkShown(): boolean {
 export function useAssistant(): AssistantView {
   const { assistant } = useHost();
   return useObserved(assistant.subscribe, () => assistant.current);
+}
+
+export function useIsAssisting(): boolean {
+  const { assistant } = useHost();
+  return useObserved(assistant.subscribe, () => assistant.current.phase !== "closed");
 }
 
 export function useHovercard(): Hovercard | null {

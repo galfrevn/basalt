@@ -418,6 +418,11 @@ impl<S: Site, R: Runtime> Engine<S, R> {
             .update(|state| state.set_hidden(identifier, is_hidden))?)
     }
 
+    pub fn set_collapsed(&self, post: PostIdentifier, is_collapsed: bool) {
+        self.shared
+            .update(|state| state.set_collapsed(post, is_collapsed));
+    }
+
     pub fn set_muted(&self, handle: String, is_muted: bool) -> Result<(), EngineError> {
         Ok(self
             .shared
