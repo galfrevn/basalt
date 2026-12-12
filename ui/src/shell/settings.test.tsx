@@ -36,6 +36,23 @@ test("disabling the focus plugin leaves focus and hides its layout toggle", asyn
   expect(html).toContain("Read with fewer distractions.");
 });
 
+test("the focus command preserves the context panel preference", async () => {
+  const host = createHost(createPreview());
+  await host.start();
+  host.activate(plugins);
+  await host.layout.update({ isContextOpen: true });
+  await host.commands.run("focus.toggle");
+  expect(host.snapshot.preferences.layout).toMatchObject({
+    isFocusMode: true,
+    isContextOpen: true,
+  });
+  await host.commands.run("focus.toggle");
+  expect(host.snapshot.preferences.layout).toMatchObject({
+    isFocusMode: false,
+    isContextOpen: true,
+  });
+});
+
 test("settings show appearance layout and plugin sections with required switches disabled", async () => {
   const host = createHost(createPreview());
   await host.start();

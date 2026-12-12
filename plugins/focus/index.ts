@@ -12,9 +12,7 @@ export const focus = definePlugin({
       keys: ["z"],
       run: () => {
         const isFocusMode = !context.snapshot.preferences.layout.isFocusMode;
-        return context.layout.update(
-          isFocusMode ? { isFocusMode, isContextOpen: false } : { isFocusMode },
-        );
+        return context.layout.update({ isFocusMode });
       },
     });
   },

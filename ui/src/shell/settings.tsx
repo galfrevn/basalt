@@ -236,9 +236,7 @@ export function Choices() {
             <Toggle
               label="Focus mode"
               isOn={layout.isFocusMode}
-              onChange={(isFocusMode) =>
-                update(isFocusMode ? { isFocusMode, isContextOpen: false } : { isFocusMode })
-              }
+              onChange={(isFocusMode) => update({ isFocusMode })}
             />
           )}
         <Setting
