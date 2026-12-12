@@ -2,9 +2,11 @@ export interface Span {
   first: number;
   last: number;
   isNearEnd: boolean;
+  anchor: number;
+  isAtTop: boolean;
 }
 
-const empty: Span = { first: 0, last: -1, isNearEnd: false };
+const empty: Span = { first: 0, last: -1, isNearEnd: false, anchor: 0, isAtTop: true };
 const negligible = 0.01;
 
 export function startsOf(
@@ -44,6 +46,8 @@ export function spanOf(
     first: indexAt(starts, top - overscan),
     last: indexAt(starts, bottom),
     isNearEnd: bottom >= (starts.at(-1) ?? 0),
+    anchor: indexAt(starts, top),
+    isAtTop: top <= negligible,
   };
 }
 
@@ -86,7 +90,13 @@ export function createLayout(initialHeight: number, overscanRatio: number): Layo
 
   const refresh = () => {
     const next = spanOf(starts, top, height, height * overscanRatio);
-    if (next.first !== span.first || next.last !== span.last || next.isNearEnd !== span.isNearEnd)
+    if (
+      next.first !== span.first ||
+      next.last !== span.last ||
+      next.isNearEnd !== span.isNearEnd ||
+      next.anchor !== span.anchor ||
+      next.isAtTop !== span.isAtTop
+    )
       span = next;
   };
 
