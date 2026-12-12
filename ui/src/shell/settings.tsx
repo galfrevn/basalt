@@ -1,6 +1,6 @@
 import type { Density, Layout, Width } from "@basalt/sdk";
 import { Settings2 } from "lucide-react";
-import { useId } from "react";
+import { Dialog, DialogContent, DialogTrigger } from "@/components/arc/dialog/dialog";
 import { Kbd } from "@/components/arc/kbd/kbd";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/arc/popover/popover";
 import SegmentedControl from "@/components/arc/segmented-control/segmented-control";
@@ -8,6 +8,7 @@ import { Switch } from "@/components/arc/switch/switch";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
 import { useHost, useLayout, usePanel, useSnapshotValue } from "@/host/context";
 import { Hint, Row } from "./row";
+import { useReturnFocus } from "./focus";
 
 const widths: readonly { value: Width; label: string }[] = [
   { value: "comfortable", label: "Comfortable" },
@@ -71,102 +72,146 @@ function Toggle({
   );
 }
 
-function Choices() {
+export function Choices() {
   const host = useHost();
   const layout = useLayout();
   const preferences = useSnapshotValue((snapshot) => snapshot.preferences);
   const update = (change: Partial<Layout>) => void host.layout.update(change);
   return (
-    <div className="flex flex-col gap-space-1">
-      <fieldset className="flex flex-col gap-space-2 pb-space-3">
-        <legend className="pb-space-2 text-sm text-secondary">Theme</legend>
-        <div className="grid grid-cols-3 gap-space-2">
-          {host.themes.list().map((theme) => (
-            <button
-              key={theme.identifier}
-              type="button"
-              aria-pressed={preferences.theme === theme.identifier}
-              className="theme-preview flex flex-col items-start gap-space-2 rounded-control border border-border p-space-2 text-left text-sm text-foreground aria-pressed:border-accent"
-              data-preview={theme.identifier}
-              onClick={() => void host.themes.apply(theme.identifier)}
-            >
-              <span className="theme-preview-sample" aria-hidden="true">
-                <span />
-                <span />
-              </span>
-              {theme.title}
-            </button>
-          ))}
-        </div>
-      </fieldset>
-      <Setting
-        label="Font"
-        value={preferences.font}
-        options={[
-          { value: "system", label: "System" },
-          { value: "serif", label: "Serif" },
-          { value: "rounded", label: "Rounded" },
-          { value: "mono", label: "Mono" },
-        ]}
-        onChange={(font) => void host.appearance.setFont(font)}
-      />
-      <Setting
-        label="Text size"
-        value={preferences.textSize}
-        options={[
-          { value: "small", label: "Small" },
-          { value: "medium", label: "Medium" },
-          { value: "large", label: "Large" },
-          { value: "extraLarge", label: "Extra large" },
-        ]}
-        onChange={(textSize) => void host.appearance.setTextSize(textSize)}
-      />
-      <fieldset className="flex flex-col gap-space-2 pb-space-3">
-        <legend className="pb-space-2 text-sm text-secondary">Accent</legend>
-        <div className="flex gap-space-2">
-          {["blue", "violet", "pink", "orange", "green", "teal"].map((accent) => (
-            <button
-              key={accent}
-              type="button"
-              aria-label={accent}
-              aria-pressed={preferences.accent === accent}
-              className="accent-swatch h-control w-control rounded-pill border border-border aria-pressed:shadow-selected"
-              data-swatch={accent}
-              onClick={() => void host.appearance.setAccent(accent)}
+    <div className="flex flex-col gap-space-6">
+      <section aria-labelledby="settings-appearance" className="flex flex-col gap-space-1">
+        <h3 id="settings-appearance" className="text-base font-bold text-foreground">
+          Appearance
+        </h3>
+        <fieldset className="flex flex-col gap-space-2 pb-space-3">
+          <legend className="pb-space-2 text-sm text-secondary">Theme</legend>
+          <div className="grid grid-cols-3 gap-space-2">
+            {host.themes.list().map((theme) => (
+              <button
+                key={theme.identifier}
+                type="button"
+                aria-pressed={preferences.theme === theme.identifier}
+                className="theme-preview flex flex-col items-start gap-space-2 rounded-control border border-border p-space-2 text-left text-sm text-foreground aria-pressed:border-accent"
+                data-preview={theme.identifier}
+                onClick={() => void host.themes.apply(theme.identifier)}
+              >
+                <span className="theme-preview-sample" aria-hidden="true">
+                  <span />
+                  <span />
+                </span>
+                {theme.title}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <Setting
+          label="Font"
+          value={preferences.font}
+          options={[
+            { value: "system", label: "System" },
+            { value: "serif", label: "Serif" },
+            { value: "rounded", label: "Rounded" },
+            { value: "mono", label: "Mono" },
+          ]}
+          onChange={(font) => void host.appearance.setFont(font)}
+        />
+        <Setting
+          label="Text size"
+          value={preferences.textSize}
+          options={[
+            { value: "small", label: "Small" },
+            { value: "medium", label: "Medium" },
+            { value: "large", label: "Large" },
+            { value: "extraLarge", label: "Extra large" },
+          ]}
+          onChange={(textSize) => void host.appearance.setTextSize(textSize)}
+        />
+        <fieldset className="flex flex-col gap-space-2 pb-space-3">
+          <legend className="pb-space-2 text-sm text-secondary">Accent</legend>
+          <div className="flex gap-space-2">
+            {["blue", "violet", "pink", "orange", "green", "teal"].map((accent) => (
+              <button
+                key={accent}
+                type="button"
+                aria-label={accent}
+                aria-pressed={preferences.accent === accent}
+                className="accent-swatch h-control w-control rounded-pill border border-border aria-pressed:shadow-selected"
+                data-swatch={accent}
+                onClick={() => void host.appearance.setAccent(accent)}
+              />
+            ))}
+          </div>
+        </fieldset>
+      </section>
+      <section aria-labelledby="settings-layout" className="flex flex-col gap-space-1">
+        <h3 id="settings-layout" className="text-base font-bold text-foreground">
+          Layout
+        </h3>
+        <Setting
+          label="Sidebar"
+          value={layout.isSidebarCollapsed ? "collapsed" : "expanded"}
+          options={[
+            { value: "expanded", label: "Expanded" },
+            { value: "collapsed", label: "Collapsed" },
+          ]}
+          onChange={(value) => update({ isSidebarCollapsed: value === "collapsed" })}
+        />
+        <Setting
+          label="Column"
+          value={layout.width}
+          options={widths}
+          onChange={(width) => {
+            if (isWidth(width)) update({ width });
+          }}
+        />
+        <Setting
+          label="Density"
+          value={layout.density}
+          options={densities}
+          onChange={(density) => {
+            if (isDensity(density)) update({ density });
+          }}
+        />
+        <Toggle
+          label="Context panel"
+          isOn={layout.isContextOpen}
+          onChange={(isContextOpen) => update({ isContextOpen })}
+        />
+      </section>
+      <section aria-labelledby="settings-plugins" className="flex flex-col gap-space-2">
+        <h3 id="settings-plugins" className="text-base font-bold text-foreground">
+          Plugins
+        </h3>
+        {host.plugins.list().map((plugin) => (
+          <div
+            key={plugin.identifier}
+            className="flex min-h-row items-center justify-between gap-space-4"
+          >
+            <div className="flex flex-col">
+              <span className="text-sm text-foreground">{plugin.title}</span>
+              <span className="text-xs text-secondary">{plugin.description}</span>
+              {plugin.isRequired && (
+                <Popover>
+                  <PopoverTrigger className="self-start text-xs text-link">
+                    Why required?
+                  </PopoverTrigger>
+                  <PopoverContent>Required plugins provide essential navigation.</PopoverContent>
+                </Popover>
+              )}
+            </div>
+            <Switch
+              aria-label={plugin.title}
+              checked={
+                plugin.isRequired || !preferences.disabledPlugins.includes(plugin.identifier)
+              }
+              disabled={plugin.isRequired}
+              onCheckedChange={(isEnabled) =>
+                void host.plugins.setEnabled(plugin.identifier, isEnabled)
+              }
             />
-          ))}
-        </div>
-      </fieldset>
-      <Setting
-        label="Sidebar"
-        value={layout.isSidebarCollapsed ? "collapsed" : "expanded"}
-        options={[
-          { value: "expanded", label: "Expanded" },
-          { value: "collapsed", label: "Collapsed" },
-        ]}
-        onChange={(value) => update({ isSidebarCollapsed: value === "collapsed" })}
-      />
-      <Setting
-        label="Column"
-        value={layout.width}
-        options={widths}
-        onChange={(width) => {
-          if (isWidth(width)) update({ width });
-        }}
-      />
-      <Setting
-        label="Density"
-        value={layout.density}
-        options={densities}
-        onChange={(density) => {
-          if (isDensity(density)) update({ density });
-        }}
-      />
-      <Toggle
-        label="Context panel"
-        isOn={layout.isContextOpen}
-        onChange={(isContextOpen) => update({ isContextOpen })}
-      />
+          </div>
+        ))}
+      </section>
     </div>
   );
 }
@@ -174,33 +219,29 @@ function Choices() {
 export function Settings() {
   const host = useHost();
   const panel = usePanel();
-  const title = useId();
+  const focus = useReturnFocus();
   const shortcut = host.commands.list().find((command) => command.identifier === "panel.settings")
     ?.keys[0];
   const shortcuts = host.commands.list().find((command) => command.identifier === "panel.shortcuts")
     ?.keys[0];
   return (
-    <Popover
+    <Dialog
       open={panel === "settings"}
       onOpenChange={(open) => {
         if (open !== (host.panels.open === "settings")) host.panels.toggle("settings");
       }}
     >
       <Tooltip content={<Hint label="Settings" shortcut={shortcut} />} side="right">
-        <PopoverTrigger asChild>
+        <DialogTrigger asChild>
           <Row icon={Settings2} label="Settings" />
-        </PopoverTrigger>
+        </DialogTrigger>
       </Tooltip>
-      <PopoverContent
+      <DialogContent
+        {...focus}
+        title="Settings"
+        description="Make the reader your own."
         className="w-settings! max-w-none! p-space-4!"
-        side="right"
-        align="end"
-        sideOffset={12}
-        aria-labelledby={title}
       >
-        <h2 className="pb-space-2 text-base font-bold text-foreground" id={title}>
-          Settings
-        </h2>
         <Choices />
         <div className="mt-space-3 flex flex-col border-t border-border pt-space-3">
           <button
@@ -212,7 +253,7 @@ export function Settings() {
             {shortcuts && <Kbd keys={shortcuts} size="sm" />}
           </button>
         </div>
-      </PopoverContent>
-    </Popover>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- adjust appearance and layout in a settings dialog and turn optional plugins on or off live
 - choose from four text sizes
 - choose a system, serif, rounded or monospace font
 - choose an accent color for links, selection and controls
