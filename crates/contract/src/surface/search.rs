@@ -13,20 +13,31 @@ struct SearchVariables {
 }
 
 impl SearchVariables {
-    fn tab(&self) -> SearchTab {
+    fn tab(&self) -> Option<SearchTab> {
         match self.product.as_deref() {
-            Some("Latest") => SearchTab::Latest,
-            Some("People") => SearchTab::People,
-            Some("Media") => SearchTab::Media,
-            _ => SearchTab::Top,
+            Some("Top") => Some(SearchTab::Top),
+            Some("Latest") => Some(SearchTab::Latest),
+            Some("People") => Some(SearchTab::People),
+            Some("Media") => Some(SearchTab::Media),
+            _ => None,
         }
     }
 }
 
 pub(crate) fn read(request: &Request, body: &str) -> Result<Option<Capture>, ContractError> {
     let variables: SearchVariables = request.variables();
-    let tab = variables.tab();
+    let Some(tab) = variables.tab() else {
+        return Ok(None);
+    };
     let page = match tab {
+        SearchTab::Media => {
+            let mut page = read_search_posts(body)?;
+            page.entries.retain(
+                |entry| matches!(entry, Entry::Post(entry) if !entry.post.media.is_empty()),
+            );
+            page.requested = request.cursor();
+            page
+        }
         SearchTab::People => people(request, body)?,
         _ => {
             let mut page = read_search_posts(body)?;

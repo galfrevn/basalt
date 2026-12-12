@@ -512,6 +512,50 @@ fn a_search_operation_maps_each_product_to_its_surface() {
 }
 
 #[test]
+fn an_unsupported_or_missing_product_is_ignored() {
+    for product in ["Unknown", "Setings", ""] {
+        let result = Contract
+            .read(&search_address(product), &search_fixture("top"))
+            .expect("the page parses");
+        assert!(result.is_none(), "the product {product} is ignored");
+    }
+    let result = Contract
+        .read(
+            "https://api.x.com/graphql/hash/SearchByRawQuery?variables=%7B%7D",
+            &search_fixture("top"),
+        )
+        .expect("the missing product is ignored");
+    assert!(result.is_none());
+}
+
+#[test]
+fn a_media_search_keeps_only_posts_with_media() {
+    let mut body: serde_json::Value =
+        serde_json::from_str(&search_fixture("media")).expect("the fixture parses");
+    body["data"]["search_by_raw_query"]["search_timeline"]["timeline"]["instructions"][2]["entries"]
+        [2]["content"]["items"][0]["item"]["content"]["tweet_results"]["result"]["media_entities2"] =
+        serde_json::json!([]);
+    let body = body.to_string();
+    let capture = Contract
+        .read(&search_address("Media"), &body)
+        .expect("the page parses")
+        .expect("the media search is read");
+    assert_eq!(capture.page.entries.len(), 1);
+    for entry in &capture.page.entries {
+        match entry {
+            basalt_model::Entry::Post(entry) => {
+                assert!(
+                    !entry.post.media.is_empty(),
+                    "{} has media",
+                    entry.identifier.0
+                );
+            }
+            _ => panic!("a media tab entry is a post"),
+        }
+    }
+}
+
+#[test]
 fn a_search_page_carries_the_cursor_it_asked_for() {
     let capture = Contract
         .read(
