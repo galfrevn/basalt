@@ -1,4 +1,5 @@
 pub(crate) mod entities;
+pub(crate) mod home;
 pub(crate) mod lenient;
 pub(crate) mod media;
 pub(crate) mod response;

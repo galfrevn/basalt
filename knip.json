@@ -1,7 +1,11 @@
 {
   "workspaces": {
     ".": {
-      "entry": [".claude/hooks/*.ts", "crates/contract/src/hook.js"]
+      "entry": [
+        ".claude/hooks/*.ts",
+        "crates/contract/src/hook.js",
+        "crates/contract/src/navigate.js"
+      ]
     },
     "ui": {},
     "sdk": {},

@@ -2,7 +2,7 @@ use std::fs;
 use std::path::Path;
 
 use basalt_contract::Contract;
-use basalt_model::{Entry, Fragment, Location, Media, Page, Photo, Site, Video};
+use basalt_model::{Entry, Fragment, HomeTab, Location, Media, Page, Photo, Site, Surface, Video};
 
 const FIRST_ADDRESS: &str = "https://api.x.com/graphql/hash/HomeTimeline";
 const CURSOR_ADDRESS: &str = "https://api.x.com/graphql/hash/HomeTimeline?variables=%7B%22count%22%3A20%2C%22cursor%22%3A%22DAABCgABGlKjBottom0001%22%7D";
@@ -14,11 +14,16 @@ fn fixture(name: &str) -> String {
     fs::read_to_string(path).expect("the fixture exists")
 }
 
-fn first_page() -> Page {
+fn read(address: &str, name: &str) -> Page {
     Contract
-        .read(FIRST_ADDRESS, &fixture("home"))
-        .expect("the first page parses")
-        .expect("the first page is a timeline page")
+        .read(address, &fixture(name))
+        .expect("the page parses")
+        .expect("the page is a timeline page")
+        .page
+}
+
+fn first_page() -> Page {
+    read(FIRST_ADDRESS, "home")
 }
 
 fn entry<'a>(page: &'a Page, identifier: &str) -> &'a Entry {
@@ -345,10 +350,7 @@ fn the_top_and_bottom_cursors_are_read() {
 
 #[test]
 fn a_cursor_page_carries_its_requested_cursor_and_new_cursors() {
-    let page = Contract
-        .read(CURSOR_ADDRESS, &fixture("more"))
-        .expect("the cursor page parses")
-        .expect("the cursor page is a timeline page");
+    let page = read(CURSOR_ADDRESS, "more");
     assert_eq!(
         page.requested.expect("a requested cursor").0,
         "DAABCgABGlKjBottom0001"
@@ -365,10 +367,7 @@ fn a_cursor_page_carries_its_requested_cursor_and_new_cursors() {
 
 #[test]
 fn entities_after_an_astral_character_count_characters() {
-    let page = Contract
-        .read(CURSOR_ADDRESS, &fixture("more"))
-        .expect("the cursor page parses")
-        .expect("the cursor page is a timeline page");
+    let page = read(CURSOR_ADDRESS, "more");
     assert_eq!(
         page.entries[0].post.text,
         vec![
@@ -420,11 +419,39 @@ fn addresses_are_located() {
     );
     assert_eq!(
         Contract.locate("https://x.com/some_page"),
-        Location::Elsewhere
+        Location::Reading
     );
     assert_eq!(
         Contract.locate("https://other.com/home"),
         Location::Elsewhere
     );
     assert_eq!(Contract.locate(FIRST_ADDRESS), Location::Elsewhere);
+}
+
+#[test]
+fn each_home_operation_maps_to_its_tab() {
+    let cases = [
+        ("HomeTimeline", HomeTab::ForYou),
+        ("HomeLatestTimeline", HomeTab::Following),
+        ("HomeLatestTimelineQuery", HomeTab::Following),
+    ];
+    for (operation, tab) in cases {
+        let capture = Contract
+            .read(
+                &format!("https://api.x.com/graphql/hash/{operation}"),
+                &fixture("home"),
+            )
+            .expect("the page parses")
+            .expect("the operation is read");
+        assert_eq!(capture.surface, Surface::Home { tab }, "{operation}");
+        assert!(!capture.page.entries.is_empty());
+    }
+}
+
+#[test]
+fn the_hook_watches_every_read_operation() {
+    let hook = Contract.hook().expect("the hook is built");
+    assert!(
+        hook.ends_with(r#"(["HomeTimeline","HomeLatestTimeline","HomeLatestTimelineQuery"]);"#)
+    );
 }
