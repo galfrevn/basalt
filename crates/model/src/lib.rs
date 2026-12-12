@@ -1,7 +1,9 @@
 #![deny(unused, dead_code)]
 
 mod action;
+mod article;
 mod author;
+mod block;
 mod cached;
 mod capture;
 mod confirmation;
@@ -10,9 +12,11 @@ mod counts;
 mod density;
 mod entry;
 mod feed;
+mod figure;
 mod filtered;
 mod fragment;
 mod header;
+mod inline;
 mod layout;
 mod line;
 mod lists;
@@ -42,7 +46,9 @@ mod website;
 mod width;
 
 pub use action::{Action, ActionKind};
+pub use article::Article;
 pub use author::{Author, AuthorIdentifier};
+pub use block::Block;
 pub use cached::CachedPost;
 pub use capture::Capture;
 pub use confirmation::Confirmation;
@@ -51,9 +57,11 @@ pub use counts::Counts;
 pub use density::Density;
 pub use entry::{Entry, EntryIdentifier, ListEntry, NotificationEntry, PersonEntry, PostEntry};
 pub use feed::{Feed, FeedStatus};
+pub use figure::Figure;
 pub use filtered::Filtered;
 pub use fragment::Fragment;
 pub use header::Header;
+pub use inline::Inline;
 pub use layout::Layout;
 pub use line::Line;
 pub use lists::{List, ListIdentifier, ListSection, ListSectionKind, ListsOverview, Owner};
