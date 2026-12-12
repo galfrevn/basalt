@@ -1,5 +1,6 @@
 import type { Author, Media, Post } from "@basalt/sdk";
 import { expect, test } from "bun:test";
+import { previewThumbnailSize } from "@/styles/images";
 import { postSources } from "./sources";
 
 function author(handle: string, avatar: string | null): Author {
@@ -23,6 +24,7 @@ function post(fields: Partial<Post>): Post {
     author: author("writer", "writer.jpg"),
     media: [],
     quote: null,
+    preview: null,
     ...fields,
   } as Post;
 }
@@ -60,4 +62,19 @@ test("a compact line warms only the avatar it shows", () => {
 
 test("an author without an avatar adds nothing", () => {
   expect(postSources(post({ author: author("plain", null) }), 600, false, image)).toEqual([]);
+});
+
+test("a link card warms its picture at the size the card draws it", () => {
+  const card = { target: "https://example.com/essay", domain: "example.com", title: "Essay" };
+  const large = post({
+    preview: { ...card, description: null, image: { kind: "large", address: "card.jpg" } },
+  });
+  const thumbnail = post({
+    preview: { ...card, description: null, image: { kind: "thumbnail", address: "thumb.jpg" } },
+  });
+  expect(postSources(large, 600, false, image)).toEqual(["writer.jpg@40", "card.jpg@600"]);
+  expect(postSources(thumbnail, 600, false, image)).toEqual([
+    "writer.jpg@40",
+    `thumb.jpg@${previewThumbnailSize}`,
+  ]);
 });

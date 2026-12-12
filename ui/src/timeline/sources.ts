@@ -1,5 +1,5 @@
-import type { Author, Media, Post } from "@basalt/sdk";
-import { avatarSize } from "@/styles/images";
+import type { Author, Media, Post, Preview } from "@basalt/sdk";
+import { avatarSize, previewThumbnailSize } from "@/styles/images";
 import { sizedMedia } from "./slot";
 
 type Image = (address: string, size: number) => string;
@@ -14,10 +14,17 @@ function mediaSources(media: readonly Media[], width: number, image: Image): str
   );
 }
 
+function previewSource(preview: Preview | null, width: number, image: Image): string[] {
+  const picture = preview?.image;
+  if (!picture) return [];
+  return [image(picture.address, picture.kind === "large" ? width : previewThumbnailSize)];
+}
+
 export function postSources(post: Post, width: number, isLine: boolean, image: Image): string[] {
   if (isLine) return avatarSource(post.author, avatarSize.compact, image);
   return [
     ...avatarSource(post.author, avatarSize.regular, image),
+    ...previewSource(post.preview, width, image),
     ...mediaSources(post.media, width, image),
     ...(post.quote
       ? [

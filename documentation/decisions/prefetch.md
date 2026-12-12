@@ -19,8 +19,8 @@ scrolling faster than a page arrives met the loading spinner at the bottom.
 - **Rows ahead.** The layout keeps the scroll direction from its own offsets: a correction for a
   measured row or a change of the header offset does not count as travel. It names the rows of the
   next viewport beyond the overscan in that direction and announces them only when they change. A
-  feed that knows its rows' images (the timeline: avatar, up to four photos or posters, the quoted
-  post's avatar and media, each at the size its slot will ask for) hands those sources to the
+  feed that knows its rows' images (the timeline: avatar, link card picture, up to four photos or
+  posters, the quoted post's avatar and media, each at the size its slot will ask for) hands those sources to the
   host's prefetch, which waits for an idle moment (at most 300 ms), puts intent first, drops
   repeats and sends nothing when the wish did not change. A row that leaves the window or a change
   of direction replaces the wish.
