@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import type { Snapshot } from "@basalt/sdk";
-import type { Transport } from "./transport";
+import type { BridgeStatus, Transport } from "./transport";
 
 export const tauri: Transport = {
   snapshot: () => invoke<Snapshot>("snapshot"),
@@ -20,6 +20,9 @@ export const tauri: Transport = {
   setFont: (font) => invoke("set_font", { font }),
   setTextSize: (textSize) => invoke("set_text_size", { textSize }),
   setDisabledPlugins: (disabledPlugins) => invoke("set_disabled_plugins", { disabledPlugins }),
+  bridgeStatus: () => invoke<BridgeStatus | null>("bridge_status"),
+  setBridgeEnabled: (isEnabled) => invoke("set_bridge_enabled", { isEnabled }),
+  regenerateBridgeToken: () => invoke("regenerate_bridge_token"),
   setLayout: (layout) => invoke("set_layout", { layout }),
   setWords: (source, words) => invoke("set_words", { source, words }),
 };

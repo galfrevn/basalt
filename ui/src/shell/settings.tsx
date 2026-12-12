@@ -1,6 +1,6 @@
 import type { Density, Layout, Width } from "@basalt/sdk";
 import { Settings2 } from "lucide-react";
-import type { CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/arc/dialog/dialog";
 import { Kbd } from "@/components/arc/kbd/kbd";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/arc/popover/popover";
@@ -11,6 +11,7 @@ import { useHost, useLayout, usePanel, useSnapshotValue } from "@/host/context";
 import { classes } from "@/styles/classes";
 import { Hint, Row } from "./row";
 import { useReturnFocus } from "./focus";
+import type { BridgeStatus } from "@/host/transport";
 
 const widths: readonly { value: Width; label: string }[] = [
   { value: "comfortable", label: "Comfortable" },
@@ -76,6 +77,100 @@ function Toggle({
     <div className="flex min-h-row items-center justify-between gap-space-4">
       <span className="text-sm text-secondary">{label}</span>
       <Switch aria-label={label} checked={isOn} onCheckedChange={onChange} />
+    </div>
+  );
+}
+
+function BridgeRow() {
+  const host = useHost();
+  const isEnabled = useSnapshotValue((snapshot) => snapshot.preferences.isBridgeEnabled);
+  const [status, setStatus] = useState<BridgeStatus | null>(null);
+  const [isBusy, setBusy] = useState(false);
+  useEffect(() => {
+    let isCurrent = true;
+    if (!isEnabled) {
+      return;
+    }
+    void host.transport.bridgeStatus().then(
+      (next) => {
+        if (isCurrent) setStatus(next);
+      },
+      () => host.failure.set("The local bridge status could not be read."),
+    );
+    return () => {
+      isCurrent = false;
+    };
+  }, [host, isEnabled]);
+  const change = async (next: boolean) => {
+    setBusy(true);
+    try {
+      await host.transport.setBridgeEnabled(next);
+      setStatus(next ? await host.transport.bridgeStatus() : null);
+    } catch {
+      host.failure.set("The local bridge could not be changed.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const regenerate = async () => {
+    setBusy(true);
+    try {
+      await host.transport.regenerateBridgeToken();
+      setStatus(await host.transport.bridgeStatus());
+    } catch {
+      host.failure.set("The local bridge token could not be regenerated.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="flex flex-col gap-space-2">
+      <div className="flex min-h-row items-center justify-between gap-space-4">
+        <div className="flex flex-col">
+          <span className="text-sm text-foreground">Local bridge</span>
+          <span className="text-xs text-secondary">
+            Read cached posts locally with agents and scripts.
+          </span>
+        </div>
+        <Switch
+          aria-label="Local bridge"
+          checked={isEnabled}
+          disabled={isBusy}
+          onCheckedChange={(next) => void change(next)}
+        />
+      </div>
+      {isEnabled && status && (
+        <div className="flex flex-col gap-space-2 text-xs text-secondary">
+          <span>Address: {status.address}</span>
+          <span className="break-all">Token: {status.token}</span>
+          <div className="flex gap-space-4">
+            <button
+              type="button"
+              className="text-link"
+              onClick={() =>
+                void host.share
+                  .copy(status.token)
+                  .catch(() => host.failure.set("The token could not be copied."))
+              }
+            >
+              Copy token
+            </button>
+            <button
+              type="button"
+              className="text-link"
+              disabled={isBusy}
+              onClick={() => void regenerate()}
+            >
+              Regenerate
+            </button>
+          </div>
+        </div>
+      )}
+      {isEnabled && !status && (
+        <span className="text-xs text-secondary">
+          Bridge unavailable. Turn it off and on to retry.
+        </span>
+      )}
     </div>
   );
 }
@@ -197,35 +292,39 @@ export function Choices() {
         <h3 id="settings-plugins" className="text-base font-bold text-foreground">
           Plugins
         </h3>
-        {host.plugins.list().map((plugin) => (
-          <div
-            key={plugin.identifier}
-            className="flex min-h-row items-center justify-between gap-space-4"
-          >
-            <div className="flex flex-col">
-              <span className="text-sm text-foreground">{plugin.title}</span>
-              <span className="text-xs text-secondary">{plugin.description}</span>
-              {plugin.isRequired && (
-                <Popover>
-                  <PopoverTrigger className="self-start text-xs text-link">
-                    Why required?
-                  </PopoverTrigger>
-                  <PopoverContent>Required plugins provide essential navigation.</PopoverContent>
-                </Popover>
-              )}
+        {host.plugins.list().map((plugin) =>
+          plugin.identifier === "bridge" ? (
+            <BridgeRow key={plugin.identifier} />
+          ) : (
+            <div
+              key={plugin.identifier}
+              className="flex min-h-row items-center justify-between gap-space-4"
+            >
+              <div className="flex flex-col">
+                <span className="text-sm text-foreground">{plugin.title}</span>
+                <span className="text-xs text-secondary">{plugin.description}</span>
+                {plugin.isRequired && (
+                  <Popover>
+                    <PopoverTrigger className="self-start text-xs text-link">
+                      Why required?
+                    </PopoverTrigger>
+                    <PopoverContent>Required plugins provide essential navigation.</PopoverContent>
+                  </Popover>
+                )}
+              </div>
+              <Switch
+                aria-label={plugin.title}
+                checked={
+                  plugin.isRequired || !preferences.disabledPlugins.includes(plugin.identifier)
+                }
+                disabled={plugin.isRequired}
+                onCheckedChange={(isEnabled) =>
+                  void host.plugins.setEnabled(plugin.identifier, isEnabled)
+                }
+              />
             </div>
-            <Switch
-              aria-label={plugin.title}
-              checked={
-                plugin.isRequired || !preferences.disabledPlugins.includes(plugin.identifier)
-              }
-              disabled={plugin.isRequired}
-              onCheckedChange={(isEnabled) =>
-                void host.plugins.setEnabled(plugin.identifier, isEnabled)
-              }
-            />
-          </div>
-        ))}
+          ),
+        )}
       </section>
     </div>
   );

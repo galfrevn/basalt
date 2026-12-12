@@ -2,6 +2,7 @@ import type { Plugin } from "@basalt/sdk";
 
 import { actions } from "./actions";
 import { appearance } from "./appearance";
+import { bridge } from "./bridge";
 import { destinations } from "./destinations";
 import { layout } from "./layout";
 import { media } from "./media";
@@ -22,6 +23,7 @@ export const plugins: readonly Plugin[] = [
   share,
   tabs,
   appearance,
+  bridge,
   layout,
   panels,
 ];
