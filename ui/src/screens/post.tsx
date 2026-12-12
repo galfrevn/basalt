@@ -6,7 +6,7 @@ import {
   type Surface,
 } from "@basalt/sdk";
 import { MessageSquareText } from "lucide-react";
-import { lazy, Suspense, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { Button } from "@/components/arc/button/button";
 import { Feed, type FeedRow } from "@/components/feed/feed";
 import { Spinner } from "@/components/spinner";
@@ -25,6 +25,7 @@ import { Post } from "@/timeline/post";
 import { Placeholder } from "@/timeline/placeholder";
 import { createAnchor, Progress } from "@/timeline/progress";
 import { Empty } from "./empty";
+import { createPager } from "@/host/pager";
 
 const Reader = lazy(() => import("./reader").then((screen) => ({ default: screen.Reader })));
 
@@ -106,13 +107,9 @@ export function PostScreen({ surface }: { surface: Extract<Surface, { kind: "pos
   const isReading = useReader();
   const isActive = useRouteValue((route) => isActiveSurface(route, surface)) && isShown;
   const selection = useSelection(surface);
-  const pending = useRef(false);
+  const [requestPage] = useState(() => createPager(() => host.feed.loadMore()));
   function loadMore() {
-    if (!isActive || feed.status !== "ready" || pending.current) return;
-    pending.current = true;
-    void host.feed.loadMore().finally(() => {
-      pending.current = false;
-    });
+    if (isActive && feed.status === "ready") requestPage(feed.entries.length);
   }
   const isLoading = feed.status === "loading" && !feed.entries.length;
   if (isReading && isActive && thread)

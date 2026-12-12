@@ -1,5 +1,5 @@
 import type { Entry, Feed as SurfaceFeed, Surface } from "@basalt/sdk";
-import { memo, useEffect, useEffectEvent, useMemo, useRef, type ReactNode } from "react";
+import { memo, useEffect, useEffectEvent, useMemo, useState, type ReactNode } from "react";
 import { Feed, type FeedAnchor, type FeedRow } from "@/components/feed/feed";
 import { Spinner } from "@/components/spinner";
 import {
@@ -10,6 +10,7 @@ import {
   useSurfaceFeed,
   useUnseen,
 } from "@/host/context";
+import { createPager } from "@/host/pager";
 import { isFirstPostReported, reportFirstPost } from "@/host/startup";
 import { Screen } from "@/shell/screen";
 import { columnWidth } from "@/styles/images";
@@ -126,13 +127,9 @@ export const Timeline = memo(function Timeline({
   const selection = useSelection(surface);
   const unseen = useUnseen();
   const readingPosition = useSurfacePosition(surface);
-  const pending = useRef(false);
+  const [requestPage] = useState(() => createPager(() => host.feed.loadMore()));
   function loadMore() {
-    if (!isActive || feed.status !== "ready" || pending.current) return;
-    pending.current = true;
-    void host.feed.loadMore().finally(() => {
-      pending.current = false;
-    });
+    if (isActive && feed.status === "ready") requestPage(feed.entries.length);
   }
   const reportAnchor = useEffectEvent((anchor: FeedAnchor) => {
     host.notice.report({ surface, ...anchor });
