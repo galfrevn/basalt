@@ -158,12 +158,14 @@ impl<S: Site, R: Runtime> Engine<S, R> {
                 );
             }
             Ok(None) => log::info!(
-                "captured response not read operation={}",
-                self.operation_name(address)
+                "captured response not read operation={} {}",
+                self.operation_name(address),
+                self.shared.site.shape(address, body)
             ),
             Err(_) => log::warn!(
-                "captured page unreadable operation={}",
-                self.operation_name(address)
+                "captured page unreadable operation={} {}",
+                self.operation_name(address),
+                self.shared.site.shape(address, body)
             ),
         }
     }

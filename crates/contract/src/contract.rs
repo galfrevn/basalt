@@ -80,6 +80,11 @@ impl Site for Contract {
     fn diagnosis(&self, address: &str) -> Option<String> {
         diagnosis(address)
     }
+
+    fn shape(&self, address: &str, body: &str) -> String {
+        let request = operation(address).map(|(_, request)| request);
+        crate::shape::shape(request.as_ref().and_then(|request| request.text()), body)
+    }
 }
 
 fn watched() -> Vec<&'static str> {

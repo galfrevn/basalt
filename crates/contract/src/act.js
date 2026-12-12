@@ -93,7 +93,11 @@
     visit();
     const post = await wait(article);
     if (!post) {
-      report("post-missing");
+      const articles = document.querySelectorAll("article").length;
+      const links = document.querySelectorAll("a[href*='/status/'] time").length;
+      report(
+        `post-missing-articles-${articles}-times-${links}-visible-${document.visibilityState}`,
+      );
       return;
     }
     report("post-found");
