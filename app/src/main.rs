@@ -65,6 +65,7 @@ fn main() {
             commands::open,
             commands::browse,
             commands::set_theme,
+            commands::set_accent,
             commands::set_layout,
             commands::set_words,
             commands::capture,

@@ -52,6 +52,11 @@ pub fn set_theme(theme: String, engine: State<'_, Core>) -> Outcome {
 }
 
 #[tauri::command]
+pub fn set_accent(accent: String, engine: State<'_, Core>) -> Outcome {
+    engine.set_accent(accent).map_err(describe)
+}
+
+#[tauri::command]
 pub fn set_layout(layout: Layout, engine: State<'_, Core>) -> Outcome {
     engine.set_layout(layout).map_err(describe)
 }

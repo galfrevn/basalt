@@ -53,6 +53,7 @@ export interface ApplicationHost {
     subscribe(listener: Listener<Route>): Disposable;
   };
   readonly layout: Context["layout"];
+  readonly appearance: { setAccent(accent: string): Promise<void> };
   readonly links: { open(address: string): Promise<void> };
   readonly transport: Transport;
   readonly failure: Store<string | null>;
@@ -69,6 +70,7 @@ const initial: Snapshot = {
   trends: [],
   preferences: {
     theme: "dark",
+    accent: "blue",
     layout: {
       isSidebarCollapsed: false,
       width: "comfortable",
@@ -105,6 +107,8 @@ export function createHost(transport: Transport, report: Report = () => {}): App
     selections.set(next);
   };
   const publish = (next: Snapshot) => {
+    if (typeof document !== "undefined")
+      document.documentElement.dataset.accent = next.preferences.accent;
     snapshot.set(reconcile(snapshot.value, next));
     notices.sync();
   };
@@ -245,6 +249,14 @@ export function createHost(transport: Transport, report: Report = () => {}): App
         const layout = { ...preferences.layout, ...change };
         snapshot.set({ ...snapshot.value, preferences: { ...preferences, layout } });
         await attempt(() => transport.setLayout(layout), "The layout could not be saved.");
+      },
+    },
+    appearance: {
+      async setAccent(accent) {
+        if (typeof document !== "undefined") document.documentElement.dataset.accent = accent;
+        const { preferences } = snapshot.value;
+        snapshot.set({ ...snapshot.value, preferences: { ...preferences, accent } });
+        await attempt(() => transport.setAccent(accent), "The accent could not be saved.");
       },
     },
     activate(plugins) {

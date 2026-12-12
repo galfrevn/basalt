@@ -16,6 +16,28 @@ function command(identifier: string, keys: readonly string[] = []) {
 }
 
 describe("host", () => {
+  test("changing the accent applies it and sends it to the core", async () => {
+    const previous = globalThis.document;
+    const root = { dataset: {} as Record<string, string> };
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: { documentElement: root },
+    });
+    try {
+      const connection = createTransport();
+      let saved = "";
+      connection.setAccent = async (accent) => {
+        saved = accent;
+      };
+      const host = createHost(connection);
+      await host.start();
+      await host.appearance.setAccent("violet");
+      expect(root.dataset.accent).toBe("violet");
+      expect(saved).toBe("violet");
+    } finally {
+      Object.defineProperty(globalThis, "document", { configurable: true, value: previous });
+    }
+  });
   test("the built in themes can be selected with their own color palettes", async () => {
     const previous = globalThis.document;
     const root = {

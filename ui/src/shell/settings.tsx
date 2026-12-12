@@ -99,6 +99,22 @@ function Choices() {
           ))}
         </div>
       </fieldset>
+      <fieldset className="flex flex-col gap-space-2 pb-space-3">
+        <legend className="pb-space-2 text-sm text-secondary">Accent</legend>
+        <div className="flex gap-space-2">
+          {["blue", "violet", "pink", "orange", "green", "teal"].map((accent) => (
+            <button
+              key={accent}
+              type="button"
+              aria-label={accent}
+              aria-pressed={preferences.accent === accent}
+              className="accent-swatch h-control w-control rounded-pill border border-border aria-pressed:shadow-selected"
+              data-swatch={accent}
+              onClick={() => void host.appearance.setAccent(accent)}
+            />
+          ))}
+        </div>
+      </fieldset>
       <Setting
         label="Sidebar"
         value={layout.isSidebarCollapsed ? "collapsed" : "expanded"}

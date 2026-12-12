@@ -10,6 +10,7 @@ export interface Transport {
   browse(post: PostIdentifier): Promise<void>;
   openLink(address: string): Promise<void>;
   setTheme(theme: string): Promise<void>;
+  setAccent(accent: string): Promise<void>;
   setLayout(layout: Layout): Promise<void>;
   setWords(source: string, words: readonly string[]): Promise<void>;
 }

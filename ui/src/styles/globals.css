@@ -311,6 +311,45 @@ html[data-native] img[data-loading] {
   --placeholder: #dfe6ea;
 }
 
+:root[data-accent] {
+  --accent: var(--chosen-accent);
+  --accent-strong: var(--chosen-accent);
+  --accent-subtle: color-mix(in srgb, var(--chosen-accent) 15%, transparent);
+  --control-on: var(--chosen-accent);
+  --link: var(--chosen-accent);
+  --selection: color-mix(in srgb, var(--chosen-accent) 12%, transparent);
+  --spinner-track: color-mix(in srgb, var(--chosen-accent) 25%, transparent);
+}
+
+:root[data-accent="blue"],
+[data-swatch="blue"] {
+  --chosen-accent: #1d9bf0;
+}
+:root[data-accent="violet"],
+[data-swatch="violet"] {
+  --chosen-accent: #8957e5;
+}
+:root[data-accent="pink"],
+[data-swatch="pink"] {
+  --chosen-accent: #d83c84;
+}
+:root[data-accent="orange"],
+[data-swatch="orange"] {
+  --chosen-accent: #d66a16;
+}
+:root[data-accent="green"],
+[data-swatch="green"] {
+  --chosen-accent: #198a61;
+}
+:root[data-accent="teal"],
+[data-swatch="teal"] {
+  --chosen-accent: #168b95;
+}
+
+.accent-swatch {
+  background: var(--chosen-accent);
+}
+
 .theme-preview {
   --preview-background: #ffffff;
   --preview-foreground: #0f1419;

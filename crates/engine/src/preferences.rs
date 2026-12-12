@@ -25,6 +25,11 @@ impl PreferencesFile {
         write(&self.path, &self.preferences)
     }
 
+    pub fn set_accent(&mut self, accent: String) -> io::Result<()> {
+        self.preferences.accent = accent;
+        write(&self.path, &self.preferences)
+    }
+
     pub fn set_layout(&mut self, layout: Layout) -> io::Result<()> {
         self.preferences.layout = layout;
         write(&self.path, &self.preferences)
@@ -60,6 +65,24 @@ mod tests {
     fn a_missing_file_gives_the_defaults() {
         let file = PreferencesFile::open(folder("missing"));
         assert_eq!(file.current(), &Preferences::default());
+    }
+
+    #[test]
+    fn an_accent_is_saved_and_restored() {
+        let location = folder("accent");
+        PreferencesFile::open(location.clone())
+            .set_accent(String::from("violet"))
+            .expect("the accent is saved");
+        assert_eq!(PreferencesFile::open(location).current().accent, "violet");
+    }
+
+    #[test]
+    fn an_older_file_gets_the_default_accent() {
+        let location = folder("older-accent");
+        fs::create_dir_all(&location).expect("the folder is created");
+        fs::write(location.join("preferences.json"), r#"{ "theme": "light" }"#)
+            .expect("the file is written");
+        assert_eq!(PreferencesFile::open(location).current().accent, "blue");
     }
 
     #[test]
