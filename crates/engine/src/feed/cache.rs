@@ -105,7 +105,7 @@ impl Cache {
                 other.status = FeedStatus::Ready;
             }
         }
-        self.slots.truncate(CAPACITY);
+        self.evict();
     }
 
     pub fn restore(&mut self, surface: Surface, entries: Vec<Entry>) {
@@ -208,9 +208,22 @@ impl Cache {
         let surface = normalize(surface);
         self.position(&surface).unwrap_or_else(|| {
             self.slots.insert(1, Slot::new(surface));
-            self.slots.truncate(CAPACITY);
+            self.evict();
             1
         })
+    }
+
+    fn evict(&mut self) {
+        while self.slots.len() > CAPACITY {
+            let Some(oldest) = self
+                .slots
+                .iter()
+                .rposition(|slot| !matches!(slot.surface, Surface::Home { .. }))
+            else {
+                return;
+            };
+            self.slots.remove(oldest);
+        }
     }
 
     fn position(&self, surface: &Surface) -> Option<usize> {
@@ -339,6 +352,28 @@ mod tests {
         assert_eq!(kept.len(), CAPACITY);
         assert_eq!(kept[0], post(&CAPACITY.to_string()));
         assert!(!kept.contains(&post("0")));
+    }
+
+    #[test]
+    fn home_feeds_stay_cached_however_many_surfaces_open_after_them() {
+        let mut cache = Cache::new(Surface::default());
+        cache.receive(
+            Surface::Home {
+                tab: HomeTab::Following,
+            },
+            &page("following"),
+            None,
+        );
+        for identifier in 1..=CAPACITY * 2 {
+            cache.open(post(&identifier.to_string()));
+        }
+        let kept = surfaces(&cache);
+        assert_eq!(kept.len(), CAPACITY);
+        assert_eq!(kept[0], post(&(CAPACITY * 2).to_string()));
+        assert!(kept.contains(&Surface::default()));
+        assert!(kept.contains(&Surface::Home {
+            tab: HomeTab::Following
+        }));
     }
 
     #[test]

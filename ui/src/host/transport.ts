@@ -4,6 +4,7 @@ import type {
   AssistantEvent,
   AssistantSettings,
   AssistantTask,
+  DigestRules,
   ExportFormat,
   FontCatalog,
   Layout,
@@ -49,6 +50,10 @@ export interface Transport {
   setLayout(layout: Layout): Promise<void>;
   rememberPosition(surface: Surface, positions: readonly Position[]): Promise<void>;
   acknowledgeRestore(surface: Surface): Promise<void>;
+  openDigest(): Promise<void>;
+  closeDigest(): Promise<void>;
+  setDigestRules(rules: DigestRules): Promise<void>;
+  markDigestSeen(): Promise<void>;
   setWords(source: string, words: readonly string[]): Promise<void>;
   setHidden(post: PostIdentifier, isHidden: boolean): Promise<void>;
   setMuted(handle: string, isMuted: boolean): Promise<void>;

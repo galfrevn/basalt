@@ -13,6 +13,13 @@
 - the context panel slides in over the reading column instead of pushing it aside
 - the collapsed sidebar is only as wide as its icons
 - hovering, clicking and collapsing the sidebar and toggling the context panel redraw far less
+- what i missed gathers the home posts from both tabs that arrived since your last visit, ranked
+  and grouped into sections; open it from the pill on home, with `g m` or from the palette
+- choose people you never want to miss and topics from the digest or settings, cap how many posts
+  each person gets, and count reposts and replies for less
+- mark everything on home as seen from the digest, which moves both tabs to their newest post
+- the filter prepares its phrases once instead of for every post, so feeds are filtered faster
+- both home feeds stay cached however many other screens open after them
 - returning to a feed keeps your place: home, its tabs, profiles, lists, bookmarks,
   notifications and search go back to the row you left, and newer posts wait behind the pill
 - images download once at the smallest size that covers their place on screen and come from a

@@ -2,6 +2,7 @@
 
 mod action;
 mod conversation;
+mod digest;
 mod engine;
 mod error;
 mod export;
