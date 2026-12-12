@@ -123,7 +123,13 @@ export function createPreview(session: Session = "signedIn"): Transport {
   const replay = (entries: readonly Entry[]): Entry[] =>
     history.reduce((changed, touch) => changedPosts(changed, touch), [...entries]);
   const update = (next: Snapshot) => {
-    current = next;
+    const thread =
+      next.surface.kind === "post" && next.surface.identifier === "just-now"
+        ? next.feed.entries
+            .slice(0, 5)
+            .flatMap((entry) => (entry.kind === "post" ? [entry.post] : []))
+        : [];
+    current = { ...next, thread: thread.length === 5 ? thread : null };
     feeds.set(surfaceKey(current.surface), current.feed);
     listeners.forEach((listener) => listener(current));
   };

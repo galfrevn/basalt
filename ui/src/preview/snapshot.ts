@@ -862,6 +862,38 @@ function filtered(now: number): Filtered[] {
 
 function conversation(identifier: string, now: number): Entry[] {
   const at = (draft: Draft) => compose(draft, now);
+  if (identifier === "just-now") {
+    const focal = timeline(now)[0];
+    if (!focal || focal.kind !== "post") return [];
+    const passages = [
+      "A little space between things changes how they feel. I started leaving the morning open, with nothing to catch up on.",
+      "The first thing I noticed was the light. It moves across the desk slowly, and the room has a different shape every hour.",
+      "A notebook helps. Not a list of things to finish, just somewhere to put the small details before they disappear.",
+      "There is no trick to it. Make room, pay attention, and let the quiet be enough.",
+    ];
+    const posts = [
+      focal.post,
+      ...passages.map((passage, position) =>
+        at({
+          identifier: `article-${position + 2}`,
+          author: focal.post.author,
+          age: 11 * second - position * second,
+          text: [text(passage)],
+          ...(position === 1
+            ? { media: [photo("reading", 1200, 800, "A quiet reading space")] }
+            : {}),
+          ...(position === 2 ? { quote: quotedPosts(now).plain } : {}),
+        }),
+      ),
+    ];
+    return posts.map((post, position) =>
+      entry(post, null, false, {
+        hasLineAbove: position > 0,
+        hasLineBelow: position < posts.length - 1,
+        isFocal: position === 0,
+      }),
+    );
+  }
   const ancestor = at({
     identifier: "post-ancestor",
     author: people.ellis,
