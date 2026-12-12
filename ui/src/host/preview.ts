@@ -132,6 +132,23 @@ export function createPreview(
     return null;
   };
   const candidates = { forYou: loadPosition("forYou"), following: loadPosition("following") };
+  const loadSeen = (tab: string) => {
+    try {
+      return storage?.getItem(`basalt-seen-${tab}`) ?? null;
+    } catch {
+      return null;
+    }
+  };
+  const seen = { forYou: loadSeen("forYou"), following: loadSeen("following") };
+  const marker = (surface: Surface, feed: Feed) => {
+    if (surface.kind !== "home") return null;
+    const index = feed.entries.findIndex(
+      (entry) => entry.kind === "post" && entry.post.identifier === seen[surface.tab],
+    );
+    return index > 0 && feed.entries.slice(0, index).some((entry) => entry.kind === "post")
+      ? (feed.entries[index]?.identifier ?? null)
+      : null;
+  };
   let current = { ...sampleSnapshot(), session };
   const restore = (surface: Surface, feed: Feed): Position | null => {
     if (surface.kind !== "home") return null;
@@ -145,6 +162,7 @@ export function createPreview(
       : null;
   };
   current.restorePosition = restore(current.surface, current.feed);
+  current.leftOff = marker(current.surface, current.feed);
   const feeds = new Map<string, Feed>([[surfaceKey(current.surface), current.feed]]);
   const simulatedHidden = new Map<string, { entry: Entry; position: number; surface: string }>();
   const pages = new Map<string, number>();
@@ -158,7 +176,7 @@ export function createPreview(
   const replay = (entries: readonly Entry[]): Entry[] =>
     history.reduce((changed, touch) => changedPosts(changed, touch), [...entries]);
   const update = (next: Snapshot) => {
-    current = next;
+    current = { ...next, leftOff: marker(next.surface, next.feed) };
     feeds.set(surfaceKey(current.surface), current.feed);
     listeners.forEach((listener) => listener(current));
   };
@@ -320,8 +338,24 @@ export function createPreview(
     setLayout: async (layout) =>
       update({ ...current, preferences: { ...current.preferences, layout } }),
     rememberPosition: async (surface, position) => {
-      if (surface.kind !== "home" || !current.preferences.layout.isReadingPositionRemembered)
-        return;
+      if (surface.kind !== "home") return;
+      const feed = feeds.get(surfaceKey(surface));
+      if (!feed) return;
+      const index = feed.entries.findIndex(
+        (entry) => entry.kind === "post" && entry.post.identifier === position.identifier,
+      );
+      if (index < 0) return;
+      const previous = feed.entries.findIndex(
+        (entry) => entry.kind === "post" && entry.post.identifier === seen[surface.tab],
+      );
+      if (previous < 0 || index < previous) {
+        seen[surface.tab] = position.identifier;
+        try {
+          storage?.setItem(`basalt-seen-${surface.tab}`, position.identifier);
+        } catch {}
+        if (isSameSurface(current.surface, surface)) update(current);
+      }
+      if (!current.preferences.layout.isReadingPositionRemembered) return;
       try {
         storage?.setItem(`basalt-position-${surface.tab}`, JSON.stringify(position));
       } catch {

@@ -1268,6 +1268,7 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
     header: null,
     viewer: "maravale",
     restorePosition: null,
+    leftOff: null,
     preferences: {
       theme: "light",
       accent: "blue",
@@ -1278,6 +1279,8 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
       mutedHandles: [],
       forYouPosition: null,
       followingPosition: null,
+      forYouSeen: null,
+      followingSeen: null,
       layout: {
         isSidebarCollapsed: false,
         width: "comfortable",

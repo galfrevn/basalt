@@ -2,7 +2,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use basalt_model::{HomeTab, Layout, Position, Preferences};
+use basalt_model::{HomeTab, Layout, Position, PostIdentifier, Preferences};
 
 pub struct PreferencesFile {
     path: PathBuf,
@@ -53,6 +53,13 @@ impl PreferencesFile {
 
     pub fn save_positions(&self) -> io::Result<()> {
         write(&self.path, &self.preferences)
+    }
+
+    pub fn remember_seen(&mut self, tab: HomeTab, identifier: PostIdentifier) {
+        match tab {
+            HomeTab::ForYou => self.preferences.for_you_seen = Some(identifier),
+            HomeTab::Following => self.preferences.following_seen = Some(identifier),
+        }
     }
 
     pub fn set_hidden(&mut self, identifier: String, is_hidden: bool) -> io::Result<()> {

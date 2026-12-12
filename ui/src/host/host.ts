@@ -106,6 +106,7 @@ const initial: Snapshot = {
   header: null,
   viewer: null,
   restorePosition: null,
+  leftOff: null,
   feed: { status: "loading", entries: [], filtered: [] },
   trends: [],
   pending: [],
@@ -120,6 +121,8 @@ const initial: Snapshot = {
     mutedHandles: [],
     forYouPosition: null,
     followingPosition: null,
+    forYouSeen: null,
+    followingSeen: null,
     layout: {
       isSidebarCollapsed: false,
       width: "comfortable",

@@ -1,7 +1,7 @@
 import type { PostEntry } from "@basalt/sdk";
 import { Pin, Repeat2 } from "lucide-react";
 import { memo } from "react";
-import { useHost } from "@/host/context";
+import { useHost, useSnapshotValue } from "@/host/context";
 import { classes } from "@/styles/classes";
 import { stroke } from "@/styles/icons";
 import { Byline } from "./author";
@@ -24,12 +24,15 @@ export const Post = memo(function Post({
   isSelected: boolean;
 }) {
   const host = useHost();
+  const isLeftOff = useSnapshotValue(
+    (snapshot) => snapshot.surface.kind === "home" && snapshot.leftOff === entry.identifier,
+  );
   const { post, repostedBy, isPinned } = entry;
   const hasContextAbove = isPinned || repostedBy !== null;
   return (
     <article
       className={classes(
-        "cursor-pointer border-b border-border px-space-4 transition-colors ease-standard motion-reduce:transition-none [--focus-outline-offset:var(--focus-outline-inset)]",
+        "relative cursor-pointer border-b border-border px-space-4 transition-colors ease-standard motion-reduce:transition-none [--focus-outline-offset:var(--focus-outline-inset)]",
         isSelected ? "bg-selection shadow-selected" : "hover:bg-hover",
       )}
       data-selected={isSelected || undefined}
@@ -62,6 +65,13 @@ export const Post = memo(function Post({
         }
       }}
     >
+      {isLeftOff && (
+        <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center gap-space-2 text-xs font-bold text-accent">
+          <span className="h-divider flex-1 bg-accent" />
+          <span className="bg-background">You left off here</span>
+          <span className="h-divider flex-1 bg-accent" />
+        </div>
+      )}
       {isPinned && (
         <div className="mb-space-1 flex items-center gap-space-2 pt-post-top text-sm font-bold text-secondary">
           <div className="flex w-avatar shrink-0 justify-end">

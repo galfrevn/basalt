@@ -315,6 +315,24 @@ impl State {
                 None => entries.push(entry.clone()),
             }
         }
+        let seen = match current.surface {
+            Surface::Home {
+                tab: HomeTab::ForYou,
+            } => self.preferences.current().for_you_seen.as_ref(),
+            Surface::Home {
+                tab: HomeTab::Following,
+            } => self.preferences.current().following_seen.as_ref(),
+            _ => None,
+        };
+        let left_off = seen.and_then(|seen| {
+            let index = entries.iter().position(
+                |entry| matches!(entry, Entry::Post(post) if &post.post.identifier == seen),
+            )?;
+            entries[..index]
+                .iter()
+                .any(|entry| matches!(entry, Entry::Post(_)))
+                .then(|| entries[index].identifier().clone())
+        });
         Snapshot {
             session: self.session,
             surface: current.surface.clone(),
@@ -341,6 +359,7 @@ impl State {
                 }
                 _ => None,
             },
+            left_off,
         }
     }
 
@@ -350,17 +369,41 @@ impl State {
         }
     }
 
-    pub fn remember_position(&mut self, surface: &Surface, position: Position) -> bool {
+    pub fn remember_position(&mut self, surface: &Surface, position: Position) -> Option<bool> {
         let Surface::Home { tab } = surface else {
-            return false;
+            return None;
         };
-        if !self.preferences.current().layout.is_reading_position_remembered
-            || !self.feeds.get(surface).is_some_and(|slot| slot.store.entries().iter().any(|entry| matches!(entry, Entry::Post(post) if post.post.identifier == position.identifier) && self.rules.apply(entry).is_none()))
-        {
-            return false;
+        let slot = self.feeds.get(surface)?;
+        let entries: Vec<_> = slot
+            .store
+            .entries()
+            .iter()
+            .filter(|entry| self.rules.apply(entry).is_none())
+            .collect();
+        let index = entries.iter().position(|entry| matches!(entry, Entry::Post(post) if post.post.identifier == position.identifier))?;
+        let seen = match tab {
+            HomeTab::ForYou => self.preferences.current().for_you_seen.as_ref(),
+            HomeTab::Following => self.preferences.current().following_seen.as_ref(),
+        };
+        let previous = seen.and_then(|identifier| {
+            entries.iter().position(
+                |entry| matches!(entry, Entry::Post(post) if &post.post.identifier == identifier),
+            )
+        });
+        let is_seen_changed = previous.is_none_or(|previous| index < previous);
+        if is_seen_changed {
+            self.preferences
+                .remember_seen(*tab, position.identifier.clone());
         }
-        self.preferences.remember_position(*tab, position);
-        true
+        let is_remembered = self
+            .preferences
+            .current()
+            .layout
+            .is_reading_position_remembered;
+        if is_remembered {
+            self.preferences.remember_position(*tab, position);
+        }
+        (is_seen_changed || is_remembered).then_some(is_seen_changed)
     }
 
     pub fn permalink(&self, post: &PostIdentifier) -> Option<String> {
@@ -665,19 +708,22 @@ mod tests {
     }
 
     #[test]
-    fn disabling_remembering_prevents_restoring_and_saving() {
+    fn disabling_position_restoration_still_records_the_newest_seen_post() {
         let folder = tempfile::tempdir().unwrap();
         std::fs::write(folder.path().join("preferences.json"), r#"{"theme":"dark","layout":{"isReadingPositionRemembered":false},"forYouPosition":{"identifier":"first","offset":1}}"#).unwrap();
         let mut state = State::new(folder.path().to_path_buf());
         state.receive(&page(&["first"], None));
         assert!(state.snapshot().restore_position.is_none());
-        assert!(!state.remember_position(
-            &Surface::default(),
-            Position {
-                identifier: PostIdentifier("first".into()),
-                offset: 5
-            }
-        ));
+        assert_eq!(
+            state.remember_position(
+                &Surface::default(),
+                Position {
+                    identifier: PostIdentifier("first".into()),
+                    offset: 5
+                }
+            ),
+            Some(true)
+        );
         assert_eq!(
             state
                 .preferences
@@ -688,6 +734,102 @@ mod tests {
                 .offset,
             1
         );
+    }
+
+    #[test]
+    fn unseen_posts_above_the_newest_seen_post_show_the_marker() {
+        let folder = tempfile::tempdir().unwrap();
+        std::fs::write(
+            folder.path().join("preferences.json"),
+            r#"{"theme":"dark","forYouSeen":"seen"}"#,
+        )
+        .unwrap();
+        let mut state = State::new(folder.path().to_path_buf());
+        state.receive(&page(&["new", "seen", "older"], None));
+        assert_eq!(state.snapshot().left_off.unwrap().0, "seen");
+    }
+
+    #[test]
+    fn seeing_older_posts_does_not_move_the_newest_seen_marker_backwards() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut state = State::new(folder.path().to_path_buf());
+        state.receive(&page(&["new", "seen", "older"], None));
+        for identifier in ["seen", "older"] {
+            state.remember_position(
+                &Surface::default(),
+                Position {
+                    identifier: PostIdentifier(identifier.into()),
+                    offset: 0,
+                },
+            );
+        }
+        assert_eq!(state.snapshot().left_off.unwrap().0, "seen");
+        state.remember_position(
+            &Surface::default(),
+            Position {
+                identifier: PostIdentifier("new".into()),
+                offset: 0,
+            },
+        );
+        assert!(state.snapshot().left_off.is_none());
+    }
+
+    #[test]
+    fn a_missing_or_first_seen_post_has_no_marker() {
+        let folder = tempfile::tempdir().unwrap();
+        std::fs::write(
+            folder.path().join("preferences.json"),
+            r#"{"theme":"dark","forYouSeen":"seen"}"#,
+        )
+        .unwrap();
+        let mut state = State::new(folder.path().to_path_buf());
+        state.receive(&page(&["seen", "older"], None));
+        assert!(state.snapshot().left_off.is_none());
+        state.receive(&page(&["other"], None));
+        assert!(state.snapshot().left_off.is_none());
+    }
+
+    #[test]
+    fn filtered_posts_above_the_seen_post_do_not_create_a_marker() {
+        let folder = tempfile::tempdir().unwrap();
+        std::fs::write(
+            folder.path().join("preferences.json"),
+            r#"{"theme":"dark","forYouSeen":"seen"}"#,
+        )
+        .unwrap();
+        let mut state = State::new(folder.path().to_path_buf());
+        state.rules.set_hidden(vec!["new".into()]);
+        state.receive(&page(&["new", "seen"], None));
+        assert!(state.snapshot().left_off.is_none());
+    }
+
+    #[test]
+    fn each_home_tab_keeps_its_own_seen_post_after_reopening() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut state = State::new(folder.path().to_path_buf());
+        state.receive(&page(&["first"], None));
+        state.receive(&captured(following(), &["second"], None));
+        state.remember_position(
+            &Surface::default(),
+            Position {
+                identifier: PostIdentifier("first".into()),
+                offset: 0,
+            },
+        );
+        state.remember_position(
+            &following(),
+            Position {
+                identifier: PostIdentifier("second".into()),
+                offset: 0,
+            },
+        );
+        state.preferences.save_positions().unwrap();
+        let mut reopened = State::new(folder.path().to_path_buf());
+        reopened.receive(&page(&["new-first", "first"], None));
+        reopened.receive(&captured(following(), &["new-second", "second"], None));
+        assert_eq!(reopened.snapshot().left_off.unwrap().0, "first");
+        reopened.open(following());
+        assert_eq!(reopened.snapshot().left_off.unwrap().0, "second");
     }
 
     #[test]

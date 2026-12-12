@@ -263,9 +263,14 @@ impl<S: Site, R: Runtime> Engine<S, R> {
             .position_deadline
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
-        if !self.shared.state().remember_position(&surface, position) {
+        let mut state = self.shared.state();
+        let Some(is_seen_changed) = state.remember_position(&surface, position) else {
             return;
+        };
+        if is_seen_changed {
+            self.shared.emit(&state);
         }
+        drop(state);
         let is_new = deadline.is_none();
         *deadline = Some(Instant::now() + Duration::from_secs(1));
         drop(deadline);

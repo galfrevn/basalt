@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::{Layout, Position};
+use crate::{Layout, Position, PostIdentifier};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -26,6 +26,10 @@ pub struct Preferences {
     pub for_you_position: Option<Position>,
     #[serde(default)]
     pub following_position: Option<Position>,
+    #[serde(default)]
+    pub for_you_seen: Option<PostIdentifier>,
+    #[serde(default)]
+    pub following_seen: Option<PostIdentifier>,
 }
 
 impl Default for Preferences {
@@ -41,6 +45,8 @@ impl Default for Preferences {
             layout: Layout::default(),
             for_you_position: None,
             following_position: None,
+            for_you_seen: None,
+            following_seen: None,
         }
     }
 }

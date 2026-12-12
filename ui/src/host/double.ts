@@ -8,6 +8,7 @@ export const snapshot: Snapshot = {
   header: null,
   viewer: null,
   restorePosition: null,
+  leftOff: null,
   preferences: {
     theme: "light",
     accent: "blue",
@@ -18,6 +19,8 @@ export const snapshot: Snapshot = {
     mutedHandles: [],
     forYouPosition: null,
     followingPosition: null,
+    forYouSeen: null,
+    followingSeen: null,
     layout: {
       isSidebarCollapsed: false,
       width: "comfortable",

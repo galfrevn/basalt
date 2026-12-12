@@ -24,6 +24,7 @@ test("preview restores a saved home position after reopening", async () => {
     identifier: entry.post.identifier,
     offset: 22,
   });
+  expect((await reopened.snapshot()).leftOff).toBe(entry.identifier);
   await reopened.acknowledgeRestore({ kind: "home", tab: "forYou" });
   expect((await reopened.snapshot()).restorePosition).toBeNull();
 });
