@@ -132,12 +132,12 @@ pub fn set_words(source: String, words: Vec<String>, engine: State<'_, Arc<Core>
 }
 
 #[tauri::command]
-pub fn set_hidden(identifier: String, is_hidden: bool, engine: State<'_, Core>) -> Outcome {
+pub fn set_hidden(identifier: String, is_hidden: bool, engine: State<'_, Arc<Core>>) -> Outcome {
     engine.set_hidden(identifier, is_hidden).map_err(describe)
 }
 
 #[tauri::command]
-pub fn set_muted(handle: String, is_muted: bool, engine: State<'_, Core>) -> Outcome {
+pub fn set_muted(handle: String, is_muted: bool, engine: State<'_, Arc<Core>>) -> Outcome {
     engine.set_muted(handle, is_muted).map_err(describe)
 }
 
@@ -148,6 +148,34 @@ pub fn capture(address: String, body: String, engine: State<'_, Arc<Core>>) {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
+    #[test]
+    fn every_engine_command_accepts_the_managed_core() {
+        let _: fn(State<'_, Arc<Core>>) -> Snapshot = snapshot;
+        let _: fn(State<'_, Arc<Core>>) -> Outcome = sign_in;
+        let _: fn(State<'_, Arc<Core>>) -> Outcome = cancel_sign_in;
+        let _: fn(State<'_, Arc<Core>>) = load_more;
+        let _: fn(Surface, State<'_, Arc<Core>>) -> Outcome = open;
+        let _: fn(Action, State<'_, Arc<Core>>) = act;
+        let _: fn(PostIdentifier, State<'_, Arc<Core>>, AppHandle) -> Outcome = browse;
+        let _: fn(
+            Vec<PostIdentifier>,
+            ExportFormat,
+            State<'_, Arc<Core>>,
+        ) -> Result<String, String> = export;
+        let _: fn(String, State<'_, Arc<Core>>) -> Outcome = set_theme;
+        let _: fn(String, State<'_, Arc<Core>>) -> Outcome = set_accent;
+        let _: fn(String, State<'_, Arc<Core>>) -> Outcome = set_font;
+        let _: fn(String, State<'_, Arc<Core>>) -> Outcome = set_text_size;
+        let _: fn(Vec<String>, State<'_, Arc<Core>>) -> Outcome = set_disabled_plugins;
+        let _: fn(Layout, State<'_, Arc<Core>>) -> Outcome = set_layout;
+        let _: fn(String, Vec<String>, State<'_, Arc<Core>>) = set_words;
+        let _: fn(String, bool, State<'_, Arc<Core>>) -> Outcome = set_hidden;
+        let _: fn(String, bool, State<'_, Arc<Core>>) -> Outcome = set_muted;
+        let _: fn(String, String, State<'_, Arc<Core>>) = capture;
+    }
+
     #[test]
     fn appearance_preferences_are_available_only_to_the_interface() {
         let interface = include_str!("../capabilities/interface.json");
