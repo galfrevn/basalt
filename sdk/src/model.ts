@@ -29,6 +29,7 @@ export type { Owner } from "./generated/Owner";
 export type { Person } from "./generated/Person";
 export type { PersonEntry } from "./generated/PersonEntry";
 export type { Photo } from "./generated/Photo";
+export type { Portrait } from "./generated/Portrait";
 export type { Position } from "./generated/Position";
 export type { Post } from "./generated/Post";
 export type { PostEntry } from "./generated/PostEntry";
