@@ -10,6 +10,9 @@ function isTyping(event: KeyboardEvent): boolean {
     focused instanceof HTMLElement &&
     (focused.isContentEditable ||
       focused.closest("input, textarea, [contenteditable='true']") !== null ||
+      focused.closest(
+        '[aria-label="Post inspector"] summary, [aria-label="Post inspector"] button',
+      ) !== null ||
       ((event.key === "Enter" || event.key === " ") && focused.closest("button, a") !== null))
   );
 }
