@@ -16,6 +16,38 @@ function command(identifier: string, keys: readonly string[] = []) {
 }
 
 describe("host", () => {
+  test("opening media clamps the requested position to the new list", () => {
+    const host = createHost(createTransport());
+    const items = [
+      {
+        kind: "photo" as const,
+        source: "a",
+        original: "a",
+        width: 1,
+        height: 1,
+        description: null,
+      },
+    ];
+    host.media.open(items, 3);
+    expect(host.media.current?.position).toBe(0);
+  });
+
+  test("opening a different media set creates a fresh viewer request at its requested item", () => {
+    const host = createHost(createTransport());
+    const photo = {
+      kind: "photo" as const,
+      source: "a",
+      original: "a",
+      width: 1,
+      height: 1,
+      description: null,
+    };
+    host.media.open([photo], 0);
+    const previous = host.media.current;
+    host.media.open([photo, { ...photo, source: "b" }], 1);
+    expect(host.media.current?.position).toBe(1);
+    expect(host.media.current?.revision).not.toBe(previous?.revision);
+  });
   test("the media command opens the selected post's media", async () => {
     const connection = createTransport();
     const host = createHost(connection);
@@ -39,7 +71,7 @@ describe("host", () => {
     });
     host.selection.set(first.identifier);
     await host.commands.run("media.open");
-    expect(host.media.current).toEqual({ items: media, position: 0 });
+    expect(host.media.current).toEqual({ items: media, position: 0, revision: 1 });
     host.media.close();
     expect(host.media.current).toBeNull();
   });

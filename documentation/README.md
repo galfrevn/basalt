@@ -14,7 +14,8 @@ them. Names, avatars and mentions open the profile, and a post opens with its re
 app; going back is instant.
 
 Open a photo or press `v` on a selected post to view its media at full size. Use the arrows to
-move between items, `z` or a double click to zoom, and drag or scroll to pan. The viewer offers
+move between items, `z` or a double click to zoom, and drag, scroll or use the arrows to pan;
+`0` returns to fit. The viewer offers
 image and link copying, the original address, dimensions and expandable alternative text.
 
 Long posts can be expanded in place with Show more. Feed images use variants sized for their

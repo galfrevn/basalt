@@ -1,11 +1,12 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import type { Media } from "@basalt/sdk";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Dialog } from "@/components/arc/dialog/dialog";
 import { motionTokens } from "@/components/arc/motion-tokens";
 import { useHost } from "@/host/context";
 import { prefersReducedMotion } from "@/host/document";
-import { copyImage, writeImage } from "./copy";
+import { copyImage, imageBlob, writeLink } from "./copy";
+import { boundedPan } from "./pan";
 import { mediaPosition } from "./position";
 
 const control =
@@ -28,7 +29,9 @@ export function MediaViewer() {
         if (!open) host.media.close();
       }}
     >
-      {current && <Viewer items={current.items} initialPosition={current.position} />}
+      {current && (
+        <Viewer key={current.revision} items={current.items} initialPosition={current.position} />
+      )}
     </Dialog>
   );
 }
@@ -39,6 +42,9 @@ function Viewer({ items, initialPosition }: { items: Media[]; initialPosition: n
   const [isZoomed, setZoomed] = useState(false);
   const [message, setMessage] = useState("");
   const image = useRef<HTMLImageElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const copyGeneration = useRef(0);
+  const dimensions = useRef({ width: 0, height: 0, stageWidth: 0, stageHeight: 0 });
   const [origin] = useState(() =>
     document.activeElement instanceof HTMLElement ? document.activeElement : null,
   );
@@ -47,24 +53,53 @@ function Viewer({ items, initialPosition }: { items: Media[]; initialPosition: n
   const drag = useRef<{ horizontal: number; vertical: number } | null>(null);
   const item = items[position];
   useEffect(() => {
+    if (!message) return;
+    const timer = window.setTimeout(() => setMessage(""), 4000);
+    return () => window.clearTimeout(timer);
+  }, [message]);
+  const applyPan = useCallback(() => {
+    const { width, height, stageWidth, stageHeight } = dimensions.current;
+    pan.current = boundedPan(pan.current, width, height, stageWidth, stageHeight);
+    if (image.current)
+      image.current.style.transform = `translate(${pan.current.horizontal}px, ${pan.current.vertical}px)`;
+  }, []);
+  useEffect(() => {
     thumbnail.current = origin?.getBoundingClientRect();
     return () => origin?.focus();
   }, [origin]);
   useEffect(() => {
-    const element = image.current;
-    if (!element || !isZoomed) return;
+    const element = stage.current;
+    const picture = image.current;
+    if (!element || !picture || !isZoomed) return;
+    const measure = () => {
+      dimensions.current = {
+        width: picture.offsetWidth,
+        height: picture.offsetHeight,
+        stageWidth: element.clientWidth,
+        stageHeight: element.clientHeight,
+      };
+      applyPan();
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    observer.observe(picture);
+    measure();
     const scroll = (event: WheelEvent) => {
       event.preventDefault();
       pan.current.horizontal -= event.deltaX;
       pan.current.vertical -= event.deltaY;
-      element.style.transform = `translate(${pan.current.horizontal}px, ${pan.current.vertical}px)`;
+      applyPan();
     };
     element.addEventListener("wheel", scroll, { passive: false });
-    return () => element.removeEventListener("wheel", scroll);
-  }, [isZoomed]);
+    return () => {
+      observer.disconnect();
+      element.removeEventListener("wheel", scroll);
+    };
+  }, [isZoomed, applyPan]);
   if (!item) return null;
 
   const move = (offset: number) => {
+    copyGeneration.current += 1;
     setPosition(mediaPosition(position, offset, items.length));
     setZoomed(false);
     pan.current = { horizontal: 0, vertical: 0 };
@@ -76,20 +111,42 @@ function Viewer({ items, initialPosition }: { items: Media[]; initialPosition: n
     pan.current = { horizontal: 0, vertical: 0 };
     if (image.current) image.current.style.transform = "";
   };
-  const applyPan = () => {
-    if (image.current)
-      image.current.style.transform = `translate(${pan.current.horizontal}px, ${pan.current.vertical}px)`;
-  };
   const address = item.kind === "photo" ? item.original : item.source;
   const copy = async () => {
+    const generation = ++copyGeneration.current;
+    const selection = host.media.current;
+    const isCurrent = () =>
+      generation === copyGeneration.current && selection === host.media.current;
     try {
       const result = await copyImage(address, {
-        image: writeImage,
-        text: (value) => navigator.clipboard.writeText(value),
+        prepare: async () => {
+          if (!image.current) throw new Error("Image unavailable");
+          return imageBlob(image.current);
+        },
+        image: async (blob) => {
+          if (!navigator.clipboard?.write || typeof ClipboardItem === "undefined")
+            throw new Error("Clipboard unavailable");
+          await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+        },
+        text: (value) => writeLink(value, navigator.clipboard),
+        isCurrent,
       });
-      setMessage(result === "image" ? "Image copied" : "Image unavailable; link copied");
+      if (result !== "stale")
+        setMessage(result === "image" ? "Image copied" : "Image unavailable; link copied");
     } catch {
-      setMessage("Copy failed");
+      if (isCurrent()) setMessage("Copy failed");
+    }
+  };
+  const copyLink = async () => {
+    const generation = ++copyGeneration.current;
+    const selection = host.media.current;
+    try {
+      await writeLink(address, navigator.clipboard);
+      if (generation === copyGeneration.current && selection === host.media.current)
+        setMessage("Link copied");
+    } catch {
+      if (generation === copyGeneration.current && selection === host.media.current)
+        setMessage("Copy failed");
     }
   };
   return (
@@ -102,15 +159,28 @@ function Viewer({ items, initialPosition }: { items: Media[]; initialPosition: n
             event.preventDefault();
             host.media.close();
           }
-          if (event.key === "ArrowLeft") {
+          if (isZoomed && ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) {
+            event.preventDefault();
+            const step = Number.parseFloat(
+              getComputedStyle(event.currentTarget).getPropertyValue("--viewer-pan-step"),
+            );
+            if (event.key === "ArrowLeft") pan.current.horizontal += step;
+            if (event.key === "ArrowRight") pan.current.horizontal -= step;
+            if (event.key === "ArrowUp") pan.current.vertical += step;
+            if (event.key === "ArrowDown") pan.current.vertical -= step;
+            applyPan();
+          } else if (event.key === "ArrowLeft") {
             event.preventDefault();
             move(-1);
-          }
-          if (event.key === "ArrowRight") {
+          } else if (event.key === "ArrowRight") {
             event.preventDefault();
             move(1);
           }
           if (event.key.toLowerCase() === "z" && item.kind === "photo") {
+            event.preventDefault();
+            toggleZoom();
+          }
+          if (event.key === "0" && isZoomed) {
             event.preventDefault();
             toggleZoom();
           }
@@ -152,15 +222,36 @@ function Viewer({ items, initialPosition }: { items: Media[]; initialPosition: n
             Previous
           </button>
           <div
+            ref={stage}
             className="flex h-full min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden"
             onClick={(event) => {
-              if (event.target === event.currentTarget) host.media.close();
+              if (!isZoomed && event.target === event.currentTarget) host.media.close();
+            }}
+            onPointerDown={(event) => {
+              if (isZoomed) {
+                drag.current = { horizontal: event.clientX, vertical: event.clientY };
+                event.currentTarget.setPointerCapture(event.pointerId);
+              }
+            }}
+            onPointerMove={(event) => {
+              if (!drag.current) return;
+              pan.current.horizontal += event.clientX - drag.current.horizontal;
+              pan.current.vertical += event.clientY - drag.current.vertical;
+              drag.current = { horizontal: event.clientX, vertical: event.clientY };
+              applyPan();
+            }}
+            onPointerUp={() => {
+              drag.current = null;
+            }}
+            onPointerCancel={() => {
+              drag.current = null;
             }}
           >
             {item.kind === "photo" ? (
               <img
                 ref={image}
                 src={item.original}
+                crossOrigin="anonymous"
                 alt={item.description ?? "Image"}
                 draggable={false}
                 decoding="async"
@@ -190,25 +281,6 @@ function Viewer({ items, initialPosition }: { items: Media[]; initialPosition: n
                   );
                   thumbnail.current = undefined;
                 }}
-                onPointerDown={(event) => {
-                  if (isZoomed) {
-                    drag.current = { horizontal: event.clientX, vertical: event.clientY };
-                    event.currentTarget.setPointerCapture(event.pointerId);
-                  }
-                }}
-                onPointerMove={(event) => {
-                  if (!drag.current) return;
-                  pan.current.horizontal += event.clientX - drag.current.horizontal;
-                  pan.current.vertical += event.clientY - drag.current.vertical;
-                  drag.current = { horizontal: event.clientX, vertical: event.clientY };
-                  applyPan();
-                }}
-                onPointerUp={() => {
-                  drag.current = null;
-                }}
-                onPointerCancel={() => {
-                  drag.current = null;
-                }}
               />
             ) : (
               <video
@@ -216,7 +288,7 @@ function Viewer({ items, initialPosition }: { items: Media[]; initialPosition: n
                 src={item.source}
                 poster={item.poster}
                 controls
-                autoPlay
+                autoPlay={!prefersReducedMotion()}
                 muted={item.isLooping}
                 loop={item.isLooping}
                 playsInline
@@ -254,23 +326,24 @@ function Viewer({ items, initialPosition }: { items: Media[]; initialPosition: n
               Copy image
             </button>
           )}
-          <button
-            className={control}
-            type="button"
-            onClick={() =>
-              void navigator.clipboard.writeText(address).then(
-                () => setMessage("Link copied"),
-                () => setMessage("Copy failed"),
-              )
-            }
-          >
+          <button className={control} type="button" onClick={() => void copyLink()}>
             Copy link
           </button>
           <button className={control} type="button" onClick={() => void host.links.open(address)}>
             Open original
           </button>
-          <span role="status">{message}</span>
         </footer>
+        <div
+          className="pointer-events-none absolute inset-x-0 bottom-notice-offset flex justify-center px-space-4"
+          role="status"
+          aria-live="polite"
+        >
+          {message && (
+            <span className="rounded-pill border border-border bg-surface-raised px-space-4 py-space-2 text-sm text-foreground shadow-floating">
+              {message}
+            </span>
+          )}
+        </div>
       </DialogPrimitive.Content>
     </DialogPrimitive.Portal>
   );

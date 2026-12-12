@@ -86,6 +86,7 @@
   --spacing-media-play: 60px;
   --spacing-media-badge: 16px;
   --spacing-viewer-bar: 160px;
+  --viewer-pan-step: 48px;
   --spacing-column: var(--column-width);
   --container-column: var(--column-width);
   --spacing-sidebar: 240px;
