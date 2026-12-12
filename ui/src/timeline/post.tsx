@@ -144,7 +144,7 @@ export const Post = memo(function Post({
     <article
       className={classes(
         "group relative cursor-pointer border-b border-border reading-padding transition-colors ease-standard motion-reduce:transition-none [--focus-outline-offset:var(--focus-outline-inset)]",
-        isSelected ? "bg-selection shadow-selected" : "hover:bg-hover",
+        isSelected && "bg-selection shadow-selected",
         isLine && "h-compact-row",
         placement && "thread-indent",
       )}
