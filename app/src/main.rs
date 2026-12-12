@@ -81,6 +81,7 @@ fn main() {
             commands::open,
             commands::act,
             commands::browse,
+            commands::portrait,
             commands::export,
             commands::export_thread,
             commands::set_theme,

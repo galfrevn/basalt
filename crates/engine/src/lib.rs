@@ -8,6 +8,7 @@ mod feed;
 mod filter;
 mod metadata;
 mod placement;
+mod portrait;
 mod position;
 mod preferences;
 mod pursuit;

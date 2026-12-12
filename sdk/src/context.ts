@@ -67,6 +67,9 @@ export interface Context {
   readonly bridge?: {
     start(): Disposable;
   };
+  readonly hover: {
+    start(): Disposable;
+  };
   readonly selection: {
     readonly current: EntryIdentifier | null;
     move(offset: number): void;

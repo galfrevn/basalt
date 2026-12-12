@@ -5,12 +5,13 @@ use std::time::{Duration, Instant};
 
 use basalt_model::{
     Action, ActionKind, Capture, Confirmation, Entry, Feed, FeedStatus, HomeTab, Location, Page,
-    Position, PostIdentifier, Session, Snapshot, Surface, Trend,
+    Portrait, Position, PostIdentifier, Session, Snapshot, Surface, Trend,
 };
 
 use crate::action::{Ledger, Step, apply, inverse, is_sendable};
 use crate::feed::{Arrival, Cache};
 use crate::filter::Rules;
+use crate::portrait;
 use crate::preferences::PreferencesFile;
 use crate::session::Watch;
 
@@ -517,6 +518,10 @@ impl State {
                 .map(|post| post.post.clone()),
         );
         (ancestors.len() >= 2).then_some(ancestors)
+    }
+
+    pub fn portrait(&self, handle: &str) -> Option<Portrait> {
+        portrait::find(&self.feeds, handle)
     }
 
     pub fn permalink(&self, post: &PostIdentifier) -> Option<String> {

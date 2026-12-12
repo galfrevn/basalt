@@ -15,6 +15,7 @@ import { createContext, useContext, useState, useSyncExternalStore, type ReactNo
 
 import type { AssistantView } from "./assistant";
 import type { ApplicationHost } from "./host";
+import type { Hovercard } from "./hover";
 import type { Unseen } from "./notice";
 
 const HostContext = createContext<ApplicationHost | null>(null);
@@ -148,4 +149,14 @@ export function useInspector(): boolean {
 export function useAssistant(): AssistantView {
   const { assistant } = useHost();
   return useObserved(assistant.subscribe, () => assistant.current);
+}
+
+export function useHovercard(): Hovercard | null {
+  const { hover } = useHost();
+  return useObserved(hover.subscribe, () => hover.current);
+}
+
+export function useIsHoverArmed(): boolean {
+  const { hover } = useHost();
+  return useObserved(hover.subscribeArmed, () => hover.isArmed);
 }

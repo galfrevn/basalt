@@ -10,6 +10,7 @@ import type {
   List,
   Media,
   NotificationKind,
+  Portrait,
   Post,
   Profile,
   Snapshot,
@@ -1112,7 +1113,9 @@ type PersonDraft = {
   author: Author;
   bio: string;
   followers: number;
+  following: number;
   isFollowed: boolean;
+  isFollowingReader: boolean;
 };
 
 const samplePeople: readonly PersonDraft[] = [
@@ -1120,49 +1123,65 @@ const samplePeople: readonly PersonDraft[] = [
     author: people.mara,
     bio: "Quiet software, long walks and a kettle that is always on.",
     followers: 18400,
+    following: 312,
     isFollowed: true,
+    isFollowingReader: true,
   },
   {
     author: people.ellis,
     bio: "Writing about calm interfaces and the craft of small tools, one page a day.",
     followers: 920,
+    following: 187,
     isFollowed: false,
+    isFollowingReader: false,
   },
   {
     author: people.noa,
     bio: "Designer. I make things that wait for you instead of the other way around.",
     followers: 43100,
+    following: 96,
     isFollowed: true,
+    isFollowingReader: true,
   },
   {
     author: people.ines,
     bio: "Maps, cafés and morning light. Mostly cafés.",
     followers: 5400,
+    following: 410,
     isFollowed: false,
+    isFollowingReader: false,
   },
   {
     author: people.remy,
     bio: "Release notes for a small reading app. No streaks, no badges, no noise.",
     followers: 12700,
+    following: 58,
     isFollowed: true,
+    isFollowingReader: false,
   },
   {
     author: people.sage,
     bio: "Notes on writing every morning, posted in the evening.",
     followers: 2310,
+    following: 233,
     isFollowed: false,
+    isFollowingReader: true,
   },
   {
     author: people.tess,
     bio: "Photographs of the city from very high up.",
     followers: 762,
+    following: 140,
     isFollowed: false,
+    isFollowingReader: false,
   },
   {
     author: people.bartholomew,
     bio: "Slow ceramics and slower mornings. The kiln is patient.",
     followers: 330,
+    following: 75,
     isFollowed: false,
+    isFollowingReader: false,
   },
 ];
 
@@ -1180,6 +1199,21 @@ function personEntry(draft: PersonDraft): Entry {
       followers: draft.followers,
       isFollowed: draft.isFollowed,
     },
+  };
+}
+
+export function samplePortrait(handle: string): Portrait | null {
+  const author = Object.values(people).find(
+    (candidate) => candidate.handle.toLowerCase() === handle.toLowerCase(),
+  );
+  if (!author) return null;
+  const draft = samplePeople.find((candidate) => candidate.author === author);
+  return {
+    ...author,
+    bio: draft ? [text(draft.bio)] : [],
+    followers: draft?.followers ?? null,
+    following: draft?.following ?? null,
+    isFollowingReader: draft?.isFollowingReader ?? null,
   };
 }
 

@@ -1,7 +1,7 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import type { AssistantEvent, Snapshot } from "@basalt/sdk";
+import type { AssistantEvent, Portrait, Snapshot } from "@basalt/sdk";
 import type { BridgeStatus, Transport } from "./transport";
 
 export const tauri: Transport = {
@@ -13,6 +13,7 @@ export const tauri: Transport = {
   open: (surface) => invoke("open", { surface }),
   act: (action) => invoke("act", { action }),
   browse: (post) => invoke("browse", { post }),
+  portrait: (handle) => invoke<Portrait | null>("portrait", { handle }),
   export: (identifiers, format) => invoke("export", { identifiers, format }),
   exportThread: () => invoke("export_thread"),
   openLink: (address) => openUrl(address),

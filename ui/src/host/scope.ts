@@ -166,6 +166,9 @@ export function createScope(plugin: Plugin, services: Services): Scope {
           void host.assistant.run(task);
       },
     },
+    hover: {
+      start: () => (isStopped ? inactive() : track(host.hover.start())),
+    },
     ...(plugin.identifier === "bridge"
       ? { bridge: { start: () => (isStopped ? inactive() : track(host.bridge.start())) } }
       : {}),
