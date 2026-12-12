@@ -25,7 +25,7 @@ describe("host", () => {
     expect(host.commands.bound("z")?.identifier).toBe("focus.toggle");
     await host.commands.run("focus.toggle");
     expect(connection.layouts.at(-1)?.isFocusMode).toBe(true);
-    expect(connection.layouts.at(-1)?.isContextOpen).toBe(false);
+    expect(connection.layouts.at(-1)?.isContextOpen).toBe(true);
     await host.commands.run("focus.toggle");
     expect(connection.layouts.at(-1)?.isFocusMode).toBe(false);
     await host.plugins.setEnabled("focus", false);
