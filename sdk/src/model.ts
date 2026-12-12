@@ -1,4 +1,5 @@
 export type { Action } from "./generated/Action";
+export type { Arrangement } from "./generated/Arrangement";
 export type { Author } from "./generated/Author";
 export type { AuthorIdentifier } from "./generated/AuthorIdentifier";
 export type { Counts } from "./generated/Counts";
@@ -11,6 +12,7 @@ export type { Filtered } from "./generated/Filtered";
 export type { Fragment } from "./generated/Fragment";
 export type { HomeTab } from "./generated/HomeTab";
 export type { Header } from "./generated/Header";
+export type { KeptFeed } from "./generated/KeptFeed";
 export type { Layout } from "./generated/Layout";
 export type { Line } from "./generated/Line";
 export type { List } from "./generated/List";

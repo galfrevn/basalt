@@ -1,5 +1,13 @@
-import type { HomeTab, NotificationsTab, ProfileTab, SearchTab, Surface } from "./model";
-import type { Route } from "./route";
+import type {
+  Feed,
+  HomeTab,
+  NotificationsTab,
+  ProfileTab,
+  SearchTab,
+  Snapshot,
+  Surface,
+} from "./model";
+import type { Destination, Route } from "./route";
 
 const homeTabs: readonly HomeTab[] = ["forYou", "following"];
 const profileTabs: readonly ProfileTab[] = ["posts", "replies", "media"];
@@ -35,4 +43,30 @@ export function surfaceTabs(surface: Surface): readonly Surface[] {
     case "list":
       return [];
   }
+}
+
+export function isBrowsable(surface: Surface | null): surface is Surface {
+  return surface !== null && surface.kind !== "post" && surface.kind !== "lists";
+}
+
+export function destinationOf(surface: Surface): Destination {
+  switch (surface.kind) {
+    case "home":
+    case "post":
+      return "home";
+    case "list":
+    case "lists":
+      return "lists";
+    case "profile":
+    case "search":
+    case "notifications":
+    case "bookmarks":
+      return surface.kind;
+  }
+}
+
+export function feedOf(snapshot: Snapshot, surface: Surface | null): Feed | null {
+  if (surface === null) return null;
+  if (isSameSurface(snapshot.surface, surface)) return snapshot.feed;
+  return snapshot.kept.find((kept) => isSameSurface(kept.surface, surface))?.feed ?? null;
 }
