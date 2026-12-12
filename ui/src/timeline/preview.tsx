@@ -15,7 +15,7 @@ export function previewHeight(preview: Preview | null): number {
   return preview.image?.kind === "large" ? estimatedHeight.large : estimatedHeight.compact;
 }
 
-export function previewLabel(preview: Preview): string {
+function previewLabel(preview: Preview): string {
   return `${preview.title}, ${preview.domain}`;
 }
 
