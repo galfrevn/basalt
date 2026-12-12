@@ -3,9 +3,11 @@ import { List as ListIcon, Lock } from "lucide-react";
 import { memo, useCallback } from "react";
 import { Avatar } from "@/components/arc/avatar/avatar";
 import type { FeedRow } from "@/components/feed/feed";
+import { SizedImage } from "@/components/image";
 import { useHost, useSurfaceFeed } from "@/host/context";
 import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
+import { avatarSize, bannerRatio, thumbnailSize } from "@/styles/images";
 import { Timeline } from "@/timeline/timeline";
 import { Empty } from "./empty";
 
@@ -15,7 +17,12 @@ function ListThumbnail({ list }: { list: List }) {
   return (
     <span className="relative grid size-thumbnail shrink-0 place-items-center overflow-hidden rounded-thumbnail border border-border bg-surface-muted">
       {list.banner ? (
-        <img className="size-full object-cover" src={list.banner} alt="" decoding="async" />
+        <SizedImage
+          className="size-full object-cover"
+          address={list.banner}
+          size={thumbnailSize * bannerRatio}
+          alt=""
+        />
       ) : (
         <ListIcon
           className="text-muted"
@@ -97,7 +104,9 @@ const ListRow = memo(function ListRow({
                 className="size-avatar-small! shrink-0 bg-placeholder! text-2xs!"
                 name={list.owner.name}
                 aria-hidden="true"
-                {...(list.owner.avatar ? { src: list.owner.avatar } : {})}
+                {...(list.owner.avatar
+                  ? { src: host.transport.image(list.owner.avatar, avatarSize.small) }
+                  : {})}
               />
               <span className="min-w-0 truncate">@{list.owner.handle}</span>
             </div>

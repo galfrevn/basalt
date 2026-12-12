@@ -16,8 +16,11 @@ import { Badge } from "@/components/arc/badge/badge";
 import { Button } from "@/components/arc/button/button";
 import { Drawer, DrawerContent } from "@/components/arc/drawer/drawer";
 import { EmptyState } from "@/components/arc/empty-state/empty-state";
+import { SizedImage } from "@/components/image";
 import { useHost, usePanel, useSnapshotValue } from "@/host/context";
 import { iconSize, stroke } from "@/styles/icons";
+import { avatarSize, thumbnailSize } from "@/styles/images";
+import { coverLength } from "@/timeline/slot";
 import { relativeTime } from "@/timeline/time";
 import { useReturnFocus } from "./focus";
 
@@ -57,12 +60,12 @@ function Thumbnail({ entry }: { entry: PostEntry }) {
   if (!media) return null;
   return (
     <div className="relative size-thumbnail shrink-0 overflow-hidden rounded-thumbnail border border-border bg-surface-muted">
-      <img
+      <SizedImage
         className="size-full object-cover"
-        src={media.kind === "photo" ? media.source : media.poster}
+        address={media.kind === "photo" ? media.original : media.poster}
+        size={coverLength({ width: thumbnailSize, height: thumbnailSize }, media)}
         alt=""
-        decoding="async"
-        loading="lazy"
+        isLazy
       />
       {media.kind === "video" && (
         <span className="absolute inset-0 m-auto grid size-space-6 place-items-center rounded-pill bg-surface text-foreground">
@@ -98,7 +101,9 @@ function HiddenPost({ filtered }: { filtered: FilteredPost }) {
           className="size-avatar-preview! shrink-0 bg-placeholder!"
           name={post.author.name}
           aria-hidden="true"
-          {...(post.author.avatar ? { src: post.author.avatar } : {})}
+          {...(post.author.avatar
+            ? { src: host.transport.image(post.author.avatar, avatarSize.preview) }
+            : {})}
         />
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-space-1 whitespace-nowrap">

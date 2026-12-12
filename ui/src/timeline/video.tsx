@@ -1,6 +1,7 @@
 import type { Video as VideoMedia } from "@basalt/sdk";
 import { Play } from "lucide-react";
 import { type RefObject, useEffect, useRef, useState } from "react";
+import { useHost } from "@/host/context";
 import { prefersReducedMotion } from "@/host/document";
 import { iconSize } from "@/styles/icons";
 import { MediaBadge } from "./badge";
@@ -28,7 +29,8 @@ function usePlaybackWhileVisible(
   }, [video, isAutoplaying]);
 }
 
-export function Video({ video: media }: { video: VideoMedia }) {
+export function Video({ video: media, size }: { video: VideoMedia; size: number }) {
+  const host = useHost();
   const video = useRef<HTMLVideoElement>(null);
   const [isStarted, setStarted] = useState(false);
   const [isAutoplaying] = useState(() => media.isLooping && !prefersReducedMotion());
@@ -40,7 +42,7 @@ export function Video({ video: media }: { video: VideoMedia }) {
         ref={video}
         className="absolute inset-0 size-full object-cover"
         src={media.source}
-        poster={media.poster}
+        poster={host.transport.image(media.poster, size)}
         width={media.width}
         height={media.height}
         preload="none"
