@@ -11,6 +11,12 @@
     removeBookmark: ["removeBookmark"],
   };
   const path = `/i/web/status/${action.identifier}`;
+  const report = (step) => {
+    const internals = window.__TAURI_INTERNALS__;
+    if (!internals) return;
+    const address = new URL(`/i/basalt/act/${step}`, location.href).href;
+    Promise.resolve(internals.invoke("capture", { address, body: "" })).catch(() => {});
+  };
   const visit = () => {
     if (location.pathname === path) return;
     history.pushState({}, "", path);
@@ -49,8 +55,12 @@
     button.getAttribute("aria-disabled") !== "true" && !button.hasAttribute("disabled");
   const press = async (scope, name) => {
     const button = await wait(() => control(scope, name));
-    if (!button) return false;
+    if (!button) {
+      report(`control-missing-${name}`);
+      return false;
+    }
     button.click();
+    report(`pressed-${name}`);
     return true;
   };
   const dialogEditor = () =>
@@ -64,17 +74,29 @@
     const editor =
       (await wait(dialogEditor, dialogAttempts)) ??
       (await wait(() => control(document, "tweetTextarea_0")));
-    if (!editor) return;
+    if (!editor) {
+      report("editor-missing");
+      return;
+    }
     const scope = editor.closest('[role="dialog"]') ?? document;
     editor.focus();
     document.execCommand("insertText", false, action.text);
     const send = await wait(() => sendButton(scope));
-    if (send) send.click();
+    if (!send) {
+      report("send-missing");
+      return;
+    }
+    send.click();
+    report("sent");
   };
   const perform = async () => {
     visit();
     const post = await wait(article);
-    if (!post) return;
+    if (!post) {
+      report("post-missing");
+      return;
+    }
+    report("post-found");
     if (action.kind === "reply") {
       await reply(post);
       return;
@@ -83,5 +105,5 @@
     if (!first || !(await press(post, first))) return;
     if (confirm) await press(document, confirm);
   };
-  perform().catch(() => {});
+  perform().catch(() => report("failed"));
 };
