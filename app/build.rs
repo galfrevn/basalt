@@ -22,6 +22,13 @@ const COMMANDS: &[&str] = &[
     "set_words",
     "set_hidden",
     "set_muted",
+    "set_assistant",
+    "consent_assistant",
+    "assistant_key",
+    "save_assistant_key",
+    "delete_assistant_key",
+    "run_assistant",
+    "cancel_assistant",
     "capture",
 ];
 

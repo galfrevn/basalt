@@ -3,7 +3,9 @@
 mod bridge;
 mod cache;
 mod commands;
+mod library;
 
+use basalt_assistant::{Assistant, Network};
 use basalt_contract::Contract;
 use basalt_engine::Engine;
 use std::sync::{Arc, Mutex};
@@ -15,6 +17,7 @@ use tauri::{
 };
 
 type Core = Engine<Contract>;
+type Helper = Assistant<Network>;
 
 const WIDTH: f64 = 1100.0;
 const HEIGHT: f64 = 820.0;
@@ -39,6 +42,7 @@ fn open(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     );
     app.manage(engine);
     app.manage(Mutex::new(bridge));
+    app.manage(Arc::new(Helper::new(Network)));
     let window = WindowBuilder::new(app, "main")
         .title("Basalt")
         .inner_size(WIDTH, HEIGHT)
@@ -93,6 +97,13 @@ fn main() {
             commands::set_words,
             commands::set_hidden,
             commands::set_muted,
+            commands::set_assistant,
+            commands::consent_assistant,
+            commands::assistant_key,
+            commands::save_assistant_key,
+            commands::delete_assistant_key,
+            commands::run_assistant,
+            commands::cancel_assistant,
             commands::capture,
         ])
         .on_window_event(|window, event| {
