@@ -9,7 +9,9 @@ impl Words {
             .text
             .iter()
             .map(|fragment| match fragment {
-                Fragment::Text { text } => text.as_str(),
+                Fragment::Text { text }
+                | Fragment::Code { text }
+                | Fragment::CodeBlock { text, .. } => text.as_str(),
                 Fragment::Link { label, .. } | Fragment::Tag { label, .. } => label.as_str(),
                 Fragment::Mention { handle, .. } => handle.as_str(),
             })

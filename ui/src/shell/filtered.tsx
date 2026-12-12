@@ -25,7 +25,8 @@ const sections: readonly { kind: Reason["kind"]; title: string; icon: LucideIcon
 ];
 
 function fragmentText(fragment: Fragment): string {
-  if (fragment.kind === "text") return fragment.text;
+  if (fragment.kind === "text" || fragment.kind === "code" || fragment.kind === "codeBlock")
+    return fragment.text;
   const raw = fragment.kind === "mention" ? fragment.handle : fragment.label;
   const prefix = fragment.kind === "mention" ? "@" : fragment.kind === "tag" ? "#" : "";
   return prefix && !raw.startsWith(prefix) ? `${prefix}${raw}` : raw;

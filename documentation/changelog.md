@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- inline and fenced code in posts appear in a monospaced surface, with a copy button for blocks
 - list headers load independently, list pagination continues correctly, and keyboard selection and
   scrolling stay aligned on list screens
 - post conversations keep their replies when the single-post response arrives late, and enter opens the focal post in the browser

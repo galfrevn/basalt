@@ -21,7 +21,8 @@ const kinds: Readonly<Record<NotificationKind, { Icon: LucideIcon; tone: string 
 function plain(fragments: Fragment[]): string {
   return fragments
     .map((fragment) => {
-      if (fragment.kind === "text") return fragment.text;
+      if (fragment.kind === "text" || fragment.kind === "code" || fragment.kind === "codeBlock")
+        return fragment.text;
       if (fragment.kind === "link") return fragment.label;
       if (fragment.kind === "mention") return `@${fragment.handle}`;
       return `#${fragment.label}`;

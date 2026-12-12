@@ -8,7 +8,8 @@ no API keys and no server: everything stays on your computer.
 
 Open the app and sign in on the site's own page; Basalt never sees your password, and the
 session stays on your computer between launches. Home has a For you and a Following tab, and
-reaching the end of any feed loads more. When newer posts arrive while you read further down, a
+reaching the end of any feed loads more. Inline and fenced code stays readable in a monospaced
+surface, and code blocks have a copy button. When newer posts arrive while you read further down, a
 pill at the top of the column says how many, and clicking it or pressing `.` takes you back to
 them. Names, avatars and mentions open the profile, and a post opens with its replies, inside the
 app; going back is instant.

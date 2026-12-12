@@ -34,11 +34,11 @@ pub(crate) fn fragments(text: &str, entities: &Entities, range: Option<[u32; 2]>
         if span.start < position {
             continue;
         }
-        push_text(&mut fragments, &characters[position..span.start]);
+        push_fragments(&mut fragments, &characters[position..span.start]);
         fragments.extend(span.fragment);
         position = span.end;
     }
-    push_text(&mut fragments, &characters[position..visible_end]);
+    push_fragments(&mut fragments, &characters[position..visible_end]);
     trim(&mut fragments);
     fragments
 }
@@ -88,15 +88,45 @@ fn spans(entities: &Entities) -> Vec<Span> {
     links.chain(mentions).chain(tags).chain(hidden).collect()
 }
 
-fn push_text(fragments: &mut Vec<Fragment>, characters: &[char]) {
-    if characters.is_empty() {
+fn push_text(fragments: &mut Vec<Fragment>, text: &str) {
+    if text.is_empty() {
         return;
     }
-    let text = decode(&characters.iter().collect::<String>());
     match fragments.last_mut() {
-        Some(Fragment::Text { text: previous }) => previous.push_str(&text),
-        _ => fragments.push(Fragment::Text { text }),
+        Some(Fragment::Text { text: previous }) => previous.push_str(text),
+        _ => fragments.push(Fragment::Text {
+            text: text.to_string(),
+        }),
     }
+}
+
+fn push_fragments(fragments: &mut Vec<Fragment>, characters: &[char]) {
+    let text = decode(&characters.iter().collect::<String>());
+    let mut remaining = text.as_str();
+    while let Some(start) = remaining.find('`') {
+        push_text(fragments, &remaining[..start]);
+        remaining = &remaining[start..];
+        if let Some(fenced) = remaining.strip_prefix("```") {
+            let Some((language, body)) = fenced.split_once('\n') else {
+                break;
+            };
+            let Some(end) = body.find("```") else { break };
+            fragments.push(Fragment::CodeBlock {
+                language: (!language.trim().is_empty()).then(|| language.trim().to_string()),
+                text: body[..end].to_string(),
+            });
+            remaining = &body[end + 3..];
+        } else {
+            let Some(end) = remaining[1..].find('`') else {
+                break;
+            };
+            fragments.push(Fragment::Code {
+                text: remaining[1..end + 1].to_string(),
+            });
+            remaining = &remaining[end + 2..];
+        }
+    }
+    push_text(fragments, remaining);
 }
 
 fn decode(text: &str) -> String {
@@ -247,6 +277,70 @@ mod tests {
         assert_eq!(
             fragments("  plain text  ", &Entities::default(), None),
             vec![plain("plain text")]
+        );
+    }
+
+    #[test]
+    fn inline_code_and_fenced_code_decode_entities_once() {
+        let result = fragments(
+            "try `a &amp; b`\n```rust\n&lt;x&gt;\n```",
+            &Entities::default(),
+            None,
+        );
+        assert_eq!(
+            serde_json::to_value(result).unwrap(),
+            serde_json::json!([
+                {"kind": "text", "text": "try "},
+                {"kind": "code", "text": "a & b"},
+                {"kind": "text", "text": "\n"},
+                {"kind": "codeBlock", "language": "rust", "text": "<x>\n"}
+            ])
+        );
+    }
+
+    #[test]
+    fn unclosed_delimiters_remain_plain_text() {
+        for text in [
+            "a `unfinished",
+            "```rust\nunfinished",
+            "a ```unfinished `x`",
+        ] {
+            assert_eq!(
+                fragments(text, &Entities::default(), None),
+                vec![plain(text)]
+            );
+        }
+    }
+
+    #[test]
+    fn backticks_inside_a_link_are_not_code_delimiters() {
+        let text = "before https://example.test/`part` after";
+        let links = [link(text, "https://example.test/`part`", "example.test")];
+        let entities = Entities {
+            links: &links,
+            ..Entities::default()
+        };
+        assert_eq!(
+            fragments(text, &entities, None),
+            vec![
+                plain("before "),
+                Fragment::Link {
+                    label: "example.test".into(),
+                    target: "https://example.test".into()
+                },
+                plain(" after"),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_fence_without_a_language_is_a_code_block() {
+        let result = fragments("```\nhello\n```", &Entities::default(), None);
+        assert_eq!(
+            serde_json::to_value(result).unwrap(),
+            serde_json::json!([
+                {"kind": "codeBlock", "language": null, "text": "hello\n"}
+            ])
         );
     }
 }

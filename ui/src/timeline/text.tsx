@@ -5,7 +5,7 @@ import { classes } from "@/styles/classes";
 
 const clampedLines = 8;
 
-function label(fragment: Exclude<Fragment, { kind: "text" }>): string {
+function label(fragment: Extract<Fragment, { target: string }>): string {
   if (fragment.kind === "link") return fragment.label;
   const prefix = fragment.kind === "mention" ? "@" : "#";
   const raw = fragment.kind === "mention" ? fragment.handle : fragment.label;
@@ -21,6 +21,33 @@ export function Fragments({ fragments }: { fragments: Fragment[] }) {
   return fragments.map((fragment, position) =>
     fragment.kind === "text" ? (
       <span key={position}>{fragment.text}</span>
+    ) : fragment.kind === "code" ? (
+      <code key={position} className="rounded-control bg-surface-muted px-space-1 font-mono">
+        {fragment.text}
+      </code>
+    ) : fragment.kind === "codeBlock" ? (
+      <span
+        key={position}
+        className="my-space-2 block min-w-0 rounded-control bg-surface-muted p-space-2"
+      >
+        <button
+          type="button"
+          className="block cursor-pointer text-xs text-secondary hover:text-foreground"
+          onClick={(event) => {
+            event.stopPropagation();
+            void navigator.clipboard.writeText(fragment.text);
+          }}
+        >
+          Copy
+        </button>
+        <code
+          className="block overflow-x-auto whitespace-pre font-mono"
+          tabIndex={0}
+          aria-label={fragment.language ? `${fragment.language} code` : "Code block"}
+        >
+          {fragment.text}
+        </code>
+      </span>
     ) : (
       <a
         key={position}
