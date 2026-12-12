@@ -26,8 +26,8 @@ export const snapshot: Snapshot = {
   preferences: {
     theme: "light",
     accent: "blue",
-    font: "system",
-    codeFont: "mono",
+    font: "jakarta",
+    codeFont: "jetbrains",
     textSize: "medium",
     disabledPlugins: [],
     hiddenPosts: [],

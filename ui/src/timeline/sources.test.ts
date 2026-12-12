@@ -46,7 +46,7 @@ test("a post row warms its avatar, its photos at their grid sizes and its quote"
     image,
   );
   expect(sources).toEqual([
-    "writer.jpg@40",
+    "writer.jpg@36",
     "left.jpg@600",
     "right.jpg@600",
     "quoted.jpg@20",
@@ -72,9 +72,9 @@ test("a link card warms its picture at the size the card draws it", () => {
   const thumbnail = post({
     preview: { ...card, description: null, image: { kind: "thumbnail", address: "thumb.jpg" } },
   });
-  expect(postSources(large, 600, false, image)).toEqual(["writer.jpg@40", "card.jpg@600"]);
+  expect(postSources(large, 600, false, image)).toEqual(["writer.jpg@36", "card.jpg@600"]);
   expect(postSources(thumbnail, 600, false, image)).toEqual([
-    "writer.jpg@40",
+    "writer.jpg@36",
     `thumb.jpg@${previewThumbnailSize}`,
   ]);
 });

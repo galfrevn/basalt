@@ -162,8 +162,8 @@ const initial: Snapshot = {
   preferences: {
     theme: "dark",
     accent: "blue",
-    font: "system",
-    codeFont: "mono",
+    font: "jakarta",
+    codeFont: "jetbrains",
     textSize: "medium",
     disabledPlugins: ["bridge", "inspector", "assistant"],
     hiddenPosts: [],
