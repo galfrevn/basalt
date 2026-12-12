@@ -236,6 +236,7 @@ html[data-native] img[data-loading] {
   --duration-focus-hint: 2s;
   --focus-header-height: 40px;
   --focus-header-opacity: 88%;
+  --focus-actions-opacity: 0.3;
   --font-code: ui-monospace, monospace;
   --font-body:
     -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
@@ -329,13 +330,23 @@ html[data-native] img[data-loading] {
 }
 
 [data-focus] .post-actions {
-  opacity: 0;
+  opacity: var(--focus-actions-opacity);
   transition: opacity var(--duration-standard) var(--ease-standard);
+}
+
+[data-focus] .post-action-count {
+  opacity: 0;
 }
 
 [data-focus] article:hover .post-actions,
 [data-focus] article:focus-within .post-actions,
 [data-focus] article[data-selected] .post-actions {
+  opacity: 1;
+}
+
+[data-focus] article:hover .post-action-count,
+[data-focus] article:focus-within .post-action-count,
+[data-focus] article[data-selected] .post-action-count {
   opacity: 1;
 }
 

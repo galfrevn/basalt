@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- focus mode keeps post actions subtly visible without changing row height
 - focus mode centers reading and quiets navigation and post actions, with a shortcut and layout setting
 - article reading preserves conversation selection, follows the longest author thread, and uses the chosen column width
 - copy an article thread from the command palette or shortcut sheet, without acting on hidden conversation posts
