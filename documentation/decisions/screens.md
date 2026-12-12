@@ -51,7 +51,11 @@ before or after. Tooltip renders while scrolling a profile fell from 410 to none
 profile header from 42 renders to none. A probe that measured the uncovered area of the viewport
 on every frame found none, at normal or fast scrolling speed.
 
-Search people still has about 7 tasks over 8.3 ms, from mounting its rows. Switching the tabs of a
+Each appended page changes the total every row announces, so every mounted person row rendered
+its avatar, name and bio again. With the body in a memo of its own, scrolling search people in the
+preview went from 1763 to 240 renders caused by new props, and from 6477 to 5325 renders in all. In
+three alternating runs in this wave, search people had no task over 8.3 ms before or after, with a
+frame p95 of 3.07 and 2.88 ms; a person row mounts in 0.03 to 0.04 ms. Switching the tabs of a
 profile, search or notifications remounts the screen, so a switch still has one or two frames over
 8.3 ms. Keying the screen without its tab was measured in the production preview, three alternating
 runs per side of opening a profile and switching its tabs nine times, then six notification tab

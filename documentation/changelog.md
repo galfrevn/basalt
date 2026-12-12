@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- loading more posts sends the interface only what changed, at most once per frame, and the filter
+  checks each post once instead of on every update
+- scrolling a feed forces less layout, and search people rows no longer redraw when a page loads
 - read a post's linked article inside the app with `Shift O`, Read here on its link card, or
   Option-click on the link; it shows the title, author, date and reading time, copies as markdown,
   and offers the browser when the page cannot be read
