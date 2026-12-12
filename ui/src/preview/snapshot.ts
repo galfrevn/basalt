@@ -1245,6 +1245,7 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
     preferences: {
       theme: "light",
       accent: "blue",
+      font: "system",
       layout: {
         isSidebarCollapsed: false,
         width: "comfortable",

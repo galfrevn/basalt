@@ -16,6 +16,28 @@ function command(identifier: string, keys: readonly string[] = []) {
 }
 
 describe("host", () => {
+  test("changing the font applies it and sends it to the core", async () => {
+    const previous = globalThis.document;
+    const root = { dataset: {} as Record<string, string> };
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: { documentElement: root },
+    });
+    try {
+      const connection = createTransport();
+      let saved = "";
+      connection.setFont = async (font) => {
+        saved = font;
+      };
+      const host = createHost(connection);
+      await host.start();
+      await host.appearance.setFont("serif");
+      expect(root.dataset.font).toBe("serif");
+      expect(saved).toBe("serif");
+    } finally {
+      Object.defineProperty(globalThis, "document", { configurable: true, value: previous });
+    }
+  });
   test("changing the accent applies it and sends it to the core", async () => {
     const previous = globalThis.document;
     const root = { dataset: {} as Record<string, string> };

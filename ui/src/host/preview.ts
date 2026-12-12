@@ -108,6 +108,7 @@ export function createPreview(session: Session = "signedIn"): Transport {
       update({ ...current, preferences: { ...current.preferences, theme } }),
     setAccent: async (accent) =>
       update({ ...current, preferences: { ...current.preferences, accent } }),
+    setFont: async (font) => update({ ...current, preferences: { ...current.preferences, font } }),
     setLayout: async (layout) =>
       update({ ...current, preferences: { ...current.preferences, layout } }),
     setWords: async () => {},

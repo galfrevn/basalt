@@ -15,6 +15,7 @@ export const tauri: Transport = {
   openLink: (address) => openUrl(address),
   setTheme: (theme) => invoke("set_theme", { theme }),
   setAccent: (accent) => invoke("set_accent", { accent }),
+  setFont: (font) => invoke("set_font", { font }),
   setLayout: (layout) => invoke("set_layout", { layout }),
   setWords: (source, words) => invoke("set_words", { source, words }),
 };

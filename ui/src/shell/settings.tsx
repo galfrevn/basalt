@@ -99,6 +99,17 @@ function Choices() {
           ))}
         </div>
       </fieldset>
+      <Setting
+        label="Font"
+        value={preferences.font}
+        options={[
+          { value: "system", label: "System" },
+          { value: "serif", label: "Serif" },
+          { value: "rounded", label: "Rounded" },
+          { value: "mono", label: "Mono" },
+        ]}
+        onChange={(font) => void host.appearance.setFont(font)}
+      />
       <fieldset className="flex flex-col gap-space-2 pb-space-3">
         <legend className="pb-space-2 text-sm text-secondary">Accent</legend>
         <div className="flex gap-space-2">

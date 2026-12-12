@@ -10,6 +10,8 @@ pub struct Preferences {
     pub theme: String,
     #[serde(default = "default_accent")]
     pub accent: String,
+    #[serde(default = "default_font")]
+    pub font: String,
     #[serde(default)]
     pub layout: Layout,
 }
@@ -19,6 +21,7 @@ impl Default for Preferences {
         Self {
             theme: String::from("dark"),
             accent: default_accent(),
+            font: default_font(),
             layout: Layout::default(),
         }
     }
@@ -26,4 +29,8 @@ impl Default for Preferences {
 
 fn default_accent() -> String {
     String::from("blue")
+}
+
+fn default_font() -> String {
+    String::from("system")
 }

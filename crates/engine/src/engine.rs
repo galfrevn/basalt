@@ -159,6 +159,12 @@ impl<S: Site, R: Runtime> Engine<S, R> {
             .update(|state| state.preferences.set_accent(accent))?)
     }
 
+    pub fn set_font(&self, font: String) -> Result<(), EngineError> {
+        Ok(self
+            .shared
+            .update(|state| state.preferences.set_font(font))?)
+    }
+
     pub fn set_layout(&self, layout: Layout) -> Result<(), EngineError> {
         Ok(self
             .shared

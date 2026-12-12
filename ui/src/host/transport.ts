@@ -11,6 +11,7 @@ export interface Transport {
   openLink(address: string): Promise<void>;
   setTheme(theme: string): Promise<void>;
   setAccent(accent: string): Promise<void>;
+  setFont(font: string): Promise<void>;
   setLayout(layout: Layout): Promise<void>;
   setWords(source: string, words: readonly string[]): Promise<void>;
 }

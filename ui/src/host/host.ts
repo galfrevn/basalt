@@ -53,7 +53,10 @@ export interface ApplicationHost {
     subscribe(listener: Listener<Route>): Disposable;
   };
   readonly layout: Context["layout"];
-  readonly appearance: { setAccent(accent: string): Promise<void> };
+  readonly appearance: {
+    setAccent(accent: string): Promise<void>;
+    setFont(font: string): Promise<void>;
+  };
   readonly links: { open(address: string): Promise<void> };
   readonly transport: Transport;
   readonly failure: Store<string | null>;
@@ -71,6 +74,7 @@ const initial: Snapshot = {
   preferences: {
     theme: "dark",
     accent: "blue",
+    font: "system",
     layout: {
       isSidebarCollapsed: false,
       width: "comfortable",
@@ -107,8 +111,10 @@ export function createHost(transport: Transport, report: Report = () => {}): App
     selections.set(next);
   };
   const publish = (next: Snapshot) => {
-    if (typeof document !== "undefined")
+    if (typeof document !== "undefined") {
       document.documentElement.dataset.accent = next.preferences.accent;
+      document.documentElement.dataset.font = next.preferences.font;
+    }
     snapshot.set(reconcile(snapshot.value, next));
     notices.sync();
   };
@@ -252,6 +258,12 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       },
     },
     appearance: {
+      async setFont(font) {
+        if (typeof document !== "undefined") document.documentElement.dataset.font = font;
+        const { preferences } = snapshot.value;
+        snapshot.set({ ...snapshot.value, preferences: { ...preferences, font } });
+        await attempt(() => transport.setFont(font), "The font could not be saved.");
+      },
       async setAccent(accent) {
         if (typeof document !== "undefined") document.documentElement.dataset.accent = accent;
         const { preferences } = snapshot.value;

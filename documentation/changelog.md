@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- choose a system, serif, rounded or monospace font
 - choose an accent color for links, selection and controls
 - choose dim, midnight, paper or slate alongside light and dark with theme previews in settings
 - list headers load independently, list pagination continues correctly, and keyboard selection and

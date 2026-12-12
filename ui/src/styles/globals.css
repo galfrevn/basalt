@@ -311,6 +311,16 @@ html[data-native] img[data-loading] {
   --placeholder: #dfe6ea;
 }
 
+:root[data-font="serif"] {
+  --font-body: "New York", ui-serif, Georgia, serif;
+}
+:root[data-font="rounded"] {
+  --font-body: ui-rounded, system-ui, sans-serif;
+}
+:root[data-font="mono"] {
+  --font-body: ui-monospace, monospace;
+}
+
 :root[data-accent] {
   --accent: var(--chosen-accent);
   --accent-strong: var(--chosen-accent);

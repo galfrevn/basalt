@@ -30,6 +30,11 @@ impl PreferencesFile {
         write(&self.path, &self.preferences)
     }
 
+    pub fn set_font(&mut self, font: String) -> io::Result<()> {
+        self.preferences.font = font;
+        write(&self.path, &self.preferences)
+    }
+
     pub fn set_layout(&mut self, layout: Layout) -> io::Result<()> {
         self.preferences.layout = layout;
         write(&self.path, &self.preferences)
@@ -83,6 +88,24 @@ mod tests {
         fs::write(location.join("preferences.json"), r#"{ "theme": "light" }"#)
             .expect("the file is written");
         assert_eq!(PreferencesFile::open(location).current().accent, "blue");
+    }
+
+    #[test]
+    fn a_font_is_saved_and_restored() {
+        let location = folder("font");
+        PreferencesFile::open(location.clone())
+            .set_font(String::from("serif"))
+            .expect("the font is saved");
+        assert_eq!(PreferencesFile::open(location).current().font, "serif");
+    }
+
+    #[test]
+    fn an_older_file_gets_the_default_font() {
+        let location = folder("older-font");
+        fs::create_dir_all(&location).expect("the folder is created");
+        fs::write(location.join("preferences.json"), r#"{ "theme": "light" }"#)
+            .expect("the file is written");
+        assert_eq!(PreferencesFile::open(location).current().font, "system");
     }
 
     #[test]
