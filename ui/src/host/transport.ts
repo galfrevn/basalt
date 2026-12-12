@@ -1,5 +1,6 @@
 import type {
   Action,
+  Article,
   AssistantEvent,
   AssistantSettings,
   AssistantTask,
@@ -31,6 +32,8 @@ export interface Transport {
   exportThread(): Promise<string>;
   openLink(address: string): Promise<void>;
   image(address: string, size: number): string;
+  readArticle(address: string): Promise<Article>;
+  exportArticle(address: string): Promise<string>;
   setTheme(theme: string): Promise<void>;
   setAccent(accent: string): Promise<void>;
   setFont(font: string): Promise<void>;

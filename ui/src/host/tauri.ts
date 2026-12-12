@@ -1,7 +1,7 @@
 import { Channel, convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import type { AssistantEvent, Portrait, Snapshot } from "@basalt/sdk";
+import type { Article, AssistantEvent, Portrait, Snapshot } from "@basalt/sdk";
 import type { BridgeStatus, Transport } from "./transport";
 
 export const tauri: Transport = {
@@ -23,6 +23,8 @@ export const tauri: Transport = {
       size: String(Math.ceil(size)),
       density: String(window.devicePixelRatio),
     })}`,
+  readArticle: (address) => invoke<Article>("read_article", { address }),
+  exportArticle: (address) => invoke<string>("export_article", { address }),
   setTheme: (theme) => invoke("set_theme", { theme }),
   setAccent: (accent) => invoke("set_accent", { accent }),
   setFont: (font) => invoke("set_font", { font }),

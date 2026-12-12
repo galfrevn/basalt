@@ -191,6 +191,17 @@ describe("keyboard", () => {
     expect(host.navigation.current.stack).toHaveLength(1);
     keyboard.dispose();
   });
+  test("escape closes a linked article before leaving the open post", () => {
+    const host = createHost(createTransport());
+    host.navigation.open({ kind: "post", identifier: "first" });
+    host.links.read("https://journal.example.com/essays/quiet");
+    const target = new EventTarget();
+    const keyboard = installKeyboard(host, target);
+    expect(press(target, { key: "Escape" }).defaultPrevented).toBe(true);
+    expect(host.links.current).toBeNull();
+    expect(host.navigation.current.stack).toHaveLength(1);
+    keyboard.dispose();
+  });
   test("repeated keydowns neither run shortcuts nor complete a sequence", () => {
     const { host, runs, target, keyboard } = recording();
     host.activate([navigation]);

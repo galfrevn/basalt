@@ -112,6 +112,8 @@ before anything goes to a remote provider; see
 | `context.feed.browse(post)`                                           | opens a post in the browser                                                                                  |
 | `context.reader.toggle()`                                             | opens or closes the article reader when the current post has an author thread                                |
 | `context.inspector.toggle()`                                          | opens or closes the inspector for the selected post when the plugin is enabled                               |
+| `context.links.toggle()`                                              | reads the selected post's web link inside the app, or closes the article when it is open                     |
+| `context.links.copy()`                                                | copies the open linked article as markdown with its source                                                   |
 | `context.assistant.run(task)`                                         | starts an assistant task, such as `{ kind: "missed", tab: "forYou" }`, when the Assistant plugin is enabled  |
 | `context.selection.current`                                           | the selected entry, or `null`                                                                                |
 | `context.selection.move(offset)`                                      | moves the selection by `offset` entries                                                                      |
