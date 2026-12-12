@@ -73,10 +73,13 @@ impl Cache {
             }
         };
         let slot = &mut self.slots[position];
-        if let Some(header) = header {
+        let arrival = slot.receive(page);
+        if !matches!(arrival, Arrival::Ignored)
+            && let Some(header) = header
+        {
             slot.header = Some(header.clone());
         }
-        slot.receive(page)
+        arrival
     }
 
     pub fn entries(&self) -> impl Iterator<Item = &Entry> {
@@ -90,7 +93,7 @@ impl Cache {
 
 #[cfg(test)]
 mod tests {
-    use basalt_model::{Cursor, HomeTab, PostIdentifier};
+    use basalt_model::{AuthorIdentifier, Cursor, HomeTab, PostIdentifier, Profile};
 
     use super::*;
     use crate::feed::store::tests::make_entry;
@@ -157,5 +160,58 @@ mod tests {
         cache.open(post("2"));
         cache.open(post("1"));
         assert_eq!(cache.current().status, FeedStatus::Ready);
+    }
+
+    #[test]
+    fn a_header_from_an_ignored_page_does_not_replace_the_cached_header() {
+        let header = Header::Profile(Profile {
+            identifier: AuthorIdentifier("user".to_string()),
+            name: "User".to_string(),
+            handle: "user".to_string(),
+            avatar: None,
+            banner: None,
+            bio: vec![],
+            location: None,
+            website: None,
+            joined_at: None,
+            followers: 0,
+            following: 0,
+            posts: 0,
+            is_verified: false,
+            is_protected: false,
+            is_followed_by_reader: None,
+            is_following_reader: None,
+        });
+        let mut cache = Cache::new(post("1"));
+        cache.receive(post("1"), &page("1"), Some(&header));
+        assert!(cache.current().header.is_some());
+
+        let different = Header::Profile(Profile {
+            identifier: AuthorIdentifier("other".to_string()),
+            name: "Other".to_string(),
+            handle: "other".to_string(),
+            avatar: None,
+            banner: None,
+            bio: vec![],
+            location: None,
+            website: None,
+            joined_at: None,
+            followers: 0,
+            following: 0,
+            posts: 0,
+            is_verified: false,
+            is_protected: false,
+            is_followed_by_reader: None,
+            is_following_reader: None,
+        });
+        let ignored_page = Page {
+            entries: vec![],
+            requested: Some(Cursor("unknown".to_string())),
+            top: None,
+            bottom: None,
+        };
+        let arrival = cache.receive(post("1"), &ignored_page, Some(&different));
+        assert_eq!(arrival, Arrival::Ignored);
+        assert_eq!(cache.current().header, Some(header));
     }
 }
