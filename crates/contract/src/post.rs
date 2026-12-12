@@ -4,7 +4,7 @@ use crate::date::format_milliseconds;
 use crate::entities::Entities;
 use crate::media::parse_media;
 use crate::text::{ORIGIN, fragments};
-use crate::wire::tweet::{TweetResult, WireCounts, WireDetails, WireTweet};
+use crate::wire::tweet::{TweetResult, WireCounts, WireDetails, WirePerspective, WireTweet};
 use crate::wire::user::WireUser;
 
 pub(crate) fn build_post(tweet: &WireTweet, includes_quote: bool) -> Option<Post> {
@@ -23,6 +23,16 @@ pub(crate) fn build_post(tweet: &WireTweet, includes_quote: bool) -> Option<Post
         None
     };
     let permalink = format!("{ORIGIN}/{}/status/{identifier}", author.handle);
+    let perspectives = [
+        tweet.perspective.as_ref(),
+        tweet.legacy.as_ref().map(|legacy| &legacy.perspective),
+    ];
+    let is_marked = |select: fn(&WirePerspective) -> bool| {
+        perspectives
+            .iter()
+            .flatten()
+            .any(|perspective| select(perspective))
+    };
     Some(Post {
         identifier: PostIdentifier(identifier),
         author,
@@ -35,6 +45,9 @@ pub(crate) fn build_post(tweet: &WireTweet, includes_quote: bool) -> Option<Post
         counts: counts_of(tweet),
         quote,
         permalink,
+        is_liked: is_marked(|perspective| perspective.is_liked),
+        is_reposted: is_marked(|perspective| perspective.is_reposted),
+        is_bookmarked: is_marked(|perspective| perspective.is_bookmarked),
     })
 }
 
@@ -60,7 +73,7 @@ pub(crate) fn build_author(user: &WireUser) -> Option<Author> {
             .avatar
             .as_ref()
             .and_then(|avatar| avatar.image_url.as_deref())
-            .map(|address| address.replace("_normal.", "_bigger.")),
+            .map(|address| address.replace("_normal.", "_200x200.")),
         is_verified: user
             .verification
             .as_ref()
@@ -114,5 +127,24 @@ fn counts_of(tweet: &WireTweet) -> Counts {
             .as_ref()
             .and_then(|views| views.count.as_deref())
             .and_then(|count| count.parse().ok()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_author_avatar_uses_a_variant_large_enough_for_a_retina_row() {
+        let user: WireUser = serde_json::from_value(serde_json::json!({
+            "rest_id": "1",
+            "core": { "screen_name": "reader", "name": "Reader" },
+            "avatar": { "image_url": "https://media.example.org/reader_normal.jpg" }
+        }))
+        .unwrap();
+        assert_eq!(
+            build_author(&user).unwrap().avatar.as_deref(),
+            Some("https://media.example.org/reader_200x200.jpg")
+        );
     }
 }

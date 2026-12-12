@@ -1,7 +1,9 @@
 #![deny(unused, dead_code)]
 
+mod action;
 mod author;
 mod capture;
+mod confirmation;
 mod conversation;
 mod counts;
 mod density;
@@ -16,6 +18,7 @@ mod lists;
 mod location;
 mod media;
 mod navigation;
+mod notice;
 mod notification;
 mod page;
 mod people;
@@ -35,8 +38,10 @@ mod video;
 mod website;
 mod width;
 
+pub use action::{Action, ActionKind};
 pub use author::{Author, AuthorIdentifier};
 pub use capture::Capture;
+pub use confirmation::Confirmation;
 pub use conversation::Conversation;
 pub use counts::Counts;
 pub use density::Density;
@@ -51,6 +56,7 @@ pub use lists::{List, ListIdentifier, ListSection, ListSectionKind, ListsOvervie
 pub use location::Location;
 pub use media::Media;
 pub use navigation::Navigation;
+pub use notice::Notice;
 pub use notification::{Notification, NotificationIdentifier, NotificationKind, NotificationPage};
 pub use page::{Cursor, Page};
 pub use people::People;

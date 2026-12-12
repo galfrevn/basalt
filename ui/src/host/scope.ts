@@ -56,6 +56,7 @@ export function createScope(plugin: Plugin, services: Services): Scope {
     commands: {
       register: (command) => track(commands.register(command, plugin.title)),
     },
+    palette: host.palette,
     themes: {
       get current() {
         return host.themes.current;
@@ -75,6 +76,13 @@ export function createScope(plugin: Plugin, services: Services): Scope {
           },
         });
       },
+    },
+    actions: {
+      like: host.actions.like,
+      repost: host.actions.repost,
+      bookmark: host.actions.bookmark,
+      reply: host.actions.reply,
+      compose: host.actions.compose,
     },
     feed: host.feed,
     media: { open: host.media.open },

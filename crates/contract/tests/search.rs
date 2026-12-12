@@ -127,7 +127,7 @@ fn a_person_keeps_name_avatar_verification_and_whether_the_reader_follows() {
     assert_eq!(wren.name, "Wren Atlas");
     assert_eq!(
         wren.avatar.as_deref(),
-        Some("https://media.example.com/profile/wrenatlas_bigger.jpg")
+        Some("https://media.example.com/profile/wrenatlas_200x200.jpg")
     );
     assert!(wren.is_verified);
     assert!(wren.is_followed);

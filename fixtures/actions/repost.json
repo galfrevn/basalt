@@ -1,0 +1,14 @@
+{
+  "data": {
+    "create_retweet": {
+      "retweet_results": {
+        "result": {
+          "rest_id": "1990000000000000001",
+          "legacy": {
+            "full_text": "RT @brookfern: The small one about mosses, it fits any pocket."
+          }
+        }
+      }
+    }
+  }
+}

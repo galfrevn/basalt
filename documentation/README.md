@@ -17,28 +17,46 @@ Open a photo or press `v` on a selected post to view its media at full size. Use
 move between items, `z` or a double click to zoom, and drag or scroll to pan. The viewer offers
 image and link copying, the original address, dimensions and expandable alternative text.
 
+Long posts can be expanded in place with Show more. Feed images use variants sized for their
+display, and other screens are prepared after Home appears.
+
+Under each post you can like, repost, bookmark and reply. The change shows at once and settles
+when the site confirms it; if the site refuses or does not answer, the post goes back to how it
+was and a short note at the bottom of the column says so. Reply opens a composer with the post
+above it, a count of the characters left and `Command Enter` to send. Basalt never calls the
+site's API for this: it opens the post in the hidden page and presses the site's own buttons,
+only when you click or press a key.
+
 The sidebar on the left leads to Home, Search, Notifications, Bookmarks, Lists and your Profile,
 and folds into a rail of icons. The reading column sits in the middle, and a context panel can
 open on the right. Settings, at the foot of the sidebar, choose the theme, whether the sidebar is
 collapsed, a comfortable or wide column, a comfortable or compact density and whether the context
 panel shows; Basalt remembers them between launches.
 
-| Key                | Action                                 |
-| ------------------ | -------------------------------------- |
-| `j` / `k`          | Next and previous post                 |
-| `Enter`            | Open the selected post                 |
-| `o`                | Open the selected post in the browser  |
-| `v`                | Open the selected post's media         |
-| `.`                | Go to the newest posts                 |
-| `/`                | Search                                 |
-| `<` / `>`          | Previous and next tab                  |
-| `1` to `6`         | Go to Home, Search, Notifications, ... |
-| `Command [` or Esc | Go back from a profile or a post       |
-| `[` / `]`          | Collapse the sidebar, show the context |
-| `Command ,`        | Open the settings                      |
-| `t`                | Switch between light and dark          |
-| `f`                | Show what was filtered and why         |
-| `?`                | Show the shortcuts                     |
+The command palette finds commands and destinations, searches for text, opens profiles by handle,
+and switches themes. Recent commands appear first during the current session.
+
+| Key                             | Action                                 |
+| ------------------------------- | -------------------------------------- |
+| `j` / `k`                       | Next and previous post                 |
+| `Enter`                         | Open the selected post                 |
+| `o`                             | Open the selected post in the browser  |
+| `v`                             | Open the selected post's media         |
+| `l`                             | Like or unlike the selected post       |
+| `r`                             | Reply to the selected post             |
+| `Shift R`                       | Repost or undo the repost              |
+| `b`                             | Bookmark or remove the bookmark        |
+| `.`                             | Go to the newest posts                 |
+| `/`                             | Search                                 |
+| `Command K` / `Command Shift P` | Open the command palette               |
+| `<` / `>`                       | Previous and next tab                  |
+| `1` to `6`                      | Go to Home, Search, Notifications, ... |
+| `Command [` or Esc              | Go back from a profile or a post       |
+| `[` / `]`                       | Collapse the sidebar, show the context |
+| `Command ,`                     | Open the settings                      |
+| `t`                             | Switch between light and dark          |
+| `f`                             | Show what was filtered and why         |
+| `?`                             | Show the shortcuts                     |
 
 Ads, engagement bait and a short word list are filtered before they reach the screen. Plugins
 can add their own words; see [plugins.md](plugins.md).

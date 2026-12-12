@@ -51,6 +51,45 @@ function recording() {
 }
 
 describe("keyboard", () => {
+  test("single key shortcuts do not run while the palette is open", () => {
+    const { host, runs, target, keyboard } = recording();
+    host.palette.toggle();
+    press(target, { key: "j" });
+    expect(runs).toEqual([]);
+    keyboard.dispose();
+  });
+
+  test("both palette shortcuts close an open palette", () => {
+    const host = createHost(createTransport());
+    host.activate([
+      definePlugin({
+        identifier: "palette",
+        title: "Palette",
+        setup(context) {
+          context.commands.register({
+            identifier: "palette.toggle",
+            title: "Open palette",
+            keys: ["mod+k", "mod+shift+p"],
+            run: context.palette.toggle,
+          });
+        },
+      }),
+    ]);
+    const target = new EventTarget();
+    const keyboard = installKeyboard(host, target);
+    for (const pressed of [
+      { key: "k", metaKey: true },
+      { key: "p", metaKey: true, shiftKey: true },
+    ]) {
+      host.palette.toggle();
+      host.panels.toggle("filtered");
+      const event = press(target, pressed);
+      expect(host.palette.isOpen).toBe(false);
+      expect(event.defaultPrevented).toBe(true);
+      host.panels.toggle("filtered");
+    }
+    keyboard.dispose();
+  });
   test("a registered command runs from its key and the key's default is prevented", () => {
     const { runs, target, keyboard } = recording();
     const event = press(target, { key: "j" });
@@ -104,6 +143,49 @@ describe("keyboard", () => {
       Object.defineProperty(event, "target", { value: new Input() });
       target.dispatchEvent(event);
       expect(runs).toEqual([]);
+      keyboard.dispose();
+    } finally {
+      Object.defineProperty(globalThis, "HTMLElement", { configurable: true, value: previous });
+    }
+  });
+
+  test("the palette shortcut works while typing in an input", () => {
+    const previous = globalThis.HTMLElement;
+    class Input {
+      isContentEditable = false;
+      closest() {
+        return this;
+      }
+    }
+    Object.defineProperty(globalThis, "HTMLElement", { configurable: true, value: Input });
+    try {
+      const host = createHost(createTransport());
+      host.activate([
+        definePlugin({
+          identifier: "palette",
+          title: "Commands",
+          setup(context) {
+            context.commands.register({
+              identifier: "palette.toggle",
+              title: "Open palette",
+              keys: ["mod+k"],
+              run: context.palette.toggle,
+            });
+          },
+        }),
+      ]);
+      const target = new EventTarget();
+      const keyboard = installKeyboard(host, target);
+      const event = Object.assign(new Event("keydown", { cancelable: true }), {
+        key: "k",
+        metaKey: true,
+        ctrlKey: false,
+        altKey: false,
+        shiftKey: false,
+      });
+      Object.defineProperty(event, "target", { value: new Input() });
+      target.dispatchEvent(event);
+      expect(host.palette.isOpen).toBe(true);
       keyboard.dispose();
     } finally {
       Object.defineProperty(globalThis, "HTMLElement", { configurable: true, value: previous });

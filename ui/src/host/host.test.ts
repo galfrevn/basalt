@@ -44,6 +44,36 @@ describe("host", () => {
     expect(host.media.current).toBeNull();
   });
 
+  test("the five most recent commands are kept in most recent order", async () => {
+    const host = createHost(createTransport());
+    host.activate(plugins);
+    for (const identifier of [
+      "go.home",
+      "go.lists",
+      "go.bookmarks",
+      "go.notifications",
+      "go.search",
+      "go.profile",
+      "go.lists",
+    ]) {
+      await host.commands.run(identifier);
+    }
+    expect(host.commands.recent).toEqual([
+      "go.lists",
+      "go.profile",
+      "go.search",
+      "go.notifications",
+      "go.bookmarks",
+    ]);
+  });
+  test("the palette command opens and toggles the palette", async () => {
+    const host = createHost(createTransport());
+    host.activate(plugins);
+    await host.commands.run("palette.toggle");
+    expect(host.palette.isOpen).toBe(true);
+    await host.commands.run("palette.toggle");
+    expect(host.palette.isOpen).toBe(false);
+  });
   test("requesting the top keeps unseen posts until the feed reaches it", async () => {
     const connection = createTransport();
     const host = createHost(connection);

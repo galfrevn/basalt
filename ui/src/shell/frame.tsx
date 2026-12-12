@@ -8,6 +8,7 @@ import { useGlide } from "./glide";
 import { Hint } from "./row";
 import { Screens } from "./screens";
 import { Sidebar } from "./sidebar";
+import { Toast } from "./toast";
 
 function ContextToggle({ isOpen }: { isOpen: boolean }) {
   const host = useHost();
@@ -44,6 +45,7 @@ export function Frame() {
         style={{ x: offset }}
       >
         <Screens />
+        <Toast />
       </motion.div>
       {isContextOpen && <div className="w-aside shrink-0" />}
       <Aside isOpen={isContextOpen} />

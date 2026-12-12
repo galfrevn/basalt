@@ -10,6 +10,9 @@ import { tauri } from "@/host/tauri";
 import { Shell } from "@/shell/shell";
 import { MediaViewer } from "@/viewer/viewer";
 
+if (import.meta.env.DEV && !("__TAURI_INTERNALS__" in window)) {
+  performance.mark("preview-start", { startTime: 0 });
+}
 const requested = new URLSearchParams(window.location.search).get("session");
 if ("__TAURI_INTERNALS__" in window) document.documentElement.dataset.native = "";
 const foundationStyle = document.createElement("style");

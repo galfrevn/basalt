@@ -1,93 +1,178 @@
-import type { Counts } from "@basalt/sdk";
-import { BarChart3, Heart, MessageCircle, Repeat2, Share, type LucideIcon } from "lucide-react";
+import type { Post } from "@basalt/sdk";
+import {
+  BarChart3,
+  Bookmark,
+  Heart,
+  MessageCircle,
+  Repeat2,
+  Share,
+  type LucideIcon,
+} from "lucide-react";
+import { useState } from "react";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
+import { useHost, useSnapshotValue } from "@/host/context";
 import { classes } from "@/styles/classes";
 import { stroke } from "@/styles/icons";
 import { compactNumber } from "./number";
 
-type Count = {
+type Control = {
   key: string;
+  label: string;
+  activeLabel: string;
   singular: string;
   plural: string;
-  value: number | null;
+  value: number;
   Icon: LucideIcon;
   tone: string;
+  activeTone: string;
   halo: string;
+  isActive: boolean | null;
+  isFilled: boolean;
+  run: () => void;
 };
 
 const iconClass = "size-icon-action";
-
-function counted({ replies, reposts, likes, views }: Counts): Count[] {
-  return [
-    {
-      key: "replies",
-      singular: "reply",
-      plural: "replies",
-      value: replies,
-      Icon: MessageCircle,
-      tone: "hover:text-tone-sky",
-      halo: "group-hover:bg-tone-sky-subtle",
-    },
-    {
-      key: "reposts",
-      singular: "repost",
-      plural: "reposts",
-      value: reposts,
-      Icon: Repeat2,
-      tone: "hover:text-tone-green",
-      halo: "group-hover:bg-tone-green-subtle",
-    },
-    {
-      key: "likes",
-      singular: "like",
-      plural: "likes",
-      value: likes,
-      Icon: Heart,
-      tone: "hover:text-tone-pink",
-      halo: "group-hover:bg-tone-pink-subtle",
-    },
-    {
-      key: "views",
-      singular: "view",
-      plural: "views",
-      value: views,
-      Icon: BarChart3,
-      tone: "hover:text-tone-sky",
-      halo: "group-hover:bg-tone-sky-subtle",
-    },
-  ];
-}
-
 const transition = "transition-colors ease-standard motion-reduce:transition-none";
 
-export function PostCounts({ counts, onOpen }: { counts: Counts; onOpen: () => void }) {
+function usePop(isActive: boolean): boolean {
+  const [shown, setShown] = useState({ isActive, isPopping: false });
+  if (shown.isActive !== isActive) setShown({ isActive, isPopping: isActive });
+  return shown.isPopping;
+}
+
+function spoken(value: number, singular: string, plural: string): string {
+  return `${value.toLocaleString("en-US")} ${value === 1 ? singular : plural}`;
+}
+
+function ActionButton({ control, isPending }: { control: Control; isPending: boolean }) {
+  const { label, activeLabel, singular, plural, value, Icon, isActive, isFilled } = control;
+  const isPopping = usePop(isFilled && isActive === true);
+  return (
+    <div className="flex min-w-0 flex-1">
+      <button
+        className={classes(
+          "group flex h-action cursor-pointer items-center gap-space-1 rounded-pill",
+          transition,
+          isActive ? control.activeTone : "text-secondary",
+          control.tone,
+          isPending && "cursor-progress opacity-pending",
+        )}
+        type="button"
+        aria-label={`${isActive ? activeLabel : label}, ${spoken(value, singular, plural)}`}
+        aria-pressed={isActive ?? undefined}
+        aria-busy={isPending || undefined}
+        onClick={(event) => {
+          event.stopPropagation();
+          control.run();
+        }}
+      >
+        <span className="relative grid place-items-center">
+          <span
+            className={classes(
+              "absolute -inset-action-inset rounded-pill",
+              transition,
+              control.halo,
+            )}
+            aria-hidden="true"
+          />
+          <Icon
+            className={classes(
+              "relative",
+              iconClass,
+              isPopping && "animate-pop motion-reduce:animate-none",
+            )}
+            strokeWidth={stroke.regular}
+            fill={isFilled && isActive ? "currentColor" : "none"}
+            aria-hidden="true"
+          />
+        </span>
+        {value > 0 && <span aria-hidden="true">{compactNumber(value)}</span>}
+      </button>
+    </div>
+  );
+}
+
+export function PostActions({ post, hasCounts = true }: { post: Post; hasCounts?: boolean }) {
+  const host = useHost();
+  const { identifier, counts } = post;
+  const isPending = useSnapshotValue((snapshot) => snapshot.pending.includes(identifier));
+  const shown = (value: number) => (hasCounts ? value : 0);
+  const controls: Control[] = [
+    {
+      key: "reply",
+      label: "Reply",
+      activeLabel: "Reply",
+      singular: "reply",
+      plural: "replies",
+      value: shown(counts.replies),
+      Icon: MessageCircle,
+      tone: "hover:text-tone-sky",
+      activeTone: "text-tone-sky",
+      halo: "group-hover:bg-tone-sky-subtle",
+      isActive: null,
+      isFilled: false,
+      run: () => host.actions.compose(identifier),
+    },
+    {
+      key: "repost",
+      label: "Repost",
+      activeLabel: "Undo repost",
+      singular: "repost",
+      plural: "reposts",
+      value: shown(counts.reposts),
+      Icon: Repeat2,
+      tone: "hover:text-tone-green",
+      activeTone: "text-tone-green",
+      halo: "group-hover:bg-tone-green-subtle",
+      isActive: post.isReposted,
+      isFilled: false,
+      run: () => void host.actions.repost(identifier),
+    },
+    {
+      key: "like",
+      label: "Like",
+      activeLabel: "Unlike",
+      singular: "like",
+      plural: "likes",
+      value: shown(counts.likes),
+      Icon: Heart,
+      tone: "hover:text-tone-pink",
+      activeTone: "text-tone-pink",
+      halo: "group-hover:bg-tone-pink-subtle",
+      isActive: post.isLiked,
+      isFilled: true,
+      run: () => void host.actions.like(identifier),
+    },
+    {
+      key: "bookmark",
+      label: "Bookmark",
+      activeLabel: "Remove bookmark",
+      singular: "bookmark",
+      plural: "bookmarks",
+      value: shown(counts.bookmarks),
+      Icon: Bookmark,
+      tone: "hover:text-accent",
+      activeTone: "text-accent",
+      halo: "group-hover:bg-accent-subtle",
+      isActive: post.isBookmarked,
+      isFilled: true,
+      run: () => void host.actions.bookmark(identifier),
+    },
+  ];
   return (
     <div className="mt-space-1 flex h-action items-center text-sm text-secondary tabular-nums">
-      {counted(counts).map(({ key, singular, plural, value, Icon, tone, halo }) => (
-        <div className="flex min-w-0 flex-1" key={key}>
-          {value !== null && (
-            <span
-              className={classes("group flex h-action items-center gap-space-1", transition, tone)}
-            >
-              <span className="relative grid place-items-center">
-                <span
-                  className={classes("absolute -inset-action-inset rounded-pill", transition, halo)}
-                  aria-hidden="true"
-                />
-                <Icon
-                  className={classes("relative", iconClass)}
-                  strokeWidth={stroke.regular}
-                  aria-hidden="true"
-                />
-              </span>
-              <span className="sr-only">
-                {`${value.toLocaleString("en-US")} ${value === 1 ? singular : plural}`}
-              </span>
-              {value > 0 && <span aria-hidden="true">{compactNumber(value)}</span>}
-            </span>
-          )}
-        </div>
+      {controls.map((control) => (
+        <ActionButton key={control.key} control={control} isPending={isPending} />
       ))}
+      <div className="flex min-w-0 flex-1">
+        {hasCounts && counts.views !== null && (
+          <span className="flex h-action items-center gap-space-1">
+            <BarChart3 className={iconClass} strokeWidth={stroke.regular} aria-hidden="true" />
+            <span className="sr-only">{spoken(counts.views, "view", "views")}</span>
+            {counts.views > 0 && <span aria-hidden="true">{compactNumber(counts.views)}</span>}
+          </span>
+        )}
+      </div>
       <Tooltip content="Open in browser">
         <button
           className={classes(
@@ -98,7 +183,7 @@ export function PostCounts({ counts, onOpen }: { counts: Counts; onOpen: () => v
           aria-label="Open in browser"
           onClick={(event) => {
             event.stopPropagation();
-            onOpen();
+            void host.feed.browse(identifier);
           }}
         >
           <Share className={iconClass} strokeWidth={stroke.regular} aria-hidden="true" />

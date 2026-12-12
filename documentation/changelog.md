@@ -3,6 +3,17 @@
 ## Unreleased
 
 - a full-window media viewer with navigation, zoom, panning, alternative text and copy controls
+- screen loading failures offer a retry, and long posts fold to their actual rendered size
+- long posts expand without a blank gap, and feed images request variants sized for their slots
+- other screens load after home and are prefetched when the app is idle
+- a command palette finds commands, searches, profiles and themes, with recent commands first
+- palette shortcuts toggle reliably, matched commands lead searches, and search focus stays in place
+- like, repost, bookmark and reply from under each post or with `l`, `Shift R`, `b` and `r`;
+  the post changes at once, dims while the site confirms, and goes back with a short note when
+  the site refuses or does not answer
+- reply opens a composer with the parent post, a count of the characters left, `Command Enter`
+  to send and `Esc` to cancel, and the reply appears under its parent in the conversation
+- posts show whether you liked, reposted or bookmarked them, in pink, green and the accent color
 - list headers load independently, list pagination continues correctly, and keyboard selection and
   scrolling stay aligned on list screens
 - post conversations keep their replies when the single-post response arrives late, and enter opens the focal post in the browser
