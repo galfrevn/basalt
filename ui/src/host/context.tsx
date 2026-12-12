@@ -71,7 +71,9 @@ export function useProfile(handle: string): Profile | null {
   const host = useHost();
   return useObserved(host.subscribe, () => {
     const header = host.snapshot.header;
-    return header?.kind === "profile" && header.handle === handle ? header : null;
+    return header?.kind === "profile" && header.handle.toLowerCase() === handle.toLowerCase()
+      ? header
+      : null;
   });
 }
 

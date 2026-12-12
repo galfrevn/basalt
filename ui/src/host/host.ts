@@ -104,6 +104,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
     void attempt(() => transport.open(surface), "That page could not be opened.");
   };
   navigation.route.subscribe(openShown);
+  snapshot.subscribe(() => navigation.viewerArrived());
 
   const start = (plugin: Plugin): Disposable | undefined => {
     if (activePlugins.has(plugin.identifier)) {

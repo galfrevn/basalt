@@ -147,9 +147,9 @@ function ProfilePlaceholder() {
           </div>
         </div>
         <div className="mt-space-4 flex flex-col gap-space-2" aria-hidden="true">
-          <span className="h-space-4 w-2/5 rounded-pill bg-placeholder motion-safe:animate-pulse" />
-          <span className="h-space-3 w-1/4 rounded-pill bg-placeholder motion-safe:animate-pulse" />
-          <span className="h-space-3 w-11/12 rounded-pill bg-placeholder motion-safe:animate-pulse" />
+          <span className="h-space-4 w-profile-placeholder-name rounded-pill bg-placeholder motion-safe:animate-pulse" />
+          <span className="h-space-3 w-profile-placeholder-handle rounded-pill bg-placeholder motion-safe:animate-pulse" />
+          <span className="h-space-3 w-profile-placeholder-bio rounded-pill bg-placeholder motion-safe:animate-pulse" />
         </div>
       </div>
     </div>

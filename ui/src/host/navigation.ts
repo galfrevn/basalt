@@ -14,6 +14,7 @@ export interface Navigation {
   open(surface: Surface): void;
   select(surface: Surface): void;
   back(): void;
+  viewerArrived(): void;
 }
 
 function starting(destination: Destination, viewer: string | null): Surface | null {
@@ -29,7 +30,9 @@ function starting(destination: Destination, viewer: string | null): Surface | nu
     case "lists":
       return { kind: "lists" };
     case "profile":
-      return viewer === null ? null : { kind: "profile", handle: viewer, tab: "posts" };
+      return viewer === null
+        ? null
+        : { kind: "profile", handle: viewer.toLowerCase(), tab: "posts" };
   }
 }
 
@@ -43,15 +46,33 @@ export function createNavigation(viewer: () => string | null = () => null): Navi
   return {
     route,
     go(destination) {
-      if (route.value.destination === destination && route.value.stack.length === 0) return;
-      const surface = remembered.get(destination) ?? starting(destination, viewer());
+      let surface = remembered.get(destination) ?? starting(destination, viewer());
+      if (destination === "profile") {
+        const own = starting(destination, viewer());
+        surface =
+          own?.kind === "profile" &&
+          surface?.kind === "profile" &&
+          surface.handle.toLowerCase() === own.handle
+            ? { ...own, tab: surface.tab }
+            : own;
+      }
+      if (
+        route.value.destination === destination &&
+        route.value.stack.length === 0 &&
+        isSameSurface(route.value.surface, surface)
+      )
+        return;
       route.set({ destination, surface, stack: [] });
     },
     open(surface) {
+      if (surface.kind === "profile")
+        surface = { ...surface, handle: surface.handle.toLowerCase() };
       if (isSameSurface(shownSurface(route.value), surface)) return;
       route.set({ ...route.value, stack: [...route.value.stack, surface] });
     },
     select(surface) {
+      if (surface.kind === "profile")
+        surface = { ...surface, handle: surface.handle.toLowerCase() };
       const { destination, stack } = route.value;
       if (isSameSurface(shownSurface(route.value), surface)) return;
       if (stack.length > 0) {
@@ -64,6 +85,11 @@ export function createNavigation(viewer: () => string | null = () => null): Navi
     back() {
       if (route.value.stack.length === 0) return;
       route.set({ ...route.value, stack: route.value.stack.slice(0, -1) });
+    },
+    viewerArrived() {
+      if (route.value.destination !== "profile" || route.value.surface !== null) return;
+      const surface = starting("profile", viewer());
+      if (surface !== null) route.set({ ...route.value, surface });
     },
   };
 }

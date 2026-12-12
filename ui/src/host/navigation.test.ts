@@ -44,6 +44,28 @@ describe("navigation", () => {
     expect(shown(navigation)).toEqual({ kind: "profile", handle: "reader", tab: "posts" });
   });
 
+  test("the profile destination uses the current account instead of a remembered account", () => {
+    let viewer = "reader";
+    const navigation = createNavigation(() => viewer);
+    navigation.go("profile");
+    navigation.select({ kind: "profile", handle: "reader", tab: "media" });
+    navigation.go("home");
+    viewer = "other";
+    navigation.go("profile");
+    expect(shown(navigation)).toEqual({ kind: "profile", handle: "other", tab: "posts" });
+  });
+
+  test("the profile destination remembers the tab when the account spelling changes", () => {
+    let viewer = "reader";
+    const navigation = createNavigation(() => viewer);
+    navigation.go("profile");
+    navigation.select({ kind: "profile", handle: "reader", tab: "replies" });
+    navigation.go("home");
+    viewer = "Reader";
+    navigation.go("profile");
+    expect(shown(navigation)).toEqual({ kind: "profile", handle: "reader", tab: "replies" });
+  });
+
   test("the surface on top of the stack is the one shown", () => {
     const navigation = createNavigation();
     navigation.go("notifications");
