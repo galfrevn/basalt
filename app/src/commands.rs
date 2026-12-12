@@ -62,6 +62,11 @@ pub fn set_font(font: String, engine: State<'_, Core>) -> Outcome {
 }
 
 #[tauri::command]
+pub fn set_text_size(text_size: String, engine: State<'_, Core>) -> Outcome {
+    engine.set_text_size(text_size).map_err(describe)
+}
+
+#[tauri::command]
 pub fn set_layout(layout: Layout, engine: State<'_, Core>) -> Outcome {
     engine.set_layout(layout).map_err(describe)
 }

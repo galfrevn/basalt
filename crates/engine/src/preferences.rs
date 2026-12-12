@@ -35,6 +35,11 @@ impl PreferencesFile {
         write(&self.path, &self.preferences)
     }
 
+    pub fn set_text_size(&mut self, text_size: String) -> io::Result<()> {
+        self.preferences.text_size = text_size;
+        write(&self.path, &self.preferences)
+    }
+
     pub fn set_layout(&mut self, layout: Layout) -> io::Result<()> {
         self.preferences.layout = layout;
         write(&self.path, &self.preferences)
@@ -106,6 +111,27 @@ mod tests {
         fs::write(location.join("preferences.json"), r#"{ "theme": "light" }"#)
             .expect("the file is written");
         assert_eq!(PreferencesFile::open(location).current().font, "system");
+    }
+
+    #[test]
+    fn a_text_size_is_saved_and_restored() {
+        let location = folder("text-size");
+        PreferencesFile::open(location.clone())
+            .set_text_size(String::from("large"))
+            .expect("the text size is saved");
+        assert_eq!(PreferencesFile::open(location).current().text_size, "large");
+    }
+
+    #[test]
+    fn an_older_file_gets_the_default_text_size() {
+        let location = folder("older-text-size");
+        fs::create_dir_all(&location).expect("the folder is created");
+        fs::write(location.join("preferences.json"), r#"{ "theme": "light" }"#)
+            .expect("the file is written");
+        assert_eq!(
+            PreferencesFile::open(location).current().text_size,
+            "medium"
+        );
     }
 
     #[test]

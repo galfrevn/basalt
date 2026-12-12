@@ -16,7 +16,7 @@ app; going back is instant.
 The sidebar on the left leads to Home, Search, Notifications, Bookmarks, Lists and your Profile,
 and folds into a rail of icons. The reading column sits in the middle, and a context panel can
 open on the right. Settings, at the foot of the sidebar, choose among six themes and accent colors,
-four fonts, whether the sidebar is
+four fonts and four text sizes, whether the sidebar is
 collapsed, a comfortable or wide column, a comfortable or compact density and whether the context
 panel shows; Basalt remembers them between launches.
 

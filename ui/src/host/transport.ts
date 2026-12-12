@@ -12,6 +12,7 @@ export interface Transport {
   setTheme(theme: string): Promise<void>;
   setAccent(accent: string): Promise<void>;
   setFont(font: string): Promise<void>;
+  setTextSize(textSize: string): Promise<void>;
   setLayout(layout: Layout): Promise<void>;
   setWords(source: string, words: readonly string[]): Promise<void>;
 }

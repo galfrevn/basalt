@@ -8,6 +8,7 @@ const COMMANDS: &[&str] = &[
     "set_theme",
     "set_accent",
     "set_font",
+    "set_text_size",
     "set_layout",
     "set_words",
     "capture",

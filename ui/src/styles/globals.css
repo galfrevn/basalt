@@ -311,6 +311,29 @@ html[data-native] img[data-loading] {
   --placeholder: #dfe6ea;
 }
 
+:root[data-text-size] {
+  --text-xs: calc(0.75rem * var(--text-scale, 1));
+  --text-sm: calc(0.8125rem * var(--text-scale, 1));
+  --text-base: calc(0.9375rem * var(--text-scale, 1));
+  --text-lg: calc(1.0625rem * var(--text-scale, 1));
+  --text-xl: calc(1.25rem * var(--text-scale, 1));
+  --text-2xl: calc(1.375rem * var(--text-scale, 1));
+  --text-3xl: calc(1.75rem * var(--text-scale, 1));
+  --text-4xl: calc(2.125rem * var(--text-scale, 1));
+  --text-5xl: calc(2.5rem * var(--text-scale, 1));
+  --text-field: calc(0.875rem * var(--text-scale, 1));
+}
+
+:root[data-text-size="small"] {
+  --text-scale: 0.9;
+}
+:root[data-text-size="large"] {
+  --text-scale: 1.15;
+}
+:root[data-text-size="extraLarge"] {
+  --text-scale: 1.3;
+}
+
 :root[data-font="serif"] {
   --font-body: "New York", ui-serif, Georgia, serif;
 }

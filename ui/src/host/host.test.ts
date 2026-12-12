@@ -16,6 +16,28 @@ function command(identifier: string, keys: readonly string[] = []) {
 }
 
 describe("host", () => {
+  test("changing text size applies it and sends it to the core", async () => {
+    const previous = globalThis.document;
+    const root = { dataset: {} as Record<string, string> };
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: { documentElement: root },
+    });
+    try {
+      const connection = createTransport();
+      let saved = "";
+      connection.setTextSize = async (textSize) => {
+        saved = textSize;
+      };
+      const host = createHost(connection);
+      await host.start();
+      await host.appearance.setTextSize("large");
+      expect(root.dataset.textSize).toBe("large");
+      expect(saved).toBe("large");
+    } finally {
+      Object.defineProperty(globalThis, "document", { configurable: true, value: previous });
+    }
+  });
   test("changing the font applies it and sends it to the core", async () => {
     const previous = globalThis.document;
     const root = { dataset: {} as Record<string, string> };

@@ -110,6 +110,17 @@ function Choices() {
         ]}
         onChange={(font) => void host.appearance.setFont(font)}
       />
+      <Setting
+        label="Text size"
+        value={preferences.textSize}
+        options={[
+          { value: "small", label: "Small" },
+          { value: "medium", label: "Medium" },
+          { value: "large", label: "Large" },
+          { value: "extraLarge", label: "Extra large" },
+        ]}
+        onChange={(textSize) => void host.appearance.setTextSize(textSize)}
+      />
       <fieldset className="flex flex-col gap-space-2 pb-space-3">
         <legend className="pb-space-2 text-sm text-secondary">Accent</legend>
         <div className="flex gap-space-2">

@@ -56,6 +56,7 @@ export interface ApplicationHost {
   readonly appearance: {
     setAccent(accent: string): Promise<void>;
     setFont(font: string): Promise<void>;
+    setTextSize(textSize: string): Promise<void>;
   };
   readonly links: { open(address: string): Promise<void> };
   readonly transport: Transport;
@@ -75,6 +76,7 @@ const initial: Snapshot = {
     theme: "dark",
     accent: "blue",
     font: "system",
+    textSize: "medium",
     layout: {
       isSidebarCollapsed: false,
       width: "comfortable",
@@ -114,6 +116,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
     if (typeof document !== "undefined") {
       document.documentElement.dataset.accent = next.preferences.accent;
       document.documentElement.dataset.font = next.preferences.font;
+      document.documentElement.dataset.textSize = next.preferences.textSize;
     }
     snapshot.set(reconcile(snapshot.value, next));
     notices.sync();
@@ -258,6 +261,12 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       },
     },
     appearance: {
+      async setTextSize(textSize) {
+        if (typeof document !== "undefined") document.documentElement.dataset.textSize = textSize;
+        const { preferences } = snapshot.value;
+        snapshot.set({ ...snapshot.value, preferences: { ...preferences, textSize } });
+        await attempt(() => transport.setTextSize(textSize), "The text size could not be saved.");
+      },
       async setFont(font) {
         if (typeof document !== "undefined") document.documentElement.dataset.font = font;
         const { preferences } = snapshot.value;
