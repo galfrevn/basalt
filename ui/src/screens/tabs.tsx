@@ -1,4 +1,5 @@
 import { surfaceKey, surfaceTabs, type Surface } from "@basalt/sdk";
+import { memo } from "react";
 import SegmentedControl from "@/components/arc/segmented-control/segmented-control";
 import { useHost } from "@/host/context";
 
@@ -19,7 +20,13 @@ function tabOf(surface: Surface): string {
   return "tab" in surface ? surface.tab : surface.kind;
 }
 
-export function SurfaceTabs({ surface, label }: { surface: Surface; label: string }) {
+export const SurfaceTabs = memo(function SurfaceTabs({
+  surface,
+  label,
+}: {
+  surface: Surface;
+  label: string;
+}) {
   const host = useHost();
   const tabs = surfaceTabs(surface);
   return (
@@ -36,4 +43,4 @@ export function SurfaceTabs({ surface, label }: { surface: Surface; label: strin
       />
     </div>
   );
-}
+});

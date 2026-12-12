@@ -1,5 +1,6 @@
 import type { Profile, Surface } from "@basalt/sdk";
 import { BadgeCheck, CalendarDays, Link, MapPin, UserRound } from "lucide-react";
+import { memo } from "react";
 import { Avatar } from "@/components/arc/avatar/avatar";
 import { Badge } from "@/components/arc/badge/badge";
 import { useHost, useProfile, useSurfaceFeed } from "@/host/context";
@@ -92,7 +93,7 @@ function Counts({ profile }: { profile: Profile }) {
   );
 }
 
-function ProfileHeader({ profile }: { profile: Profile }) {
+const ProfileHeader = memo(function ProfileHeader({ profile }: { profile: Profile }) {
   return (
     <div className="border-b border-border">
       <Banner profile={profile} />
@@ -134,7 +135,7 @@ function ProfileHeader({ profile }: { profile: Profile }) {
       </div>
     </div>
   );
-}
+});
 
 function ProfilePlaceholder() {
   return (
