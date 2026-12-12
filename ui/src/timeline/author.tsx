@@ -12,13 +12,23 @@ function useOpenProfile(author: Author): () => void {
   return () => host.navigation.open({ kind: "profile", handle: author.handle, tab: "posts" });
 }
 
-export function AuthorAvatar({ author, className }: { author: Author; className: string }) {
+export function AuthorAvatar({
+  author,
+  className,
+  isBesideName = false,
+}: {
+  author: Author;
+  className: string;
+  isBesideName?: boolean;
+}) {
   const openProfile = useOpenProfile(author);
   return (
     <button
       className="shrink-0 cursor-pointer rounded-pill"
       type="button"
       aria-label={`Open the profile of ${author.name}`}
+      tabIndex={isBesideName ? -1 : undefined}
+      aria-hidden={isBesideName || undefined}
       onClick={openProfile}
     >
       <Avatar

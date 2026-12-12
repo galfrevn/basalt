@@ -22,7 +22,7 @@ export function ThreadAvatar({
           drawsLineAbove && "bg-border",
         )}
       />
-      <AuthorAvatar author={author} className="size-avatar! text-sm!" />
+      <AuthorAvatar author={author} className="size-avatar! text-sm!" isBesideName />
       <span
         aria-hidden="true"
         className={classes("w-thread-line grow", line?.hasLineBelow && "bg-border")}

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- tab moves once per post author instead of stopping on both the avatar and the name
 - with reduce motion on, the command palette and delayed spinners appear and leave without fading
 - secondary and muted text reach a contrast of at least 4.5:1 on every surface of every theme
 - voiceover announces new home posts once, reads loading states, filtered counts and image
