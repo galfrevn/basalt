@@ -1,5 +1,6 @@
 #![deny(unused, dead_code)]
 
+mod address;
 mod request;
 mod response;
 mod server;
@@ -7,6 +8,7 @@ mod summary;
 mod surface;
 mod token;
 
+pub use address::AddressFile;
 pub use request::Request;
 pub use response::Response;
 pub use server::{Cache, Server, SignedOut};
@@ -48,6 +50,19 @@ mod tests {
             token.value(),
             super::Token::open(folder.path()).unwrap().value()
         );
+    }
+
+    #[test]
+    fn a_published_address_is_private_and_removed_when_dropped() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("bridge-address");
+        let address = "127.0.0.1:4748".parse().unwrap();
+        let published = super::AddressFile::publish(folder.path(), address).unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "127.0.0.1:4748");
+        let permissions = std::fs::metadata(&path).unwrap().permissions().mode();
+        assert_eq!(permissions & 0o777, 0o600);
+        drop(published);
+        assert!(!path.exists());
     }
 
     #[test]
