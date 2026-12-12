@@ -3,6 +3,7 @@ import { definePlugin } from "@basalt/sdk";
 export const layout = definePlugin({
   identifier: "layout",
   title: "Layout",
+  description: "Change the sidebar and context panel.",
   setup(context) {
     context.commands.register({
       identifier: "layout.sidebar",

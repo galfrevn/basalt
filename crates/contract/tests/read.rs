@@ -228,6 +228,7 @@ fn a_photo_keeps_its_size_and_alt_text_and_its_address_leaves_the_text() {
         photo(entry, 0),
         &Photo {
             source: String::from("https://media.example.com/media/harbor.jpg?name=large"),
+            original: String::from("https://media.example.com/media/harbor.jpg?name=orig"),
             width: 2048,
             height: 1365,
             description: Some(String::from("Fishing boats at dawn")),

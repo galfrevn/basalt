@@ -13,6 +13,11 @@ pill at the top of the column says how many, and clicking it or pressing `.` tak
 them. Names, avatars and mentions open the profile, and a post opens with its replies, inside the
 app; going back is instant.
 
+Open a photo or press `v` on a selected post to view its media at full size. Use the arrows to
+move between items, `z` or a double click to zoom, and drag, scroll or use the arrows to pan;
+`0` returns to fit. The viewer offers
+image and link copying, the original address, dimensions and expandable alternative text.
+
 Long posts can be expanded in place with Show more. Feed images use variants sized for their
 display, and other screens are prepared after Home appears.
 
@@ -25,7 +30,8 @@ only when you click or press a key.
 
 The sidebar on the left leads to Home, Search, Notifications, Bookmarks, Lists and your Profile,
 and folds into a rail of icons. The reading column sits in the middle, and a context panel can
-open on the right. Settings, at the foot of the sidebar, choose the theme, whether the sidebar is
+open on the right. Settings, at the foot of the sidebar, choose among six themes and accent colors,
+four fonts and four text sizes, which optional plugins are enabled, whether the sidebar is
 collapsed, a comfortable or wide column, a comfortable or compact density and whether the context
 panel shows; Basalt remembers them between launches.
 
@@ -37,6 +43,7 @@ and switches themes. Recent commands appear first during the current session.
 | `j` / `k`                       | Next and previous post                 |
 | `Enter`                         | Open the selected post                 |
 | `o`                             | Open the selected post in the browser  |
+| `v`                             | Open the selected post's media         |
 | `l`                             | Like or unlike the selected post       |
 | `r`                             | Reply to the selected post             |
 | `Shift R`                       | Repost or undo the repost              |

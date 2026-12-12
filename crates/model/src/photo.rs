@@ -6,6 +6,7 @@ use ts_rs::TS;
 #[ts(export)]
 pub struct Photo {
     pub source: String,
+    pub original: String,
     pub width: u32,
     pub height: u32,
     pub description: Option<String>,

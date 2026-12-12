@@ -14,6 +14,10 @@
     "allow-act",
     "allow-browse",
     "allow-set-theme",
+    "allow-set-accent",
+    "allow-set-font",
+    "allow-set-text-size",
+    "allow-set-disabled-plugins",
     "allow-set-layout",
     "allow-set-words"
   ]

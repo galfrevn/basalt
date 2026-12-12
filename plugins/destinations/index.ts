@@ -17,6 +17,8 @@ const places: readonly {
 export const destinations = definePlugin({
   identifier: "destinations",
   title: "Go to",
+  description: "Navigate between destinations.",
+  isRequired: true,
   setup(context) {
     for (const { destination, title, key, sequence } of places) {
       context.commands.register({

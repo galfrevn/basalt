@@ -81,6 +81,7 @@ function photo(
   return {
     kind: "photo",
     source: `https://picsum.photos/seed/${seed}/${width}/${height}`,
+    original: `https://picsum.photos/seed/${seed}/${width}/${height}`,
     width,
     height,
     description,
@@ -1268,6 +1269,10 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
     viewer: "maravale",
     preferences: {
       theme: "light",
+      accent: "blue",
+      font: "system",
+      textSize: "medium",
+      disabledPlugins: [],
       layout: {
         isSidebarCollapsed: false,
         width: "comfortable",

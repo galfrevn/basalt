@@ -247,6 +247,16 @@ export function createPreview(session: Session = "signedIn"): Transport {
     },
     setTheme: async (theme) =>
       update({ ...current, preferences: { ...current.preferences, theme } }),
+    setAccent: async (accent) =>
+      update({ ...current, preferences: { ...current.preferences, accent } }),
+    setFont: async (font) => update({ ...current, preferences: { ...current.preferences, font } }),
+    setTextSize: async (textSize) =>
+      update({ ...current, preferences: { ...current.preferences, textSize } }),
+    setDisabledPlugins: async (disabledPlugins) =>
+      update({
+        ...current,
+        preferences: { ...current.preferences, disabledPlugins: [...disabledPlugins] },
+      }),
     setLayout: async (layout) =>
       update({ ...current, preferences: { ...current.preferences, layout } }),
     setWords: async () => {},

@@ -8,6 +8,7 @@ import { installKeyboard } from "@/host/keyboard";
 import { createPreview } from "@/host/preview";
 import { tauri } from "@/host/tauri";
 import { Shell } from "@/shell/shell";
+import { MediaViewer } from "@/viewer/viewer";
 
 if (import.meta.env.DEV && !("__TAURI_INTERNALS__" in window)) {
   performance.mark("preview-start", { startTime: 0 });
@@ -25,17 +26,16 @@ const host = createHost(
   "__TAURI_INTERNALS__" in window ? tauri : createPreview(session),
   import.meta.env.DEV ? console.warn : undefined,
 );
-host.activate(plugins);
 installKeyboard(host);
-const first = host.subscribe((snapshot) => {
-  first.dispose();
-  void host.themes.apply(snapshot.preferences.theme);
+void host.start().then(() => {
+  host.activate(plugins);
+  void host.themes.apply(host.snapshot.preferences.theme);
 });
-void host.start();
 const root = document.getElementById("root");
 if (!root) throw new Error("The application root is missing");
 createRoot(root).render(
   <HostProvider host={host}>
     <Shell />
+    <MediaViewer />
   </HostProvider>,
 );

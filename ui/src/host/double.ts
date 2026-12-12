@@ -9,6 +9,10 @@ export const snapshot: Snapshot = {
   viewer: null,
   preferences: {
     theme: "light",
+    accent: "blue",
+    font: "system",
+    textSize: "medium",
+    disabledPlugins: [],
     layout: {
       isSidebarCollapsed: false,
       width: "comfortable",
@@ -83,6 +87,10 @@ export function createTransport(): TransportDouble {
     browse: async () => {},
     openLink: async () => {},
     setTheme: async () => {},
+    setAccent: async () => {},
+    setFont: async () => {},
+    setTextSize: async () => {},
+    setDisabledPlugins: async () => {},
     setLayout: async (layout) => {
       layouts.push(layout);
     },
