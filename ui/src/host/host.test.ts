@@ -16,6 +16,20 @@ function command(identifier: string, keys: readonly string[] = []) {
 }
 
 describe("host", () => {
+  test("only the bridge plugin receives listener control", async () => {
+    const host = createHost(createTransport());
+    let hasBridge = true;
+    host.activate([
+      definePlugin({
+        identifier: "other",
+        title: "Other",
+        setup(context) {
+          hasBridge = "bridge" in context;
+        },
+      }),
+    ]);
+    expect(hasBridge).toBe(false);
+  });
   test("quiet commands hide the selected post and mute its author", async () => {
     const connection = createTransport();
     const host = createHost(connection);
@@ -213,7 +227,7 @@ describe("host", () => {
         title: "Later bridge",
         async setup(context) {
           await waiting;
-          context.bridge.start();
+          context.bridge?.start();
           finish();
         },
       }),

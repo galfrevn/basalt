@@ -144,9 +144,9 @@ export function createScope(plugin: Plugin, services: Services): Scope {
         if (!isStopped) await host.share.copy(text);
       },
     },
-    bridge: {
-      start: () => (isStopped ? inactive() : track(host.bridge.start())),
-    },
+    ...(plugin.identifier === "bridge"
+      ? { bridge: { start: () => (isStopped ? inactive() : track(host.bridge.start())) } }
+      : {}),
     selection: {
       get current() {
         return host.selection.current;

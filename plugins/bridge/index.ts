@@ -5,6 +5,6 @@ export const bridge = definePlugin({
   title: "Local bridge",
   description: "Read cached posts locally with agents and scripts.",
   setup(context) {
-    context.bridge.start();
+    context.bridge?.start();
   },
 });

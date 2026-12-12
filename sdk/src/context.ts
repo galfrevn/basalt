@@ -46,7 +46,7 @@ export interface Context {
     export(identifiers: readonly PostIdentifier[], format: ExportFormat): Promise<string>;
     copy(text: string | Promise<string>): Promise<void>;
   };
-  readonly bridge: {
+  readonly bridge?: {
     start(): Disposable;
   };
   readonly selection: {

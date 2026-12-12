@@ -81,7 +81,7 @@ export interface ApplicationHost {
   readonly layout: Context["layout"];
   readonly filter: Pick<Context["filter"], "setHidden" | "setMuted">;
   readonly share: Context["share"];
-  readonly bridge: Context["bridge"] & { settled(): Promise<void> };
+  readonly bridge: NonNullable<Context["bridge"]> & { settled(): Promise<void> };
   readonly copied: Store<boolean>;
   readonly appearance: {
     setAccent(accent: string): Promise<void>;
