@@ -1,0 +1,137 @@
+{
+  "data": {
+    "viewer_v2": {
+      "user_results": {
+        "id": "VXNlclJlc3VsdHM6NDEwMDAwMDAwMA",
+        "result": {
+          "__typename": "User",
+          "id": "VXNlcjo0MTAwMDAwMDAw",
+          "notification_timeline": {
+            "id": "VGltZWxpbmU6c3ludGhldGlj",
+            "timeline": {
+              "id": "VGltZWxpbmU6c3ludGhldGljLWlubmVy",
+              "instructions": [
+                {
+                  "__typename": "TimelineClearCache"
+                },
+                {
+                  "__typename": "TimelineAddEntries",
+                  "entries": [
+                    {
+                      "content": {
+                        "__typename": "TimelineTimelineCursor",
+                        "cursor_type": "Top",
+                        "value": "DAACDAABCgABTopSynthetic0002"
+                      },
+                      "entry_id": "cursor-top-1796444349300",
+                      "sort_index": "1796444349300"
+                    },
+                    {
+                      "content": {
+                        "__typename": "TimelineTimelineItem",
+                        "client_event_info": {
+                          "component": "urt",
+                          "element": "user_mentioned_you"
+                        },
+                        "content": {
+                          "__isTimelineTimelineItemContent": "TimelineTweet",
+                          "__typename": "TimelineTweet",
+                          "tweet_display_type": "Tweet",
+                          "tweet_results": {
+                            "id": "VHdlZXQ61900000000000000601",
+                            "rest_id": "1900000000000000601",
+                            "result": {
+                              "__isTweetResult": "Tweet",
+                              "__typename": "Tweet",
+                              "core": {
+                                "user_results": {
+                                  "id": "VXNlcjo4300000001",
+                                  "result": {
+                                    "__typename": "User",
+                                    "id": "VXNlcjo4300000001",
+                                    "rest_id": "4300000001",
+                                    "avatar": {
+                                      "image_url": "https://media.example.com/profile/irisfenwick_normal.jpg"
+                                    },
+                                    "core": {
+                                      "name": "Iris Fenwick",
+                                      "screen_name": "irisfenwick"
+                                    },
+                                    "profile_image_shape": "Circle",
+                                    "verification": {
+                                      "is_blue_verified": false
+                                    }
+                                  }
+                                }
+                              },
+                              "counts": {
+                                "favorite_count": 4,
+                                "quote_count": 0,
+                                "reply_count": 1,
+                                "retweet_count": 0,
+                                "bookmark_count": 0
+                              },
+                              "details": {
+                                "cashtag_entities": [],
+                                "created_at_ms": 1765400100000,
+                                "display_text_range": [0, 42],
+                                "full_text": "@basaltreader the column layout reads well",
+                                "hashtag_entities": [],
+                                "smarttags": []
+                              },
+                              "id": "VHdlZXQ61900000000000000601",
+                              "legacy": {
+                                "conversation_id_str": "1900000000000000601",
+                                "entities": {},
+                                "lang": "en",
+                                "possibly_sensitive": false
+                              },
+                              "media_entities2": [],
+                              "mention_entities": [
+                                {
+                                  "id_str": "4100000000",
+                                  "indices": [0, 13],
+                                  "screen_name": "basaltreader"
+                                }
+                              ],
+                              "rest_id": "1900000000000000601",
+                              "url_entities": [],
+                              "views": {
+                                "count": "88"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "entry_id": "notification-mention0002",
+                      "sort_index": "1796444349200"
+                    },
+                    {
+                      "content": {
+                        "__typename": "TimelineTimelineCursor",
+                        "cursor_type": "Bottom",
+                        "value": "DAACDAABCgABBottomSynthetic0002"
+                      },
+                      "entry_id": "cursor-bottom-1796444349300",
+                      "sort_index": "1796444349300"
+                    }
+                  ]
+                },
+                {
+                  "__typename": "TimelineClearEntriesUnreadState"
+                },
+                {
+                  "__typename": "TimelineMarkEntriesUnreadGreaterThanSortIndex",
+                  "sort_index": "1796444349298"
+                }
+              ],
+              "response_objects": {
+                "feedback_actions": []
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

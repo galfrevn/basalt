@@ -7,6 +7,7 @@ mod entities;
 mod entry;
 mod error;
 mod media;
+pub mod notifications;
 mod post;
 mod text;
 mod wire;

@@ -1,0 +1,1052 @@
+{
+  "data": {
+    "viewer_v2": {
+      "user_results": {
+        "id": "VXNlclJlc3VsdHM6NDEwMDAwMDAwMA",
+        "result": {
+          "__typename": "User",
+          "id": "VXNlcjo0MTAwMDAwMDAw",
+          "notification_timeline": {
+            "id": "VGltZWxpbmU6c3ludGhldGlj",
+            "timeline": {
+              "id": "VGltZWxpbmU6c3ludGhldGljLWlubmVy",
+              "instructions": [
+                {
+                  "__typename": "TimelineClearCache"
+                },
+                {
+                  "__typename": "TimelineAddEntries",
+                  "entries": [
+                    {
+                      "content": {
+                        "__typename": "TimelineTimelineCursor",
+                        "cursor_type": "Top",
+                        "value": "DAACDAABCgABTopSynthetic0001"
+                      },
+                      "entry_id": "cursor-top-1796444349300",
+                      "sort_index": "1796444349300"
+                    },
+                    {
+                      "content": {
+                        "__typename": "TimelineTimelineItem",
+                        "client_event_info": {
+                          "component": "urt",
+                          "details": {
+                            "notification_details": {
+                              "impression_id": "0123456789abcdef0123456789abcdef",
+                              "metadata": "c3ludGhldGlj"
+                            }
+                          },
+                          "element": "users_liked_your_tweet"
+                        },
+                        "content": {
+                          "__isTimelineTimelineItemContent": "TimelineNotification",
+                          "__typename": "TimelineNotification",
+                          "icon": "heart_icon",
+                          "rich_message": {
+                            "entities": [
+                              {
+                                "format": "Strong",
+                                "from_index": 0,
+                                "to_index": 7
+                              }
+                            ],
+                            "rtl": false,
+                            "text": "reader1 and 9 others liked your post"
+                          },
+                          "template": {
+                            "__typename": "TimelineNotificationAggregateUserActions",
+                            "additional_context": {
+                              "__typename": "TimelineRichText",
+                              "entities": [],
+                              "text": ""
+                            },
+                            "from_users": [
+                              {
+                                "__typename": "TimelineNotificationUserRef",
+                                "id_results": {
+                                  "id": "VXNlclJlc3VsdHM64200000001",
+                                  "result": {
+                                    "__typename": "User",
+                                    "core": {
+                                      "screen_name": "reader1"
+                                    },
+                                    "id": "VXNlcjo4200000001",
+                                    "profile_image_shape": "Circle",
+                                    "rest_id": "4200000001",
+                                    "avatar": {
+                                      "image_url": "https://media.example.com/profile/reader1_normal.jpg"
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "__typename": "TimelineNotificationUserRef",
+                                "id_results": {
+                                  "id": "VXNlclJlc3VsdHM64200000002",
+                                  "result": {
+                                    "__typename": "User",
+                                    "core": {
+                                      "screen_name": "reader2"
+                                    },
+                                    "id": "VXNlcjo4200000002",
+                                    "profile_image_shape": "Circle",
+                                    "rest_id": "4200000002",
+                                    "avatar": {
+                                      "image_url": "https://media.example.com/profile/reader2_normal.jpg"
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "__typename": "TimelineNotificationUserRef",
+                                "id_results": {
+                                  "id": "VXNlclJlc3VsdHM64200000003",
+                                  "result": {
+                                    "__typename": "User",
+                                    "core": {
+                                      "screen_name": "reader3"
+                                    },
+                                    "id": "VXNlcjo4200000003",
+                                    "profile_image_shape": "Circle",
+                                    "rest_id": "4200000003",
+                                    "avatar": {
+                                      "image_url": "https://media.example.com/profile/reader3_normal.jpg"
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "__typename": "TimelineNotificationUserRef",
+                                "id_results": {
+                                  "id": "VXNlclJlc3VsdHM64200000004",
+                                  "result": {
+                                    "__typename": "User",
+                                    "core": {
+                                      "screen_name": "reader4"
+                                    },
+                                    "id": "VXNlcjo4200000004",
+                                    "profile_image_shape": "Circle",
+                                    "rest_id": "4200000004",
+                                    "avatar": {
+                                      "image_url": "https://media.example.com/profile/reader4_normal.jpg"
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "__typename": "TimelineNotificationUserRef",
+                                "id_results": {
+                                  "id": "VXNlclJlc3VsdHM64200000005",
+                                  "result": {
+                                    "__typename": "User",
+                                    "core": {
+                                      "screen_name": "reader5"
+                                    },
+                                    "id": "VXNlcjo4200000005",
+                                    "profile_image_shape": "Circle",
+                                    "rest_id": "4200000005",
+                                    "avatar": {
+                                      "image_url": "https://media.example.com/profile/reader5_normal.jpg"
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "__typename": "TimelineNotificationUserRef",
+                                "id_results": {
+                                  "id": "VXNlclJlc3VsdHM64200000006",
+                                  "result": {
+                                    "__typename": "User",
+                                    "core": {
+                                      "screen_name": "reader6"
+                                    },
+                                    "id": "VXNlcjo4200000006",
+                                    "profile_image_shape": "Circle",
+                                    "rest_id": "4200000006",
+                                    "avatar": {
+                                      "image_url": "https://media.example.com/profile/reader6_normal.jpg"
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "__typename": "TimelineNotificationUserRef",
+                                "id_results": {
+                                  "id": "VXNlclJlc3VsdHM64200000007",
+                                  "result": {
+                                    "__typename": "User",
+                                    "core": {
+                                      "screen_name": "reader7"
+                                    },
+                                    "id": "VXNlcjo4200000007",
+                                    "profile_image_shape": "Circle",
+                                    "rest_id": "4200000007",
+                                    "avatar": {
+                                      "image_url": "https://media.example.com/profile/reader7_normal.jpg"
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "__typename": "TimelineNotificationUserRef",
+                                "id_results": {
+                                  "id": "VXNlclJlc3VsdHM64200000008",
+                                  "result": {
+                                    "__typename": "User",
+                                    "core": {
+                                      "screen_name": "reader8"
+                                    },
+                                    "id": "VXNlcjo4200000008",
+                                    "profile_image_shape": "Circle",
+                                    "rest_id": "4200000008",
+                                    "avatar": {
+                                      "image_url": "https://media.example.com/profile/reader8_normal.jpg"
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "__typename": "TimelineNotificationUserRef",
+                                "id_results": {
+                                  "id": "VXNlclJlc3VsdHM64200000009",
+                                  "result": {
+                                    "__typename": "User",
+                                    "core": {
+                                      "screen_name": "reader9"
+                                    },
+                                    "id": "VXNlcjo4200000009",
+                                    "profile_image_shape": "Circle",
+                                    "rest_id": "4200000009",
+                                    "avatar": {
+                                      "image_url": "https://media.example.com/profile/reader9_normal.jpg"
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "__typename": "TimelineNotificationUserRef",
+                                "id_results": {
+                                  "id": "VXNlclJlc3VsdHM6broken",
+                                  "result": {
+                                    "__typename": "User",
+                                    "id": "VXNlcjpicm9rZW4"
+                                  }
+                                }
+                              }
+                            ],
+                            "target_objects": [
+                              {
+                                "__typename": "TimelineNotificationTweetRef",
+                                "id_results": {
+                                  "id": "VHdlZXRSZXN1bHRzOn1900000000000000401",
+                                  "rest_id": "1900000000000000401",
+                                  "result": {
+                                    "__typename": "Tweet",
+                                    "core": {
+                                      "user_results": {
+                                        "id": "VXNlclJlc3VsdHM64100000000",
+                                        "result": {
+                                          "__typename": "User",
+                                          "core": {
+                                            "screen_name": "basaltreader"
+                                          },
+                                          "id": "VXNlcjo4100000000",
+                                          "identity_profile_labels_highlighted_label": {},
+                                          "relationship_perspectives": {
+                                            "followed_by": false,
+                                            "following": false
+                                          },
+                                          "rest_id": "4100000000",
+                                          "super_follow_eligible": false,
+                                          "super_followed_by": false,
+                                          "super_following": false
+                                        }
+                                      }
+                                    },
+                                    "counts": {
+                                      "favorite_count": 12,
+                                      "quote_count": 1,
+                                      "reply_count": 3,
+                                      "retweet_count": 2
+                                    },
+                                    "details": {
+                                      "cashtag_entities": [],
+                                      "display_text_range": [0, 29],
+                                      "full_text": "A quiet morning with the feed",
+                                      "hashtag_entities": [],
+                                      "smarttags": []
+                                    },
+                                    "edit_control": {
+                                      "__typename": "EditControlInitial",
+                                      "edit_tweet_ids": ["1900000000000000401"]
+                                    },
+                                    "id": "VHdlZXQ61900000000000000401",
+                                    "legacy": {
+                                      "entities": {},
+                                      "lang": "en",
+                                      "possibly_sensitive": false
+                                    },
+                                    "media_entities2": [],
+                                    "mention_entities": [],
+                                    "rest_id": "1900000000000000401",
+                                    "unmention_data": {
+                                      "id": "VW5tZW50aW9uRGF0YTo1900000000000000401"
+                                    },
+                                    "url_entities": [],
+                                    "views": {
+                                      "count": "240"
+                                    }
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          "timestamp_ms": "2025-12-05T04:19:09.298Z",
+                          "url": {
+                            "url": "https://x.com/basaltreader/status/1900000000000000401",
+                            "url_type": "ExternalUrl"
+                          }
+                        },
+                        "feedback_info": {
+                          "client_event_info": {
+                            "element": "users_liked_your_tweet"
+                          },
+                          "feedback_keys": ["c3ludGhldGljLWtleQ"],
+                          "feedback_metadata": "c3ludGhldGljLW1ldGFkYXRh"
+                        }
+                      },
+                      "entry_id": "notification-like0001",
+                      "sort_index": "1796444349298"
+                    },
+                    {
+                      "content": {
+                        "__typename": "TimelineTimelineItem",
+                        "client_event_info": {
+                          "component": "urt",
+                          "details": {
+                            "notification_details": {
+                              "impression_id": "0123456789abcdef0123456789abcdef",
+                              "metadata": "c3ludGhldGlj"
+                            }
+                          },
+                          "element": "users_followed_you"
+                        },
+                        "content": {
+                          "__isTimelineTimelineItemContent": "TimelineNotification",
+                          "__typename": "TimelineNotification",
+                          "icon": "person_icon",
+                          "rich_message": {
+                            "entities": [
+                              {
+                                "format": "Strong",
+                                "from_index": 0,
+                                "to_index": 7
+                              }
+                            ],
+                            "rtl": false,
+                            "text": "reader1 and reader2 followed you"
+                          },
+                          "template": {
+                            "__typename": "TimelineNotificationAggregateUserActions",
+                            "additional_context": {
+                              "__typename": "TimelineRichText",
+                              "entities": [],
+                              "text": ""
+                            },
+                            "from_users": [
+                              {
+                                "__typename": "TimelineNotificationUserRef",
+                                "id_results": {
+                                  "id": "VXNlclJlc3VsdHM64200000001",
+                                  "result": {
+                                    "__typename": "User",
+                                    "core": {
+                                      "screen_name": "reader1"
+                                    },
+                                    "id": "VXNlcjo4200000001",
+                                    "profile_image_shape": "Circle",
+                                    "rest_id": "4200000001",
+                                    "avatar": {
+                                      "image_url": "https://media.example.com/profile/reader1_normal.jpg"
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "__typename": "TimelineNotificationUserRef",
+                                "id_results": {
+                                  "id": "VXNlclJlc3VsdHM64200000002",
+                                  "result": {
+                                    "__typename": "User",
+                                    "core": {
+                                      "screen_name": "reader2"
+                                    },
+                                    "id": "VXNlcjo4200000002",
+                                    "profile_image_shape": "Circle",
+                                    "rest_id": "4200000002",
+                                    "avatar": {
+                                      "image_url": "https://media.example.com/profile/reader2_normal.jpg"
+                                    }
+                                  }
+                                }
+                              }
+                            ],
+                            "target_objects": []
+                          },
+                          "timestamp_ms": "2025-12-04T10:00:00.000Z",
+                          "url": {
+                            "url": "https://x.com/i/connect_people",
+                            "url_type": "ExternalUrl"
+                          }
+                        },
+                        "feedback_info": {
+                          "client_event_info": {
+                            "element": "users_followed_you"
+                          },
+                          "feedback_keys": ["c3ludGhldGljLWtleQ"],
+                          "feedback_metadata": "c3ludGhldGljLW1ldGFkYXRh"
+                        }
+                      },
+                      "entry_id": "notification-follow0001",
+                      "sort_index": "1796444349298"
+                    },
+                    {
+                      "content": {
+                        "__typename": "TimelineTimelineItem",
+                        "client_event_info": {
+                          "component": "urt",
+                          "details": {
+                            "notification_details": {
+                              "impression_id": "0123456789abcdef0123456789abcdef",
+                              "metadata": "c3ludGhldGlj"
+                            }
+                          },
+                          "element": "users_retweeted_your_tweet"
+                        },
+                        "content": {
+                          "__isTimelineTimelineItemContent": "TimelineNotification",
+                          "__typename": "TimelineNotification",
+                          "icon": "retweet_icon",
+                          "rich_message": {
+                            "entities": [
+                              {
+                                "format": "Strong",
+                                "from_index": 0,
+                                "to_index": 7
+                              }
+                            ],
+                            "rtl": false,
+                            "text": "reader3 reposted your post"
+                          },
+                          "template": {
+                            "__typename": "TimelineNotificationAggregateUserActions",
+                            "additional_context": {
+                              "__typename": "TimelineRichText",
+                              "entities": [],
+                              "text": ""
+                            },
+                            "from_users": [
+                              {
+                                "__typename": "TimelineNotificationUserRef",
+                                "id_results": {
+                                  "id": "VXNlclJlc3VsdHM64200000003",
+                                  "result": {
+                                    "__typename": "User",
+                                    "core": {
+                                      "screen_name": "reader3"
+                                    },
+                                    "id": "VXNlcjo4200000003",
+                                    "profile_image_shape": "Circle",
+                                    "rest_id": "4200000003",
+                                    "avatar": {
+                                      "image_url": "https://media.example.com/profile/reader3_normal.jpg"
+                                    }
+                                  }
+                                }
+                              }
+                            ],
+                            "target_objects": [
+                              {
+                                "__typename": "TimelineNotificationTweetRef",
+                                "id_results": {
+                                  "id": "VHdlZXRSZXN1bHRzOn1900000000000000402",
+                                  "rest_id": "1900000000000000402",
+                                  "result": {
+                                    "__typename": "Tweet",
+                                    "core": {
+                                      "user_results": {
+                                        "id": "VXNlclJlc3VsdHM64100000000",
+                                        "result": {
+                                          "__typename": "User",
+                                          "core": {
+                                            "screen_name": "basaltreader"
+                                          },
+                                          "id": "VXNlcjo4100000000",
+                                          "identity_profile_labels_highlighted_label": {},
+                                          "relationship_perspectives": {
+                                            "followed_by": false,
+                                            "following": false
+                                          },
+                                          "rest_id": "4100000000",
+                                          "super_follow_eligible": false,
+                                          "super_followed_by": false,
+                                          "super_following": false
+                                        }
+                                      }
+                                    },
+                                    "counts": {
+                                      "favorite_count": 12,
+                                      "quote_count": 1,
+                                      "reply_count": 3,
+                                      "retweet_count": 2
+                                    },
+                                    "details": {
+                                      "cashtag_entities": [],
+                                      "display_text_range": [0, 28],
+                                      "full_text": "Second post about calm feeds",
+                                      "hashtag_entities": [],
+                                      "smarttags": []
+                                    },
+                                    "edit_control": {
+                                      "__typename": "EditControlInitial",
+                                      "edit_tweet_ids": ["1900000000000000402"]
+                                    },
+                                    "id": "VHdlZXQ61900000000000000402",
+                                    "legacy": {
+                                      "entities": {},
+                                      "lang": "en",
+                                      "possibly_sensitive": false
+                                    },
+                                    "media_entities2": [],
+                                    "mention_entities": [],
+                                    "rest_id": "1900000000000000402",
+                                    "unmention_data": {
+                                      "id": "VW5tZW50aW9uRGF0YTo1900000000000000402"
+                                    },
+                                    "url_entities": [],
+                                    "views": {
+                                      "count": "240"
+                                    }
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          "timestamp_ms": "2025-12-03T08:30:00.000Z",
+                          "url": {
+                            "url": "https://x.com/basaltreader/status/1900000000000000402",
+                            "url_type": "ExternalUrl"
+                          }
+                        },
+                        "feedback_info": {
+                          "client_event_info": {
+                            "element": "users_retweeted_your_tweet"
+                          },
+                          "feedback_keys": ["c3ludGhldGljLWtleQ"],
+                          "feedback_metadata": "c3ludGhldGljLW1ldGFkYXRh"
+                        }
+                      },
+                      "entry_id": "notification-repost0001",
+                      "sort_index": "1796444349298"
+                    },
+                    {
+                      "content": {
+                        "__typename": "TimelineTimelineItem",
+                        "client_event_info": {
+                          "component": "urt",
+                          "details": {
+                            "notification_details": {
+                              "impression_id": "0123456789abcdef0123456789abcdef",
+                              "metadata": "c3ludGhldGlj"
+                            }
+                          },
+                          "element": "generic_magic_rec_pyle_recommended"
+                        },
+                        "content": {
+                          "__isTimelineTimelineItemContent": "TimelineNotification",
+                          "__typename": "TimelineNotification",
+                          "icon": "recommendation_icon",
+                          "rich_message": {
+                            "entities": [
+                              {
+                                "format": "Strong",
+                                "from_index": 14,
+                                "to_index": 23
+                              }
+                            ],
+                            "rtl": false,
+                            "text": "New post from Ada Quill"
+                          },
+                          "template": {
+                            "__typename": "TimelineNotificationAggregateUserActions",
+                            "additional_context": {
+                              "__typename": "TimelineRichText",
+                              "entities": [],
+                              "text": ""
+                            },
+                            "from_users": [
+                              {
+                                "__typename": "TimelineNotificationUserRef",
+                                "id_results": {
+                                  "id": "VXNlclJlc3VsdHM64100000001",
+                                  "result": {
+                                    "__typename": "User",
+                                    "core": {
+                                      "screen_name": "adaquill"
+                                    },
+                                    "id": "VXNlcjo4100000001",
+                                    "profile_image_shape": "Circle",
+                                    "rest_id": "4100000001",
+                                    "avatar": {
+                                      "image_url": "https://media.example.com/profile/adaquill_normal.jpg"
+                                    }
+                                  }
+                                }
+                              }
+                            ],
+                            "target_objects": [
+                              {
+                                "__typename": "TimelineNotificationTweetRef",
+                                "id_results": {
+                                  "id": "VHdlZXRSZXN1bHRzOn1900000000000000403",
+                                  "rest_id": "1900000000000000403",
+                                  "result": {
+                                    "__typename": "Tweet",
+                                    "core": {
+                                      "user_results": {
+                                        "id": "VXNlclJlc3VsdHM64100000001",
+                                        "result": {
+                                          "__typename": "User",
+                                          "core": {
+                                            "screen_name": "adaquill"
+                                          },
+                                          "id": "VXNlcjo4100000001",
+                                          "identity_profile_labels_highlighted_label": {},
+                                          "relationship_perspectives": {
+                                            "followed_by": false,
+                                            "following": false
+                                          },
+                                          "rest_id": "4100000001",
+                                          "super_follow_eligible": false,
+                                          "super_followed_by": false,
+                                          "super_following": false
+                                        }
+                                      }
+                                    },
+                                    "counts": {
+                                      "favorite_count": 12,
+                                      "quote_count": 1,
+                                      "reply_count": 3,
+                                      "retweet_count": 2
+                                    },
+                                    "details": {
+                                      "cashtag_entities": [],
+                                      "display_text_range": [0, 27],
+                                      "full_text": "Field notes for the weekend",
+                                      "hashtag_entities": [],
+                                      "smarttags": []
+                                    },
+                                    "edit_control": {
+                                      "__typename": "EditControlInitial",
+                                      "edit_tweet_ids": ["1900000000000000403"]
+                                    },
+                                    "id": "VHdlZXQ61900000000000000403",
+                                    "legacy": {
+                                      "entities": {},
+                                      "lang": "en",
+                                      "possibly_sensitive": false
+                                    },
+                                    "media_entities2": [],
+                                    "mention_entities": [],
+                                    "rest_id": "1900000000000000403",
+                                    "unmention_data": {
+                                      "id": "VW5tZW50aW9uRGF0YTo1900000000000000403"
+                                    },
+                                    "url_entities": [],
+                                    "views": {
+                                      "count": "240"
+                                    }
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          "timestamp_ms": "2025-12-02T12:00:00.000Z",
+                          "url": {
+                            "url": "https://twitter.com/adaquill/status/1900000000000000403",
+                            "url_type": "ExternalUrl"
+                          }
+                        },
+                        "feedback_info": {
+                          "client_event_info": {
+                            "element": "generic_magic_rec_pyle_recommended"
+                          },
+                          "feedback_keys": ["c3ludGhldGljLWtleQ"],
+                          "feedback_metadata": "c3ludGhldGljLW1ldGFkYXRh"
+                        }
+                      },
+                      "entry_id": "notification-recommend0001",
+                      "sort_index": "1796444349298"
+                    },
+                    {
+                      "content": {
+                        "__typename": "TimelineTimelineItem",
+                        "client_event_info": {
+                          "component": "urt",
+                          "details": {
+                            "notification_details": {
+                              "impression_id": "0123456789abcdef0123456789abcdef",
+                              "metadata": "c3ludGhldGlj"
+                            }
+                          },
+                          "element": "generic_milestone"
+                        },
+                        "content": {
+                          "__isTimelineTimelineItemContent": "TimelineNotification",
+                          "__typename": "TimelineNotification",
+                          "icon": "milestone_icon",
+                          "rich_message": {
+                            "entities": [
+                              {
+                                "format": "Strong",
+                                "from_index": 0,
+                                "to_index": 4
+                              }
+                            ],
+                            "rtl": false,
+                            "text": "  Your account reached a new milestone  "
+                          },
+                          "template": {
+                            "__typename": "TimelineNotificationAggregateUserActions",
+                            "additional_context": {
+                              "__typename": "TimelineRichText",
+                              "entities": [],
+                              "text": ""
+                            },
+                            "from_users": [],
+                            "target_objects": []
+                          },
+                          "timestamp_ms": "2025-12-01T09:00:00.000Z",
+                          "url": {
+                            "url": "app://milestone/0001",
+                            "url_type": "DeepLink"
+                          }
+                        },
+                        "feedback_info": {
+                          "client_event_info": {
+                            "element": "generic_milestone"
+                          },
+                          "feedback_keys": ["c3ludGhldGljLWtleQ"],
+                          "feedback_metadata": "c3ludGhldGljLW1ldGFkYXRh"
+                        }
+                      },
+                      "entry_id": "notification-milestone0001",
+                      "sort_index": "1796444349298"
+                    },
+                    {
+                      "content": {
+                        "__typename": "TimelineTimelineItem",
+                        "client_event_info": {
+                          "component": "urt",
+                          "details": {
+                            "notification_details": {
+                              "impression_id": "0123456789abcdef0123456789abcdef",
+                              "metadata": "c3ludGhldGlj"
+                            }
+                          },
+                          "element": "users_liked_your_tweet"
+                        },
+                        "content": {
+                          "__isTimelineTimelineItemContent": "TimelineNotification",
+                          "__typename": "TimelineNotification",
+                          "icon": "heart_icon",
+                          "rich_message": {
+                            "entities": [
+                              {
+                                "format": "Strong",
+                                "from_index": 0,
+                                "to_index": 6
+                              }
+                            ],
+                            "rtl": false,
+                            "text": "Broken entry"
+                          },
+                          "template": {
+                            "__typename": "TimelineNotificationAggregateUserActions",
+                            "additional_context": {
+                              "__typename": "TimelineRichText",
+                              "entities": [],
+                              "text": ""
+                            },
+                            "from_users": "not a list",
+                            "target_objects": []
+                          },
+                          "timestamp_ms": "2025-12-05T04:00:00.000Z",
+                          "url": {
+                            "url": "https://x.com/i/broken",
+                            "url_type": "ExternalUrl"
+                          }
+                        },
+                        "feedback_info": {
+                          "client_event_info": {
+                            "element": "users_liked_your_tweet"
+                          },
+                          "feedback_keys": ["c3ludGhldGljLWtleQ"],
+                          "feedback_metadata": "c3ludGhldGljLW1ldGFkYXRh"
+                        }
+                      },
+                      "entry_id": "notification-broken",
+                      "sort_index": "1796444349298"
+                    },
+                    {
+                      "content": {
+                        "__typename": "TimelineTimelineItem",
+                        "client_event_info": {
+                          "component": "urt",
+                          "element": "user_mentioned_you"
+                        },
+                        "content": {
+                          "__isTimelineTimelineItemContent": "TimelineTweet",
+                          "__typename": "TimelineTweet",
+                          "tweet_display_type": "Tweet",
+                          "tweet_results": {
+                            "id": "VHdlZXQ61900000000000000601",
+                            "rest_id": "1900000000000000601",
+                            "result": {
+                              "__isTweetResult": "Tweet",
+                              "__typename": "Tweet",
+                              "core": {
+                                "user_results": {
+                                  "id": "VXNlcjo4300000001",
+                                  "result": {
+                                    "__typename": "User",
+                                    "id": "VXNlcjo4300000001",
+                                    "rest_id": "4300000001",
+                                    "avatar": {
+                                      "image_url": "https://media.example.com/profile/irisfenwick_normal.jpg"
+                                    },
+                                    "core": {
+                                      "name": "Iris Fenwick",
+                                      "screen_name": "irisfenwick"
+                                    },
+                                    "profile_image_shape": "Circle",
+                                    "verification": {
+                                      "is_blue_verified": false
+                                    }
+                                  }
+                                }
+                              },
+                              "counts": {
+                                "favorite_count": 4,
+                                "quote_count": 0,
+                                "reply_count": 1,
+                                "retweet_count": 0,
+                                "bookmark_count": 0
+                              },
+                              "details": {
+                                "cashtag_entities": [],
+                                "created_at_ms": 1765400100000,
+                                "display_text_range": [0, 42],
+                                "full_text": "@basaltreader the column layout reads well",
+                                "hashtag_entities": [],
+                                "smarttags": []
+                              },
+                              "id": "VHdlZXQ61900000000000000601",
+                              "legacy": {
+                                "conversation_id_str": "1900000000000000601",
+                                "entities": {},
+                                "lang": "en",
+                                "possibly_sensitive": false
+                              },
+                              "media_entities2": [],
+                              "mention_entities": [
+                                {
+                                  "id_str": "4100000000",
+                                  "indices": [0, 13],
+                                  "screen_name": "basaltreader"
+                                }
+                              ],
+                              "rest_id": "1900000000000000601",
+                              "url_entities": [],
+                              "views": {
+                                "count": "88"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "entry_id": "notification-mention0001",
+                      "sort_index": "1796444349200"
+                    },
+                    {
+                      "content": {
+                        "__typename": "TimelineTimelineItem",
+                        "client_event_info": {
+                          "component": "urt",
+                          "element": "user_mentioned_you"
+                        },
+                        "content": {
+                          "__isTimelineTimelineItemContent": "TimelineTweet",
+                          "__typename": "TimelineTweet",
+                          "tweet_display_type": "Tweet",
+                          "tweet_results": {
+                            "id": "VHdlZXQ61900000000000000602",
+                            "rest_id": "1900000000000000602",
+                            "result": {
+                              "__isTweetResult": "Tweet",
+                              "__typename": "Tweet",
+                              "core": {
+                                "user_results": {
+                                  "id": "VXNlcjo4300000002",
+                                  "result": {
+                                    "__typename": "User",
+                                    "id": "VXNlcjo4300000002",
+                                    "rest_id": "4300000002",
+                                    "avatar": {
+                                      "image_url": "https://media.example.com/profile/odomarsh_normal.jpg"
+                                    },
+                                    "core": {
+                                      "name": "Odo Marsh",
+                                      "screen_name": "odomarsh"
+                                    },
+                                    "profile_image_shape": "Circle",
+                                    "verification": {
+                                      "is_blue_verified": false
+                                    }
+                                  }
+                                }
+                              },
+                              "counts": {
+                                "favorite_count": 4,
+                                "quote_count": 0,
+                                "reply_count": 1,
+                                "retweet_count": 0,
+                                "bookmark_count": 0
+                              },
+                              "details": {
+                                "cashtag_entities": [],
+                                "created_at_ms": 1765400200000,
+                                "display_text_range": [0, 16],
+                                "full_text": "Agreed with this",
+                                "hashtag_entities": [],
+                                "smarttags": []
+                              },
+                              "id": "VHdlZXQ61900000000000000602",
+                              "legacy": {
+                                "conversation_id_str": "1900000000000000602",
+                                "entities": {},
+                                "lang": "en",
+                                "possibly_sensitive": false
+                              },
+                              "media_entities2": [],
+                              "mention_entities": [],
+                              "rest_id": "1900000000000000602",
+                              "url_entities": [],
+                              "views": {
+                                "count": "88"
+                              },
+                              "quoted_tweet_results": {
+                                "id": "VHdlZXQ61900000000000000501",
+                                "rest_id": "1900000000000000501",
+                                "result": {
+                                  "__isTweetResult": "Tweet",
+                                  "__typename": "Tweet",
+                                  "core": {
+                                    "user_results": {
+                                      "id": "VXNlcjo4100000000",
+                                      "result": {
+                                        "__typename": "User",
+                                        "id": "VXNlcjo4100000000",
+                                        "rest_id": "4100000000",
+                                        "avatar": {
+                                          "image_url": "https://media.example.com/profile/basaltreader_normal.jpg"
+                                        },
+                                        "core": {
+                                          "name": "Basalt Reader",
+                                          "screen_name": "basaltreader"
+                                        },
+                                        "profile_image_shape": "Circle",
+                                        "verification": {
+                                          "is_blue_verified": false
+                                        }
+                                      }
+                                    }
+                                  },
+                                  "counts": {
+                                    "favorite_count": 4,
+                                    "quote_count": 0,
+                                    "reply_count": 1,
+                                    "retweet_count": 0,
+                                    "bookmark_count": 0
+                                  },
+                                  "details": {
+                                    "cashtag_entities": [],
+                                    "created_at_ms": 1765300000000,
+                                    "display_text_range": [0, 21],
+                                    "full_text": "Notes on slow reading",
+                                    "hashtag_entities": [],
+                                    "smarttags": []
+                                  },
+                                  "id": "VHdlZXQ61900000000000000501",
+                                  "legacy": {
+                                    "conversation_id_str": "1900000000000000501",
+                                    "entities": {},
+                                    "lang": "en",
+                                    "possibly_sensitive": false
+                                  },
+                                  "media_entities2": [],
+                                  "mention_entities": [],
+                                  "rest_id": "1900000000000000501",
+                                  "url_entities": [],
+                                  "views": {
+                                    "count": "88"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "entry_id": "notification-quote0001",
+                      "sort_index": "1796444349200"
+                    },
+                    {
+                      "content": {
+                        "__typename": "TimelineTimelineItem",
+                        "content": {
+                          "__typename": "TimelineFutureKind"
+                        }
+                      },
+                      "entry_id": "notification-future0001",
+                      "sort_index": "1796444349100"
+                    },
+                    {
+                      "content": {
+                        "__typename": "TimelineTimelineCursor",
+                        "cursor_type": "Bottom",
+                        "value": "DAACDAABCgABBottomSynthetic0001"
+                      },
+                      "entry_id": "cursor-bottom-1796444349300",
+                      "sort_index": "1796444349300"
+                    }
+                  ]
+                },
+                {
+                  "__typename": "TimelineClearEntriesUnreadState"
+                },
+                {
+                  "__typename": "TimelineMarkEntriesUnreadGreaterThanSortIndex",
+                  "sort_index": "1796444349298"
+                }
+              ],
+              "response_objects": {
+                "feedback_actions": []
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

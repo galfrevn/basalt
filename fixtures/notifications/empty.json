@@ -1,0 +1,48 @@
+{
+  "data": {
+    "viewer_v2": {
+      "user_results": {
+        "id": "VXNlclJlc3VsdHM6NDEwMDAwMDAwMA",
+        "result": {
+          "__typename": "User",
+          "id": "VXNlcjo0MTAwMDAwMDAw",
+          "notification_timeline": {
+            "id": "VGltZWxpbmU6c3ludGhldGlj",
+            "timeline": {
+              "id": "VGltZWxpbmU6c3ludGhldGljLWlubmVy",
+              "instructions": [
+                {
+                  "__typename": "TimelineClearCache"
+                },
+                {
+                  "__typename": "TimelineAddEntries",
+                  "entries": [
+                    {
+                      "content": {
+                        "__typename": "TimelineTimelineCursor",
+                        "cursor_type": "Top",
+                        "value": "DAACDAABCgABTopSynthetic0003"
+                      },
+                      "entry_id": "cursor-top-1796444349300",
+                      "sort_index": "1796444349300"
+                    }
+                  ]
+                },
+                {
+                  "__typename": "TimelineClearEntriesUnreadState"
+                },
+                {
+                  "__typename": "TimelineMarkEntriesUnreadGreaterThanSortIndex",
+                  "sort_index": "1796444349298"
+                }
+              ],
+              "response_objects": {
+                "feedback_actions": []
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
