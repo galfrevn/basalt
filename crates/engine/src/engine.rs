@@ -103,6 +103,11 @@ impl<S: Site, R: Runtime> Engine<S, R> {
     }
 
     pub fn capture(&self, address: &str, body: &str) {
+        if let Some(viewer) = self.shared.site.viewer(address, body) {
+            self.shared.update(|state| state.set_viewer(viewer.clone()));
+            log::info!("viewer captured");
+            return;
+        }
         let started = Instant::now();
         match self.shared.site.read(address, body) {
             Ok(Some(capture)) => {

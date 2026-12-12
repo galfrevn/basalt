@@ -9,6 +9,17 @@ export interface Span {
 const empty: Span = { first: 0, last: -1, isNearEnd: false, anchor: 0, isAtTop: true };
 const negligible = 0.01;
 
+export function createEndTracker(): (isNearEnd: boolean, count: number) => boolean {
+  let previousCount = 0;
+  let wasNearEnd = false;
+  return (isNearEnd, count) => {
+    const reached = isNearEnd && count > 0 && (!wasNearEnd || count !== previousCount);
+    wasNearEnd = isNearEnd;
+    previousCount = count;
+    return reached;
+  };
+}
+
 export function startsOf(
   keys: readonly string[],
   measured: ReadonlyMap<string, number>,

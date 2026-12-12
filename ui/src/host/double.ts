@@ -6,6 +6,7 @@ export const snapshot: Snapshot = {
   session: "signedIn",
   surface: { kind: "home", tab: "forYou" },
   header: null,
+  viewer: null,
   preferences: {
     theme: "light",
     layout: {
@@ -21,6 +22,7 @@ export const snapshot: Snapshot = {
       kind: "post",
       identifier,
       isPromoted: false,
+      isPinned: false,
       repostedBy: null,
       line: null,
       post: {
@@ -36,6 +38,7 @@ export const snapshot: Snapshot = {
     })),
     filtered: [],
   },
+  trends: [],
 };
 
 export interface TransportDouble extends Transport {

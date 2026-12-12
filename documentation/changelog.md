@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- post conversations keep their replies when the single-post response arrives late, and enter opens the focal post in the browser
 - sign in on the site's own page, with the session kept between launches
 - a single-column home timeline in the layout readers already know, with photos, video, reposts,
   quotes and counts, loading more at the end
@@ -34,3 +35,17 @@
   newer posts while home is on screen so the pill stays current
 - the new posts notice survives filtering and stays visible until the reader reaches the top;
   background refresh no longer interrupts loading more posts
+- search has a field reached from anywhere with `/`, top, latest, people and media tabs, a
+  trending list before a query, person rows that open the profile and a three-column media grid
+- search media results support keyboard selection and continue loading across partial grid rows
+- profiles show the banner, avatar, name with its badge, bio with links and mentions, location,
+  website and join date, the following and followers counts, and the posts, replies and media
+  tabs, with the pinned post first; the profile in the sidebar is your own
+- profile pages stay with the right account, including when switching profiles or accounts;
+  empty pages clear stale posts and newly arrived posts stay below a pinned post
+- a post opens with the conversation under it: the focal post larger with its full date and
+  labelled counts, ancestors and replies joined by thread lines, and more replies at the end
+- notifications with all and mentions tabs: likes, reposts and new followers arrive as rows with
+  their people and the post they touched, mentions open as full posts, and the mentions tab keeps
+  its own empty state
+- notifications keep quoted mentions as full posts, and missing dates no longer interrupt reading

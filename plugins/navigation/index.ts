@@ -29,7 +29,11 @@ export const navigation = definePlugin({
       keys: ["Enter"],
       run: () => {
         const post = selectedPost(context);
-        if (post) context.navigation.open({ kind: "post", identifier: post.identifier });
+        if (!post) return;
+        const surface = context.snapshot.surface;
+        if (surface.kind === "post" && surface.identifier === post.identifier)
+          return context.feed.browse(post.identifier);
+        context.navigation.open({ kind: "post", identifier: post.identifier });
       },
     });
     context.commands.register({

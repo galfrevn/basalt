@@ -68,7 +68,11 @@ pub(crate) struct NotificationsEntry {
 #[serde(tag = "__typename")]
 pub(crate) enum NotificationsEntryContent {
     #[serde(rename = "TimelineTimelineItem")]
-    Item { content: NotificationsItemContent },
+    Item {
+        content: NotificationsItemContent,
+        #[serde(default)]
+        client_event_info: Option<NotificationsEvent>,
+    },
     #[serde(rename = "TimelineTimelineCursor")]
     Cursor {
         value: String,
@@ -76,6 +80,12 @@ pub(crate) enum NotificationsEntryContent {
     },
     #[serde(other)]
     Unknown,
+}
+
+#[derive(serde::Deserialize)]
+pub(crate) struct NotificationsEvent {
+    #[serde(default)]
+    pub element: Option<String>,
 }
 
 #[derive(serde::Deserialize)]

@@ -52,12 +52,14 @@ export const Timeline = memo(function Timeline({
   surface,
   title,
   tabs,
+  header,
   empty,
   notice = false,
 }: {
   surface: Surface;
   title: string;
   tabs?: ReactNode;
+  header?: ReactNode;
   empty: ReactNode;
   notice?: boolean;
 }) {
@@ -86,6 +88,7 @@ export const Timeline = memo(function Timeline({
       tabs={tabs}
       notice={notice && isActive && unseen.count > 0 ? <Notice unseen={unseen} /> : null}
     >
+      {header}
       <Feed
         label={title}
         items={feed.entries}

@@ -11,5 +11,6 @@ pub struct PostEntry {
     pub post: Post,
     pub reposted_by: Option<Author>,
     pub is_promoted: bool,
+    pub is_pinned: bool,
     pub line: Option<Line>,
 }

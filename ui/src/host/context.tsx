@@ -4,6 +4,7 @@ import type {
   Feed,
   Layout,
   Panel,
+  Profile,
   Route,
   Snapshot,
   Surface,
@@ -65,6 +66,16 @@ export function useSurfaceFeed(surface: Surface): Feed | null {
 export function useLayout(): Layout {
   const host = useHost();
   return useObserved(host.subscribe, () => host.snapshot.preferences.layout);
+}
+
+export function useProfile(handle: string): Profile | null {
+  const host = useHost();
+  return useObserved(host.subscribe, () => {
+    const header = host.snapshot.header;
+    return header?.kind === "profile" && header.handle.toLowerCase() === handle.toLowerCase()
+      ? header
+      : null;
+  });
 }
 
 export function useRoute(): Route {
