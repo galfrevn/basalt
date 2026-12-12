@@ -1,0 +1,28 @@
+{
+  "data": {
+    "user_result_by_screen_name": {
+      "id": "VXNlclJlc3VsdHM64200000001",
+      "result": {
+        "__typename": "User",
+        "core": {
+          "screen_name": "juniperhale"
+        },
+        "id": "VXNlcjo4200000001",
+        "legacy": {
+          "withheld_scope": ""
+        },
+        "profile_bio": {
+          "description": "Gardener and note keeper.",
+          "entities": {
+            "description": {}
+          }
+        },
+        "profile_image_shape": "Circle",
+        "relationship_perspectives": {
+          "muting": false
+        },
+        "rest_id": "4200000001"
+      }
+    }
+  }
+}

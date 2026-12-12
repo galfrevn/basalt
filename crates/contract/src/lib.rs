@@ -9,6 +9,7 @@ mod error;
 mod media;
 pub mod notifications;
 mod post;
+pub mod profile;
 mod text;
 mod wire;
 
