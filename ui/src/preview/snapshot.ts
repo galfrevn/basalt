@@ -584,8 +584,20 @@ const pageTexts = [
 
 const pageAuthors = [people.kit, people.sage, people.ari, people.noa, people.jules, people.tess];
 
-export function sampleNextPage(page: number, now = Date.now()): Entry[] {
-  return pageTexts.map((value, position) =>
+export function sampleNextPage(surface: Surface, page: number, now = Date.now()): Entry[] {
+  if (surface.kind === "search" && surface.tab === "people")
+    return samplePeople.map((draft) => {
+      const suffix = `_page${page}`;
+      return personEntry({
+        ...draft,
+        author: {
+          ...draft.author,
+          identifier: draft.author.identifier + suffix,
+          handle: draft.author.handle + suffix,
+        },
+      });
+    });
+  const entries = pageTexts.map((value, position) =>
     entry(
       compose(
         {
@@ -600,6 +612,9 @@ export function sampleNextPage(page: number, now = Date.now()): Entry[] {
       ),
     ),
   );
+  return surface.kind === "search" && surface.tab === "media"
+    ? entries.filter((item) => item.kind === "post" && item.post.media.length > 0)
+    : entries;
 }
 
 function surfaceSeed(surface: Surface): number {
@@ -695,6 +710,8 @@ const sampleTrends: Trend[] = [
 export function sampleEntries(surface: Surface, now = Date.now()): Entry[] {
   if (surface.kind === "search" && surface.tab === "people") return samplePeople.map(personEntry);
   const entries = timeline(now);
+  if (surface.kind === "search" && surface.tab === "media")
+    return entries.filter((item) => item.kind === "post" && item.post.media.length > 0);
   if (surface.kind === "home" && surface.tab === "forYou") return entries;
   const offset = surfaceSeed(surface) % entries.length;
   return [...entries.slice(offset), ...entries.slice(0, offset)].filter(

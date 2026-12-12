@@ -49,7 +49,7 @@ export function createPreview(session: Session = "signedIn"): Transport {
       await wait(600);
       if (!isSameSurface(current.surface, surface)) return;
       page += 1;
-      const more = sampleNextPage(page);
+      const more = sampleNextPage(surface, page);
       update({
         ...current,
         feed: { ...current.feed, status: "ready", entries: [...current.feed.entries, ...more] },
