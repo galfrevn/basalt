@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>The Case for Quiet Tools | Field Journal</title>
+    <meta property="og:title" content="The Case for Quiet Tools" />
+    <meta property="og:site_name" content="Field Journal" />
+    <meta property="og:image" content="/images/lead.jpg" />
+    <meta name="author" content="Mara Vale" />
+    <meta property="article:published_time" content="2026-03-04T09:15:00+01:00" />
+    <link rel="stylesheet" href="/styles/site.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <nav>
+        <a href="/">Home</a>
+        <a href="/essays">Essays</a>
+        <a href="/subscribe">Subscribe</a>
+        <a href="/login">Sign in</a>
+      </nav>
+    </header>
+    <main>
+      <article class="post">
+        <h1>The Case for Quiet Tools</h1>
+        <p class="byline">By Mara Vale</p>
+        <div class="post-content">
+          <p>
+            Most software asks for attention it has not earned. <em>Quiet tools</em> do the
+            opposite: they wait, they remember, and they get out of the way. A
+            <a href="/notes/survey">recent survey</a> found that readers stay longer when nothing
+            moves.
+          </p>
+          <p>
+            We spent a year watching how people read on their computers. The pattern was the same in
+            every office and every kitchen table we visited: a person opens something to read, and
+            within a minute the screen has offered them three other things to do instead. A banner
+            slides in, a counter turns red, a video starts in the corner. None of it was asked for,
+            and almost none of it was wanted.
+          </p>
+          <h2>What quiet means</h2>
+          <p>
+            Quiet is not the same as empty. A quiet tool can be dense with information, as long as
+            that information stays still until the reader reaches for it. The difference is who
+            decides when something changes on the screen. In a loud tool, the tool decides. In a
+            quiet one, the person does.
+          </p>
+          <ul>
+            <li>No badges that count what you missed.</li>
+            <li>No motion unless you asked for it.</li>
+            <li>Shortcuts for everything, like <code>j</code> and <code>k</code>.</li>
+          </ul>
+          <figure>
+            <img src="/images/desk.jpg" width="1200" height="800" alt="Desk photo" />
+            <figcaption>A desk with a single lamp and a notebook.</figcaption>
+          </figure>
+          <p>
+            The people who read the most in our study had one thing in common. They had found ways
+            to make their tools quieter, often by hand: hiding panels, turning off alerts, reading
+            in plain text when they could. They were not rejecting technology. They were editing it,
+            the way a careful writer edits a draft until only the useful sentences remain.
+          </p>
+          <blockquote>
+            <p>
+              A tool should be a window, not a billboard. It should show you the world and then step
+              aside.
+            </p>
+          </blockquote>
+          <p>
+            Building this way is harder than it sounds. Every team has a reason to interrupt: a new
+            feature to announce, a number to raise, a habit to form. Saying no to each of those
+            reasons, one at a time, is the actual work of making something calm. It rarely shows up
+            in a roadmap, but readers feel it in the first minute.
+          </p>
+          <pre><code>fn read(post: &amp;Post) {
+    show(post);
+}</code></pre>
+          <p>
+            The small example above is the whole idea in code. Reading a post should do one thing,
+            show the post, and nothing else. Anything more, from a sound to a suggestion, should
+            wait until the reader asks for it. That rule is easy to write down and surprisingly hard
+            to keep, which is why so few tools manage it for long.
+          </p>
+          <p>
+            <img
+              src="http://insecure.example.com/banner.jpg"
+              width="600"
+              height="200"
+              alt="Banner"
+            />
+            <img src="https://journal.example.com/pixel/tracker.gif" width="1" height="1" alt="" />
+            If you build software for reading, start by removing one interruption this week. Then
+            watch what your readers do with the attention you gave back to them.
+          </p>
+        </div>
+      </article>
+      <aside class="related">
+        <h3>Related stories</h3>
+        <ul>
+          <li><a href="/essays/loud">Why everything is loud</a></li>
+          <li><a href="/essays/feeds">The end of the feed</a></li>
+        </ul>
+      </aside>
+      <section class="comments">
+        <h3>Comments</h3>
+        <form action="/comments" method="post">
+          <textarea name="comment"></textarea>
+          <button type="submit">Post comment</button>
+        </form>
+      </section>
+    </main>
+    <footer class="site-footer">
+      <p>Copyright Field Journal. Subscribe to our newsletter. Sign in to comment.</p>
+    </footer>
+  </body>
+</html>

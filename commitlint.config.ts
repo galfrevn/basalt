@@ -24,6 +24,7 @@ export default {
       [
         "app",
         "bridge",
+        "article",
         "ui",
         "engine",
         "contract",
