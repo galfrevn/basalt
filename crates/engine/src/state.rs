@@ -420,28 +420,20 @@ impl State {
         let Surface::Home { tab } = surface else {
             return None;
         };
-        let position = positions.first()?;
-        let slot = self.feeds.get(surface)?;
-        let entries: Vec<_> = slot
-            .store
-            .entries()
-            .iter()
-            .filter(|entry| self.rules.apply(entry).is_none())
-            .collect();
-        let index = entries
-            .iter()
-            .position(|entry| entry.identifier() == &position.identifier)?;
-        let previous = self
+        let store = &self.feeds.get(surface)?.store;
+        let anchor = positions.first()?;
+        let rank = store.rank(&anchor.identifier)?;
+        let is_seen_changed = self
             .preferences
             .current()
             .reading(*tab)
             .seen
             .as_ref()
-            .and_then(|seen| entries.iter().position(|entry| entry.identifier() == seen));
-        let is_seen_changed = previous.is_none_or(|previous| index < previous);
+            .and_then(|seen| store.rank(seen))
+            .is_none_or(|seen| rank < seen);
         if is_seen_changed {
             self.preferences
-                .remember_seen(*tab, position.identifier.clone());
+                .remember_seen(*tab, anchor.identifier.clone());
         }
         let is_remembered = self
             .preferences
@@ -1004,6 +996,33 @@ mod tests {
         }
         assert_eq!(state.snapshot().left_off.unwrap().0, "seen");
         state.remember_position(&Surface::default(), vec![at("new", 0)]);
+        assert!(state.snapshot().left_off.is_none());
+    }
+
+    #[test]
+    fn a_position_report_does_not_run_the_filter() {
+        let mut state = state();
+        state.receive(&page(&["new", "seen", "older"], None));
+        let before = state.rules.applications();
+        state.remember_position(&Surface::default(), vec![at("seen", 0), at("older", -90)]);
+        state.remember_position(&Surface::default(), vec![at("older", 0)]);
+        state.remember_position(&Surface::default(), vec![at("new", 0)]);
+        assert_eq!(state.rules.applications(), before);
+        assert_eq!(
+            state.preferences.current().for_you_reading.seen,
+            Some(EntryIdentifier("new".into()))
+        );
+    }
+
+    #[test]
+    fn newer_posts_loaded_above_move_the_seen_marker_up_when_read() {
+        let mut state = state();
+        state.receive(&page(&["first", "second"], None));
+        state.remember_position(&Surface::default(), vec![at("first", 0)]);
+        state.receive(&page(&["newer"], Some("top-after-first-second")));
+        state.remember_position(&Surface::default(), vec![at("second", 0)]);
+        assert_eq!(state.snapshot().left_off.unwrap().0, "first");
+        state.remember_position(&Surface::default(), vec![at("newer", 0)]);
         assert!(state.snapshot().left_off.is_none());
     }
 

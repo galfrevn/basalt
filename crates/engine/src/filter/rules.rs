@@ -14,6 +14,8 @@ pub struct Rules {
     contributed: BTreeMap<String, Vec<String>>,
     hidden: HashSet<String>,
     muted: HashSet<String>,
+    #[cfg(test)]
+    applications: std::cell::Cell<usize>,
 }
 
 impl Rules {
@@ -40,7 +42,14 @@ impl Rules {
             .collect();
     }
 
+    #[cfg(test)]
+    pub fn applications(&self) -> usize {
+        self.applications.get()
+    }
+
     pub fn apply(&self, entry: &Entry) -> Option<Filtered> {
+        #[cfg(test)]
+        self.applications.set(self.applications.get() + 1);
         let post = match entry {
             Entry::Post(entry) => Some(&entry.post),
             Entry::Notification(entry) => entry.notification.post.as_ref(),

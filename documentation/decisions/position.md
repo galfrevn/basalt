@@ -18,8 +18,11 @@ without loading older pages automatically or moving every row when newer posts a
   and that is visible. When none is present, the feed stays at the top.
   The interface acknowledges the request after positioning the virtualized feed. A missing or
   filtered post does not trigger later pagination or a delayed restore.
-- The engine also keeps the newest visible post seen on each tab. If visible posts precede it, the
+- The engine also keeps the newest row seen on each tab. If visible posts precede it, the
   snapshot identifies its row and the interface overlays a divider without changing row heights.
+- Each stored row carries a rank that follows the shown order and survives pages added above or
+  below. A position report compares the ranks of the reported row and the seen row, so it costs
+  a few lookups and never runs the filter over the feed.
 - Settings can disable position saving and restoration. The separate seen-post marker remains active.
 
 ## Consequences
