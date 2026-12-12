@@ -1,0 +1,97 @@
+import { describe, expect, test } from "bun:test";
+
+import { createLayout, indexAt, revealedTop, spanOf, startsOf } from "./layout";
+
+const keys = ["a", "b", "c", "d", "e"];
+const estimates = [100, 100, 100, 100, 100];
+
+describe("layout", () => {
+  test("starts use measured sizes before estimates", () => {
+    expect(startsOf(keys, new Map([["b", 250]]), estimates)).toEqual([0, 100, 350, 450, 550, 650]);
+  });
+
+  test("the row under an offset is found by its start", () => {
+    const starts = [0, 100, 350, 450];
+    expect(indexAt(starts, -40)).toBe(0);
+    expect(indexAt(starts, 99)).toBe(0);
+    expect(indexAt(starts, 100)).toBe(1);
+    expect(indexAt(starts, 400)).toBe(2);
+    expect(indexAt(starts, 9000)).toBe(2);
+  });
+
+  test("the span covers the viewport and the overscan on both sides", () => {
+    const starts = startsOf(keys, new Map(), estimates);
+    expect(spanOf(starts, 200, 100, 0)).toEqual({ first: 2, last: 3, isNearEnd: false });
+    expect(spanOf(starts, 200, 100, 100)).toEqual({ first: 1, last: 4, isNearEnd: false });
+    expect(spanOf([0], 0, 100, 100)).toEqual({ first: 0, last: -1, isNearEnd: false });
+  });
+
+  test("the end is near once the overscan reaches past the last row", () => {
+    const starts = startsOf(keys, new Map(), estimates);
+    expect(spanOf(starts, 300, 100, 99).isNearEnd).toBe(false);
+    expect(spanOf(starts, 300, 100, 100).isNearEnd).toBe(true);
+  });
+
+  test("revealing a row scrolls only as far as needed", () => {
+    const starts = [0, 100, 200, 300, 400];
+    expect(revealedTop(starts, 1, 0, 250)).toBe(0);
+    expect(revealedTop(starts, 3, 0, 250)).toBe(150);
+    expect(revealedTop(starts, 0, 150, 250)).toBe(0);
+  });
+
+  test("a row taller than the viewport is revealed from its top", () => {
+    expect(revealedTop([0, 100, 600], 1, 0, 250)).toBe(100);
+  });
+
+  test("prepended rows keep the reader on the row they were reading", () => {
+    const layout = createLayout(100, 0);
+    layout.setItems(keys, estimates);
+    layout.scrolled(230);
+    layout.setItems(["new", ...keys], [80, ...estimates]);
+    expect(layout.top).toBe(310);
+    expect(layout.takeCorrectedTop()).toBe(310);
+    expect(layout.takeCorrectedTop()).toBeNull();
+  });
+
+  test("appended rows leave the scroll position alone", () => {
+    const layout = createLayout(100, 0);
+    layout.setItems(keys, estimates);
+    layout.scrolled(230);
+    layout.setItems([...keys, "f"], [...estimates, 100]);
+    expect(layout.takeCorrectedTop()).toBeNull();
+  });
+
+  test("a first measurement above the viewport moves the scroll position by the difference", () => {
+    const layout = createLayout(100, 0);
+    layout.setItems(keys, estimates);
+    layout.scrolled(250);
+    layout.measured([
+      { key: "a", size: 140 },
+      { key: "d", size: 300 },
+    ]);
+    expect(layout.top).toBe(290);
+    expect(layout.startOf("d")).toBe(340);
+    expect(layout.takeCorrectedTop()).toBe(290);
+  });
+
+  test("a row that grows below the top of the viewport does not move the scroll position", () => {
+    const layout = createLayout(100, 0);
+    layout.setItems(keys, estimates);
+    layout.measured([{ key: "c", size: 100 }]);
+    layout.scrolled(250);
+    layout.measured([{ key: "c", size: 180 }]);
+    expect(layout.top).toBe(250);
+    expect(layout.takeCorrectedTop()).toBeNull();
+  });
+
+  test("the span changes identity only when its rows change", () => {
+    const layout = createLayout(100, 0);
+    layout.setItems(keys, estimates);
+    const before = layout.span;
+    layout.scrolled(10);
+    expect(layout.span).toBe(before);
+    layout.scrolled(260);
+    expect(layout.span).not.toBe(before);
+    expect(layout.span).toEqual({ first: 2, last: 3, isNearEnd: false });
+  });
+});

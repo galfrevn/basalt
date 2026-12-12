@@ -1,4 +1,4 @@
-import type { EntryIdentifier, Theme } from "@basalt/sdk";
+import type { Theme } from "@basalt/sdk";
 
 let appliedTokens: readonly string[] = [];
 
@@ -16,13 +16,4 @@ export function prefersReducedMotion(): boolean {
   return (
     typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
   );
-}
-
-export function revealEntry(entry: EntryIdentifier): void {
-  if (typeof document === "undefined") return;
-  const element = document.querySelector<HTMLElement>(`[data-entry="${CSS.escape(entry)}"]`);
-  element?.scrollIntoView({
-    block: "nearest",
-    behavior: prefersReducedMotion() ? "instant" : "smooth",
-  });
 }

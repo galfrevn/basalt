@@ -1,11 +1,36 @@
-import { useRef, type UIEvent } from "react";
-import { ScrollArea } from "@/components/arc/scroll-area/scroll-area";
+import type { Entry } from "@basalt/sdk";
+import { useRef } from "react";
+import { Feed, type FeedRow } from "@/components/feed/feed";
 import { Spinner } from "@/components/spinner";
-import { useHost, useSnapshot } from "@/host/context";
+import { useHost, useSelection, useSnapshotValue } from "@/host/context";
 import { Placeholder } from "./placeholder";
 import { Post } from "./post";
 
 const placeholders = 8;
+const estimatedHeight = { base: 100, line: 20, charactersPerLine: 60, media: 300, quote: 110 };
+
+function identify(entry: Entry): string {
+  return entry.identifier;
+}
+
+function estimate({ post, repostedBy }: Entry): number {
+  const characters = post.text.reduce(
+    (total, fragment) =>
+      total + (fragment.kind === "text" ? fragment.text.length : fragment.target.length),
+    0,
+  );
+  return (
+    estimatedHeight.base +
+    (repostedBy ? estimatedHeight.line : 0) +
+    Math.ceil(characters / estimatedHeight.charactersPerLine) * estimatedHeight.line +
+    (post.media.length ? estimatedHeight.media : 0) +
+    (post.quote ? estimatedHeight.quote : 0)
+  );
+}
+
+function renderPost(entry: Entry, { position, total, isSelected }: FeedRow) {
+  return <Post entry={entry} position={position} total={total} isSelected={isSelected} />;
+}
 
 function Empty() {
   return (
@@ -20,16 +45,11 @@ function Empty() {
 
 export function Timeline() {
   const host = useHost();
-  const { feed } = useSnapshot();
+  const feed = useSnapshotValue((snapshot) => snapshot.feed);
+  const selected = useSelection();
   const pending = useRef(false);
-  function scroll(event: UIEvent<HTMLDivElement>) {
-    const viewport = event.currentTarget;
-    if (
-      feed.status !== "ready" ||
-      pending.current ||
-      viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight > 1200
-    )
-      return;
+  function loadMore() {
+    if (feed.status !== "ready" || pending.current) return;
     pending.current = true;
     void host.feed.loadMore().finally(() => {
       pending.current = false;
@@ -44,43 +64,30 @@ export function Timeline() {
       >
         <h1 className="pointer-events-none text-xl font-bold text-foreground">Home</h1>
       </header>
-      <ScrollArea
-        className="h-full min-h-0"
-        viewportClassName="h-full"
+      <Feed
         label="Timeline"
-        fade={0}
-        onScroll={scroll}
+        items={feed.entries}
+        identify={identify}
+        estimate={estimate}
+        renderRow={renderPost}
+        selected={selected}
+        isBusy={feed.status !== "ready"}
+        onEndReached={loadMore}
       >
-        <div
-          className="min-h-full"
-          role="feed"
-          aria-label="Timeline"
-          aria-busy={feed.status !== "ready"}
-        >
-          {isLoading ? (
-            <div role="status" aria-label="Loading posts">
-              {Array.from({ length: placeholders }, (_, position) => (
-                <Placeholder key={position} position={position} />
-              ))}
-            </div>
-          ) : (
-            feed.entries.map((entry, position) => (
-              <Post
-                key={entry.identifier}
-                entry={entry}
-                position={position + 1}
-                total={feed.entries.length}
-              />
-            ))
-          )}
-          {feed.status === "ready" && !feed.entries.length && <Empty />}
-          {feed.status === "loadingMore" && (
-            <div className="grid place-items-center py-space-8">
-              <Spinner label="Loading more posts" />
-            </div>
-          )}
-        </div>
-      </ScrollArea>
+        {isLoading && (
+          <div role="status" aria-label="Loading posts">
+            {Array.from({ length: placeholders }, (_, position) => (
+              <Placeholder key={position} position={position} />
+            ))}
+          </div>
+        )}
+        {feed.status === "ready" && !feed.entries.length && <Empty />}
+        {feed.status === "loadingMore" && (
+          <div className="grid place-items-center py-space-8">
+            <Spinner label="Loading more posts" />
+          </div>
+        )}
+      </Feed>
     </>
   );
 }

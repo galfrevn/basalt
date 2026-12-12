@@ -1,6 +1,7 @@
 import type { Entry } from "@basalt/sdk";
 import { Repeat2 } from "lucide-react";
-import { useHost, useSelection } from "@/host/context";
+import { memo } from "react";
+import { useHost } from "@/host/context";
 import { classes } from "@/styles/classes";
 import { stroke } from "@/styles/icons";
 import { AuthorAvatar, Byline } from "./author";
@@ -10,19 +11,19 @@ import { Quote } from "./quote";
 import { PostText } from "./text";
 import { relativeTime } from "./time";
 
-export function Post({
+export const Post = memo(function Post({
   entry,
   position,
   total,
+  isSelected,
 }: {
   entry: Entry;
   position: number;
   total: number;
+  isSelected: boolean;
 }) {
   const host = useHost();
-  const selection = useSelection();
   const { post, repostedBy } = entry;
-  const isSelected = selection === entry.identifier;
   return (
     <article
       className={classes(
@@ -79,4 +80,4 @@ export function Post({
       </div>
     </article>
   );
-}
+});

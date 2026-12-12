@@ -1,4 +1,4 @@
-import type { Disposable, EntryIdentifier, Listener, Panel, Snapshot } from "@basalt/sdk";
+import type { Disposable, EntryIdentifier, Panel, Snapshot } from "@basalt/sdk";
 import { createContext, useContext, useSyncExternalStore, type ReactNode } from "react";
 
 import type { ApplicationHost } from "./host";
@@ -16,7 +16,7 @@ export function useHost(): ApplicationHost {
 }
 
 function useObserved<Value>(
-  subscribe: (listener: Listener<Value>) => Disposable,
+  subscribe: (listener: () => void) => Disposable,
   read: () => Value,
 ): Value {
   return useSyncExternalStore(
@@ -29,9 +29,9 @@ function useObserved<Value>(
   );
 }
 
-export function useSnapshot(): Snapshot {
+export function useSnapshotValue<Value>(select: (snapshot: Snapshot) => Value): Value {
   const host = useHost();
-  return useObserved(host.subscribe, () => host.snapshot);
+  return useObserved(host.subscribe, () => select(host.snapshot));
 }
 
 export function useSelection(): EntryIdentifier | null {

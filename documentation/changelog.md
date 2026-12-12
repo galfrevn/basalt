@@ -16,5 +16,7 @@
 - a typescript plugin sdk for commands, themes and filter words, with key chords such as
   `mod+k`, reported key conflicts and failing plugins kept apart from the rest
 - repository tooling and checks
+- the timeline mounts only the posts near the screen, so scrolling, `j` held down and new pages
+  stay smooth on long feeds, and a post re-renders only when its own data changes
 - the timeline reads the site's current response format, so posts appear again and later pages
   continue the feed instead of replacing it

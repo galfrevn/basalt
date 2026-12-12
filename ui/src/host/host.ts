@@ -10,9 +10,10 @@ import type {
 } from "@basalt/sdk";
 
 import { createCommands, type ListedCommand } from "./commands";
-import { applyTheme, revealEntry } from "./document";
+import { applyTheme } from "./document";
 import type { Report } from "./report";
 import { createScope } from "./scope";
+import { share } from "./share";
 import { createStore, type Store } from "./store";
 import { createThemes } from "./themes";
 import type { Transport } from "./transport";
@@ -157,7 +158,6 @@ export function createHost(transport: Transport, report: Report = () => {}): App
         const target = entries[clamp((current < 0 ? origin : current) + offset, entries.length)];
         if (!target) return;
         selection.set(target.identifier);
-        revealEntry(target.identifier);
       },
     },
     panels: {
@@ -176,10 +176,10 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       await attempt(async () => {
         await transport.listen((next) => {
           received = true;
-          snapshot.set(next);
+          snapshot.set(share(snapshot.value, next));
         });
         const first = await transport.snapshot();
-        if (!received) snapshot.set(first);
+        if (!received) snapshot.set(share(snapshot.value, first));
       }, "Basalt could not reach its core. Restart the app.");
     },
   };

@@ -3,7 +3,7 @@ import { Button } from "@/components/arc/button/button";
 import { SlotText } from "@/components/arc/slot-text/slot-text";
 import { ThemeSwitch } from "@/components/arc/theme-switch/theme-switch";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
-import { useHost, useSnapshot } from "@/host/context";
+import { useHost, useSnapshotValue } from "@/host/context";
 import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
 
@@ -53,11 +53,12 @@ function SigningIn() {
 
 export function Titlebar() {
   const host = useHost();
-  const snapshot = useSnapshot();
-  const theme = host.themes.list().find((item) => item.identifier === snapshot.preferences.theme);
+  const session = useSnapshotValue((snapshot) => snapshot.session);
+  const themeIdentifier = useSnapshotValue((snapshot) => snapshot.preferences.theme);
+  const filtered = useSnapshotValue((snapshot) => snapshot.feed.filtered.length);
+  const theme = host.themes.list().find((item) => item.identifier === themeIdentifier);
   const appearance = theme?.appearance ?? "light";
-  const filtered = snapshot.feed.filtered.length;
-  const isSigningIn = snapshot.session === "signingIn";
+  const isSigningIn = session === "signingIn";
   return (
     <header
       className={classes(
@@ -72,7 +73,7 @@ export function Titlebar() {
         <SigningIn />
       ) : (
         <>
-          {snapshot.session === "signedIn" && (
+          {session === "signedIn" && (
             <>
               <Tooltip content="Filtered posts" side="bottom">
                 <Button

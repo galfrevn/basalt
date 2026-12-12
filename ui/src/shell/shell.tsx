@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Alert } from "@/components/arc/alert/alert";
-import { useFailure, useHost, useSnapshot } from "@/host/context";
+import { useFailure, useHost, useSnapshotValue } from "@/host/context";
 import { Timeline } from "@/timeline/timeline";
 import { Filtered } from "./filtered";
 import { Shortcuts } from "./shortcuts";
@@ -10,7 +10,7 @@ import { Titlebar } from "./titlebar";
 
 export function Shell() {
   const host = useHost();
-  const { session } = useSnapshot();
+  const session = useSnapshotValue((snapshot) => snapshot.session);
   const failure = useFailure();
   const [message, setMessage] = useState(failure);
   if (failure !== null && failure !== message) setMessage(failure);
