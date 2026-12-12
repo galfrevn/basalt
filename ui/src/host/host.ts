@@ -36,6 +36,7 @@ export interface ApplicationHost {
     readonly recent: readonly string[];
     list(): readonly ListedCommand[];
     bound(chord: string): ListedCommand | undefined;
+    hasPrefix(prefix: string): boolean;
     run(identifier: string): Promise<void>;
   };
   readonly themes: {
@@ -46,6 +47,7 @@ export interface ApplicationHost {
   readonly feed: Context["feed"] & {
     readonly request: number;
     subscribe(listener: Listener<number>): Disposable;
+    subscribeReading(listener: Listener<"up" | "down" | "bottom">): Disposable;
   };
   readonly notice: Notices;
   readonly media: Context["media"] & {
@@ -77,6 +79,7 @@ export interface ApplicationHost {
     subscribe(listener: Listener<Route>): Disposable;
   };
   readonly layout: Context["layout"];
+  readonly filter: Pick<Context["filter"], "setHidden" | "setMuted">;
   readonly share: Context["share"];
   readonly copied: Store<boolean>;
   readonly appearance: {
@@ -91,6 +94,7 @@ export interface ApplicationHost {
   readonly links: { open(address: string): Promise<void> };
   readonly transport: Transport;
   readonly failure: Store<string | null>;
+  readonly pendingKeys: Store<string | null>;
   start(): Promise<void>;
   activate(plugins: readonly Plugin[]): Disposable;
 }
@@ -110,6 +114,8 @@ const initial: Snapshot = {
     font: "system",
     textSize: "medium",
     disabledPlugins: [],
+    hiddenPosts: [],
+    mutedHandles: [],
     layout: {
       isSidebarCollapsed: false,
       width: "comfortable",
@@ -135,9 +141,11 @@ export function createHost(transport: Transport, report: Report = () => {}): App
   const snapshot = createStore<Snapshot>(initial);
   const selections = createStore<ReadonlyMap<string, EntryIdentifier | null>>(new Map());
   const latest = createStore(0);
+  const reading = new Set<Listener<"up" | "down" | "bottom">>();
   const panel = createStore<Panel | null>(null);
   const palette = createStore(false);
   const failure = createStore<string | null>(null);
+  const pendingKeys = createStore<string | null>(null);
   const media = createStore<{ items: Media[]; position: number; revision: number } | null>(null);
   let mediaRevision = 0;
   const copied = createStore(false);
@@ -264,7 +272,14 @@ export function createHost(transport: Transport, report: Report = () => {}): App
 
   const host: ApplicationHost = {
     transport,
+    filter: {
+      setHidden: (post, isHidden) =>
+        attempt(() => transport.setHidden(post, isHidden), "The filter could not be updated."),
+      setMuted: (handle, isMuted) =>
+        attempt(() => transport.setMuted(handle, isMuted), "The filter could not be updated."),
+    },
     failure,
+    pendingKeys,
     copied,
     share: {
       export: (identifiers, format) => transport.export(identifiers, format),
@@ -292,6 +307,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       },
       list: commands.list,
       bound: commands.bound,
+      hasPrefix: commands.hasPrefix,
       async run(identifier) {
         const command = commands.find(identifier);
         if (!command) return;
@@ -334,6 +350,12 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       browse: (post) => attempt(() => transport.browse(post), "The post could not be opened."),
       toTop() {
         latest.set(latest.value + 1);
+      },
+      page: (direction) => reading.forEach((listener) => listener(direction)),
+      toBottom: () => reading.forEach((listener) => listener("bottom")),
+      subscribeReading(listener) {
+        reading.add(listener);
+        return { dispose: () => void reading.delete(listener) };
       },
       get request() {
         return latest.value;

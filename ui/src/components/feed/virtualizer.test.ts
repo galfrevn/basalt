@@ -49,6 +49,37 @@ test("a selected list row can take focus from outside the scroller", () => {
 
 function nothing() {}
 
+test("paging scrolls a viewport and selects the first fully visible row", () => {
+  const previous = globalThis.ResizeObserver;
+  globalThis.ResizeObserver = class {
+    observe() {}
+    disconnect() {}
+    unobserve() {}
+  } as unknown as typeof ResizeObserver;
+  try {
+    let request: ScrollToOptions | undefined;
+    const scroller = {
+      scrollTop: 50,
+      clientHeight: 200,
+      scrollHeight: 500,
+      addEventListener: nothing,
+      removeEventListener: nothing,
+      scrollTo: (options: ScrollToOptions) => {
+        request = options;
+      },
+    };
+    const virtualizer = createVirtualizer(200, 0);
+    virtualizer.setItems(["a", "b", "c", "d", "e"], [100, 100, 100, 100, 100]);
+    virtualizer.attachScroller(scroller as unknown as HTMLElement, null);
+    expect(virtualizer.page(1, false)).toBe(3);
+    expect(request).toEqual({ top: 250, behavior: "smooth" });
+    expect(virtualizer.page(-1, true)).toBe(0);
+    expect(request).toEqual({ top: 0, behavior: "instant" });
+  } finally {
+    globalThis.ResizeObserver = previous;
+  }
+});
+
 test("the newest posts request scrolls smoothly from far away", () => {
   const previous = globalThis.ResizeObserver;
   globalThis.ResizeObserver = class {

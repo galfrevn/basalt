@@ -1,4 +1,11 @@
-import { createLayout, feedTop, revealedTop, scrollerTop, type Span } from "./layout";
+import {
+  createLayout,
+  feedTop,
+  firstFullyVisible,
+  revealedTop,
+  scrollerTop,
+  type Span,
+} from "./layout";
 
 const smoothDistanceRatio = 2;
 
@@ -22,6 +29,8 @@ export interface Virtualizer {
   attachRow(element: HTMLElement | null): (() => void) | undefined;
   place(): void;
   reveal(index: number, isMotionReduced: boolean, isTopRequest?: boolean): void;
+  page(direction: number, isMotionReduced: boolean): number;
+  bottom(isMotionReduced: boolean): number;
   focusRow(key: string, isFocusRequired: boolean): void;
 }
 
@@ -124,6 +133,24 @@ export function createVirtualizer(initialHeight: number, overscanRatio: number):
         top: target,
         behavior: (isNear || isTopRequest) && !isMotionReduced ? "smooth" : "instant",
       });
+    },
+    page(direction, isMotionReduced) {
+      if (!scroller) return -1;
+      const target = Math.max(
+        0,
+        Math.min(
+          scroller.scrollHeight - layout.height,
+          scroller.scrollTop + direction * layout.height,
+        ),
+      );
+      scroller.scrollTo({ top: target, behavior: isMotionReduced ? "instant" : "smooth" });
+      return firstFullyVisible(layout.starts, feedTop(target, offset), layout.height);
+    },
+    bottom(isMotionReduced) {
+      if (!scroller) return -1;
+      const target = Math.max(0, scroller.scrollHeight - layout.height);
+      scroller.scrollTo({ top: target, behavior: isMotionReduced ? "instant" : "smooth" });
+      return firstFullyVisible(layout.starts, feedTop(target, offset), layout.height);
     },
     focusRow(key, isFocusRequired) {
       const rowContainer = rows.get(key);

@@ -16,6 +16,36 @@ function command(identifier: string, keys: readonly string[] = []) {
 }
 
 describe("host", () => {
+  test("quiet commands hide the selected post and mute its author", async () => {
+    const connection = createTransport();
+    const host = createHost(connection);
+    host.activate(plugins);
+    await host.start();
+    host.selection.set("first");
+    await host.commands.run("quiet.hide");
+    await host.commands.run("quiet.mute");
+    expect(connection.hidden).toEqual([["first", true]]);
+    expect(connection.muted).toEqual([["reader", true]]);
+  });
+
+  test("disabling the quiet plugin removes its keyboard commands", async () => {
+    const host = createHost(createTransport());
+    host.activate(plugins);
+    expect(host.commands.bound("x")?.identifier).toBe("quiet.hide");
+    await host.plugins.setEnabled("quiet", false);
+    expect(host.commands.bound("x")).toBeUndefined();
+    expect(host.commands.bound("m")).toBeUndefined();
+  });
+  test("reading commands request a page and the end of the feed", async () => {
+    const host = createHost(createTransport());
+    host.activate(plugins);
+    const requests: string[] = [];
+    host.feed.subscribeReading((request) => requests.push(request));
+    await host.commands.run("feed.pageDown");
+    await host.commands.run("feed.pageUp");
+    await host.commands.run("feed.toBottom");
+    expect(requests).toEqual(["down", "up", "bottom"]);
+  });
   test("opening media clamps the requested position to the new list", () => {
     const host = createHost(createTransport());
     const items = [

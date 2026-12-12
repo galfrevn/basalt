@@ -5,6 +5,7 @@ import {
   createLayout,
   feedTop,
   indexAt,
+  firstFullyVisible,
   revealedTop,
   scrollerTop,
   spanOf,
@@ -15,6 +16,11 @@ const keys = ["a", "b", "c", "d", "e"];
 const estimates = [100, 100, 100, 100, 100];
 
 describe("layout", () => {
+  test("paging selects the first fully visible row and falls back for oversized rows", () => {
+    expect(firstFullyVisible([0, 100, 200, 300, 400], 150, 200)).toBe(2);
+    expect(firstFullyVisible([0, 100, 500], 150, 200)).toBe(1);
+    expect(firstFullyVisible([0], 0, 100)).toBe(-1);
+  });
   test("the feed offset translates scrolling and revealing between coordinate systems", () => {
     expect(feedTop(500, 300)).toBe(200);
     expect(feedTop(100, 300)).toBe(-200);

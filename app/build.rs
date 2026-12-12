@@ -14,6 +14,8 @@ const COMMANDS: &[&str] = &[
     "set_disabled_plugins",
     "set_layout",
     "set_words",
+    "set_hidden",
+    "set_muted",
     "capture",
 ];
 

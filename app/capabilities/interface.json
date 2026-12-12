@@ -20,6 +20,8 @@
     "allow-set-text-size",
     "allow-set-disabled-plugins",
     "allow-set-layout",
-    "allow-set-words"
+    "allow-set-words",
+    "allow-set-hidden",
+    "allow-set-muted"
   ]
 }

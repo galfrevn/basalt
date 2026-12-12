@@ -73,6 +73,8 @@ fn main() {
             commands::set_disabled_plugins,
             commands::set_layout,
             commands::set_words,
+            commands::set_hidden,
+            commands::set_muted,
             commands::capture,
         ])
         .on_window_event(|window, event| {

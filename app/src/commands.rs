@@ -98,6 +98,16 @@ pub fn set_words(source: String, words: Vec<String>, engine: State<'_, Core>) {
     engine.set_words(source, words);
 }
 
+#[tauri::command]
+pub fn set_hidden(identifier: String, is_hidden: bool, engine: State<'_, Core>) -> Outcome {
+    engine.set_hidden(identifier, is_hidden).map_err(describe)
+}
+
+#[tauri::command]
+pub fn set_muted(handle: String, is_muted: bool, engine: State<'_, Core>) -> Outcome {
+    engine.set_muted(handle, is_muted).map_err(describe)
+}
+
 #[tauri::command(async)]
 pub fn capture(address: String, body: String, engine: State<'_, Core>) {
     engine.capture(&address, &body);
@@ -114,6 +124,8 @@ mod tests {
             "allow-set-font",
             "allow-set-text-size",
             "allow-set-disabled-plugins",
+            "allow-set-hidden",
+            "allow-set-muted",
         ] {
             assert!(interface.contains(permission));
             assert!(!site.contains(permission));

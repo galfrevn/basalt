@@ -5,6 +5,8 @@ use ts_rs::TS;
 #[serde(tag = "kind", rename_all = "camelCase")]
 #[ts(export)]
 pub enum Reason {
+    Hidden,
+    Muted,
     Promoted,
     Bait { phrase: String },
     Word { word: String, source: String },
