@@ -2,6 +2,7 @@ import type {
   Action,
   ExportFormat,
   Layout,
+  Portrait,
   Position,
   PostIdentifier,
   Snapshot,
@@ -22,6 +23,7 @@ export interface Transport {
   open(surface: Surface): Promise<void>;
   act(action: Action): Promise<void>;
   browse(post: PostIdentifier): Promise<void>;
+  portrait(handle: string): Promise<Portrait | null>;
   export(identifiers: readonly PostIdentifier[], format: ExportFormat): Promise<string>;
   exportThread(): Promise<string>;
   openLink(address: string): Promise<void>;
