@@ -74,7 +74,7 @@ impl Store {
     }
 }
 
-fn is_empty(page: &Page) -> bool {
+pub(super) fn is_empty(page: &Page) -> bool {
     page.entries.is_empty() && page.top.is_none() && page.bottom.is_none()
 }
 
@@ -108,6 +108,7 @@ pub(crate) mod tests {
             },
             reposted_by: None,
             is_promoted: false,
+            is_pinned: false,
             line: None,
         })
     }

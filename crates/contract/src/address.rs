@@ -17,6 +17,8 @@ const SIGN_IN_PATHS: &[&str] = &[
     "/i/flow/single_sign_on",
 ];
 
+const VIEWER_PATH: &str = "/i/basalt/viewer";
+
 pub(super) fn locate(address: &str) -> Result<Location, url::ParseError> {
     let url = Url::parse(address)?;
     let host = url.host_str().unwrap_or("");
@@ -54,7 +56,15 @@ pub(super) fn operation(address: &str) -> Option<(String, Request)> {
         .query_pairs()
         .find(|(parameter_key, _)| parameter_key == "variables")
         .map(|(_, value)| value.into_owned());
-    Some((name.to_string(), Request::new(variables)))
+    Some((
+        name.to_string(),
+        Request::new(address.to_string(), variables),
+    ))
+}
+
+pub(super) fn is_viewer(address: &str) -> bool {
+    Url::parse(address)
+        .is_ok_and(|url| HOSTS.contains(&url.host_str().unwrap_or("")) && url.path() == VIEWER_PATH)
 }
 
 #[cfg(test)]

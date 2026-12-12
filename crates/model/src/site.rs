@@ -15,5 +15,7 @@ pub trait Site: Send + Sync + 'static {
 
     fn navigation(&self, surface: &Surface) -> Result<Navigation, Self::Error>;
 
+    fn viewer(&self, address: &str, body: &str) -> Option<String>;
+
     fn read(&self, address: &str, body: &str) -> Result<Option<Capture>, Self::Error>;
 }

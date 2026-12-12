@@ -3,7 +3,7 @@ use std::path::Path;
 
 use basalt_contract::Contract;
 use basalt_model::{
-    Fragment, HomeTab, Location, Media, Page, Photo, PostEntry, Site, Surface, Video,
+    Fragment, HomeTab, Location, Media, Page, Photo, PostEntry, ProfileTab, Site, Surface, Video,
 };
 
 mod support;
@@ -15,6 +15,13 @@ const CURSOR_ADDRESS: &str = "https://api.x.com/graphql/hash/HomeTimeline?variab
 fn fixture(name: &str) -> String {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/timeline")
+        .join(format!("{name}.json"));
+    fs::read_to_string(path).expect("the fixture exists")
+}
+
+fn profile_fixture(name: &str) -> String {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/profile")
         .join(format!("{name}.json"));
     fs::read_to_string(path).expect("the fixture exists")
 }
@@ -461,7 +468,96 @@ fn each_home_operation_maps_to_its_tab() {
 #[test]
 fn the_hook_watches_every_read_operation() {
     let hook = Contract.hook().expect("the hook is built");
-    assert!(
-        hook.ends_with(r#"(["HomeTimeline","HomeLatestTimeline","HomeLatestTimelineQuery"]);"#)
+    assert!(hook.ends_with(
+        r#"(["HomeTimeline","HomeLatestTimeline","HomeLatestTimelineQuery","UserByScreenName","UserOriginalsTimeline","UserRepliesTimeline","UserVideoTimeline"]);"#
+    ));
+}
+
+#[test]
+fn each_profile_operation_maps_to_its_tab() {
+    let cases = [
+        ("UserByScreenName", "header", ProfileTab::Posts, true),
+        ("UserOriginalsTimeline", "posts", ProfileTab::Posts, false),
+        ("UserRepliesTimeline", "replies", ProfileTab::Replies, false),
+        ("UserVideoTimeline", "videos", ProfileTab::Media, false),
+    ];
+    for (operation, name, tab, has_header) in cases {
+        let capture = Contract
+            .read(
+                &format!("https://api.x.com/graphql/hash/{operation}"),
+                &profile_fixture(name),
+            )
+            .expect("the page parses")
+            .expect("the operation is read");
+        match capture.surface {
+            Surface::Profile { tab: found, .. } => assert_eq!(found, tab, "{operation}"),
+            other => panic!("{operation} mapped to {other:?}"),
+        }
+        assert_eq!(capture.header.is_some(), has_header, "{operation}");
+    }
+}
+
+#[test]
+fn the_profile_header_names_the_handle_of_the_response() {
+    let capture = Contract
+        .read(
+            "https://api.x.com/graphql/hash/UserByScreenName",
+            &profile_fixture("header"),
+        )
+        .expect("the page parses")
+        .expect("the operation is read");
+    assert_eq!(
+        capture.surface,
+        Surface::Profile {
+            handle: String::from("juniperhale"),
+            tab: ProfileTab::Posts,
+        }
     );
+    assert!(capture.page.entries.is_empty());
+}
+
+#[test]
+fn the_posts_tab_carries_its_pinned_post_once() {
+    let first = Contract
+        .read(
+            "https://api.x.com/graphql/hash/UserOriginalsTimeline",
+            &profile_fixture("posts"),
+        )
+        .expect("the page parses")
+        .expect("the operation is read");
+    let pinned = post_entry(&first.page.entries[0]);
+    assert!(pinned.is_pinned);
+    assert_eq!(pinned.identifier.0, "tweet-1910000000000000001");
+    let later = Contract
+        .read(
+            "https://api.x.com/graphql/hash/UserOriginalsTimeline?variables=%7B%22cursor%22%3A%22DAAHCgABProfileBottom0001%22%7D",
+            &profile_fixture("posts"),
+        )
+        .expect("the page parses")
+        .expect("the operation is read");
+    assert!(
+        later
+            .page
+            .entries
+            .iter()
+            .all(|entry| !post_entry(entry).is_pinned)
+    );
+}
+
+#[test]
+fn the_viewer_hand_over_is_read_only_from_its_own_address() {
+    assert_eq!(
+        Contract.viewer("https://x.com/i/basalt/viewer", "juniperhale"),
+        Some(String::from("juniperhale"))
+    );
+    assert_eq!(
+        Contract.viewer("https://x.com/i/basalt/viewer", "juniperhale\n"),
+        Some(String::from("juniperhale"))
+    );
+    assert_eq!(
+        Contract.viewer("https://x.com/i/basalt/viewer", "not a handle"),
+        None
+    );
+    assert_eq!(Contract.viewer("https://x.com/i/basalt/viewer", ""), None);
+    assert_eq!(Contract.viewer("https://x.com/home", "juniperhale"), None);
 }
