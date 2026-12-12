@@ -1,5 +1,6 @@
 import { PanelRight } from "lucide-react";
 import { motion } from "motion/react";
+import { useState } from "react";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
 import { useHost, useInspector, useLayout } from "@/host/context";
 import { iconSize, stroke } from "@/styles/icons";
@@ -37,6 +38,24 @@ function ContextToggle({ isOpen }: { isOpen: boolean }) {
   );
 }
 
+function FocusHint({ isFocusMode }: { isFocusMode: boolean }) {
+  const [wasFocusMode, setWasFocusMode] = useState(isFocusMode);
+  const [hasFaded, setFaded] = useState(false);
+  if (wasFocusMode !== isFocusMode) {
+    setWasFocusMode(isFocusMode);
+    setFaded(false);
+  }
+  return (
+    <div role="status">
+      {isFocusMode && !hasFaded && (
+        <div className="focus-hint" onAnimationEnd={() => setFaded(true)}>
+          Focus · Esc to leave
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function Frame() {
   const { isContextOpen, isFocusMode } = useLayout();
   const isInspecting = useInspector();
@@ -54,11 +73,7 @@ export function Frame() {
       >
         <Screens />
         <Toast />
-        {isFocusMode && (
-          <div className="focus-hint" role="status">
-            Focus · Esc to leave
-          </div>
-        )}
+        <FocusHint isFocusMode={isFocusMode} />
       </motion.div>
       {isAsideOpen && <div className="w-aside shrink-0" />}
       <Aside isOpen={isAsideOpen} />
