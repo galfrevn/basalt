@@ -1,11 +1,27 @@
 import { describe, expect, test } from "bun:test";
 
-import { createLayout, indexAt, revealedTop, spanOf, startsOf } from "./layout";
+import {
+  createLayout,
+  feedTop,
+  indexAt,
+  revealedTop,
+  scrollerTop,
+  spanOf,
+  startsOf,
+} from "./layout";
 
 const keys = ["a", "b", "c", "d", "e"];
 const estimates = [100, 100, 100, 100, 100];
 
 describe("layout", () => {
+  test("the feed offset translates scrolling and revealing between coordinate systems", () => {
+    expect(feedTop(500, 300)).toBe(200);
+    expect(feedTop(100, 300)).toBe(-200);
+    expect(scrollerTop(revealedTop([0, 100, 200, 300, 400], 3, feedTop(300, 300), 200), 300)).toBe(
+      500,
+    );
+    expect(spanOf([0, 100, 200, 300, 400], feedTop(500, 300), 100, 0).first).toBe(2);
+  });
   test("starts use measured sizes before estimates", () => {
     expect(startsOf(keys, new Map([["b", 250]]), estimates)).toEqual([0, 100, 350, 450, 550, 650]);
   });

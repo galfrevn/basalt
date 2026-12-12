@@ -1,5 +1,6 @@
-import type { List, Surface } from "@basalt/sdk";
+import { isSameSurface, type List, type Surface } from "@basalt/sdk";
 import { List as ListIcon } from "lucide-react";
+import { Skeleton } from "@/components/arc/skeleton/skeleton";
 import { useSnapshotValue } from "@/host/context";
 import { compactNumber } from "@/timeline/number";
 import { Timeline } from "@/timeline/timeline";
@@ -39,13 +40,21 @@ function ListHeader({ list }: { list: List }) {
 }
 
 export function ListScreen({ surface }: { surface: Extract<Surface, { kind: "list" }> }) {
-  const header = useSnapshotValue((snapshot) => snapshot.header);
+  const header = useSnapshotValue((snapshot) =>
+    isSameSurface(snapshot.surface, surface) ? snapshot.header : null,
+  );
   const list = header?.kind === "list" ? header : null;
   return (
     <Timeline
       surface={surface}
       title={list?.name ?? "List"}
-      header={list ? <ListHeader list={list} /> : null}
+      header={
+        list ? (
+          <ListHeader list={list} />
+        ) : (
+          <Skeleton label="Loading list" className="px-space-4 py-space-3" />
+        )
+      }
       empty={
         <Empty
           icon={ListIcon}

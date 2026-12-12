@@ -43,7 +43,7 @@ export function createPreview(session: Session = "signedIn"): Transport {
       update({ ...current, feed: { status: "ready", entries: sampleEntries(surface), filtered } });
     },
     loadMore: async () => {
-      if (current.feed.status !== "ready") return;
+      if (current.feed.status !== "ready" || current.surface.kind === "lists") return;
       const surface = current.surface;
       update({ ...current, feed: { ...current.feed, status: "loadingMore" } });
       await wait(600);

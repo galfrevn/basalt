@@ -38,3 +38,13 @@ test("preview opens every surface with sample posts and keeps them for going bac
   await preview.open(search);
   expect((await preview.snapshot()).feed.entries).toBe(opened.feed.entries);
 });
+
+test("the lists overview does not append posts when loading more", async () => {
+  const preview = createPreview();
+  await preview.open({ kind: "lists" });
+  const before = await preview.snapshot();
+  await preview.loadMore();
+  const after = await preview.snapshot();
+  expect(after.feed).toEqual(before.feed);
+  expect(after.feed.entries.every((entry) => entry.kind === "list")).toBe(true);
+});

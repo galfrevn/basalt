@@ -47,6 +47,7 @@ export const Timeline = memo(function Timeline({
   header = null,
   renderRow = renderPost,
   estimate = estimatePost,
+  isFocusRequired = false,
 }: {
   surface: Surface;
   title: string;
@@ -55,6 +56,7 @@ export const Timeline = memo(function Timeline({
   header?: ReactNode;
   renderRow?: (entry: Entry, row: FeedRow) => ReactNode;
   estimate?: (entry: Entry) => number;
+  isFocusRequired?: boolean;
 }) {
   const host = useHost();
   const feed = useSurfaceFeed(surface) ?? loading;
@@ -71,7 +73,6 @@ export const Timeline = memo(function Timeline({
   const isLoading = feed.status === "loading" && !feed.entries.length;
   return (
     <Screen title={title} label={title} tabs={tabs}>
-      {header}
       <Feed
         label={title}
         items={feed.entries}
@@ -81,6 +82,8 @@ export const Timeline = memo(function Timeline({
         selected={isActive ? selection : null}
         isBusy={feed.status !== "ready"}
         onEndReached={loadMore}
+        header={header}
+        isFocusRequired={isFocusRequired}
       >
         {isLoading && (
           <div role="status" aria-label="Loading posts">

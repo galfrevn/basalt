@@ -7,6 +7,14 @@ export interface Span {
 const empty: Span = { first: 0, last: -1, isNearEnd: false };
 const negligible = 0.01;
 
+export function feedTop(top: number, offset: number): number {
+  return top - offset;
+}
+
+export function scrollerTop(top: number, offset: number): number {
+  return top + offset;
+}
+
 export function startsOf(
   keys: readonly string[],
   measured: ReadonlyMap<string, number>,

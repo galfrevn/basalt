@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- list headers load independently, list pagination continues correctly, and keyboard selection and
+  scrolling stay aligned on list screens
 - sign in on the site's own page, with the session kept between launches
 - a single-column home timeline in the layout readers already know, with photos, video, reposts,
   quotes and counts, loading more at the end
