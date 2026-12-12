@@ -3,7 +3,7 @@ use std::path::Path;
 
 use basalt_contract::Contract;
 use basalt_model::{
-    Fragment, HomeTab, Location, Media, Page, Photo, PostEntry, Site, Surface, Video,
+    Entry, Fragment, Header, HomeTab, Location, Media, Page, Photo, PostEntry, Site, Surface, Video,
 };
 
 mod support;
@@ -11,10 +11,20 @@ use support::post_entry;
 
 const FIRST_ADDRESS: &str = "https://api.x.com/graphql/hash/HomeTimeline";
 const CURSOR_ADDRESS: &str = "https://api.x.com/graphql/hash/HomeTimeline?variables=%7B%22count%22%3A20%2C%22cursor%22%3A%22DAABCgABGlKjBottom0001%22%7D";
+const BOOKMARKS_ADDRESS: &str = "https://api.x.com/graphql/hash/BookmarkTimeline";
+const BOOKMARKS_CURSOR_ADDRESS: &str = "https://api.x.com/graphql/hash/BookmarkTimeline?variables=%7B%22cursor%22%3A%22HBbBottomBookmarks0001%22%7D";
+const LISTS_ADDRESS: &str = "https://api.x.com/graphql/hash/listsManagementQuery";
+const LIST_HEADER_ADDRESS: &str = "https://api.x.com/graphql/hash/ListByIdQuery";
+const LIST_TIMELINE_ADDRESS: &str = "https://api.x.com/graphql/hash/ListTimeline?variables=%7B%22listId%22%3A%221960000000000000004%22%7D";
 
 fn fixture(name: &str) -> String {
+    fixture_in("timeline", name)
+}
+
+fn fixture_in(folder: &str, name: &str) -> String {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/timeline")
+        .join("../../fixtures")
+        .join(folder)
         .join(format!("{name}.json"));
     fs::read_to_string(path).expect("the fixture exists")
 }
@@ -459,9 +469,110 @@ fn each_home_operation_maps_to_its_tab() {
 }
 
 #[test]
+fn a_bookmarks_page_maps_to_its_surface() {
+    let capture = Contract
+        .read(BOOKMARKS_ADDRESS, &fixture_in("bookmarks", "page"))
+        .expect("the page parses")
+        .expect("the operation is read");
+    assert_eq!(capture.surface, Surface::Bookmarks);
+    assert_eq!(capture.page.entries.len(), 2);
+    assert_eq!(capture.page.requested, None);
+    assert!(capture.header.is_none());
+}
+
+#[test]
+fn a_bookmarks_page_carries_the_requested_cursor() {
+    let capture = Contract
+        .read(BOOKMARKS_CURSOR_ADDRESS, &fixture_in("bookmarks", "end"))
+        .expect("the page parses")
+        .expect("the operation is read");
+    assert_eq!(
+        capture.page.requested.map(|cursor| cursor.0),
+        Some(String::from("HBbBottomBookmarks0001"))
+    );
+}
+
+#[test]
+fn the_lists_overview_becomes_one_list_entry_per_list() {
+    let capture = Contract
+        .read(LISTS_ADDRESS, &fixture_in("lists", "overview"))
+        .expect("the page parses")
+        .expect("the operation is read");
+    assert_eq!(capture.surface, Surface::Lists);
+    assert!(
+        capture
+            .page
+            .entries
+            .iter()
+            .all(|entry| matches!(entry, Entry::List(_)))
+    );
+    let sections = capture
+        .page
+        .entries
+        .iter()
+        .map(|entry| match entry {
+            Entry::List(entry) => (entry.section.clone(), entry.list.name.clone()),
+            _ => panic!("expected a list entry"),
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(
+        sections,
+        [
+            (
+                Some(String::from("Discover new Lists")),
+                String::from("Field notes")
+            ),
+            (
+                Some(String::from("Discover new Lists")),
+                String::from("Slow web")
+            ),
+            (
+                Some(String::from("Your Lists")),
+                String::from("Close friends")
+            ),
+        ]
+    );
+}
+
+#[test]
+fn a_list_header_and_a_list_timeline_share_their_surface() {
+    let header = Contract
+        .read(LIST_HEADER_ADDRESS, &fixture_in("lists", "header"))
+        .expect("the header parses")
+        .expect("the operation is read");
+    assert_eq!(
+        header.surface,
+        Surface::List {
+            identifier: String::from("1960000000000000004")
+        }
+    );
+    assert!(matches!(header.header, Some(Header::List(_))));
+
+    let page = Contract
+        .read(LIST_TIMELINE_ADDRESS, &fixture_in("lists", "timeline"))
+        .expect("the page parses")
+        .expect("the operation is read");
+    assert_eq!(page.surface, header.surface);
+    assert_eq!(page.page.entries.len(), 3);
+    assert_eq!(page.page.requested, None);
+    assert!(page.header.is_none());
+}
+
+#[test]
+fn a_list_timeline_without_a_list_identifier_is_ignored() {
+    let result = Contract
+        .read(
+            "https://api.x.com/graphql/hash/ListTimeline",
+            &fixture_in("lists", "timeline"),
+        )
+        .expect("the page parses");
+    assert!(result.is_none());
+}
+
+#[test]
 fn the_hook_watches_every_read_operation() {
     let hook = Contract.hook().expect("the hook is built");
-    assert!(
-        hook.ends_with(r#"(["HomeTimeline","HomeLatestTimeline","HomeLatestTimelineQuery"]);"#)
-    );
+    assert!(hook.ends_with(
+        r#"(["HomeTimeline","HomeLatestTimeline","HomeLatestTimelineQuery","BookmarkTimeline","listsManagementQuery","ListByIdQuery","ListTimeline"]);"#
+    ));
 }

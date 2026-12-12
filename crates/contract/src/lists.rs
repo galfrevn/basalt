@@ -4,6 +4,7 @@ use basalt_model::{
 
 use crate::error::ContractError;
 use crate::instructions::build_page;
+use crate::request::Request;
 use crate::wire::lists::{
     ListResponse, ListTimelineResponse, ListsEntry, ListsEntryContent, ListsInstruction,
     ListsItemContent, ListsResponse, WireAccess, WireBanner, WireList,
@@ -47,13 +48,20 @@ pub fn read_list(body: &str) -> Result<Option<List>, ContractError> {
 }
 
 pub fn read_list_timeline(body: &str) -> Result<Page, ContractError> {
+    read_list_timeline_page(&Request::new(None), body)
+}
+
+pub(crate) fn read_list_timeline_page(
+    request: &Request,
+    body: &str,
+) -> Result<Page, ContractError> {
     let response: ListTimelineResponse = serde_json::from_str(body)?;
     Ok(response
         .data
         .and_then(|data| data.list_by_rest_id_v2)
         .and_then(|list| list.tweets_timeline)
         .and_then(|posts| posts.timeline)
-        .map(build_page)
+        .map(|timeline| build_page(request, timeline))
         .unwrap_or_default())
 }
 

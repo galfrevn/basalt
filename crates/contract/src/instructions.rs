@@ -1,11 +1,15 @@
 use basalt_model::{Cursor, Page};
 
 use crate::entry::build_entries;
+use crate::request::Request;
 use crate::wire::response::{TimelineInstructions, WireInstruction};
 use crate::wire::timeline::{WireCursorType, WireEntryContent};
 
-pub(crate) fn build_page(timeline: TimelineInstructions) -> Page {
-    let mut page = Page::default();
+pub(crate) fn build_page(request: &Request, timeline: TimelineInstructions) -> Page {
+    let mut page = Page {
+        requested: request.cursor(),
+        ..Page::default()
+    };
     let entries = timeline
         .instructions
         .into_iter()
