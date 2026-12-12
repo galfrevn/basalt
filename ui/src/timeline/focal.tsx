@@ -103,20 +103,22 @@ export const FocalPost = memo(function FocalPost({
       )}
       <div className="flex items-stretch gap-space-2">
         <ThreadAvatar author={post.author} line={line} />
-        <div className="min-w-0 flex-1 pt-post-top pb-post-bottom">
+        <div className="min-w-0 flex-1 pt-post-top">
           <Byline author={post.author} createdAt={post.createdAt} />
           <PostText fragments={post.text} className="text-lg!" />
-          <PostMedia media={post.media} />
-          {post.quote && <Quote post={post.quote} />}
-          <time
-            className="mt-space-3 block text-sm text-secondary"
-            dateTime={post.createdAt}
-            tabIndex={0}
-          >
-            {fullTime(post.createdAt)}
-          </time>
-          <TallyRow counts={post.counts} />
         </div>
+      </div>
+      <PostMedia media={post.media} />
+      {post.quote && <Quote post={post.quote} />}
+      <div className="pb-post-bottom">
+        <time
+          className="mt-space-3 block text-sm text-secondary"
+          dateTime={post.createdAt}
+          tabIndex={0}
+        >
+          {fullTime(post.createdAt)}
+        </time>
+        <TallyRow counts={post.counts} />
       </div>
     </article>
   );
