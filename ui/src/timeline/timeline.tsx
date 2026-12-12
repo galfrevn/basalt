@@ -43,9 +43,25 @@ function estimatePost(entry: Entry): number {
   );
 }
 
+let compactRowHeight: number | null = null;
+
+function compactHeight(): number {
+  if (compactRowHeight !== null) return compactRowHeight;
+  if (typeof document === "undefined") return estimatedHeight.base;
+  const token = getComputedStyle(document.documentElement).getPropertyValue("--compact-row");
+  compactRowHeight = Number.parseFloat(token) || estimatedHeight.base;
+  return compactRowHeight;
+}
+
 function renderPost(entry: Entry, { position, total, isSelected }: FeedRow) {
   return entry.kind === "post" ? (
     <Post entry={entry} position={position} total={total} isSelected={isSelected} />
+  ) : null;
+}
+
+function renderCompactPost(entry: Entry, { position, total, isSelected }: FeedRow) {
+  return entry.kind === "post" ? (
+    <Post entry={entry} position={position} total={total} isSelected={isSelected} isCompact />
   ) : null;
 }
 
@@ -72,6 +88,18 @@ export const Timeline = memo(function Timeline({
 }) {
   const host = useHost();
   const feed = useSurfaceFeed(surface) ?? loading;
+  const density = useSnapshotValue((snapshot) => snapshot.preferences.layout.density);
+  const isCompact = density === "compact" && renderRow === renderPost;
+  const estimateRow = useMemo(
+    () =>
+      isCompact
+        ? (entry: Entry) =>
+            entry.kind === "post" && !host.selection.isExpanded(entry.identifier)
+              ? compactHeight()
+              : estimate(entry)
+        : estimate,
+    [isCompact, estimate, host],
+  );
   const isActive = useRouteValue((route) => isActiveSurface(route, surface));
   const selection = useSelection(surface);
   const unseen = useUnseen();
@@ -145,11 +173,12 @@ export const Timeline = memo(function Timeline({
       )}
       <PositionContext value={readingPosition}>
         <Feed
+          key={density}
           label={title}
           items={feed.entries}
           identify={identify}
-          estimate={estimate}
-          renderRow={renderRow}
+          estimate={estimateRow}
+          renderRow={isCompact ? renderCompactPost : renderRow}
           selected={selection}
           isBusy={feed.status !== "ready"}
           isActive={isActive}
