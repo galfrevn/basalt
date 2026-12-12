@@ -5,7 +5,7 @@ export const avatarSize = {
   small: 20,
   preview: 32,
   profile: 134,
-} as const;
+};
 
 export const thumbnailSize = 48;
 
