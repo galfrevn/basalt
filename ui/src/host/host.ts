@@ -156,6 +156,7 @@ const initial: Snapshot = {
   trends: [],
   pending: [],
   notice: null,
+  outgoing: [],
   preferences: {
     theme: "dark",
     accent: "blue",

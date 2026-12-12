@@ -77,6 +77,9 @@ function applyChanges(snapshot: Snapshot, update: Update): Snapshot | null {
       case "notice":
         next.notice = change.value;
         break;
+      case "outgoing":
+        next.outgoing = change.value;
+        break;
       case "restorePosition":
         next.restorePosition = change.value;
         break;

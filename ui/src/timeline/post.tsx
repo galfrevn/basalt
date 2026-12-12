@@ -1,4 +1,4 @@
-import type { Fragment, PostEntry } from "@basalt/sdk";
+import type { Delivery, Fragment, PostEntry } from "@basalt/sdk";
 import { Pin, Repeat2 } from "lucide-react";
 import { memo, useContext } from "react";
 import { useHost, useIsExpanded, useSnapshotValue } from "@/host/context";
@@ -16,7 +16,32 @@ import { PostText } from "./text";
 import { ThreadAvatar } from "./thread";
 import { relativeTime } from "./time";
 
-const PostBody = memo(function PostBody({ entry }: { entry: PostEntry }) {
+const deliveryLabel: Record<Delivery, string> = {
+  sending: "Sending…",
+  failed: "Not sent",
+};
+
+function DeliveryStatus({ delivery }: { delivery: Delivery }) {
+  return (
+    <p
+      className={classes(
+        "mt-space-1 flex h-action items-center text-sm",
+        delivery === "failed" ? "font-bold text-danger" : "text-secondary",
+      )}
+      role="status"
+    >
+      {deliveryLabel[delivery]}
+    </p>
+  );
+}
+
+const PostBody = memo(function PostBody({
+  entry,
+  delivery,
+}: {
+  entry: PostEntry;
+  delivery: Delivery | null;
+}) {
   const { post, repostedBy, isPinned, line } = entry;
   const hasContextAbove = isPinned || repostedBy !== null;
   return (
@@ -44,14 +69,18 @@ const PostBody = memo(function PostBody({ entry }: { entry: PostEntry }) {
       <div className="flex items-stretch gap-space-2">
         <ThreadAvatar author={post.author} line={entry.line} hasSpaceAbove={!hasContextAbove} />
         <div
-          className={classes("min-w-0 flex-1 pb-post-bottom", !hasContextAbove && "pt-post-top")}
+          className={classes(
+            "min-w-0 flex-1 pb-post-bottom transition-opacity ease-standard motion-reduce:transition-none",
+            !hasContextAbove && "pt-post-top",
+            delivery === "sending" && "opacity-pending",
+          )}
         >
           <Byline author={post.author} createdAt={post.createdAt} />
           <PostText identifier={post.identifier} fragments={post.text} />
           <PostLink post={post} />
           <PostMedia media={post.media} />
           {post.quote && <Quote post={post.quote} />}
-          <PostActions post={post} />
+          {delivery === null ? <PostActions post={post} /> : <DeliveryStatus delivery={delivery} />}
           {line && <Continuation line={line} post={post.identifier} />}
         </div>
       </div>
@@ -134,6 +163,10 @@ export const Post = memo(function Post({
     (snapshot) =>
       isLeftOffShown && snapshot.surface.kind === "home" && snapshot.leftOff === entry.identifier,
   );
+  const delivery = useSnapshotValue(
+    (snapshot) =>
+      snapshot.outgoing.find((outgoing) => outgoing.entry === entry.identifier)?.delivery ?? null,
+  );
   const isExpanded = useIsExpanded(entry.identifier);
   const isBesidePane = useContext(BesidePaneContext);
   const isLine = isCompact && !isExpanded;
@@ -145,6 +178,7 @@ export const Post = memo(function Post({
       className={classes(
         "group relative cursor-pointer border-b border-border px-space-4 transition-colors ease-standard motion-reduce:transition-none [--focus-outline-offset:var(--focus-outline-inset)]",
         isSelected && "bg-selection shadow-selected",
+        delivery !== null && "cursor-default",
         isLine && "h-compact-row",
         placement && "thread-indent",
       )}
@@ -155,6 +189,7 @@ export const Post = memo(function Post({
         isPinned && "pinned",
         repostedBy && `reposted by ${repostedBy.name}`,
         relativeTime(post.createdAt),
+        delivery !== null && deliveryLabel[delivery],
         describe(line),
       ]
         .filter(Boolean)
@@ -168,7 +203,7 @@ export const Post = memo(function Post({
         host.selection.set(entry.identifier);
         const isOnControl = (event.target as HTMLElement).closest("a, button, video");
         const isSelectingText = Boolean(window.getSelection()?.toString());
-        if (isOnControl || isSelectingText) return;
+        if (isOnControl || isSelectingText || delivery !== null) return;
         if (expandsOnOpen) host.selection.toggleExpanded(entry.identifier);
         else host.navigation.open({ kind: "post", identifier: post.identifier });
       }}
@@ -179,7 +214,7 @@ export const Post = memo(function Post({
           host.selection.set(entry.identifier);
           if (isCompact && (event.key === " " || expandsOnOpen))
             host.selection.toggleExpanded(entry.identifier);
-          else if (event.key === "Enter")
+          else if (event.key === "Enter" && delivery === null)
             host.navigation.open({ kind: "post", identifier: post.identifier });
         }
       }}
@@ -191,7 +226,7 @@ export const Post = memo(function Post({
           <span className="h-divider flex-1 bg-accent" />
         </div>
       )}
-      {isLine ? <CompactLine entry={entry} /> : <PostBody entry={entry} />}
+      {isLine ? <CompactLine entry={entry} /> : <PostBody entry={entry} delivery={delivery} />}
     </article>
   );
 });

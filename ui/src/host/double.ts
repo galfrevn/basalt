@@ -95,6 +95,7 @@ export const snapshot: Snapshot = {
   trends: [],
   pending: [],
   notice: null,
+  outgoing: [],
   kept: [],
 };
 

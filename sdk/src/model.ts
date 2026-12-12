@@ -10,6 +10,7 @@ export type { Change } from "./generated/Change";
 export type { AuthorIdentifier } from "./generated/AuthorIdentifier";
 export type { Block } from "./generated/Block";
 export type { Counts } from "./generated/Counts";
+export type { Delivery } from "./generated/Delivery";
 export type { Density } from "./generated/Density";
 export type { Digest } from "./generated/Digest";
 export type { DigestRules } from "./generated/DigestRules";
@@ -45,6 +46,7 @@ export type { NotificationIdentifier } from "./generated/NotificationIdentifier"
 export type { NotificationKind } from "./generated/NotificationKind";
 export type { NotificationsTab } from "./generated/NotificationsTab";
 export type { Notice } from "./generated/Notice";
+export type { Outgoing } from "./generated/Outgoing";
 export type { Owner } from "./generated/Owner";
 export type { Person } from "./generated/Person";
 export type { PersonEntry } from "./generated/PersonEntry";

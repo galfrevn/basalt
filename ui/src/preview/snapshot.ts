@@ -1737,6 +1737,7 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
     trends: sampleTrends,
     pending: [],
     notice: null,
+    outgoing: [],
     kept: [],
   };
 }
