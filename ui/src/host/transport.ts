@@ -6,6 +6,7 @@ import type {
   AssistantTask,
   DigestRules,
   ExportFormat,
+  FontCatalog,
   Layout,
   Portrait,
   Position,
@@ -39,6 +40,8 @@ export interface Transport {
   setTheme(theme: string): Promise<void>;
   setAccent(accent: string): Promise<void>;
   setFont(font: string): Promise<void>;
+  setCodeFont(codeFont: string): Promise<void>;
+  fonts(): Promise<FontCatalog>;
   setTextSize(textSize: string): Promise<void>;
   setDisabledPlugins(disabledPlugins: readonly string[]): Promise<void>;
   bridgeStatus(): Promise<BridgeStatus | null>;

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- tabs on home, profiles, search and notifications are plain text with a short accent underline that
+  slides to the chosen tab, and stays still with reduce motion
+- choose the text font and the code font from a suggested set or any font installed on the mac,
+  with live previews and search, and set the text size with a slider
 - replies in an open post nest under the post they answer, with thread lines, folding with `h` and
   the arrows, `shift p` for the parent post and a header that shows which reply you are reading
 - drag the window from a slim title bar strip across the top, clear of the traffic lights

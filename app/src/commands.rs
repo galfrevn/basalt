@@ -1,9 +1,9 @@
 use basalt_article::Articles;
 use basalt_assistant::{Keychain, Request, Secret, SystemKeychain, Target};
-use basalt_engine::ExportFormat;
+use basalt_engine::{ExportFormat, InstalledFonts, font_catalog};
 use basalt_model::{
     Action, Article, AssistantEvent, AssistantFailure, AssistantSettings, AssistantTask,
-    DigestRules, Layout, Portrait, Position, PostIdentifier, Snapshot, Surface,
+    DigestRules, FontCatalog, Layout, Portrait, Position, PostIdentifier, Snapshot, Surface,
 };
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -134,6 +134,16 @@ pub fn set_accent(accent: String, engine: State<'_, Arc<Core>>) -> Outcome {
 #[tauri::command]
 pub fn set_font(font: String, engine: State<'_, Arc<Core>>) -> Outcome {
     engine.set_font(font).map_err(describe)
+}
+
+#[tauri::command]
+pub fn set_code_font(code_font: String, engine: State<'_, Arc<Core>>) -> Outcome {
+    engine.set_code_font(code_font).map_err(describe)
+}
+
+#[tauri::command(async)]
+pub fn fonts() -> FontCatalog {
+    font_catalog(&InstalledFonts)
 }
 
 #[tauri::command]
@@ -328,6 +338,8 @@ mod tests {
         let _: fn(String, State<'_, Arc<Core>>) -> Outcome = set_theme;
         let _: fn(String, State<'_, Arc<Core>>) -> Outcome = set_accent;
         let _: fn(String, State<'_, Arc<Core>>) -> Outcome = set_font;
+        let _: fn(String, State<'_, Arc<Core>>) -> Outcome = set_code_font;
+        let _: fn() -> FontCatalog = fonts;
         let _: fn(String, State<'_, Arc<Core>>) -> Outcome = set_text_size;
         let _: fn(Vec<String>, State<'_, Arc<Core>>) -> Outcome = set_disabled_plugins;
         let _: fn(State<'_, Mutex<Bridge>>) -> Option<BridgeStatus> = bridge_status;
@@ -372,6 +384,8 @@ mod tests {
         for permission in [
             "allow-set-accent",
             "allow-set-font",
+            "allow-set-code-font",
+            "allow-fonts",
             "allow-set-text-size",
             "allow-set-disabled-plugins",
             "allow-set-hidden",
