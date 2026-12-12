@@ -126,5 +126,6 @@ export function createTransport(): TransportDouble {
     setMuted: async (handle, isMuted) => {
       muted.push([handle, isMuted]);
     },
+    painted: async () => {},
   };
 }

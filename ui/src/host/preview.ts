@@ -26,6 +26,7 @@ import type { Transport } from "./transport";
 
 const arrival = 400;
 const refresh = 20_000;
+export const resumeDelay = 1500;
 const failingEvery = 7;
 
 type Kind = Action["kind"];
@@ -258,6 +259,22 @@ export function createPreview(
           current.feed.status === "loading" ? restore(surface, feed) : current.restorePosition,
       });
   };
+  if (session === "resuming") {
+    const home = current.surface;
+    const cached: Feed = { ...current.feed, status: "cached" };
+    feeds.set(surfaceKey(home), cached);
+    current = { ...current, feed: cached };
+    setTimeout(() => {
+      sequence += 1;
+      const shown = feeds.get(surfaceKey(home)) ?? cached;
+      settle(home, {
+        ...shown,
+        status: "ready",
+        entries: [...sampleArrivals(sequence), ...shown.entries],
+      });
+      update({ ...current, session: "signedIn" });
+    }, resumeDelay);
+  }
   return {
     snapshot: async () => current,
     listen: async (listener) => {

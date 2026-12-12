@@ -47,7 +47,7 @@ export function Shell() {
       data-focus={isFocusMode || undefined}
     >
       <Titlebar />
-      {session === "signedIn" ? (
+      {session === "signedIn" || session === "resuming" ? (
         <main className="min-h-0 flex-1">
           <Frame />
         </main>
