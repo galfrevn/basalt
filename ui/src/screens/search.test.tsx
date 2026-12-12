@@ -60,9 +60,14 @@ test("media selection moves by tile, marks it, and opens the selected post", asy
       <SearchScreen surface={surface} />
     </HostProvider>,
   );
-  expect(html).toContain(
-    `aria-label="${second.post.media[0]?.kind === "photo" ? "Open image" : `Open the post by ${second.post.author.name}`}" aria-current="true"`,
-  );
+  const media = second.post.media[0];
+  const label =
+    media?.kind !== "photo"
+      ? `Open the post by ${second.post.author.name}`
+      : media.description
+        ? `Open image, ${media.description}`
+        : "Open image";
+  expect(html).toContain(`aria-label="${label}" aria-current="true"`);
   await host.commands.run("post.open");
   expect(host.navigation.current.stack.at(-1)).toEqual({
     kind: "post",

@@ -5,8 +5,8 @@ import { createHost } from "../host/host";
 import { createPreview } from "../host/preview";
 import { PostMedia } from "./media";
 
-test("photos are keyboard reachable controls for opening media", () => {
-  const markup = renderToStaticMarkup(
+function renderPhoto(description: string | null): string {
+  return renderToStaticMarkup(
     <HostProvider host={createHost(createPreview())}>
       <PostMedia
         media={[
@@ -16,12 +16,20 @@ test("photos are keyboard reachable controls for opening media", () => {
             original: "https://example.com/original",
             width: 100,
             height: 50,
-            description: "A view",
+            description,
           },
         ]}
       />
     </HostProvider>,
   );
+}
+
+test("photos are keyboard reachable controls that keep their description in the name", () => {
+  const markup = renderPhoto("A view");
   expect(markup).toContain("<button");
-  expect(markup).toContain('aria-label="Open image"');
+  expect(markup).toContain('aria-label="Open image, A view"');
+});
+
+test("a photo without a description is named only by what the control does", () => {
+  expect(renderPhoto(null)).toContain('aria-label="Open image"');
 });

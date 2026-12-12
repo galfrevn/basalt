@@ -1,7 +1,7 @@
 import type { Media } from "@basalt/sdk";
 import { useHost } from "@/host/context";
 import { classes } from "@/styles/classes";
-import { Photo } from "./photo";
+import { openPhotoLabel, Photo } from "./photo";
 import { Video } from "./video";
 
 const widestSingleRatio = 16 / 9;
@@ -43,7 +43,7 @@ export function PostMedia({ media, className }: { media: Media[]; className?: st
           {item.kind === "photo" ? (
             <button
               type="button"
-              aria-label="Open image"
+              aria-label={openPhotoLabel(item)}
               className="absolute inset-0 size-full cursor-pointer"
               onClick={(event) => {
                 event.stopPropagation();
