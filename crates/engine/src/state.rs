@@ -2,7 +2,8 @@ use std::iter;
 use std::path::PathBuf;
 
 use basalt_model::{
-    Capture, Entry, Feed, FeedStatus, Location, PostIdentifier, Session, Snapshot, Surface,
+    Capture, Entry, Feed, FeedStatus, Location, Page, PostIdentifier, Session, Snapshot, Surface,
+    Trend,
 };
 
 use crate::feed::{Arrival, Cache};
@@ -13,6 +14,7 @@ use crate::session::Watch;
 pub struct State {
     session: Session,
     feeds: Cache,
+    trends: Vec<Trend>,
     watch: Watch,
     generation: u64,
     viewer: Option<String>,
@@ -25,6 +27,7 @@ impl State {
         Self {
             session: Session::Starting,
             feeds: Cache::new(Surface::default()),
+            trends: Vec::new(),
             watch: Watch::default(),
             generation: 0,
             viewer: None,
@@ -68,6 +71,12 @@ impl State {
 
     pub fn receive(&mut self, capture: &Capture) -> Arrival {
         self.session = Session::SignedIn;
+        if !capture.trends.is_empty() {
+            self.trends = capture.trends.clone();
+            if capture.page == Page::default() {
+                return Arrival::Ignored;
+            }
+        }
         let surface = match (&capture.surface, &capture.profile_identifier) {
             (Surface::Profile { tab, .. }, Some(identifier)) => {
                 let Some(handle) = self.feeds.profile_handle(identifier) else {
@@ -139,6 +148,7 @@ impl State {
                 filtered,
             },
             preferences: self.preferences.current().clone(),
+            trends: self.trends.clone(),
         }
     }
 
@@ -240,6 +250,7 @@ mod tests {
                 top: Some(Cursor(format!("top-after-{}", identifiers.join("-")))),
                 bottom: Some(Cursor(format!("bottom-after-{}", identifiers.join("-")))),
             },
+            trends: Vec::new(),
         }
     }
 
@@ -561,5 +572,25 @@ mod tests {
             state.permalink(&PostIdentifier(String::from("1"))),
             Some(String::new())
         );
+    }
+
+    #[test]
+    fn a_trend_capture_fills_the_snapshot_without_touching_the_feed() {
+        let mut state = ready();
+        let capture = Capture {
+            surface: Surface::default(),
+            header: None,
+            profile_identifier: None,
+            page: Page::default(),
+            trends: vec![Trend {
+                name: String::from("#slowweb"),
+                context: Some(String::from("Trending in Example")),
+                query: String::from("#slowweb"),
+            }],
+        };
+        assert_eq!(state.receive(&capture), Arrival::Ignored);
+        assert_eq!(state.snapshot().trends, capture.trends);
+        assert_eq!(identifiers(&state), ["1"]);
+        assert_eq!(state.snapshot().surface, Surface::default());
     }
 }

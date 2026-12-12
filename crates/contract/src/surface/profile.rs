@@ -16,6 +16,7 @@ pub(crate) fn header(_: &Request, body: &str) -> Result<Option<Capture>, Contrac
         page: Page::default(),
         header: Some(Header::Profile(profile)),
         profile_identifier: None,
+        trends: Vec::new(),
     }))
 }
 
@@ -64,5 +65,6 @@ fn read(request: &Request, body: &str, tab: ProfileTab) -> Result<Option<Capture
         page: timeline.page,
         header: None,
         profile_identifier: Some(AuthorIdentifier(identifier)),
+        trends: Vec::new(),
     }))
 }

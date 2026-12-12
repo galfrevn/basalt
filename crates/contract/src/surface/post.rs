@@ -32,6 +32,7 @@ pub(crate) fn detail(request: &Request, body: &str) -> Result<Option<Capture>, C
         page: page(request, conversation, &identifier),
         header: None,
         profile_identifier: None,
+        trends: Vec::new(),
     }))
 }
 
@@ -62,6 +63,7 @@ pub(crate) fn single(request: &Request, body: &str) -> Result<Option<Capture>, C
         },
         header: None,
         profile_identifier: None,
+        trends: Vec::new(),
     }))
 }
 

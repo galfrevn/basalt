@@ -13,6 +13,7 @@ import type {
   Profile,
   Snapshot,
   Surface,
+  Trend,
 } from "@basalt/sdk";
 
 const second = 1000;
@@ -928,8 +929,20 @@ const pageTexts = [
 
 const pageAuthors = [people.kit, people.sage, people.ari, people.noa, people.jules, people.tess];
 
-export function sampleNextPage(page: number, now = Date.now()): Entry[] {
-  return pageTexts.map((value, position) =>
+export function sampleNextPage(surface: Surface, page: number, now = Date.now()): Entry[] {
+  if (surface.kind === "search" && surface.tab === "people")
+    return samplePeople.map((draft) => {
+      const suffix = `_page${page}`;
+      return personEntry({
+        ...draft,
+        author: {
+          ...draft.author,
+          identifier: draft.author.identifier + suffix,
+          handle: draft.author.handle + suffix,
+        },
+      });
+    });
+  const entries = pageTexts.map((value, position) =>
     entry(
       compose(
         {
@@ -944,12 +957,100 @@ export function sampleNextPage(page: number, now = Date.now()): Entry[] {
       ),
     ),
   );
+  return surface.kind === "search" && surface.tab === "media"
+    ? entries.filter((item) => item.kind === "post" && item.post.media.length > 0)
+    : entries;
 }
 
 function surfaceSeed(surface: Surface): number {
   return [...surfaceKey(surface)].reduce((total, character) => total + character.charCodeAt(0), 0);
 }
 
+type PersonDraft = {
+  author: Author;
+  bio: string;
+  followers: number;
+  isFollowed: boolean;
+};
+
+const samplePeople: readonly PersonDraft[] = [
+  {
+    author: people.mara,
+    bio: "Quiet software, long walks and a kettle that is always on.",
+    followers: 18400,
+    isFollowed: true,
+  },
+  {
+    author: people.ellis,
+    bio: "Writing about calm interfaces and the craft of small tools, one page a day.",
+    followers: 920,
+    isFollowed: false,
+  },
+  {
+    author: people.noa,
+    bio: "Designer. I make things that wait for you instead of the other way around.",
+    followers: 43100,
+    isFollowed: true,
+  },
+  {
+    author: people.ines,
+    bio: "Maps, cafés and morning light. Mostly cafés.",
+    followers: 5400,
+    isFollowed: false,
+  },
+  {
+    author: people.remy,
+    bio: "Release notes for a small reading app. No streaks, no badges, no noise.",
+    followers: 12700,
+    isFollowed: true,
+  },
+  {
+    author: people.sage,
+    bio: "Notes on writing every morning, posted in the evening.",
+    followers: 2310,
+    isFollowed: false,
+  },
+  {
+    author: people.tess,
+    bio: "Photographs of the city from very high up.",
+    followers: 762,
+    isFollowed: false,
+  },
+  {
+    author: people.bartholomew,
+    bio: "Slow ceramics and slower mornings. The kiln is patient.",
+    followers: 330,
+    isFollowed: false,
+  },
+];
+
+function personEntry(draft: PersonDraft): Entry {
+  return {
+    kind: "person",
+    identifier: `person-${draft.author.handle}`,
+    person: {
+      identifier: draft.author.identifier,
+      name: draft.author.name,
+      handle: draft.author.handle,
+      avatar: draft.author.avatar,
+      bio: [text(draft.bio)],
+      isVerified: draft.author.isVerified,
+      followers: draft.followers,
+      isFollowed: draft.isFollowed,
+    },
+  };
+}
+
+const sampleTrends: Trend[] = [
+  { name: "#slowweb", context: "Trending in Example", query: "#slowweb" },
+  { name: "Paper Lanterns", context: "Arts · Trending", query: '"Paper Lanterns"' },
+  { name: "$TEA", context: "Business · Trending", query: "$TEA" },
+  { name: "Morning Fog", context: null, query: "Morning Fog" },
+  { name: "Quiet Software", context: "Technology · Trending", query: "Quiet Software" },
+  { name: "#FieldNotes", context: "Trending in Example", query: "#FieldNotes" },
+  { name: "Old Town", context: "Travel · Trending", query: "Old Town" },
+  { name: "Second Breakfast", context: "Food · Trending", query: "Second Breakfast" },
+];
 function ownerOf(handle: string): Author {
   return Object.values(people).find((candidate) => candidate.handle === handle) ?? people.mara;
 }
@@ -987,10 +1088,13 @@ export function sampleHeader(surface: Surface): Header | null {
 }
 
 export function sampleEntries(surface: Surface, now = Date.now()): Entry[] {
+  if (surface.kind === "search" && surface.tab === "people") return samplePeople.map(personEntry);
   if (surface.kind === "post") return conversation(surface.identifier, now);
   if (surface.kind === "notifications")
     return surface.tab === "mentions" ? sampleMentions(now) : sampleNotifications(now);
   const entries = timeline(now);
+  if (surface.kind === "search" && surface.tab === "media")
+    return entries.filter((item) => item.kind === "post" && item.post.media.length > 0);
   if (surface.kind === "home" && surface.tab === "forYou") return entries;
   const offset = surfaceSeed(surface) % entries.length;
   const rotated = [...entries.slice(offset), ...entries.slice(0, offset)].filter(
@@ -1066,5 +1170,6 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
       },
     },
     feed: { status: "ready", entries: timeline(now), filtered: filtered(now) },
+    trends: sampleTrends,
   };
 }

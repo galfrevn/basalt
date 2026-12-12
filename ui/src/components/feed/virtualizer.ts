@@ -114,7 +114,10 @@ export function createVirtualizer(initialHeight: number, overscanRatio: number):
       });
     },
     focusRow(key) {
-      const row = rows.get(key)?.firstElementChild;
+      const rowContainer = rows.get(key);
+      const row =
+        rowContainer?.querySelector<HTMLElement>("[data-selected]") ??
+        rowContainer?.firstElementChild;
       const focused = document.activeElement;
       if (scroller?.contains(focused) && row instanceof HTMLElement && !row.contains(focused))
         row.focus({ preventScroll: true });

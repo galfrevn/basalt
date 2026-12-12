@@ -28,6 +28,9 @@
 - home has for you and following tabs, switched from the app with `<` and `>`; names, avatars,
   mentions and posts open inside the app, the browser stays one `o` away, and the last eight
   feeds are kept so going back is instant
+- search has a field reached from anywhere with `/`, top, latest, people and media tabs, a
+  trending list before a query, person rows that open the profile and a three-column media grid
+- search media results support keyboard selection and continue loading across partial grid rows
 - profiles show the banner, avatar, name with its badge, bio with links and mentions, location,
   website and join date, the following and followers counts, and the posts, replies and media
   tabs, with the pinned post first; the profile in the sidebar is your own

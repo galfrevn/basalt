@@ -73,7 +73,7 @@ export function createPreview(session: Session = "signedIn"): Transport {
             ? surface.tab === "mentions"
               ? sampleNextMentions(request)
               : sampleNextNotifications(request)
-            : sampleNextPage(request);
+            : sampleNextPage(surface, request);
       settle(surface, { ...feed, status: "ready", entries: [...feed.entries, ...more] });
     },
     browse: async (post) => {

@@ -3,8 +3,8 @@ use std::path::Path;
 
 use basalt_contract::Contract;
 use basalt_model::{
-    Entry, Fragment, HomeTab, Line, Location, Media, NotificationsTab, Page, Photo, PostEntry,
-    PostIdentifier, ProfileTab, Site, Surface, Video,
+    Cursor, Entry, Fragment, HomeTab, Line, Location, Media, NotificationsTab, Page, Photo,
+    PostEntry, PostIdentifier, ProfileTab, SearchTab, Site, Surface, Video,
 };
 
 mod support;
@@ -23,6 +23,33 @@ fn fixture(name: &str) -> String {
         .join("../../fixtures/timeline")
         .join(format!("{name}.json"));
     fs::read_to_string(path).expect("the fixture exists")
+}
+
+fn search_fixture(name: &str) -> String {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/search")
+        .join(format!("{name}.json"));
+    fs::read_to_string(path).expect("the fixture exists")
+}
+
+fn explore_fixture(name: &str) -> String {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/explore")
+        .join(format!("{name}.json"));
+    fs::read_to_string(path).expect("the fixture exists")
+}
+
+fn search_address(product: &str) -> String {
+    search_address_with(product, None)
+}
+
+fn search_address_with(product: &str, cursor: Option<&str>) -> String {
+    let cursor = cursor
+        .map(|value| format!(r#","cursor":"{value}""#))
+        .unwrap_or_default();
+    let variables = format!(r#"{{"product":"{product}","rawQuery":"calm"{cursor}}}"#);
+    let encoded: String = url::form_urlencoded::byte_serialize(variables.as_bytes()).collect();
+    format!("https://api.x.com/graphql/hash/SearchByRawQuery?variables={encoded}")
 }
 
 fn profile_fixture(name: &str) -> String {
@@ -773,10 +800,94 @@ fn quoted_mentions_are_posts_and_actual_quotes_are_rows_only_on_all() {
 }
 
 #[test]
+fn a_search_operation_maps_each_product_to_its_surface() {
+    let cases = [
+        ("Top", "top", SearchTab::Top),
+        ("Latest", "top", SearchTab::Latest),
+        ("People", "people", SearchTab::People),
+        ("Media", "media", SearchTab::Media),
+    ];
+    for (product, name, tab) in cases {
+        let capture = Contract
+            .read(&search_address(product), &search_fixture(name))
+            .expect("the page parses")
+            .expect("the search operation is read");
+        assert_eq!(
+            capture.surface,
+            Surface::Search {
+                query: String::from("calm"),
+                tab
+            },
+            "{product}"
+        );
+        assert!(!capture.page.entries.is_empty(), "{product}");
+    }
+}
+
+#[test]
+fn an_unsupported_or_missing_product_is_ignored() {
+    for product in ["Unknown", "Setings", ""] {
+        let result = Contract
+            .read(&search_address(product), &search_fixture("top"))
+            .expect("the page parses");
+        assert!(result.is_none(), "the product {product} is ignored");
+    }
+    let result = Contract
+        .read(
+            "https://api.x.com/graphql/hash/SearchByRawQuery?variables=%7B%7D",
+            &search_fixture("top"),
+        )
+        .expect("the missing product is ignored");
+    assert!(result.is_none());
+}
+
+#[test]
+fn a_media_search_keeps_only_posts_with_media() {
+    let mut body: serde_json::Value =
+        serde_json::from_str(&search_fixture("media")).expect("the fixture parses");
+    body["data"]["search_by_raw_query"]["search_timeline"]["timeline"]["instructions"][2]["entries"]
+        [2]["content"]["items"][0]["item"]["content"]["tweet_results"]["result"]["media_entities2"] =
+        serde_json::json!([]);
+    let body = body.to_string();
+    let capture = Contract
+        .read(&search_address("Media"), &body)
+        .expect("the page parses")
+        .expect("the media search is read");
+    assert_eq!(capture.page.entries.len(), 1);
+    for entry in &capture.page.entries {
+        match entry {
+            basalt_model::Entry::Post(entry) => {
+                assert!(
+                    !entry.post.media.is_empty(),
+                    "{} has media",
+                    entry.identifier.0
+                );
+            }
+            _ => panic!("a media tab entry is a post"),
+        }
+    }
+}
+
+#[test]
+fn a_search_page_carries_the_cursor_it_asked_for() {
+    let capture = Contract
+        .read(
+            &search_address_with("Top", Some("DAACCgACSearchBottom0001")),
+            &search_fixture("top"),
+        )
+        .expect("the page parses")
+        .expect("the search operation is read");
+    assert_eq!(
+        capture.page.requested,
+        Some(Cursor(String::from("DAACCgACSearchBottom0001")))
+    );
+}
+
+#[test]
 fn the_hook_watches_every_read_operation() {
     let hook = Contract.hook().expect("the hook is built");
     assert!(hook.ends_with(
-        r#"(["HomeTimeline","HomeLatestTimeline","HomeLatestTimelineQuery","UserByScreenName","UserOriginalsTimeline","UserRepliesTimeline","UserVideoTimeline","TweetDetail","TweetResultByRestId","NotificationsTimeline"]);"#
+        r#"(["HomeTimeline","HomeLatestTimeline","HomeLatestTimelineQuery","SearchByRawQuery","ExploreSidebar","ExplorePage","exploreSidebarQuery","explorePageQuery","UserByScreenName","UserOriginalsTimeline","UserRepliesTimeline","UserVideoTimeline","TweetDetail","TweetResultByRestId","NotificationsTimeline"]);"#
     ));
 }
 
@@ -863,6 +974,19 @@ fn the_posts_tab_carries_its_pinned_post_once() {
             .iter()
             .all(|entry| !post_entry(entry).is_pinned)
     );
+}
+
+#[test]
+fn a_trend_operation_carries_its_trends_and_no_page() {
+    let capture = Contract
+        .read(
+            "https://api.x.com/graphql/hash/ExploreSidebar",
+            &explore_fixture("sidebar"),
+        )
+        .expect("the page parses")
+        .expect("the trend operation is read");
+    assert!(!capture.trends.is_empty());
+    assert_eq!(capture.page, Page::default());
 }
 
 #[test]
