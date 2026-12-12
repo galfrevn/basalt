@@ -1,6 +1,7 @@
 use basalt_model::{
     Entry, EntryIdentifier, FeedStatus, Header, Page, Post, PostEntry, PostIdentifier, Surface,
 };
+use std::time::SystemTime;
 
 use super::store::{Arrival, Store, is_empty};
 use crate::action::each_post;
@@ -12,6 +13,7 @@ pub struct Slot {
     pub status: FeedStatus,
     pub store: Store,
     pub header: Option<Header>,
+    pub updated_at: Option<SystemTime>,
 }
 
 impl Slot {
@@ -21,11 +23,15 @@ impl Slot {
             status: FeedStatus::Loading,
             store: Store::new(),
             header: None,
+            updated_at: None,
         }
     }
 
     fn receive(&mut self, page: &Page) -> Arrival {
         let arrival = self.store.receive(page);
+        if !matches!(arrival, Arrival::Ignored) {
+            self.updated_at = Some(SystemTime::now());
+        }
         if matches!(arrival, Arrival::Replace | Arrival::Append) {
             self.status = FeedStatus::Ready;
         }
@@ -52,6 +58,10 @@ impl Cache {
 
     pub fn current_mut(&mut self) -> &mut Slot {
         &mut self.slots[0]
+    }
+
+    pub fn get(&self, surface: &Surface) -> Option<&Slot> {
+        self.slots.iter().find(|slot| &slot.surface == surface)
     }
 
     pub fn open(&mut self, surface: Surface) {

@@ -173,6 +173,10 @@ impl<S: Site, R: Runtime> Engine<S, R> {
         self.shared.state().export(identifiers, format)
     }
 
+    pub fn cached_feed(&self, surface: &Surface) -> Result<Option<String>, EngineError> {
+        self.shared.state().cached_feed(surface)
+    }
+
     pub fn set_theme(&self, theme: String) -> Result<(), EngineError> {
         Ok(self
             .shared

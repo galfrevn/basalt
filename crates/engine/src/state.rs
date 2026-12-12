@@ -298,6 +298,38 @@ impl State {
             .collect();
         Ok(crate::export::render(&posts?, format)?)
     }
+
+    pub fn cached_feed(&self, surface: &Surface) -> Result<Option<String>, crate::EngineError> {
+        let Some(slot) = self.feeds.get(surface) else {
+            return Ok(None);
+        };
+        if slot.updated_at.is_none() {
+            return Ok(None);
+        }
+        let posts = slot
+            .store
+            .entries()
+            .iter()
+            .filter(|entry| self.rules.apply(entry).is_none())
+            .filter_map(|entry| match entry {
+                Entry::Post(entry) => Some(&entry.post),
+                Entry::Notification(entry) => {
+                    let post = entry.notification.post.as_ref()?;
+                    let candidate = Entry::Post(basalt_model::PostEntry {
+                        identifier: entry.identifier.clone(),
+                        post: post.clone(),
+                        reposted_by: None,
+                        is_promoted: false,
+                        is_pinned: false,
+                        line: None,
+                    });
+                    self.rules.apply(&candidate).is_none().then_some(post)
+                }
+                _ => None,
+            })
+            .collect::<Vec<_>>();
+        Ok(Some(crate::export::json_array(&posts)?))
+    }
 }
 
 #[cfg(test)]
@@ -418,6 +450,70 @@ mod tests {
         }
         state.receive(&page(&["1"], None));
         state
+    }
+
+    #[test]
+    fn a_cached_feed_export_excludes_filtered_entries_without_changing_the_open_surface() {
+        let mut state = state();
+        let mut capture = captured(following(), &["visible", "hidden"], None);
+        if let Entry::Post(post) = &mut capture.page.entries[1] {
+            post.is_promoted = true;
+        }
+        state.receive(&capture);
+        let output = state.cached_feed(&following()).unwrap().unwrap();
+        assert!(output.contains("visible"));
+        assert!(!output.contains("hidden"));
+        assert!(output.trim_start().starts_with('['));
+        assert_eq!(state.surface(), &Surface::default());
+        assert!(state.cached_feed(&Surface::Bookmarks).unwrap().is_none());
+    }
+
+    #[test]
+    fn an_unanswered_surface_is_not_a_cached_feed() {
+        let mut state = state();
+        assert!(state.give_up_opening(&Surface::default()));
+        assert!(state.cached_feed(&Surface::default()).unwrap().is_none());
+        state.receive(&page(&[], None));
+        assert_eq!(
+            state.cached_feed(&Surface::default()).unwrap().unwrap(),
+            "[]"
+        );
+    }
+
+    #[test]
+    fn a_cached_notification_feed_exports_only_unfiltered_posts() {
+        let mut state = state();
+        let surface = Surface::Notifications {
+            tab: basalt_model::NotificationsTab::All,
+        };
+        let notification = |identifier: &str, text: &str| {
+            let Entry::Post(mut entry) = entry(identifier) else {
+                unreachable!();
+            };
+            entry.post.text = vec![Fragment::Text { text: text.into() }];
+            Entry::Notification(basalt_model::NotificationEntry {
+                identifier: EntryIdentifier(identifier.into()),
+                notification: basalt_model::Notification {
+                    identifier: basalt_model::NotificationIdentifier(identifier.into()),
+                    kind: basalt_model::NotificationKind::Mentioned,
+                    people: vec![],
+                    people_count: 0,
+                    message: vec![],
+                    created_at: String::new(),
+                    post: Some(entry.post),
+                    target: None,
+                },
+            })
+        };
+        let mut capture = captured(surface.clone(), &[], None);
+        capture.page.entries = vec![
+            notification("visible", "calm"),
+            notification("hidden", "giveaway"),
+        ];
+        state.receive(&capture);
+        let output = state.cached_feed(&surface).unwrap().unwrap();
+        assert!(output.contains("visible"));
+        assert!(!output.contains("hidden"));
     }
 
     #[test]
