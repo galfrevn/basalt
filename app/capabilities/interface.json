@@ -19,6 +19,9 @@
     "allow-set-font",
     "allow-set-text-size",
     "allow-set-disabled-plugins",
+    "allow-bridge-status",
+    "allow-set-bridge-enabled",
+    "allow-regenerate-bridge-token",
     "allow-set-layout",
     "allow-set-words"
   ]

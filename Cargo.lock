@@ -234,14 +234,18 @@ checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
 name = "basalt-app"
 version = "0.1.0"
 dependencies = [
+ "basalt-bridge",
  "basalt-contract",
  "basalt-engine",
  "basalt-model",
  "log",
+ "serde",
+ "serde_json",
  "tauri",
  "tauri-build",
  "tauri-plugin-log",
  "tauri-plugin-opener",
+ "tempfile",
 ]
 
 [[package]]

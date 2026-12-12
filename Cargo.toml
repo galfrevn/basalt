@@ -12,6 +12,7 @@ publish = false
 basalt-model = { path = "crates/model" }
 basalt-contract = { path = "crates/contract" }
 basalt-engine = { path = "crates/engine" }
+basalt-bridge = { path = "crates/bridge" }
 getrandom = "0.3"
 httparse = "1"
 log = "0.4"
