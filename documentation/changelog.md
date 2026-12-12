@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- an optional mcp server lets agents list, read and search cached feeds, posts and author threads,
+  and the local bridge settings copy its configuration
 - voiceover announces the focus mode hint once and stops reading it after it fades
 - tab moves once per post author instead of stopping on both the avatar and the name
 - with reduce motion on, the command palette and delayed spinners appear and leave without fading

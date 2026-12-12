@@ -39,6 +39,9 @@ curl --fail --silent --show-error -H "Authorization: Bearer $BRIDGE_TOKEN" \
   "$address/v1/feed?surface=home-for-you"
 ```
 
+Agents that speak the Model Context Protocol can use the [MCP server](mcp.md) instead of these
+requests.
+
 ## Security
 
 The listener binds only to `127.0.0.1`, not other interfaces. Every request needs the bearer token;

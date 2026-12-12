@@ -41,7 +41,8 @@ the export, identifiers or post address. The inspector follows selection and clo
 The browser preview uses invented sample data. Language is shown as unknown when unavailable.
 
 The optional, off-by-default [local bridge](bridge.md) lets agents and scripts read already cached
-posts without navigating the site or performing actions.
+posts without navigating the site or performing actions. The [MCP server](mcp.md) gives agents the
+same reads as tools.
 
 Long posts can be expanded in place with Show more. Feed images use variants sized for their
 display, and other screens are prepared after Home appears.
@@ -141,6 +142,7 @@ To check the contract against real recorded responses, point `BASALT_RECORDED` a
 - `crates/contract` the site's responses turned into the model
 - `crates/engine` the site webview, the feed, the filter and the session
 - `crates/bridge` the authenticated, read-only local listener
+- `crates/mcp` the MCP server that reads through the bridge
 - `fixtures` synthetic responses for tests, in the site's real shape; real recordings stay in the
   git-ignored `fixtures/recorded`
 - `documentation` the guide, the changelog and the decisions
