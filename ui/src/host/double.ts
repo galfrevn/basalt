@@ -107,6 +107,11 @@ export function createTransport(): TransportDouble {
     setTheme: async () => {},
     setAccent: async () => {},
     setFont: async () => {},
+    setCodeFont: async () => {},
+    fonts: async () => ({
+      body: { curated: [{ identifier: "system", title: "System" }], installed: [] },
+      code: { curated: [{ identifier: "mono", title: "SF Mono" }], installed: [] },
+    }),
     setTextSize: async () => {},
     setDisabledPlugins: async () => {},
     bridgeStatus: async () => null,

@@ -1,4 +1,5 @@
 import type { Theme } from "@basalt/sdk";
+import { fontFamily } from "@/styles/fonts";
 
 let appliedTokens: readonly string[] = [];
 const palettes = new Set(["light", "dark", "dim", "midnight", "paper", "slate"]);
@@ -11,6 +12,13 @@ export function applyTheme(theme: Theme): void {
   const tokens = Object.entries(theme.tokens ?? {});
   for (const [token, value] of tokens) root.style.setProperty(`--${token}`, value);
   appliedTokens = tokens.map(([token]) => token);
+}
+
+export function applyFonts(font: string, codeFont: string): void {
+  if (typeof document === "undefined") return;
+  const root = document.documentElement;
+  root.style.setProperty("--font-body", fontFamily(font, "body"));
+  root.style.setProperty("--font-code", fontFamily(codeFont, "code"));
 }
 
 export function prefersReducedMotion(): boolean {

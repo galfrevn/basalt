@@ -703,7 +703,10 @@ describe("host", () => {
   });
   test("changing text size applies it and sends it to the core", async () => {
     const previous = globalThis.document;
-    const root = { dataset: {} as Record<string, string> };
+    const root = {
+      dataset: {} as Record<string, string>,
+      style: { setProperty() {} },
+    };
     Object.defineProperty(globalThis, "document", {
       configurable: true,
       value: { documentElement: root },
@@ -723,31 +726,50 @@ describe("host", () => {
       Object.defineProperty(globalThis, "document", { configurable: true, value: previous });
     }
   });
-  test("changing the font applies it and sends it to the core", async () => {
+  test("changing the fonts updates the font variables and sends them to the core", async () => {
     const previous = globalThis.document;
-    const root = { dataset: {} as Record<string, string> };
+    const properties = new Map<string, string>();
+    const root = {
+      dataset: {} as Record<string, string>,
+      style: {
+        setProperty(name: string, value: string) {
+          properties.set(name, value);
+        },
+      },
+    };
     Object.defineProperty(globalThis, "document", {
       configurable: true,
       value: { documentElement: root },
     });
     try {
       const connection = createTransport();
-      let saved = "";
+      const saved: string[] = [];
       connection.setFont = async (font) => {
-        saved = font;
+        saved.push(font);
+      };
+      connection.setCodeFont = async (codeFont) => {
+        saved.push(codeFont);
       };
       const host = createHost(connection);
       await host.start();
+      await host.appearance.setFont("Iowan Old Style");
+      expect(properties.get("--font-body")).toStartWith('"Iowan Old Style", ');
+      await host.appearance.setCodeFont("mono");
+      expect(properties.get("--font-code")).toBe("var(--font-choice-mono)");
       await host.appearance.setFont("serif");
-      expect(root.dataset.font).toBe("serif");
-      expect(saved).toBe("serif");
+      expect(properties.get("--font-body")).toBe("var(--font-choice-serif)");
+      expect(properties.get("--font-code")).toBe("var(--font-choice-mono)");
+      expect(saved).toEqual(["Iowan Old Style", "mono", "serif"]);
     } finally {
       Object.defineProperty(globalThis, "document", { configurable: true, value: previous });
     }
   });
   test("changing the accent applies it and sends it to the core", async () => {
     const previous = globalThis.document;
-    const root = { dataset: {} as Record<string, string> };
+    const root = {
+      dataset: {} as Record<string, string>,
+      style: { setProperty() {} },
+    };
     Object.defineProperty(globalThis, "document", {
       configurable: true,
       value: { documentElement: root },

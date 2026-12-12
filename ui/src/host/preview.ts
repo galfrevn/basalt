@@ -4,6 +4,8 @@ import {
   type Action,
   type Entry,
   type Feed,
+  type FontCatalog,
+  type FontChoice,
   type Post,
   type PostIdentifier,
   type Position,
@@ -25,6 +27,19 @@ import {
 import type { Transport } from "./transport";
 
 const arrival = 400;
+const suggestedBody: readonly FontChoice[] = [
+  { identifier: "system", title: "System" },
+  { identifier: "serif", title: "New York" },
+  { identifier: "rounded", title: "SF Pro Rounded" },
+  ...["Helvetica Neue", "Avenir Next", "Charter", "Iowan Old Style", "Georgia", "Palatino"].map(
+    (family) => ({ identifier: family, title: family }),
+  ),
+  { identifier: "mono", title: "SF Mono" },
+];
+const suggestedCode: readonly FontChoice[] = [
+  { identifier: "mono", title: "SF Mono" },
+  ...["Menlo", "Monaco", "Courier New"].map((family) => ({ identifier: family, title: family })),
+];
 const refresh = 20_000;
 const failingEvery = 7;
 
@@ -385,6 +400,9 @@ export function createPreview(
     setAccent: async (accent) =>
       update({ ...current, preferences: { ...current.preferences, accent } }),
     setFont: async (font) => update({ ...current, preferences: { ...current.preferences, font } }),
+    setCodeFont: async (codeFont) =>
+      update({ ...current, preferences: { ...current.preferences, codeFont } }),
+    fonts: async () => previewFonts(),
     setTextSize: async (textSize) =>
       update({ ...current, preferences: { ...current.preferences, textSize } }),
     setDisabledPlugins: async (disabledPlugins) =>
@@ -488,5 +506,12 @@ export function createPreview(
       const preferences = { ...current.preferences, mutedHandles };
       update({ ...current, preferences });
     },
+  };
+}
+
+function previewFonts(): FontCatalog {
+  return {
+    body: { curated: [...suggestedBody], installed: [] },
+    code: { curated: [...suggestedCode], installed: [] },
   };
 }

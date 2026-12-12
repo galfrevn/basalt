@@ -4,6 +4,7 @@ import type {
   Destination,
   Disposable,
   EntryIdentifier,
+  FontCatalog,
   Listener,
   Media,
   Panel,
@@ -18,7 +19,7 @@ import type {
 import { isSameSurface, shownSurface, surfaceKey } from "@basalt/sdk";
 
 import { createCommands, type ListedCommand } from "./commands";
-import { applyTheme } from "./document";
+import { applyFonts, applyTheme } from "./document";
 import { createNavigation } from "./navigation";
 import { findPost } from "./posts";
 import { createNotices, type Notices } from "./notice";
@@ -97,6 +98,8 @@ export interface ApplicationHost {
   readonly appearance: {
     setAccent(accent: string): Promise<void>;
     setFont(font: string): Promise<void>;
+    setCodeFont(codeFont: string): Promise<void>;
+    fonts(): Promise<FontCatalog>;
     setTextSize(textSize: string): Promise<void>;
   };
   readonly plugins: {
@@ -210,9 +213,9 @@ export function createHost(transport: Transport, report: Report = () => {}): App
     if (disabledPlugins.has("inspector")) inspector.set(false);
     if (typeof document !== "undefined") {
       document.documentElement.dataset.accent = next.preferences.accent;
-      document.documentElement.dataset.font = next.preferences.font;
       document.documentElement.dataset.textSize = next.preferences.textSize;
     }
+    applyFonts(next.preferences.font, next.preferences.codeFont);
     snapshot.set(reconcile(snapshot.value, next));
     if (disabledPlugins.has("focus") && snapshot.value.preferences.layout.isFocusMode)
       void host.layout.update({ isFocusMode: false });
@@ -547,11 +550,18 @@ export function createHost(transport: Transport, report: Report = () => {}): App
         await attempt(() => transport.setTextSize(textSize), "The text size could not be saved.");
       },
       async setFont(font) {
-        if (typeof document !== "undefined") document.documentElement.dataset.font = font;
         const { preferences } = snapshot.value;
+        applyFonts(font, preferences.codeFont);
         snapshot.set({ ...snapshot.value, preferences: { ...preferences, font } });
         await attempt(() => transport.setFont(font), "The font could not be saved.");
       },
+      async setCodeFont(codeFont) {
+        const { preferences } = snapshot.value;
+        applyFonts(preferences.font, codeFont);
+        snapshot.set({ ...snapshot.value, preferences: { ...preferences, codeFont } });
+        await attempt(() => transport.setCodeFont(codeFont), "The code font could not be saved.");
+      },
+      fonts: () => transport.fonts(),
       async setAccent(accent) {
         if (typeof document !== "undefined") document.documentElement.dataset.accent = accent;
         const { preferences } = snapshot.value;
