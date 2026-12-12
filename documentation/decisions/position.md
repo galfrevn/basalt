@@ -20,6 +20,8 @@ without loading older pages automatically or moving every row when newer posts a
   filtered post does not trigger later pagination or a delayed restore.
 - The engine also keeps the newest row seen on each tab. If visible posts precede it, the
   snapshot identifies its row and the interface overlays a divider without changing row heights.
+- The interface reports the rows 200 milliseconds after scrolling settles, and at once when the
+  page is hidden or left, so the engine's flush on window close and exit sees the latest rows.
 - Each stored row carries a rank that follows the shown order and survives pages added above or
   below. A position report compares the ranks of the reported row and the seen row, so it costs
   a few lookups and never runs the filter over the feed.

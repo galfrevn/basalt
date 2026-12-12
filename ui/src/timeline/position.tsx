@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef, type RefObject } from "react";
 import type { Virtualizer } from "@/components/feed/virtualizer";
+import { watchReports } from "./report";
 
 export interface ReadingPosition {
   restore: { key: string; offset: number; scope: string } | null;
@@ -109,8 +110,7 @@ export function useReadingPosition<Item>(
   useEffect(() => {
     const element = scroller?.current;
     if (!element || !position || !isActive) return;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const report = () => {
+    return watchReports(element, window, document, () => {
       if (position.restore) return;
       const { anchor, last } = virtualizer.span;
       const rows = items.slice(anchor, last + 1).map((item) => {
@@ -121,22 +121,6 @@ export function useReadingPosition<Item>(
         };
       });
       if (rows.length > 0) position.report(rows);
-    };
-    const schedule = () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        timer = undefined;
-        report();
-      }, 200);
-    };
-    element.addEventListener("scroll", schedule, { passive: true });
-    schedule();
-    return () => {
-      element.removeEventListener("scroll", schedule);
-      if (timer !== undefined) {
-        clearTimeout(timer);
-        report();
-      }
-    };
+    });
   }, [scroller, position, isActive, virtualizer, items, identify]);
 }
