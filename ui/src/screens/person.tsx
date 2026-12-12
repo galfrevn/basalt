@@ -19,9 +19,13 @@ function Bio({ bio }: { bio: Fragment[] }) {
 
 export const PersonRow = memo(function PersonRow({
   entry,
+  position,
+  total,
   isSelected,
 }: {
   entry: PersonEntry;
+  position: number;
+  total: number;
   isSelected: boolean;
 }) {
   const host = useHost();
@@ -36,6 +40,8 @@ export const PersonRow = memo(function PersonRow({
       data-selected={isSelected || undefined}
       aria-label={`${person.name}, @${person.handle}`}
       aria-current={isSelected || undefined}
+      aria-posinset={position}
+      aria-setsize={total}
       tabIndex={0}
       onClick={(event) => {
         if ((event.target as HTMLElement).closest("a, button")) return;

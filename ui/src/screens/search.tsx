@@ -59,7 +59,14 @@ function renderPost(entry: Entry, row: FeedRow): ReactNode {
 }
 
 function renderPerson(entry: Entry, row: FeedRow): ReactNode {
-  return entry.kind === "person" ? <PersonRow entry={entry} isSelected={row.isSelected} /> : null;
+  return entry.kind === "person" ? (
+    <PersonRow
+      entry={entry}
+      position={row.position}
+      total={row.total}
+      isSelected={row.isSelected}
+    />
+  ) : null;
 }
 
 function gridRows(entries: Entry[]): PostItem[][] {
