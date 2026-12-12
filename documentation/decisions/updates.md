@@ -12,7 +12,7 @@ marker. Tauri delivers an event by evaluating a script with the payload written 
 interface thread parsed the whole feed and then walked all of it to keep the identity of the posts
 that did not change. In a scenario of a first page and nine more pages of 20 posts, each with its
 loading state, then a repeated capture and a position report, the engine sent 21 snapshots totaling
-2,875,744 bytes, the last ones 239 kB each. Two changes in the same frame were sent as two
+2,884,918 bytes, the last ones 239 kB each. Two changes in the same frame were sent as two
 snapshots. The filter also ran every rule on every entry for every snapshot, and normalized every
 phrase again for every entry.
 
@@ -33,17 +33,32 @@ phrase again for every entry.
   at the first identical reference.
 - The filter remembers the verdict for each entry by identifier until a rule changes: words, hidden
   posts or muted accounts. Phrases are normalized once when the rules change.
+- A field added to the snapshot cannot be left out of updates by accident. The outbox destructures
+  the snapshot and the feed without a rest pattern, so a new field does not compile until it is
+  compared, and the interface ends its switch over changes with a `never` check. A test drives the
+  engine through resume, sign in, pages, the digest, a failed action, a hidden post, a return to a
+  feed, folding a conversation and the assistant settings; after every step the updates applied to
+  the last published snapshot must equal a fresh one, and the fields that changed must cover every
+  key the snapshot serializes.
 
 ## Consequences
 
-In the scenario above the interface receives 20 updates totaling 318,878 bytes instead of 2,875,744
-(89 percent less). A loading state goes from the whole feed, 24 to 239 kB, to 127 bytes; a repeated
-capture sends nothing; a position report sends 600 bytes. Evaluating the event script and applying
-it, measured in JavaScriptCore through Bun as the fastest of 30 runs, falls from 7.15 ms to 0.67 ms
-over the scenario, and the most expensive single event from 0.63 ms to 0.08 ms. Building a snapshot
-of 200 entries takes 0.20 ms instead of 1.43 ms once their verdicts are known, and an appended page
-filters only its own entries. These Rust timings are the fastest of 40 runs on a machine under
-heavy load from other builds.
+In the scenario above the interface receives 20 updates totaling 319,304 bytes instead of 2,884,918
+(89 percent less). A loading state goes from the whole feed, 25 to 240 kB, to 127 bytes; a repeated
+capture sends nothing; a position report sends 1,026 bytes, mostly the preferences that hold the
+seen marker. Evaluating the event script and applying it, measured in JavaScriptCore through Bun as
+the fastest of 30 runs on the same scenario before the history and font preferences were added,
+falls from 7.15 ms to 0.67 ms over the scenario, and the most expensive single event from 0.63 ms
+to 0.08 ms.
+
+In a release build, as the fastest of 40 runs over a feed of 200 entries (192 shown, 8 filtered),
+building the snapshot takes 98 microseconds instead of 394 without the verdict cache, and an
+appended page filters only its own entries. Serializing the whole snapshot takes 143 microseconds;
+the delivery thread instead compares and serializes the update for an appended page in 119
+microseconds, 29,412 bytes, and for a loading state in 77 microseconds, 127 bytes. The engine's own
+work for an appended page therefore falls from 537 to 217 microseconds. Reading one timeline
+response of 168 entries and 1.37 MB takes 3.84 ms at best and 3.97 ms at the median of 60 rounds
+(`cargo bench -p basalt-contract`). These ran while other builds shared the machine.
 
 The engine pays for a deep comparison of the feed on its delivery thread, off the interface thread
 and at most once per frame. A change made right after another one reaches the interface up to one
