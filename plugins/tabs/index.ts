@@ -12,6 +12,7 @@ function step(context: Context, offset: number) {
 export const tabs = definePlugin({
   identifier: "tabs",
   title: "Tabs",
+  description: "Move between tabs with the keyboard.",
   setup(context) {
     context.commands.register({
       identifier: "tab.previous",

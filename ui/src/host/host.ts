@@ -58,6 +58,10 @@ export interface ApplicationHost {
     setFont(font: string): Promise<void>;
     setTextSize(textSize: string): Promise<void>;
   };
+  readonly plugins: {
+    list(): readonly Plugin[];
+    setEnabled(identifier: string, isEnabled: boolean): Promise<void>;
+  };
   readonly links: { open(address: string): Promise<void> };
   readonly transport: Transport;
   readonly failure: Store<string | null>;
@@ -77,6 +81,7 @@ const initial: Snapshot = {
     accent: "blue",
     font: "system",
     textSize: "medium",
+    disabledPlugins: [],
     layout: {
       isSidebarCollapsed: false,
       width: "comfortable",
@@ -104,6 +109,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
     entries: snapshot.value.feed.entries,
   }));
   const activePlugins = new Set<string>();
+  const registeredPlugins = new Map<string, { plugin: Plugin; activation?: Disposable }>();
   let opened: Surface | null = null;
 
   const selected = () => selections.value.get(surfaceKey(snapshot.value.surface)) ?? null;
@@ -280,9 +286,55 @@ export function createHost(transport: Transport, report: Report = () => {}): App
         await attempt(() => transport.setAccent(accent), "The accent could not be saved.");
       },
     },
+    plugins: {
+      list: () => [...registeredPlugins.values()].map(({ plugin }) => plugin),
+      async setEnabled(identifier, isEnabled) {
+        const record = registeredPlugins.get(identifier);
+        if (!record || record.plugin.isRequired) return;
+        const { preferences } = snapshot.value;
+        const disabledPlugins = preferences.disabledPlugins.filter((item) => item !== identifier);
+        if (!isEnabled) disabledPlugins.push(identifier);
+        if (isEnabled && !record.activation) {
+          const activation = start(record.plugin);
+          if (activation) record.activation = activation;
+        }
+        if (!isEnabled) {
+          record.activation?.dispose();
+          delete record.activation;
+        }
+        snapshot.set({ ...snapshot.value, preferences: { ...preferences, disabledPlugins } });
+        await attempt(
+          () => transport.setDisabledPlugins(disabledPlugins),
+          "The plugins could not be saved.",
+        );
+      },
+    },
     activate(plugins) {
-      const started = plugins.flatMap((plugin) => start(plugin) ?? []);
-      return { dispose: () => started.forEach((plugin) => plugin.dispose()) };
+      const registered: string[] = [];
+      for (const plugin of plugins) {
+        if (registeredPlugins.has(plugin.identifier)) {
+          report(`The plugin "${plugin.identifier}" was ignored: it is already active.`);
+          continue;
+        }
+        const record: { plugin: Plugin; activation?: Disposable } = { plugin };
+        registeredPlugins.set(plugin.identifier, record);
+        registered.push(plugin.identifier);
+        if (
+          plugin.isRequired ||
+          !snapshot.value.preferences.disabledPlugins.includes(plugin.identifier)
+        ) {
+          const activation = start(plugin);
+          if (activation) record.activation = activation;
+        }
+      }
+      return {
+        dispose: () => {
+          for (const identifier of registered) {
+            registeredPlugins.get(identifier)?.activation?.dispose();
+            registeredPlugins.delete(identifier);
+          }
+        },
+      };
     },
     async start() {
       let received = false;

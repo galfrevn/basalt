@@ -10,6 +10,8 @@ function selectedPost(context: Context): Post | undefined {
 export const navigation = definePlugin({
   identifier: "navigation",
   title: "Navigation",
+  description: "Move through posts and open them.",
+  isRequired: true,
   setup(context) {
     context.commands.register({
       identifier: "selection.next",

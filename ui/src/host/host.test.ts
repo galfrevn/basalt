@@ -16,6 +16,63 @@ function command(identifier: string, keys: readonly string[] = []) {
 }
 
 describe("host", () => {
+  test("disabling a plugin disposes its commands and enabling restores them", async () => {
+    const host = createHost(createTransport());
+    await host.start();
+    host.activate([
+      definePlugin({
+        identifier: "optional",
+        title: "Optional",
+        description: "An optional plugin",
+        setup: (context) => {
+          context.commands.register(command("optional.command"));
+        },
+      }),
+    ]);
+    expect(host.commands.list().some((item) => item.identifier === "optional.command")).toBe(true);
+    await host.plugins.setEnabled("optional", false);
+    expect(host.commands.list().some((item) => item.identifier === "optional.command")).toBe(false);
+    await host.plugins.setEnabled("optional", true);
+    expect(host.commands.list().some((item) => item.identifier === "optional.command")).toBe(true);
+  });
+
+  test("a required plugin cannot be disabled", async () => {
+    const host = createHost(createTransport());
+    await host.start();
+    host.activate([
+      definePlugin({
+        identifier: "required",
+        title: "Required",
+        isRequired: true,
+        setup: (context) => {
+          context.commands.register(command("required.command"));
+        },
+      }),
+    ]);
+    await host.plugins.setEnabled("required", false);
+    expect(host.commands.list().some((item) => item.identifier === "required.command")).toBe(true);
+    expect(host.snapshot.preferences.disabledPlugins).not.toContain("required");
+  });
+
+  test("a saved disabled plugin does not start", async () => {
+    const connection = createTransport();
+    connection.snapshot = async () => ({
+      ...snapshot,
+      preferences: { ...snapshot.preferences, disabledPlugins: ["optional"] },
+    });
+    const host = createHost(connection);
+    await host.start();
+    host.activate([
+      definePlugin({
+        identifier: "optional",
+        title: "Optional",
+        setup: (context) => {
+          context.commands.register(command("optional.command"));
+        },
+      }),
+    ]);
+    expect(host.commands.list().some((item) => item.identifier === "optional.command")).toBe(false);
+  });
   test("changing text size applies it and sends it to the core", async () => {
     const previous = globalThis.document;
     const root = { dataset: {} as Record<string, string> };

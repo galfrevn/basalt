@@ -68,6 +68,7 @@ fn main() {
             commands::set_accent,
             commands::set_font,
             commands::set_text_size,
+            commands::set_disabled_plugins,
             commands::set_layout,
             commands::set_words,
             commands::capture,

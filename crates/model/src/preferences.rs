@@ -15,6 +15,8 @@ pub struct Preferences {
     #[serde(default = "default_text_size")]
     pub text_size: String,
     #[serde(default)]
+    pub disabled_plugins: Vec<String>,
+    #[serde(default)]
     pub layout: Layout,
 }
 
@@ -25,6 +27,7 @@ impl Default for Preferences {
             accent: default_accent(),
             font: default_font(),
             text_size: default_text_size(),
+            disabled_plugins: Vec::new(),
             layout: Layout::default(),
         }
     }

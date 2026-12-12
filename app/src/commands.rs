@@ -67,6 +67,13 @@ pub fn set_text_size(text_size: String, engine: State<'_, Core>) -> Outcome {
 }
 
 #[tauri::command]
+pub fn set_disabled_plugins(disabled_plugins: Vec<String>, engine: State<'_, Core>) -> Outcome {
+    engine
+        .set_disabled_plugins(disabled_plugins)
+        .map_err(describe)
+}
+
+#[tauri::command]
 pub fn set_layout(layout: Layout, engine: State<'_, Core>) -> Outcome {
     engine.set_layout(layout).map_err(describe)
 }

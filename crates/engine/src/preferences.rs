@@ -40,6 +40,11 @@ impl PreferencesFile {
         write(&self.path, &self.preferences)
     }
 
+    pub fn set_disabled_plugins(&mut self, disabled_plugins: Vec<String>) -> io::Result<()> {
+        self.preferences.disabled_plugins = disabled_plugins;
+        write(&self.path, &self.preferences)
+    }
+
     pub fn set_layout(&mut self, layout: Layout) -> io::Result<()> {
         self.preferences.layout = layout;
         write(&self.path, &self.preferences)
@@ -131,6 +136,32 @@ mod tests {
         assert_eq!(
             PreferencesFile::open(location).current().text_size,
             "medium"
+        );
+    }
+
+    #[test]
+    fn disabled_plugins_are_saved_and_restored() {
+        let location = folder("plugins");
+        PreferencesFile::open(location.clone())
+            .set_disabled_plugins(vec![String::from("example")])
+            .expect("the plugins are saved");
+        assert_eq!(
+            PreferencesFile::open(location).current().disabled_plugins,
+            vec!["example"]
+        );
+    }
+
+    #[test]
+    fn an_older_file_has_no_disabled_plugins() {
+        let location = folder("older-plugins");
+        fs::create_dir_all(&location).expect("the folder is created");
+        fs::write(location.join("preferences.json"), r#"{ "theme": "light" }"#)
+            .expect("the file is written");
+        assert!(
+            PreferencesFile::open(location)
+                .current()
+                .disabled_plugins
+                .is_empty()
         );
     }
 
