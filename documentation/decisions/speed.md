@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted.
+Accepted. Image variants are now chosen per slot by the image cache; see [images](images.md).
 
 ## Context
 

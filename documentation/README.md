@@ -43,8 +43,10 @@ The browser preview uses invented sample data. Language is shown as unknown when
 The optional, off-by-default [local bridge](bridge.md) lets agents and scripts read already cached
 posts without navigating the site or performing actions.
 
-Long posts can be expanded in place with Show more. Feed images use variants sized for their
-display, and other screens are prepared after Home appears.
+Long posts can be expanded in place with Show more. Each image is downloaded once, at the smallest
+size the media host offers that covers its place on the screen, and kept in a disk cache of at
+most 512 MB, so scrolling back or reopening the app shows it without another download. Other
+screens are prepared after Home appears.
 
 Under each post you can like, repost, bookmark and reply. The change shows at once and settles
 when the site confirms it; if the site refuses or does not answer, the post goes back to how it
