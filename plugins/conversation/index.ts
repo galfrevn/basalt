@@ -1,4 +1,12 @@
-import { definePlugin, type Context, type Entry, type Line, type PostEntry } from "@basalt/sdk";
+import {
+  definePlugin,
+  feedOf,
+  shownSurface,
+  type Context,
+  type Entry,
+  type Line,
+  type PostEntry,
+} from "@basalt/sdk";
 
 type Row = PostEntry & { line: Line };
 
@@ -7,7 +15,7 @@ function isRow(entry: Entry | undefined): entry is Entry & Row {
 }
 
 function selected(context: Context): { row: Row; below: Entry | undefined } | undefined {
-  const entries = context.snapshot.feed.entries;
+  const entries = feedOf(context.snapshot, shownSurface(context.navigation.current))?.entries ?? [];
   const position = entries.findIndex((entry) => entry.identifier === context.selection.current);
   const row = entries[position];
   return isRow(row) ? { row, below: entries[position + 1] } : undefined;
