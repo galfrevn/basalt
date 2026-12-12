@@ -321,7 +321,7 @@ impl State {
         })?;
         let author = &focal.post.author.identifier;
         let mut posts = HashMap::new();
-        let mut replies = HashMap::new();
+        let mut replies: HashMap<_, Vec<_>> = HashMap::new();
         for entry in entries {
             if let Entry::Post(post) = entry
                 && self.rules.apply(entry).is_none()
@@ -330,7 +330,7 @@ impl State {
                 if &post.post.author.identifier == author
                     && let Some(parent) = &post.reply_to
                 {
-                    replies.entry(parent).or_insert(post);
+                    replies.entry(parent).or_default().push(post);
                 }
             }
         }
@@ -350,14 +350,33 @@ impl State {
         }
         ancestors.reverse();
         ancestors.push(focal.post.clone());
-        current = focal;
-        while let Some(next) = replies.get(&current.post.identifier).copied() {
-            if !seen.insert(next.post.identifier.clone()) {
-                break;
+        fn continuation<'a>(
+            parent: &PostIdentifier,
+            replies: &HashMap<&PostIdentifier, Vec<&'a basalt_model::PostEntry>>,
+            seen: &mut HashSet<PostIdentifier>,
+        ) -> Vec<&'a basalt_model::PostEntry> {
+            let mut best: Vec<&basalt_model::PostEntry> = Vec::new();
+            for reply in replies.get(parent).into_iter().flatten() {
+                if !seen.insert(reply.post.identifier.clone()) {
+                    continue;
+                }
+                let mut chain = vec![*reply];
+                chain.extend(continuation(&reply.post.identifier, replies, seen));
+                seen.remove(&reply.post.identifier);
+                if chain.len() > best.len()
+                    || (chain.len() == best.len()
+                        && chain[0].post.created_at < best[0].post.created_at)
+                {
+                    best = chain;
+                }
             }
-            ancestors.push(next.post.clone());
-            current = next;
+            best
         }
+        ancestors.extend(
+            continuation(&focal.post.identifier, &replies, &mut seen)
+                .into_iter()
+                .map(|post| post.post.clone()),
+        );
         (ancestors.len() >= 2).then_some(ancestors)
     }
 
@@ -756,6 +775,41 @@ mod tests {
                 .map(|post| post.identifier.0.as_str())
                 .collect::<Vec<_>>(),
             ["ancestor", "focal", "reply"]
+        );
+    }
+
+    #[test]
+    fn a_thread_prefers_the_longest_self_reply_chain_then_the_earliest_reply() {
+        let mut state = state();
+        let surface = Surface::Post {
+            identifier: PostIdentifier("focal".into()),
+        };
+        let mut capture = captured(
+            surface.clone(),
+            &["focal", "new", "late", "early", "late-end", "early-end"],
+            None,
+        );
+        for (position, parent, date) in [
+            (1, "focal", "2026-03-01"),
+            (2, "focal", "2026-02-01"),
+            (3, "focal", "2026-01-01"),
+            (4, "late", "2026-02-02"),
+            (5, "early", "2026-01-02"),
+        ] {
+            if let Entry::Post(post) = &mut capture.page.entries[position] {
+                post.reply_to = Some(PostIdentifier(parent.into()));
+                post.post.created_at = date.into();
+            }
+        }
+        state.receive(&capture);
+        state.open(surface);
+        let thread = state.snapshot().thread.unwrap();
+        assert_eq!(
+            thread
+                .iter()
+                .map(|post| post.identifier.0.as_str())
+                .collect::<Vec<_>>(),
+            ["focal", "early", "early-end"]
         );
     }
 
