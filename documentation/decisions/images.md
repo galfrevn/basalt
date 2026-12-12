@@ -39,7 +39,8 @@ larger than the pixels they covered, and every launch fetched them again from th
   images, and with `Access-Control-Allow-Origin: *`, so copying a photo can draw it to a canvas.
 - Downloads use an ephemeral `NSURLSession` with no URL cache and no cookies. It is the same
   networking stack WebKit used for these images before and is already linked through the webview,
-  so no crate was added to the lock file.
+  so no crate was added to the lock file. The assistant's own client is not reused: it streams
+  answers from model servers and lives in an optional crate the image path should not depend on.
 - Images in virtualized rows load eagerly: the virtualizer already mounts only the rows within one
   viewport of the visible area, and a lazy image would wait until it entered the viewport, which
   shows its placeholder while scrolling. Images in lists that are not virtualized, such as the
