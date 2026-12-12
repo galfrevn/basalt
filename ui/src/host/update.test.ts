@@ -95,6 +95,23 @@ describe("applyUpdate", () => {
     expect(applied.snapshot.feed).toBe(current.snapshot.feed);
   });
 
+  test("the missed counter and the digest arrive as their own changes", () => {
+    const current = published();
+    const digest = { missed: 24, sections: [] };
+    const applied = applyUpdate(current, {
+      base: 4,
+      revision: 5,
+      changes: [
+        { field: "missed", value: 24 },
+        { field: "digest", value: digest },
+      ],
+    });
+    if (typeof applied === "string") throw new Error(`update not applied: ${applied}`);
+    expect(applied.snapshot.missed).toBe(24);
+    expect(applied.snapshot.digest).toBe(digest);
+    expect(applied.snapshot.feed).toBe(current.snapshot.feed);
+  });
+
   test("an order that names an unknown entry asks for the whole snapshot", () => {
     const update: Update = {
       base: 4,
