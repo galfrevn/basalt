@@ -4,13 +4,13 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use basalt_model::{
-    Action, ActionKind, Capture, Confirmation, Entry, Feed, FeedStatus, HomeTab, Location, Page,
-    Position, PostIdentifier, Session, Snapshot, Surface, Trend,
+    Action, ActionKind, Capture, Confirmation, Entry, Feed, FeedStatus, Filtered, HomeTab,
+    Location, Page, Position, PostIdentifier, Reason, Session, Snapshot, Surface, Trend,
 };
 
 use crate::action::{Ledger, Step, apply, inverse, is_sendable};
 use crate::feed::{Arrival, Cache};
-use crate::filter::Rules;
+use crate::filter::{Rules, Verdicts};
 use crate::preferences::PreferencesFile;
 use crate::session::Watch;
 
@@ -37,6 +37,7 @@ pub struct State {
     ledger: Ledger,
     restore_candidates: [Vec<Position>; 2],
     restore_requests: [Option<Position>; 2],
+    verdicts: Verdicts,
     pub rules: Rules,
     pub preferences: PreferencesFile,
 }
@@ -63,6 +64,7 @@ impl State {
             ledger: Ledger::default(),
             restore_candidates,
             restore_requests: [None, None],
+            verdicts: Verdicts::default(),
             rules,
             preferences,
         }
@@ -107,7 +109,7 @@ impl State {
             let surface = Surface::Home { tab };
             let is_present = self.feeds.get(&surface).is_some_and(|slot| {
                 slot.store.entries().iter().any(|entry| {
-                    entry.identifier() == &position.identifier && self.rules.apply(entry).is_none()
+                    entry.identifier() == &position.identifier && self.rules.reason(entry).is_none()
                 })
             });
             if !is_present {
@@ -201,7 +203,7 @@ impl State {
                 candidates.into_iter().find(|position| {
                     capture.page.entries.iter().any(|entry| {
                         entry.identifier() == &position.identifier
-                            && self.rules.apply(entry).is_none()
+                            && self.rules.reason(entry).is_none()
                     })
                 })
             } else {
@@ -351,11 +353,15 @@ impl State {
 
     pub fn snapshot(&self) -> Snapshot {
         let current = self.feeds.current();
+        let reasons = self.verdicts.judge(&self.rules, current.store.entries());
         let mut entries = Vec::new();
         let mut filtered = Vec::new();
-        for entry in current.store.entries() {
-            match self.rules.apply(entry) {
-                Some(hidden) => filtered.push(hidden),
+        for (entry, reason) in current.store.entries().iter().zip(&reasons) {
+            match reason {
+                Some(reason) => filtered.push(Filtered {
+                    entry: entry.clone(),
+                    reason: reason.clone(),
+                }),
                 None => entries.push(entry.clone()),
             }
         }
@@ -382,7 +388,7 @@ impl State {
                 entries,
                 filtered,
             },
-            thread: self.thread(),
+            thread: self.thread(&reasons),
             preferences: self.preferences.current().clone(),
             trends: self.trends.clone(),
             pending: self.ledger.identifiers(),
@@ -445,26 +451,27 @@ impl State {
         (is_seen_changed || is_remembered).then_some(is_seen_changed)
     }
 
-    fn thread(&self) -> Option<Vec<basalt_model::Post>> {
+    fn thread(&self, reasons: &[Option<Reason>]) -> Option<Vec<basalt_model::Post>> {
         let Surface::Post { identifier } = self.surface() else {
             return None;
         };
         let entries = self.feeds.current().store.entries();
-        let focal = entries.iter().find_map(|entry| match entry {
-            Entry::Post(post)
-                if &post.post.identifier == identifier && self.rules.apply(entry).is_none() =>
-            {
-                Some(post)
-            }
+        let shown = || {
+            entries
+                .iter()
+                .zip(reasons)
+                .filter(|(_, reason)| reason.is_none())
+                .map(|(entry, _)| entry)
+        };
+        let focal = shown().find_map(|entry| match entry {
+            Entry::Post(post) if &post.post.identifier == identifier => Some(post),
             _ => None,
         })?;
         let author = &focal.post.author.identifier;
         let mut posts = HashMap::new();
         let mut replies: HashMap<_, Vec<_>> = HashMap::new();
-        for entry in entries {
-            if let Entry::Post(post) = entry
-                && self.rules.apply(entry).is_none()
-            {
+        for entry in shown() {
+            if let Entry::Post(post) = entry {
                 posts.entry(&post.post.identifier).or_insert(post);
                 if &post.post.author.identifier == author
                     && let Some(parent) = &post.reply_to
@@ -554,7 +561,12 @@ impl State {
     }
 
     pub fn export_thread(&self) -> Result<String, crate::EngineError> {
-        let posts = self.thread().ok_or(crate::EngineError::PostUnavailable)?;
+        let reasons = self
+            .verdicts
+            .judge(&self.rules, self.feeds.current().store.entries());
+        let posts = self
+            .thread(&reasons)
+            .ok_or(crate::EngineError::PostUnavailable)?;
         let posts = posts.iter().collect::<Vec<_>>();
         Ok(crate::export::render(
             &posts,
@@ -592,7 +604,7 @@ impl State {
     }
 
     fn visible_post<'a>(&self, entry: &'a Entry) -> Option<&'a basalt_model::Post> {
-        if self.rules.apply(entry).is_some() {
+        if self.rules.reason(entry).is_some() {
             return None;
         }
         match entry {
@@ -608,7 +620,7 @@ impl State {
                     is_pinned: false,
                     line: None,
                 });
-                self.rules.apply(&candidate).is_none().then_some(post)
+                self.rules.reason(&candidate).is_none().then_some(post)
             }
             _ => None,
         }
@@ -630,7 +642,7 @@ impl State {
                         is_pinned: false,
                         line: None,
                     });
-                    self.rules.apply(&candidate).is_none()
+                    self.rules.reason(&candidate).is_none()
                 });
                 iter::once(post).chain(quote)
             })
@@ -1043,6 +1055,30 @@ mod tests {
             state.preferences.current().for_you_reading.seen,
             Some(EntryIdentifier("new".into()))
         );
+    }
+
+    #[test]
+    fn a_snapshot_after_an_appended_page_filters_only_the_new_entries() {
+        let mut state = state();
+        state.receive(&page(&["1", "2"], None));
+        state.snapshot();
+        let before = state.rules.applications();
+        state.snapshot();
+        assert_eq!(state.rules.applications(), before);
+        state.receive(&page(&["3"], Some("bottom-after-1-2")));
+        state.snapshot();
+        assert_eq!(state.rules.applications(), before + 1);
+    }
+
+    #[test]
+    fn changing_the_words_filters_every_entry_again() {
+        let mut state = state();
+        state.receive(&page(&["1", "2"], None));
+        state.snapshot();
+        let before = state.rules.applications();
+        state.set_words(String::from("plugin"), vec![String::from("calm")]);
+        state.snapshot();
+        assert_eq!(state.rules.applications(), before + 2);
     }
 
     #[test]
