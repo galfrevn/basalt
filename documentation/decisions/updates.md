@@ -23,6 +23,10 @@ phrase again for every entry.
   revision it applies to, the new revision and only the fields that changed. A changed feed carries
   its status, the order of entry identifiers only when the order changed, only the entries that are
   new or differ, and the filtered list only when it changed. Nothing is sent when nothing changed.
+- The shown feed and each kept feed of a column or the reading pane are compared with the feed the
+  published snapshot holds for the same surface, shown or kept, and with an empty feed when it
+  holds none; the interface applies them onto the same base. Switching the focus between two
+  columns of 60 entries sends 245 bytes instead of 55,925.
 - A change asks a delivery thread to send. After a quiet frame the thread sends at once; otherwise
   it waits until 8.3 ms have passed since the last delivery, so the interface receives at most one
   update per frame and changes made within a frame arrive together.

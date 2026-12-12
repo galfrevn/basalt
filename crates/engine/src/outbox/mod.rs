@@ -1,6 +1,9 @@
 use std::collections::HashMap;
 
-use basalt_model::{Change, Entry, Feed, FeedChange, Published, Snapshot, Update};
+use basalt_model::{
+    Change, Entry, Feed, FeedChange, Filtered, KeptChange, KeptFeed, Published, Snapshot, Surface,
+    Update,
+};
 
 pub struct Outbox {
     revision: u32,
@@ -70,7 +73,10 @@ fn changes(previous: &Snapshot, next: &Snapshot) -> Vec<Change> {
         changes.push(Change::Viewer(next.viewer.clone()));
     }
     if feed != &next.feed {
-        changes.push(Change::Feed(feed_change(feed, &next.feed)));
+        changes.push(Change::Feed(feed_change(
+            shown(previous, &next.surface),
+            &next.feed,
+        )));
     }
     if thread != &next.thread {
         changes.push(Change::Thread(next.thread.clone()));
@@ -94,7 +100,12 @@ fn changes(previous: &Snapshot, next: &Snapshot) -> Vec<Change> {
         changes.push(Change::LeftOff(next.left_off.clone()));
     }
     if kept != &next.kept {
-        changes.push(Change::Kept(next.kept.clone()));
+        changes.push(Change::Kept(
+            next.kept
+                .iter()
+                .map(|next| kept_change(previous, next))
+                .collect(),
+        ));
     }
     if missed != &next.missed {
         changes.push(Change::Missed(next.missed));
@@ -105,12 +116,39 @@ fn changes(previous: &Snapshot, next: &Snapshot) -> Vec<Change> {
     changes
 }
 
-fn feed_change(previous: &Feed, next: &Feed) -> FeedChange {
-    let Feed {
-        status: _,
-        entries,
-        filtered,
-    } = previous;
+fn shown<'a>(previous: &'a Snapshot, surface: &Surface) -> Option<&'a Feed> {
+    if &previous.surface == surface {
+        return Some(&previous.feed);
+    }
+    previous
+        .kept
+        .iter()
+        .find(|kept| &kept.surface == surface)
+        .map(|kept| &kept.feed)
+}
+
+fn kept_change(previous: &Snapshot, next: &KeptFeed) -> KeptChange {
+    let KeptFeed {
+        surface,
+        feed,
+        updated_at,
+    } = next;
+    KeptChange {
+        surface: surface.clone(),
+        feed: feed_change(shown(previous, surface), feed),
+        updated_at: *updated_at,
+    }
+}
+
+fn feed_change(previous: Option<&Feed>, next: &Feed) -> FeedChange {
+    let (entries, filtered): (&[Entry], &[Filtered]) = match previous {
+        Some(Feed {
+            status: _,
+            entries,
+            filtered,
+        }) => (entries, filtered),
+        None => (&[], &[]),
+    };
     let is_reordered = !entries
         .iter()
         .map(Entry::identifier)
@@ -133,7 +171,7 @@ fn feed_change(previous: &Feed, next: &Feed) -> FeedChange {
             .filter(|entry| known.get(entry.identifier()) != Some(entry))
             .cloned()
             .collect(),
-        filtered: (filtered != &next.filtered).then(|| next.filtered.clone()),
+        filtered: (filtered != next.filtered.as_slice()).then(|| next.filtered.clone()),
     }
 }
 

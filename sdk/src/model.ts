@@ -28,6 +28,7 @@ export type { FontGroup } from "./generated/FontGroup";
 export type { Fragment } from "./generated/Fragment";
 export type { HomeTab } from "./generated/HomeTab";
 export type { Header } from "./generated/Header";
+export type { KeptChange } from "./generated/KeptChange";
 export type { KeptFeed } from "./generated/KeptFeed";
 export type { Inline } from "./generated/Inline";
 export type { Layout } from "./generated/Layout";

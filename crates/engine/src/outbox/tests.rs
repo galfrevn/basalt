@@ -2,8 +2,8 @@ use std::collections::{BTreeSet, HashMap};
 
 use basalt_model::{
     ActionKind, AssistantSettings, Capture, Change, Confirmation, Cursor, Entry, EntryIdentifier,
-    Feed, FeedChange, FeedStatus, Header, HomeTab, List, ListIdentifier, Location, Page, Position,
-    PostIdentifier, Published, Snapshot, Surface, Trend,
+    Feed, FeedChange, FeedStatus, Header, HomeTab, KeptFeed, List, ListIdentifier, Location, Page,
+    Position, PostIdentifier, Published, Snapshot, Surface, Trend,
 };
 
 use super::Outbox;
@@ -116,13 +116,23 @@ fn each_update_names_the_revision_it_applies_to() {
 }
 
 fn apply(snapshot: &mut Snapshot, changes: Vec<Change>) {
+    let previous = snapshot.clone();
+    let shown_surface =
+        changes
+            .iter()
+            .fold(previous.surface.clone(), |surface, change| match change {
+                Change::Surface(next) => next.clone(),
+                _ => surface,
+            });
     for change in changes {
         match change {
             Change::Session(value) => snapshot.session = value,
             Change::Surface(value) => snapshot.surface = value,
             Change::Header(value) => snapshot.header = value,
             Change::Viewer(value) => snapshot.viewer = value,
-            Change::Feed(value) => apply_feed(&mut snapshot.feed, value),
+            Change::Feed(value) => {
+                snapshot.feed = apply_feed(base(&previous, &shown_surface), value);
+            }
             Change::Thread(value) => snapshot.thread = value,
             Change::Preferences(value) => snapshot.preferences = *value,
             Change::Trends(value) => snapshot.trends = value,
@@ -130,14 +140,40 @@ fn apply(snapshot: &mut Snapshot, changes: Vec<Change>) {
             Change::Notice(value) => snapshot.notice = value,
             Change::RestorePosition(value) => snapshot.restore_position = value,
             Change::LeftOff(value) => snapshot.left_off = value,
-            Change::Kept(value) => snapshot.kept = value,
+            Change::Kept(value) => {
+                snapshot.kept = value
+                    .into_iter()
+                    .map(|kept| KeptFeed {
+                        feed: apply_feed(base(&previous, &kept.surface), kept.feed),
+                        surface: kept.surface,
+                        updated_at: kept.updated_at,
+                    })
+                    .collect();
+            }
             Change::Missed(value) => snapshot.missed = value,
             Change::Digest(value) => snapshot.digest = value,
         }
     }
 }
 
-fn apply_feed(feed: &mut Feed, change: FeedChange) {
+fn base(previous: &Snapshot, surface: &Surface) -> Feed {
+    let kept = previous
+        .kept
+        .iter()
+        .find(|kept| &kept.surface == surface)
+        .map(|kept| kept.feed.clone());
+    if &previous.surface == surface {
+        previous.feed.clone()
+    } else {
+        kept.unwrap_or(Feed {
+            status: FeedStatus::Loading,
+            entries: Vec::new(),
+            filtered: Vec::new(),
+        })
+    }
+}
+
+fn apply_feed(mut feed: Feed, change: FeedChange) -> Feed {
     let FeedChange {
         status,
         order,
@@ -156,17 +192,17 @@ fn apply_feed(feed: &mut Feed, change: FeedChange) {
         .chain(entries)
         .map(|entry| (entry.identifier().clone(), entry))
         .collect::<HashMap<_, _>>();
-    feed.status = status;
-    feed.entries = order
-        .iter()
-        .map(|identifier| {
-            known
-                .remove(identifier)
-                .expect("every ordered entry is known")
-        })
-        .collect();
-    if let Some(filtered) = filtered {
-        feed.filtered = filtered;
+    Feed {
+        status,
+        entries: order
+            .iter()
+            .map(|identifier| {
+                known
+                    .remove(identifier)
+                    .expect("every ordered entry is known")
+            })
+            .collect(),
+        filtered: filtered.unwrap_or(feed.filtered),
     }
 }
 
@@ -260,6 +296,51 @@ fn conversation() -> (Surface, Capture) {
         }
     }
     (surface.clone(), capture(surface, entries))
+}
+
+#[test]
+fn switching_to_a_kept_feed_sends_neither_feed_again() {
+    let mut state = State::new(std::env::temp_dir().join("basalt-outbox-never-written"));
+    for _ in 0..STEADY {
+        state.observe(Location::Timeline);
+    }
+    state.receive(&capture(Surface::default(), home_page(20)));
+    state.receive(&capture(
+        Surface::Bookmarks,
+        ["first-mark", "second-mark"]
+            .iter()
+            .map(|identifier| make_entry(identifier))
+            .collect(),
+    ));
+    state.keep(vec![Surface::default(), Surface::Bookmarks]);
+    let mut outbox = Outbox::new(state.snapshot());
+    state.open(Surface::Bookmarks);
+    let update = outbox
+        .update(state.snapshot())
+        .expect("the surface changed");
+    let feed = update
+        .changes
+        .iter()
+        .find_map(|change| match change {
+            Change::Feed(feed) => Some(feed),
+            _ => None,
+        })
+        .expect("the shown feed changed");
+    let kept = update
+        .changes
+        .iter()
+        .find_map(|change| match change {
+            Change::Kept(kept) => Some(kept),
+            _ => None,
+        })
+        .expect("the kept feeds changed");
+    assert_eq!(kept.len(), 1);
+    assert_eq!(kept[0].surface, Surface::default());
+    for sent in [feed, &kept[0].feed] {
+        assert!(sent.entries.is_empty());
+        assert_eq!(sent.order, None);
+        assert_eq!(sent.filtered, None);
+    }
 }
 
 #[test]

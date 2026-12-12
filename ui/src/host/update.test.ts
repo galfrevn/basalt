@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { Entry, Published, Update } from "@basalt/sdk";
+import type { Entry, Feed, FeedChange, Published, Update } from "@basalt/sdk";
 import { sampleSnapshot } from "../preview/snapshot";
 import { applyUpdate } from "./update";
 
@@ -110,6 +110,44 @@ describe("applyUpdate", () => {
     expect(applied.snapshot.missed).toBe(24);
     expect(applied.snapshot.digest).toBe(digest);
     expect(applied.snapshot.feed).toBe(current.snapshot.feed);
+  });
+
+  test("switching to a kept feed rebuilds both feeds from the ones the reader holds", () => {
+    const current = published();
+    const home = current.snapshot.feed;
+    const [first] = home.entries;
+    if (!first) throw new Error("missing entries");
+    const bookmarks: Feed = {
+      status: "ready",
+      entries: [{ ...first, identifier: "bookmarked" }],
+      filtered: [],
+    };
+    const holding: Published = {
+      revision: 4,
+      snapshot: {
+        ...current.snapshot,
+        kept: [{ surface: { kind: "bookmarks" }, feed: bookmarks, updatedAt: 1 }],
+      },
+    };
+    const unchanged: FeedChange = { status: "ready", order: null, entries: [], filtered: null };
+    const applied = applyUpdate(holding, {
+      base: 4,
+      revision: 5,
+      changes: [
+        { field: "surface", value: { kind: "bookmarks" } },
+        { field: "feed", value: unchanged },
+        {
+          field: "kept",
+          value: [{ surface: current.snapshot.surface, feed: unchanged, updatedAt: 2 }],
+        },
+      ],
+    });
+    if (typeof applied === "string") throw new Error(`update not applied: ${applied}`);
+    expect(applied.snapshot.feed.entries).toBe(bookmarks.entries);
+    expect(applied.snapshot.kept).toHaveLength(1);
+    expect(applied.snapshot.kept[0]?.feed.entries).toBe(home.entries);
+    expect(applied.snapshot.kept[0]?.feed.filtered).toBe(home.filtered);
+    expect(applied.snapshot.kept[0]?.updatedAt).toBe(2);
   });
 
   test("an order that names an unknown entry asks for the whole snapshot", () => {

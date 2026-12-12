@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::{
-    Digest, Entry, EntryIdentifier, FeedStatus, Filtered, Header, KeptFeed, Notice, Position, Post,
+    Digest, Entry, EntryIdentifier, FeedStatus, Filtered, Header, Notice, Position, Post,
     PostIdentifier, Preferences, Session, Surface, Trend,
 };
 
@@ -22,7 +22,7 @@ pub enum Change {
     Notice(Option<Notice>),
     RestorePosition(Option<Position>),
     LeftOff(Option<EntryIdentifier>),
-    Kept(Vec<KeptFeed>),
+    Kept(Vec<KeptChange>),
     Missed(Option<u32>),
     Digest(Option<Digest>),
 }
@@ -35,4 +35,14 @@ pub struct FeedChange {
     pub order: Option<Vec<EntryIdentifier>>,
     pub entries: Vec<Entry>,
     pub filtered: Option<Vec<Filtered>>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct KeptChange {
+    pub surface: Surface,
+    pub feed: FeedChange,
+    #[ts(type = "number")]
+    pub updated_at: u64,
 }

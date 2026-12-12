@@ -63,7 +63,7 @@ pub use author::{Author, AuthorIdentifier};
 pub use block::Block;
 pub use cached::CachedPost;
 pub use capture::Capture;
-pub use change::{Change, FeedChange};
+pub use change::{Change, FeedChange, KeptChange};
 pub use confirmation::Confirmation;
 pub use conversation::Conversation;
 pub use counts::Counts;

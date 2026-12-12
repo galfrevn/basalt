@@ -1,4 +1,13 @@
-import type { Entry, Feed, FeedChange, Published, Snapshot, Update } from "@basalt/sdk";
+import {
+  isSameSurface,
+  type Entry,
+  type Feed,
+  type FeedChange,
+  type Published,
+  type Snapshot,
+  type Surface,
+  type Update,
+} from "@basalt/sdk";
 
 type Applied = Published | "stale" | "gap";
 
@@ -18,6 +27,19 @@ function applyFeed(feed: Feed, change: FeedChange): Feed | null {
   return { status: change.status, entries, filtered };
 }
 
+const nothingShown: Feed = { status: "loading", entries: [], filtered: [] };
+
+function shownFeed(snapshot: Snapshot, surface: Surface): Feed {
+  if (isSameSurface(snapshot.surface, surface)) return snapshot.feed;
+  return snapshot.kept.find((kept) => isSameSurface(kept.surface, surface))?.feed ?? nothingShown;
+}
+
+function shownSurface(snapshot: Snapshot, update: Update): Surface {
+  let surface = snapshot.surface;
+  for (const change of update.changes) if (change.field === "surface") surface = change.value;
+  return surface;
+}
+
 function applyChanges(snapshot: Snapshot, update: Update): Snapshot | null {
   const next: Snapshot = { ...snapshot };
   for (const change of update.changes) {
@@ -35,7 +57,7 @@ function applyChanges(snapshot: Snapshot, update: Update): Snapshot | null {
         next.viewer = change.value;
         break;
       case "feed": {
-        const feed = applyFeed(snapshot.feed, change.value);
+        const feed = applyFeed(shownFeed(snapshot, shownSurface(snapshot, update)), change.value);
         if (feed === null) return null;
         next.feed = feed;
         break;
@@ -61,9 +83,16 @@ function applyChanges(snapshot: Snapshot, update: Update): Snapshot | null {
       case "leftOff":
         next.leftOff = change.value;
         break;
-      case "kept":
-        next.kept = change.value;
+      case "kept": {
+        const kept = [];
+        for (const { surface, feed, updatedAt } of change.value) {
+          const applied = applyFeed(shownFeed(snapshot, surface), feed);
+          if (applied === null) return null;
+          kept.push({ surface, feed: applied, updatedAt });
+        }
+        next.kept = kept;
         break;
+      }
       case "missed":
         next.missed = change.value;
         break;
