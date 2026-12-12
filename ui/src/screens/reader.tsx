@@ -49,39 +49,45 @@ export function Reader({ posts }: { posts: Post[] }) {
         </Button>
       }
     >
-      <Feed
-        label="Article"
-        items={posts}
-        identify={identify}
-        estimate={estimate}
-        renderRow={renderPassage}
-        selected={null}
-        isBusy={false}
-        isActive
-        isEndEnabled={false}
-        onEndReached={nothing}
-        header={
-          <div className="flex items-center gap-space-3 px-space-6 pt-space-8 pb-space-8">
-            <AuthorAvatar author={first.author} size={avatarSize.regular} className="size-avatar" />
-            <div>
-              <div className="font-bold text-foreground">{first.author.name}</div>
-              <div className="text-secondary">@{first.author.handle}</div>
+      <div className="flex max-w-column flex-1 flex-col">
+        <Feed
+          label="Article"
+          items={posts}
+          identify={identify}
+          estimate={estimate}
+          renderRow={renderPassage}
+          selected={null}
+          isBusy={false}
+          isActive
+          isEndEnabled={false}
+          onEndReached={nothing}
+          header={
+            <div className="flex items-center gap-space-3 px-space-6 pt-space-8 pb-space-8">
+              <AuthorAvatar
+                author={first.author}
+                size={avatarSize.regular}
+                className="size-avatar"
+              />
+              <div>
+                <div className="font-bold text-foreground">{first.author.name}</div>
+                <div className="text-secondary">@{first.author.handle}</div>
+              </div>
             </div>
-          </div>
-        }
-      >
-        <footer className="px-space-6 py-space-8 text-sm text-secondary">
-          <time dateTime={first.createdAt}>{fullTime(first.createdAt)}</time>
-          <span aria-hidden="true"> · </span>
-          <button
-            type="button"
-            className="cursor-pointer text-link hover:underline"
-            onClick={() => void host.feed.browse(first.identifier)}
-          >
-            Open in browser
-          </button>
-        </footer>
-      </Feed>
+          }
+        >
+          <footer className="px-space-6 py-space-8 text-sm text-secondary">
+            <time dateTime={first.createdAt}>{fullTime(first.createdAt)}</time>
+            <span aria-hidden="true"> · </span>
+            <button
+              type="button"
+              className="cursor-pointer text-link hover:underline"
+              onClick={() => void host.feed.browse(first.identifier)}
+            >
+              Open in browser
+            </button>
+          </footer>
+        </Feed>
+      </div>
     </Screen>
   );
 }

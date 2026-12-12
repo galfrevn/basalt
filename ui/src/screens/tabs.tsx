@@ -76,7 +76,7 @@ export const SurfaceTabs = memo(function SurfaceTabs({
       ref={list}
       role="tablist"
       aria-label={label}
-      className="relative flex h-tab"
+      className="relative flex h-tab max-w-reading"
       style={
         {
           "--tab-count": tabs.length,

@@ -25,7 +25,7 @@ export function Split({ split }: { split: SplitView }) {
   return (
     <div ref={regions} className="absolute inset-0 flex">
       <div
-        className="relative h-full w-split-feed shrink-0 outline-none"
+        className="relative h-full w-split-feed shrink-0 border-r border-border outline-none"
         tabIndex={-1}
         data-region="feed"
         onPointerDownCapture={returnToFeed}

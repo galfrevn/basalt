@@ -49,7 +49,10 @@ export function Shell() {
       data-density={density}
       data-focus={isFocusMode || undefined}
     >
-      <div className="absolute inset-x-0 top-0 z-20 h-titlebar" data-tauri-drag-region />
+      <div
+        className="absolute inset-x-0 top-0 z-20 h-titlebar bg-background"
+        data-tauri-drag-region
+      />
       <Titlebar />
       {session === "signedIn" || session === "resuming" ? (
         <main className="min-h-0 flex-1">

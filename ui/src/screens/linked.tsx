@@ -301,32 +301,34 @@ export function LinkedScreen() {
         ) : null
       }
     >
-      {linked.status === "loading" && (
-        <div className="flex justify-center pt-space-16">
-          <Spinner className="animate-appear" label={`Reading ${site}`} />
-        </div>
-      )}
-      {linked.status === "failed" && (
-        <div role="alert" className="pt-space-16">
-          <EmptyState
-            icon={
-              <Link2Off size={iconSize.large} strokeWidth={stroke.regular} aria-hidden="true" />
-            }
-            title="This page could not be read here"
-            description={linked.reason}
-            action={
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => void host.links.open(linked.address)}
-              >
-                Open in browser
-              </Button>
-            }
-          />
-        </div>
-      )}
-      {linked.status === "ready" && <Reading article={linked.article} />}
+      <div className="flex max-w-column flex-1 flex-col">
+        {linked.status === "loading" && (
+          <div className="flex justify-center pt-space-16">
+            <Spinner className="animate-appear" label={`Reading ${site}`} />
+          </div>
+        )}
+        {linked.status === "failed" && (
+          <div role="alert" className="pt-space-16">
+            <EmptyState
+              icon={
+                <Link2Off size={iconSize.large} strokeWidth={stroke.regular} aria-hidden="true" />
+              }
+              title="This page could not be read here"
+              description={linked.reason}
+              action={
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => void host.links.open(linked.address)}
+                >
+                  Open in browser
+                </Button>
+              }
+            />
+          </div>
+        )}
+        {linked.status === "ready" && <Reading article={linked.article} />}
+      </div>
     </Screen>
   );
 }

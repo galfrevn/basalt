@@ -1,5 +1,4 @@
 import { PanelRight } from "lucide-react";
-import { motion } from "motion/react";
 import { lazy, Suspense, useState, type ReactNode } from "react";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
 import { shownSurface } from "@basalt/sdk";
@@ -11,8 +10,6 @@ import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
 import { Aside, useIsAsideOpen } from "./aside";
 import { Deck } from "./deck";
-import { useGlide } from "./glide";
-import { Hint } from "./row";
 import { Screens, ScreensProvider } from "./screens";
 import { Sidebar } from "./sidebar";
 import { Split } from "./split";
@@ -22,11 +19,9 @@ function ContextToggle() {
   const host = useHost();
   const isOpen = useIsAsideOpen();
   const label = isOpen ? "Hide context panel" : "Show context panel";
-  const shortcut = host.commands.list().find((command) => command.identifier === "layout.context")
-    ?.keys[0];
   return (
     <div className="absolute top-0 right-space-3 z-30 flex h-titlebar items-center">
-      <Tooltip content={<Hint label={label} shortcut={shortcut} />} side="bottom">
+      <Tooltip content={label} side="bottom">
         <button
           className="grid size-control cursor-pointer place-items-center rounded-pill text-secondary transition-colors ease-standard hover:bg-control-hover hover:text-foreground motion-reduce:transition-none"
           type="button"
@@ -112,7 +107,6 @@ function Covered({ children }: { children: ReactNode }) {
 export function Frame() {
   const isFocusMode = useLayoutValue((layout) => layout.isFocusMode);
   const isSidebarCollapsed = useLayoutValue((layout) => layout.isSidebarCollapsed);
-  const { region, offset } = useGlide();
   return (
     <div className="relative flex h-full min-h-0">
       <div
@@ -122,10 +116,11 @@ export function Frame() {
       >
         <Sidebar />
       </div>
-      <motion.div
-        className="relative isolate min-w-0 flex-1 bg-background"
-        ref={region}
-        style={{ x: offset }}
+      <div
+        className={classes(
+          "relative isolate min-w-0 flex-1 bg-background",
+          !isFocusMode && "border-l border-border",
+        )}
       >
         <Covered>
           <ScreensProvider>
@@ -134,7 +129,7 @@ export function Frame() {
         </Covered>
         <Toast />
         <FocusHint isFocusMode={isFocusMode} />
-      </motion.div>
+      </div>
       <Aside />
       {!isFocusMode && <ContextToggle />}
     </div>

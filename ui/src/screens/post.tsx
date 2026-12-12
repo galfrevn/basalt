@@ -166,7 +166,7 @@ export function PostScreen({ surface }: { surface: Extract<Surface, { kind: "pos
           />
         )}
         {feed.status === "loadingMore" && (
-          <div className="grid place-items-center py-space-8">
+          <div className="grid max-w-reading place-items-center py-space-8">
             <Spinner label="Loading more replies" />
           </div>
         )}

@@ -15,7 +15,6 @@ import { Dialog } from "@/components/arc/dialog/dialog";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
 import { useHost, useMedia } from "@/host/context";
 import { prefersReducedMotion } from "@/host/document";
-import { Hint } from "@/shell/row";
 import { iconSize, stroke } from "@/styles/icons";
 import { copyImage, imageBlob, loadCopyImage, writeLink } from "./copy";
 import { boundedPan } from "./pan";
@@ -218,7 +217,7 @@ function Viewer({ items, initialPosition }: { items: Media[]; initialPosition: n
           View media from the selected post
         </DialogPrimitive.Description>
         <header className="flex justify-end p-space-3">
-          <Tooltip content={<Hint label="Close" shortcut="esc" />} side="bottom">
+          <Tooltip content="Close" side="bottom">
             <DialogPrimitive.Close className={control} aria-label="Close media viewer">
               <X size={iconSize.regular} strokeWidth={stroke.regular} aria-hidden="true" />
             </DialogPrimitive.Close>
@@ -231,7 +230,7 @@ function Viewer({ items, initialPosition }: { items: Media[]; initialPosition: n
           }}
         >
           {items.length > 1 && (
-            <Tooltip content={<Hint label="Previous" shortcut="left" />} side="right">
+            <Tooltip content="Previous" side="right">
               <button
                 className={`${control} bg-surface-muted`}
                 type="button"
@@ -299,7 +298,7 @@ function Viewer({ items, initialPosition }: { items: Media[]; initialPosition: n
             )}
           </div>
           {items.length > 1 && (
-            <Tooltip content={<Hint label="Next" shortcut="right" />} side="left">
+            <Tooltip content="Next" side="left">
               <button
                 className={`${control} bg-surface-muted`}
                 type="button"
@@ -331,14 +330,7 @@ function Viewer({ items, initialPosition }: { items: Media[]; initialPosition: n
               </details>
             )}
             {item.kind === "photo" && (
-              <Tooltip
-                content={
-                  <Hint
-                    label={isZoomed ? "Fit image" : "Actual size"}
-                    shortcut={isZoomed ? "0" : "z"}
-                  />
-                }
-              >
+              <Tooltip content={isZoomed ? "Fit image" : "Actual size"}>
                 <button
                   className={control}
                   type="button"
