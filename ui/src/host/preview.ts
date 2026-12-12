@@ -505,5 +505,6 @@ export function createPreview(
       const preferences = { ...current.preferences, mutedHandles };
       update({ ...current, preferences });
     },
+    painted: async () => {},
   };
 }
