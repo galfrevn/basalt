@@ -95,10 +95,10 @@
     const buttons = buttonsOf(scope);
     report(`controls-buttons-${buttons.length}`);
     buttons.forEach((button, index) => {
-      const action = actionOf(button);
+      const spoken = actionOf(button);
       const known =
-        Object.keys(labels).find((name) => labels[name].test(action)) ??
-        (action.length === 0 ? "unlabeled" : "other");
+        Object.keys(labels).find((name) => labels[name].test(spoken)) ??
+        (spoken.length === 0 ? "unlabeled" : "other");
       const pressed = button.getAttribute("aria-pressed") === "true" ? "-pressed" : "";
       report(`button-${index}-${known}${pressed}`);
     });
