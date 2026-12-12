@@ -5,7 +5,7 @@ import { HostProvider } from "../host/context";
 import { createHost } from "../host/host";
 import { createPreview } from "../host/preview";
 import { sampleArticle } from "../preview/article";
-import { LinkCard } from "../timeline/link";
+import { PostLink } from "../timeline/link";
 import { LinkedScreen } from "./linked";
 
 type PreviewHost = Awaited<ReturnType<typeof previewHost>>;
@@ -73,7 +73,7 @@ test("a post with a web link shows a card that reads it here while the plugin is
   const card = () =>
     renderToStaticMarkup(
       <HostProvider host={host}>
-        <LinkCard post={post} />
+        <PostLink post={post} />
       </HostProvider>,
     );
   expect(card()).toContain("Read here");

@@ -518,7 +518,9 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       },
       subscribe: linked.current.subscribe,
       read: (address) => {
-        if (isLinksEnabled()) void linked.read(address);
+        if (!isLinksEnabled()) return;
+        hover.dismiss();
+        void linked.read(address);
       },
       close: linked.close,
       toggle: () => {

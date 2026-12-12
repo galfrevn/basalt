@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/arc/empty-state/empty-state";
 import { Feed } from "@/components/feed/feed";
 import { Spinner } from "@/components/spinner";
 import { useHost, useLinked } from "@/host/context";
+import { linkAnchor } from "@/host/hover";
 import { Screen } from "@/shell/screen";
 import { iconSize, stroke } from "@/styles/icons";
 import { linkParts } from "@/timeline/link";
@@ -92,6 +93,7 @@ function Inlines({ inlines }: { inlines: readonly Inline[] }) {
           <a
             key={position}
             href={inline.target}
+            {...linkAnchor(inline.target)}
             className="text-link underline-offset-2 hover:underline"
             onClick={(event) => {
               event.preventDefault();

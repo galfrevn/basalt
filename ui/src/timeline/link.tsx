@@ -2,16 +2,21 @@ import type { Post } from "@basalt/sdk";
 import { Link2 } from "lucide-react";
 import { memo } from "react";
 import { useHost, useSnapshotValue } from "@/host/context";
+import { linkAnchor } from "@/host/hover";
 import { readableLink } from "@/host/linked";
 import { iconSize, stroke } from "@/styles/icons";
 
 export function linkParts(address: string): { site: string; path: string } {
-  const url = new URL(address);
-  const path = `${url.pathname}${url.search}`;
-  return { site: url.hostname.replace(/^www\./, ""), path: path === "/" ? "" : path };
+  try {
+    const url = new URL(address);
+    const path = `${url.pathname}${url.search}`;
+    return { site: url.hostname.replace(/^www\./, ""), path: path === "/" ? "" : path };
+  } catch {
+    return { site: address, path: "" };
+  }
 }
 
-export const LinkCard = memo(function LinkCard({ post }: { post: Post }) {
+export const PostLink = memo(function PostLink({ post }: { post: Post }) {
   const host = useHost();
   const isEnabled = useSnapshotValue(
     (snapshot) => !snapshot.preferences.disabledPlugins.includes("links"),
@@ -29,6 +34,7 @@ export const LinkCard = memo(function LinkCard({ post }: { post: Post }) {
       />
       <a
         href={address}
+        {...linkAnchor(address)}
         className="min-w-0 flex-1 truncate text-secondary hover:underline"
         onClick={(event) => {
           event.preventDefault();
