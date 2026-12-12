@@ -56,10 +56,7 @@ pub(super) fn operation(address: &str) -> Option<(String, Request)> {
         .query_pairs()
         .find(|(parameter_key, _)| parameter_key == "variables")
         .map(|(_, value)| value.into_owned());
-    Some((
-        name.to_string(),
-        Request::new(address.to_string(), variables),
-    ))
+    Some((name.to_string(), Request::new(variables)))
 }
 
 pub(super) fn is_viewer(address: &str) -> bool {

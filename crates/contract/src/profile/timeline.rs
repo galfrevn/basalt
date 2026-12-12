@@ -16,6 +16,16 @@ pub fn read_user_timeline(
     address: &str,
     body: &str,
 ) -> Result<Option<UserTimeline>, ContractError> {
+    read_timeline(
+        operation(address).and_then(|(_, request)| request.cursor()),
+        body,
+    )
+}
+
+pub(crate) fn read_timeline(
+    cursor: Option<Cursor>,
+    body: &str,
+) -> Result<Option<UserTimeline>, ContractError> {
     let response: ProfileResponse = serde_json::from_str(body)?;
     let Some(timeline) = response
         .user()
@@ -26,7 +36,7 @@ pub fn read_user_timeline(
     };
     let mut read = UserTimeline {
         page: Page {
-            requested: operation(address).and_then(|(_, request)| request.cursor()),
+            requested: cursor,
             ..Page::default()
         },
         pinned: None,

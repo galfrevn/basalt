@@ -8,17 +8,12 @@ struct Paging {
 }
 
 pub(crate) struct Request {
-    address: String,
     variables: Option<String>,
 }
 
 impl Request {
-    pub(crate) fn new(address: String, variables: Option<String>) -> Self {
-        Self { address, variables }
-    }
-
-    pub(crate) fn address(&self) -> &str {
-        &self.address
+    pub(crate) fn new(variables: Option<String>) -> Self {
+        Self { variables }
     }
 
     pub(crate) fn variables<Variables: DeserializeOwned + Default>(&self) -> Variables {

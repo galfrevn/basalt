@@ -68,29 +68,23 @@ impl State {
 
     pub fn receive(&mut self, capture: &Capture) -> Arrival {
         self.session = Session::SignedIn;
-        self.feeds.receive(
-            self.resolve(&capture.surface),
-            &capture.page,
-            capture.header.as_ref(),
-        )
-    }
-
-    fn resolve(&self, surface: &Surface) -> Surface {
-        let Surface::Profile { handle, tab } = surface else {
-            return surface.clone();
+        let surface = match (&capture.surface, &capture.profile_identifier) {
+            (Surface::Profile { tab, .. }, Some(identifier)) => {
+                let Some(handle) = self.feeds.profile_handle(identifier) else {
+                    return Arrival::Ignored;
+                };
+                Surface::Profile {
+                    handle: handle.to_string(),
+                    tab: *tab,
+                }
+            }
+            (Surface::Profile { handle, .. }, None) if handle.is_empty() => {
+                return Arrival::Ignored;
+            }
+            (surface, _) => surface.clone(),
         };
-        if !handle.is_empty() {
-            return surface.clone();
-        }
-        match &self.feeds.current().surface {
-            Surface::Profile {
-                handle: current, ..
-            } => Surface::Profile {
-                handle: current.clone(),
-                tab: *tab,
-            },
-            _ => surface.clone(),
-        }
+        self.feeds
+            .receive(surface, &capture.page, capture.header.as_ref())
     }
 
     pub fn give_up_opening(&mut self, surface: &Surface) -> bool {
@@ -238,6 +232,7 @@ mod tests {
         Capture {
             surface,
             header: None,
+            profile_identifier: None,
             page: Page {
                 entries: identifiers.iter().map(|value| entry(value)).collect(),
                 requested: requested.map(|value| Cursor(value.to_string())),
@@ -298,15 +293,57 @@ mod tests {
     }
 
     #[test]
-    fn a_timeline_page_without_a_handle_lands_on_the_open_profile() {
+    fn a_late_profile_page_never_changes_another_profiles_feed() {
         let mut state = state();
-        state.open(profile("juniperhale", ProfileTab::Posts));
-        state.receive(&captured(profile("", ProfileTab::Posts), &["1"], None));
-        assert_eq!(
-            state.snapshot().surface,
-            profile("juniperhale", ProfileTab::Posts)
-        );
-        assert_eq!(identifiers(&state), ["1"]);
+        let mut first_header = captured(profile("Alice", ProfileTab::Posts), &[], None);
+        first_header.header = Some(profile_header("a", "Alice"));
+        state.receive(&first_header);
+        let mut second_header = captured(profile("Bob", ProfileTab::Posts), &[], None);
+        second_header.header = Some(profile_header("b", "Bob"));
+        state.receive(&second_header);
+        state.open(profile("BOB", ProfileTab::Posts));
+        let mut second = captured(profile("", ProfileTab::Posts), &["bob-post"], None);
+        second.profile_identifier = Some(AuthorIdentifier("b".into()));
+        state.receive(&second);
+        let mut late = captured(profile("", ProfileTab::Posts), &["alice-post"], None);
+        late.profile_identifier = Some(AuthorIdentifier("a".into()));
+        state.receive(&late);
+        assert_eq!(state.snapshot().surface, profile("bob", ProfileTab::Posts));
+        assert_eq!(identifiers(&state), ["bob-post"]);
+        state.open(profile("ALICE", ProfileTab::Posts));
+        assert_eq!(identifiers(&state), ["alice-post"]);
+        assert_eq!(state.snapshot().header, Some(profile_header("a", "Alice")));
+    }
+
+    #[test]
+    fn an_unknown_profile_identifier_does_not_change_the_open_feed() {
+        let mut state = state();
+        state.open(profile("bob", ProfileTab::Posts));
+        state.receive(&captured(
+            profile("bob", ProfileTab::Posts),
+            &["bob-post"],
+            None,
+        ));
+        let mut page = captured(profile("", ProfileTab::Posts), &["unknown-post"], None);
+        page.profile_identifier = Some(AuthorIdentifier("unknown".into()));
+        assert_eq!(state.receive(&page), Arrival::Ignored);
+        assert_eq!(identifiers(&state), ["bob-post"]);
+    }
+
+    #[test]
+    fn a_profile_header_does_not_clear_its_existing_feed() {
+        let mut state = state();
+        state.open(profile("reader", ProfileTab::Posts));
+        state.receive(&captured(
+            profile("reader", ProfileTab::Posts),
+            &["post"],
+            None,
+        ));
+        let mut header = captured(profile("reader", ProfileTab::Posts), &[], None);
+        header.page = Page::default();
+        header.header = Some(profile_header("a", "reader"));
+        state.receive(&header);
+        assert_eq!(identifiers(&state), ["post"]);
     }
 
     #[test]

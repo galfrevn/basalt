@@ -484,7 +484,7 @@ fn each_profile_operation_maps_to_its_tab() {
     for (operation, name, tab, has_header) in cases {
         let capture = Contract
             .read(
-                &format!("https://api.x.com/graphql/hash/{operation}"),
+                &format!("https://api.x.com/graphql/hash/{operation}?variables=%7B%22userId%22%3A%224200000001%22%7D"),
                 &profile_fixture(name),
             )
             .expect("the page parses")
@@ -494,6 +494,9 @@ fn each_profile_operation_maps_to_its_tab() {
             other => panic!("{operation} mapped to {other:?}"),
         }
         assert_eq!(capture.header.is_some(), has_header, "{operation}");
+        if !has_header {
+            assert_eq!(capture.profile_identifier.unwrap().0, "4200000001");
+        }
     }
 }
 
@@ -517,10 +520,21 @@ fn the_profile_header_names_the_handle_of_the_response() {
 }
 
 #[test]
+fn a_profile_timeline_without_a_user_identifier_is_ignored() {
+    let capture = Contract
+        .read(
+            "https://api.x.com/graphql/hash/UserOriginalsTimeline",
+            &profile_fixture("posts"),
+        )
+        .expect("the request parses");
+    assert!(capture.is_none());
+}
+
+#[test]
 fn the_posts_tab_carries_its_pinned_post_once() {
     let first = Contract
         .read(
-            "https://api.x.com/graphql/hash/UserOriginalsTimeline",
+            "https://api.x.com/graphql/hash/UserOriginalsTimeline?variables=%7B%22userId%22%3A%224200000001%22%7D",
             &profile_fixture("posts"),
         )
         .expect("the page parses")
@@ -530,7 +544,7 @@ fn the_posts_tab_carries_its_pinned_post_once() {
     assert_eq!(pinned.identifier.0, "tweet-1910000000000000001");
     let later = Contract
         .read(
-            "https://api.x.com/graphql/hash/UserOriginalsTimeline?variables=%7B%22cursor%22%3A%22DAAHCgABProfileBottom0001%22%7D",
+            "https://api.x.com/graphql/hash/UserOriginalsTimeline?variables=%7B%22userId%22%3A%224200000001%22%2C%22cursor%22%3A%22DAAHCgABProfileBottom0001%22%7D",
             &profile_fixture("posts"),
         )
         .expect("the page parses")

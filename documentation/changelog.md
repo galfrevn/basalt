@@ -30,3 +30,5 @@
 - profiles show the banner, avatar, name with its badge, bio with links and mentions, location,
   website and join date, the following and followers counts, and the posts, replies and media
   tabs, with the pinned post first; the profile in the sidebar is your own
+- profile pages stay with the right account, including when switching profiles or accounts;
+  empty pages clear stale posts and newly arrived posts stay below a pinned post

@@ -1,7 +1,7 @@
-use basalt_model::{Capture, Entry, Header, Page, ProfileTab, Surface};
+use basalt_model::{AuthorIdentifier, Capture, Entry, Header, Page, ProfileTab, Surface};
 
 use crate::error::ContractError;
-use crate::profile::{read_profile, read_user_timeline};
+use crate::profile::{read_profile, read_timeline};
 use crate::request::Request;
 
 pub(crate) fn header(_: &Request, body: &str) -> Result<Option<Capture>, ContractError> {
@@ -10,11 +10,12 @@ pub(crate) fn header(_: &Request, body: &str) -> Result<Option<Capture>, Contrac
     };
     Ok(Some(Capture {
         surface: Surface::Profile {
-            handle: profile.handle.clone(),
+            handle: profile.handle.to_lowercase(),
             tab: ProfileTab::Posts,
         },
         page: Page::default(),
         header: Some(Header::Profile(profile)),
+        profile_identifier: None,
     }))
 }
 
@@ -31,7 +32,19 @@ pub(crate) fn media(request: &Request, body: &str) -> Result<Option<Capture>, Co
 }
 
 fn read(request: &Request, body: &str, tab: ProfileTab) -> Result<Option<Capture>, ContractError> {
-    let Some(mut timeline) = read_user_timeline(request.address(), body)? else {
+    #[derive(Default, serde::Deserialize)]
+    struct Variables {
+        #[serde(rename = "userId")]
+        user_identifier: Option<String>,
+    }
+    let Some(identifier) = request
+        .variables::<Variables>()
+        .user_identifier
+        .filter(|value| !value.is_empty())
+    else {
+        return Ok(None);
+    };
+    let Some(mut timeline) = read_timeline(request.cursor(), body)? else {
         return Ok(None);
     };
     if tab == ProfileTab::Posts
@@ -50,5 +63,6 @@ fn read(request: &Request, body: &str, tab: ProfileTab) -> Result<Option<Capture
         },
         page: timeline.page,
         header: None,
+        profile_identifier: Some(AuthorIdentifier(identifier)),
     }))
 }
