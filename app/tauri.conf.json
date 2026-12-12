@@ -12,7 +12,7 @@
     "windows": [],
     "macOSPrivateApi": true,
     "security": {
-      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; img-src 'self' https: data: media:; media-src 'self' https: data:; style-src 'self' 'unsafe-inline'"
+      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; img-src 'self' https: data: media:; media-src 'self' data: video:; style-src 'self' 'unsafe-inline'"
     }
   },
   "bundle": {

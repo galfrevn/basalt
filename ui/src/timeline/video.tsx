@@ -41,7 +41,7 @@ export function Video({ video: media, size }: { video: VideoMedia; size: number 
       <video
         ref={video}
         className="absolute inset-0 size-full object-cover"
-        src={media.source}
+        src={host.transport.video(media, size)}
         poster={host.transport.image(media.poster, size)}
         width={media.width}
         height={media.height}

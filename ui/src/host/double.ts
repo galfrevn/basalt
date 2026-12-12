@@ -199,6 +199,7 @@ export function createTransport(): TransportDouble {
     exportThread: async () => "",
     openLink: async () => {},
     image: (address) => address,
+    video: (video) => video.source,
     readArticle: async (address) => {
       readArticles.push(address);
       if (address.includes("unreachable")) throw "The site could not be reached.";

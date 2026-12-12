@@ -654,6 +654,7 @@ export function createPreview(
       window.open(address, "_blank", "noopener,noreferrer");
     },
     image: (address) => address,
+    video: (video) => video.source,
     readArticle: async (address) => {
       await wait(arrival);
       if (isUnreadable(address)) throw "The site could not be reached.";

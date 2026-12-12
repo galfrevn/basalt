@@ -97,6 +97,15 @@ export const tauri: Transport = {
       size: String(Math.ceil(size)),
       density: String(window.devicePixelRatio),
     })}`,
+  video: (video, size) =>
+    `${convertFileSrc("", "video")}?${new URLSearchParams([
+      ...(video.variants.length > 0 ? video.variants : [video.source]).map((variant) => [
+        "variant",
+        variant,
+      ]),
+      ["size", String(Math.ceil(size))],
+      ["density", String(window.devicePixelRatio)],
+    ])}`,
   readArticle: (address) => invoke<Article>("read_article", { address }),
   exportArticle: (address) => invoke<string>("export_article", { address }),
   setTheme: (theme) => invoke("set_theme", { theme }),

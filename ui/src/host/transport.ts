@@ -13,6 +13,7 @@ import type {
   PostIdentifier,
   Snapshot,
   Surface,
+  Video,
 } from "@basalt/sdk";
 
 export interface BridgeStatus {
@@ -36,6 +37,7 @@ export interface Transport {
   exportThread(): Promise<string>;
   openLink(address: string): Promise<void>;
   image(address: string, size: number): string;
+  video(video: Video, size: number): string;
   readArticle(address: string): Promise<Article>;
   exportArticle(address: string): Promise<string>;
   setTheme(theme: string): Promise<void>;
