@@ -29,8 +29,7 @@ impl Words {
         Self(format!(" {} ", words.join(" ")))
     }
 
-    pub fn contains(&self, phrase: &str) -> bool {
-        let phrase = Self::normalize(phrase);
+    pub fn contains(&self, phrase: &Words) -> bool {
         !phrase.0.trim().is_empty() && self.0.contains(&phrase.0)
     }
 }

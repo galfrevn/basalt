@@ -63,15 +63,18 @@ export const Post = memo(function Post({
   position,
   total,
   isSelected,
+  isLeftOffShown = true,
 }: {
   entry: PostEntry;
   position: number;
   total: number;
   isSelected: boolean;
+  isLeftOffShown?: boolean;
 }) {
   const host = useHost();
   const isLeftOff = useSnapshotValue(
-    (snapshot) => snapshot.surface.kind === "home" && snapshot.leftOff === entry.identifier,
+    (snapshot) =>
+      isLeftOffShown && snapshot.surface.kind === "home" && snapshot.leftOff === entry.identifier,
   );
   const { post, repostedBy, isPinned, line } = entry;
   const placement = indent(line);

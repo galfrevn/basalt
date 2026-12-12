@@ -4,8 +4,8 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use basalt_model::{
-    Action, AssistantSettings, HomeTab, Layout, Location, Portrait, Position, Post, PostIdentifier,
-    Preferences, Session, Site, Snapshot, Surface,
+    Action, AssistantSettings, DigestRules, HomeTab, Layout, Location, Portrait, Position, Post,
+    PostIdentifier, Preferences, Session, Site, Snapshot, Surface,
 };
 use tauri::utils::config::BackgroundThrottlingPolicy;
 use tauri::webview::WebviewBuilder;
@@ -387,6 +387,31 @@ impl<S: Site, R: Runtime> Engine<S, R> {
         let home = self.shared.save_home();
         positions?;
         Ok(home?)
+    }
+
+    pub fn open_digest(&self) {
+        let (missed, elapsed) = self.shared.update(|state| {
+            let started = Instant::now();
+            (state.open_digest(), started.elapsed())
+        });
+        if let Some(missed) = missed {
+            log::info!(
+                "digest opened missed={missed} elapsed_us={}",
+                elapsed.as_micros()
+            );
+        }
+    }
+
+    pub fn close_digest(&self) {
+        self.shared.update(State::close_digest);
+    }
+
+    pub fn set_digest_rules(&self, rules: DigestRules) -> Result<(), EngineError> {
+        Ok(self.shared.update(|state| state.set_digest_rules(rules))?)
+    }
+
+    pub fn mark_digest_seen(&self) -> Result<(), EngineError> {
+        Ok(self.shared.update(State::mark_digest_seen)?)
     }
 
     pub fn set_words(&self, source: String, words: Vec<String>) {

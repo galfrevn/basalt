@@ -5,6 +5,7 @@ import type {
   AssistantFailure,
   AssistantSettings,
   AssistantTask,
+  DigestRules,
   Layout,
   Snapshot,
   Surface,
@@ -19,6 +20,8 @@ export const snapshot: Snapshot = {
   viewer: null,
   restorePosition: null,
   leftOff: null,
+  missed: null,
+  digest: null,
   thread: null,
   preferences: {
     theme: "light",
@@ -30,6 +33,15 @@ export const snapshot: Snapshot = {
     mutedHandles: [],
     forYouReading: { positions: [], seen: null },
     followingReading: { positions: [], seen: null },
+    digest: {
+      accounts: [],
+      keywords: [],
+      isEngagementWeighted: true,
+      areRepostsDemoted: false,
+      areRepliesDemoted: false,
+      authorLimit: 3,
+    },
+    caughtUpAt: null,
     layout: {
       isSidebarCollapsed: false,
       width: "comfortable",
@@ -101,6 +113,8 @@ export interface TransportDouble extends Transport {
   readonly hidden: [string, boolean][];
   readonly muted: [string, boolean][];
   readonly collapsed: [string, boolean][];
+  readonly digestRequests: string[];
+  readonly digestRules: DigestRules[];
   readonly assistant: {
     readonly tasks: AssistantTask[];
     readonly settings: AssistantSettings[];
@@ -120,6 +134,8 @@ export function createTransport(): TransportDouble {
   const hidden: [string, boolean][] = [];
   const muted: [string, boolean][] = [];
   const collapsed: [string, boolean][] = [];
+  const digestRequests: string[] = [];
+  const digestRules: DigestRules[] = [];
   const readArticles: string[] = [];
   const exportedArticles: string[] = [];
   const listeners = new Set<(next: Snapshot) => void>();
@@ -141,6 +157,8 @@ export function createTransport(): TransportDouble {
     hidden,
     muted,
     collapsed,
+    digestRequests,
+    digestRules,
     readArticles,
     exportedArticles,
     emit: (next) => listeners.forEach((listener) => listener(next)),
@@ -186,6 +204,18 @@ export function createTransport(): TransportDouble {
     },
     rememberPosition: async () => {},
     acknowledgeRestore: async () => {},
+    openDigest: async () => {
+      digestRequests.push("open");
+    },
+    closeDigest: async () => {
+      digestRequests.push("close");
+    },
+    setDigestRules: async (rules) => {
+      digestRules.push(rules);
+    },
+    markDigestSeen: async () => {
+      digestRequests.push("seen");
+    },
     setWords: async (source, list) => {
       if (list.length === 0) words.delete(source);
       else words.set(source, list);

@@ -27,6 +27,16 @@ off; it is on by default. A “You left off here” divider marks the newest pos
 newer posts appear above it. This marker is remembered separately for each tab, even when position
 restoration is off.
 
+When many posts arrived on Home since your last visit, a What I missed pill appears next to the
+title. It opens, as `g m` or the palette do, a digest of the posts from both tabs that are newer
+than the newest one you had seen last time, without duplicates or anything the filter hides.
+They are ranked by how much attention each got compared with what its author usually gets, and
+grouped into people you never want to miss, topics you follow, most discussed, links, media and
+the rest. Add a person from any post with Always show me this person, add or remove people and
+topics at the top of the digest, and in Settings under the plugin cap how many posts each person
+gets and count reposts or replies for less. Mark all as seen moves both Home tabs to their newest
+post. The plugin can be turned off in Settings.
+
 When an open post has a connected thread by its author, choose Read as article or press
 `Shift U` to read it in a wider column. Escape returns to the conversation. Copy as Markdown
 or `Command Shift C` copies the author thread, including links, code, media and quotes. Only
@@ -136,6 +146,7 @@ Press `?` to open the shortcuts sheet and type immediately to filter its command
 | `1` to `6`                      | Go to Home, Search, Notifications, ...                     |
 | `g h` / `g s` / `g n`           | Go to Home, Search or Notifications                        |
 | `g b` / `g l` / `g p`           | Go to Bookmarks, Lists or Profile                          |
+| `g m`                           | Open what you missed on Home                               |
 | `Command [` or Esc              | Go back; Esc also clears selection                         |
 | `[` / `]`                       | Collapse the sidebar, show the context                     |
 | `Command ,`                     | Open the settings                                          |
@@ -179,7 +190,7 @@ To check the contract against real recorded responses, point `BASALT_RECORDED` a
 - `app` the desktop app and composition root
 - `ui` the interface
 - `sdk` the plugin surface and the generated model types
-- `plugins` the built-in plugins, such as appearance, navigation, panels and links
+- `plugins` the built-in plugins, such as appearance, navigation, panels, links and the digest
 - `crates/model` the stable types
 - `crates/contract` the site's responses turned into the model
 - `crates/engine` the site webview, the feed, the filter and the session
