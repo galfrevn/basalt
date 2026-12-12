@@ -1,8 +1,15 @@
 import type { Entry, Feed as SurfaceFeed, Surface } from "@basalt/sdk";
-import { memo, useEffect, useEffectEvent, useRef, type ReactNode } from "react";
+import { memo, useEffect, useEffectEvent, useMemo, useRef, type ReactNode } from "react";
 import { Feed, type FeedAnchor, type FeedRow } from "@/components/feed/feed";
 import { Spinner } from "@/components/spinner";
-import { useHost, useSelection, useRouteValue, useSurfaceFeed, useUnseen } from "@/host/context";
+import {
+  useHost,
+  useSelection,
+  useRouteValue,
+  useSnapshotValue,
+  useSurfaceFeed,
+  useUnseen,
+} from "@/host/context";
 import { isFirstPostReported, reportFirstPost } from "@/host/startup";
 import { Screen } from "@/shell/screen";
 import { isActiveSurface } from "./activity";
