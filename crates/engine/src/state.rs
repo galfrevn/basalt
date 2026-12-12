@@ -4,17 +4,20 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use basalt_model::{
-    Action, ActionKind, Capture, Confirmation, Entry, Feed, FeedStatus, HomeTab, Location, Page,
-    Position, PostIdentifier, Session, Snapshot, Surface, Trend,
+    Action, ActionKind, Capture, Confirmation, DigestRules, Entry, Feed, FeedStatus, HomeTab,
+    Location, Page, Position, PostEntry, PostIdentifier, Session, Snapshot, Surface, Trend,
 };
 
 use crate::action::{Ledger, Step, apply, inverse, is_sendable};
+use crate::digest::{self, Selection};
 use crate::feed::{Arrival, Cache};
 use crate::filter::Rules;
 use crate::preferences::PreferencesFile;
 use crate::session::Watch;
 
 const RESTORE_CANDIDATES: usize = 3;
+const DIGEST_PLUGIN: &str = "digest";
+const DIGEST_TABS: [HomeTab; 2] = [HomeTab::Following, HomeTab::ForYou];
 
 fn home_index(tab: HomeTab) -> usize {
     match tab {
@@ -37,6 +40,8 @@ pub struct State {
     ledger: Ledger,
     restore_candidates: [Vec<Position>; 2],
     restore_requests: [Option<Position>; 2],
+    visit_baseline: Option<String>,
+    digest: Option<Selection>,
     pub rules: Rules,
     pub preferences: PreferencesFile,
 }
@@ -63,6 +68,8 @@ impl State {
             ledger: Ledger::default(),
             restore_candidates,
             restore_requests: [None, None],
+            visit_baseline: preferences.current().caught_up_at.clone(),
+            digest: None,
             rules,
             preferences,
         }
@@ -349,6 +356,110 @@ impl State {
         is_waiting
     }
 
+    fn home_entries(&self) -> impl Iterator<Item = &[Entry]> {
+        DIGEST_TABS.into_iter().filter_map(|tab| {
+            self.feeds
+                .get(&Surface::Home { tab })
+                .map(|slot| slot.store.entries())
+        })
+    }
+
+    fn missed(&self) -> Vec<&PostEntry> {
+        digest::missed(
+            self.home_entries(),
+            self.visit_baseline.as_deref(),
+            &self.rules,
+        )
+    }
+
+    fn is_digest_enabled(&self) -> bool {
+        !self
+            .preferences
+            .current()
+            .disabled_plugins
+            .iter()
+            .any(|identifier| identifier == DIGEST_PLUGIN)
+    }
+
+    fn select_digest(&self) -> Selection {
+        let cached = self.feeds.entries().filter_map(|entry| match entry {
+            Entry::Post(post) => Some(&post.post),
+            _ => None,
+        });
+        digest::select(&self.missed(), cached, &self.preferences.current().digest)
+    }
+
+    pub fn open_digest(&mut self) -> Option<u32> {
+        if !self.is_digest_enabled() {
+            return None;
+        }
+        let selection = self.select_digest();
+        let missed = selection.missed();
+        self.digest = Some(selection);
+        Some(missed)
+    }
+
+    pub fn close_digest(&mut self) {
+        self.digest = None;
+    }
+
+    pub fn set_digest_rules(&mut self, rules: DigestRules) -> std::io::Result<()> {
+        self.preferences
+            .set_digest_rules(digest::normalize(rules))?;
+        if self.digest.is_some() {
+            self.digest = Some(self.select_digest());
+        }
+        Ok(())
+    }
+
+    pub fn mark_digest_seen(&mut self) -> std::io::Result<()> {
+        let newest = self
+            .home_entries()
+            .flatten()
+            .filter_map(|entry| match entry {
+                Entry::Post(post) => Some(post.post.created_at.as_str()),
+                _ => None,
+            })
+            .max()
+            .map(String::from);
+        let is_remembered = self
+            .preferences
+            .current()
+            .layout
+            .is_reading_position_remembered;
+        for tab in DIGEST_TABS {
+            let index = home_index(tab);
+            self.restore_candidates[index].clear();
+            self.restore_requests[index] = None;
+            let first = self.feeds.get(&Surface::Home { tab }).and_then(|slot| {
+                slot.store
+                    .entries()
+                    .iter()
+                    .find(|entry| self.rules.apply(entry).is_none())
+                    .map(|entry| entry.identifier().clone())
+            });
+            let Some(first) = first else {
+                continue;
+            };
+            self.preferences.remember_seen(tab, first.clone());
+            if is_remembered {
+                self.preferences.remember_positions(
+                    tab,
+                    vec![Position {
+                        identifier: first,
+                        offset: 0,
+                    }],
+                );
+            }
+        }
+        if let Some(newest) = newest {
+            self.preferences.remember_caught_up(&newest);
+            self.visit_baseline = Some(newest);
+        }
+        self.digest = None;
+        self.preferences.save_positions()
+    }
+
     pub fn snapshot(&self) -> Snapshot {
         let current = self.feeds.current();
         let mut entries = Vec::new();
@@ -400,8 +511,15 @@ impl State {
                 _ => None,
             },
             left_off,
-            missed: None,
-            digest: None,
+            missed: (matches!(current.surface, Surface::Home { .. }) && self.is_digest_enabled())
+                .then(|| self.missed().len())
+                .filter(|count| *count >= digest::OFFER_THRESHOLD)
+                .map(|count| u32::try_from(count).unwrap_or(u32::MAX)),
+            digest: self
+                .digest
+                .as_ref()
+                .filter(|_| self.is_digest_enabled())
+                .map(|selection| selection.materialize(self.home_entries().flatten(), &self.rules)),
         }
     }
 
@@ -432,8 +550,17 @@ impl State {
             .and_then(|seen| store.rank(seen))
             .is_none_or(|seen| rank < seen);
         if is_seen_changed {
+            let created_at = store.entries().iter().find_map(|entry| match entry {
+                Entry::Post(post) if post.identifier == anchor.identifier => {
+                    Some(post.post.created_at.clone())
+                }
+                _ => None,
+            });
             self.preferences
                 .remember_seen(*tab, anchor.identifier.clone());
+            if let Some(created_at) = created_at {
+                self.preferences.remember_caught_up(&created_at);
+            }
         }
         let is_remembered = self
             .preferences
@@ -2121,5 +2248,152 @@ mod tests {
         assert!(state.can_refresh(generation, Instant::now()));
         state.act(like("1"));
         assert!(!state.can_refresh(generation, Instant::now()));
+    }
+
+    fn dated(identifier: &str, minute: u32) -> Entry {
+        let mut dated = entry(identifier);
+        if let Entry::Post(post) = &mut dated {
+            post.post.created_at = format!("2026-03-01T{:02}:{:02}:00Z", minute / 60, minute % 60);
+            post.post.author.identifier = AuthorIdentifier(format!("author-{identifier}"));
+            post.post.author.handle = format!("author{identifier}");
+        }
+        dated
+    }
+
+    fn home_page(surface: Surface, entries: Vec<Entry>) -> Capture {
+        let mut capture = captured(surface, &[], None);
+        capture.page.entries = entries;
+        capture
+    }
+
+    fn recent(prefix: &str, count: u32, first_minute: u32) -> Vec<Entry> {
+        (0..count)
+            .map(|position| dated(&format!("{prefix}{position}"), first_minute - position))
+            .collect()
+    }
+
+    fn digest_identifiers(state: &State) -> Vec<String> {
+        state
+            .snapshot()
+            .digest
+            .map(|digest| {
+                digest
+                    .sections
+                    .into_iter()
+                    .flat_map(|section| section.entries)
+                    .map(|entry| entry.identifier.0)
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
+    #[test]
+    fn the_digest_is_offered_only_when_many_posts_arrived_since_the_last_visit() {
+        let (_folder, mut state) = saved(r#"{"theme":"dark","caughtUpAt":"2026-03-01T01:00:00Z"}"#);
+        let mut entries = recent("new", 19, 200);
+        entries.extend(recent("old", 10, 60));
+        state.receive(&home_page(Surface::default(), entries.clone()));
+        assert_eq!(state.snapshot().missed, None);
+        entries.insert(0, dated("latest", 300));
+        state.receive(&home_page(Surface::default(), entries));
+        assert_eq!(state.snapshot().missed, Some(20));
+    }
+
+    #[test]
+    fn both_home_tabs_count_once_toward_the_offer() {
+        let mut state = state();
+        state.receive(&home_page(Surface::default(), recent("post", 15, 200)));
+        state.receive(&home_page(following(), recent("post", 15, 200)));
+        assert_eq!(state.snapshot().missed, None);
+        state.receive(&home_page(following(), recent("other", 5, 100)));
+        assert_eq!(state.snapshot().missed, Some(20));
+    }
+
+    #[test]
+    fn a_disabled_digest_plugin_offers_and_opens_nothing() {
+        let (_folder, mut state) = saved(r#"{"theme":"dark","disabledPlugins":["digest"]}"#);
+        state.receive(&home_page(Surface::default(), recent("new", 30, 200)));
+        assert_eq!(state.snapshot().missed, None);
+        assert_eq!(state.open_digest(), None);
+        assert!(state.snapshot().digest.is_none());
+    }
+
+    #[test]
+    fn reading_during_a_visit_keeps_that_visits_digest_and_moves_the_next_one() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut state = State::new(folder.path().to_path_buf());
+        state.receive(&home_page(Surface::default(), recent("new", 25, 200)));
+        state.remember_position(&Surface::default(), vec![at("new0", 0)]);
+        assert_eq!(state.snapshot().missed, Some(25));
+        state.preferences.save_positions().unwrap();
+        let mut reopened = State::new(folder.path().to_path_buf());
+        let mut entries = recent("next", 20, 400);
+        entries.extend(recent("new", 25, 200));
+        reopened.receive(&home_page(Surface::default(), entries));
+        assert_eq!(reopened.snapshot().missed, Some(20));
+    }
+
+    #[test]
+    fn an_open_digest_keeps_its_posts_until_its_rules_change() {
+        let mut state = state();
+        state.receive(&home_page(Surface::default(), vec![dated("first", 100)]));
+        assert_eq!(state.open_digest(), Some(1));
+        let mut capture = home_page(Surface::default(), vec![dated("arrived", 200)]);
+        capture.page.requested = Some(Cursor(String::from("top-after-")));
+        state.receive(&capture);
+        assert_eq!(digest_identifiers(&state), ["first"]);
+        state
+            .set_digest_rules(DigestRules {
+                accounts: vec![String::from("@AuthorArrived")],
+                ..DigestRules::default()
+            })
+            .unwrap();
+        assert_eq!(digest_identifiers(&state), ["arrived", "first"]);
+        assert_eq!(
+            state.preferences.current().digest.accounts,
+            ["authorarrived"]
+        );
+        state.close_digest();
+        assert!(state.snapshot().digest.is_none());
+    }
+
+    #[test]
+    fn hiding_a_post_removes_it_from_the_open_digest() {
+        let mut state = state();
+        state.receive(&home_page(
+            Surface::default(),
+            vec![dated("kept", 100), dated("hidden", 90)],
+        ));
+        state.open_digest();
+        state.set_hidden(String::from("hidden"), true).unwrap();
+        assert_eq!(digest_identifiers(&state), ["kept"]);
+    }
+
+    #[test]
+    fn marking_all_as_seen_moves_the_reading_position_and_the_next_visit() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut state = State::new(folder.path().to_path_buf());
+        state.receive(&home_page(Surface::default(), recent("mine", 25, 200)));
+        state.receive(&home_page(following(), recent("theirs", 25, 300)));
+        state.open_digest();
+        state.mark_digest_seen().unwrap();
+        let snapshot = state.snapshot();
+        assert_eq!(snapshot.missed, None);
+        assert!(snapshot.digest.is_none());
+        let preferences = state.preferences.current();
+        assert_eq!(
+            preferences.for_you_reading.seen,
+            Some(EntryIdentifier("mine0".into()))
+        );
+        assert_eq!(preferences.following_reading.positions, [at("theirs0", 0)]);
+        let reopened = State::new(folder.path().to_path_buf());
+        assert_eq!(
+            reopened.preferences.current().caught_up_at.as_deref(),
+            Some("2026-03-01T05:00:00Z")
+        );
+        assert_eq!(
+            reopened.preferences.current().for_you_reading.positions,
+            [at("mine0", 0)]
+        );
     }
 }
