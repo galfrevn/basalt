@@ -16,6 +16,7 @@ use crate::session::Watch;
 
 pub struct State {
     session: Session,
+    session_generation: u64,
     feeds: Cache,
     trends: Vec<Trend>,
     watch: Watch,
@@ -37,6 +38,7 @@ impl State {
         rules.set_muted(preferences.current().muted_handles.clone());
         Self {
             session: Session::Starting,
+            session_generation: 0,
             feeds: Cache::new(Surface::default()),
             trends: Vec::new(),
             watch: Watch::default(),
@@ -79,6 +81,9 @@ impl State {
 
     pub fn choose(&mut self, session: Session) {
         self.watch.restart();
+        if session != self.session && matches!(session, Session::SignedIn | Session::SignedOut) {
+            self.session_generation = self.session_generation.wrapping_add(1);
+        }
         if session == Session::SignedOut {
             self.feeds = Cache::new(self.surface().clone());
         }
@@ -89,6 +94,9 @@ impl State {
         let next = self.watch.observe(self.session, location);
         if next == self.session {
             return false;
+        }
+        if matches!(next, Session::SignedIn | Session::SignedOut) {
+            self.session_generation = self.session_generation.wrapping_add(1);
         }
         if next == Session::SignedOut {
             self.feeds = Cache::new(self.surface().clone());
@@ -138,6 +146,17 @@ impl State {
             });
         }
         arrival
+    }
+
+    pub fn capture_generation(&self) -> Option<u64> {
+        (self.session == Session::SignedIn).then_some(self.session_generation)
+    }
+
+    pub fn receive_capture(&mut self, generation: u64, capture: &Capture) -> Arrival {
+        if self.capture_generation() != Some(generation) {
+            return Arrival::Ignored;
+        }
+        self.receive(capture)
     }
 
     pub fn act(&mut self, action: Action) -> bool {
@@ -538,6 +557,21 @@ mod tests {
         }
         state.receive(&page(&["1"], None));
         state
+    }
+
+    #[test]
+    fn a_capture_started_before_sign_out_cannot_restore_the_cache_after_sign_in() {
+        let mut state = ready();
+        let generation = state.capture_generation().unwrap();
+        state.choose(Session::SignedOut);
+        state.receive_capture(generation, &page(&["late"], None));
+        assert!(identifiers(&state).is_empty());
+        state.choose(Session::SignedIn);
+        state.receive_capture(generation, &page(&["late"], None));
+        assert!(identifiers(&state).is_empty());
+        let generation = state.capture_generation().unwrap();
+        state.receive_capture(generation, &page(&["current"], None));
+        assert_eq!(identifiers(&state), ["current"]);
     }
 
     #[test]

@@ -113,13 +113,22 @@ impl<S: Site, R: Runtime> Engine<S, R> {
     }
 
     pub fn capture(&self, address: &str, body: &str) {
+        let Some(generation) = self.shared.state().capture_generation() else {
+            return;
+        };
         if let Some(viewer) = self.shared.site.viewer(address, body) {
-            self.shared.update(|state| state.set_viewer(viewer.clone()));
+            self.shared.update(|state| {
+                if state.capture_generation() == Some(generation) {
+                    state.set_viewer(viewer);
+                }
+            });
             log::info!("viewer captured");
             return;
         }
         if let Some(confirmation) = self.shared.site.confirm(address, body) {
-            let is_settled = self.shared.update(|state| state.confirm(&confirmation));
+            let is_settled = self.shared.update(|state| {
+                state.capture_generation() == Some(generation) && state.confirm(&confirmation)
+            });
             log::info!("action confirmation captured is_settled={is_settled}");
             if is_settled {
                 self.shared.advance();
@@ -129,7 +138,9 @@ impl<S: Site, R: Runtime> Engine<S, R> {
         let started = Instant::now();
         match self.shared.site.read(address, body) {
             Ok(Some(capture)) => {
-                let arrival = self.shared.update(|state| state.receive(&capture));
+                let arrival = self
+                    .shared
+                    .update(|state| state.receive_capture(generation, &capture));
                 log::info!(
                     "captured page arrival={arrival:?} entries={} elapsed_ms={}",
                     capture.page.entries.len(),
