@@ -4,6 +4,7 @@
 
 - list headers load independently, list pagination continues correctly, and keyboard selection and
   scrolling stay aligned on list screens
+- post conversations keep their replies when the single-post response arrives late, and enter opens the focal post in the browser
 - sign in on the site's own page, with the session kept between launches
 - a single-column home timeline in the layout readers already know, with photos, video, reposts,
   quotes and counts, loading more at the end
@@ -32,3 +33,14 @@
 - bookmarks show the posts saved for later, and lists sit in titled sections with their banner
   thumbnail, owner and member summary; opening a list shows its banner, description, owner and
   counts above its own feed, each read from the site's own responses
+- profiles show the banner, avatar, name with its badge, bio with links and mentions, location,
+  website and join date, the following and followers counts, and the posts, replies and media
+  tabs, with the pinned post first; the profile in the sidebar is your own
+- profile pages stay with the right account, including when switching profiles or accounts;
+  empty pages clear stale posts and newly arrived posts stay below a pinned post
+- a post opens with the conversation under it: the focal post larger with its full date and
+  labelled counts, ancestors and replies joined by thread lines, and more replies at the end
+- notifications with all and mentions tabs: likes, reposts and new followers arrive as rows with
+  their people and the post they touched, mentions open as full posts, and the mentions tab keeps
+  its own empty state
+- notifications keep quoted mentions as full posts, and missing dates no longer interrupt reading

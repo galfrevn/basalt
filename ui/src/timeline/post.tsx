@@ -1,14 +1,15 @@
 import type { PostEntry } from "@basalt/sdk";
-import { Repeat2 } from "lucide-react";
+import { Pin, Repeat2 } from "lucide-react";
 import { memo } from "react";
 import { useHost } from "@/host/context";
 import { classes } from "@/styles/classes";
 import { stroke } from "@/styles/icons";
-import { AuthorAvatar, Byline } from "./author";
+import { Byline } from "./author";
 import { PostCounts } from "./counts";
 import { PostMedia } from "./media";
 import { Quote } from "./quote";
 import { PostText } from "./text";
+import { ThreadAvatar } from "./thread";
 import { relativeTime } from "./time";
 
 export const Post = memo(function Post({
@@ -23,16 +24,17 @@ export const Post = memo(function Post({
   isSelected: boolean;
 }) {
   const host = useHost();
-  const { post, repostedBy } = entry;
+  const { post, repostedBy, isPinned } = entry;
   return (
     <article
       className={classes(
-        "cursor-pointer border-b border-border px-space-4 pt-post-top pb-post-bottom transition-colors ease-standard motion-reduce:transition-none [--focus-outline-offset:var(--focus-outline-inset)]",
+        "cursor-pointer border-b border-border px-space-4 transition-colors ease-standard motion-reduce:transition-none [--focus-outline-offset:var(--focus-outline-inset)]",
         isSelected ? "bg-selection shadow-selected" : "hover:bg-hover",
       )}
       data-selected={isSelected || undefined}
       aria-label={[
         post.author.name,
+        isPinned && "pinned",
         repostedBy && `reposted by ${repostedBy.name}`,
         relativeTime(post.createdAt),
       ]
@@ -57,8 +59,16 @@ export const Post = memo(function Post({
         }
       }}
     >
-      {repostedBy && (
+      {isPinned && (
         <div className="mb-space-1 flex items-center gap-space-2 text-sm font-bold text-secondary">
+          <div className="flex w-avatar shrink-0 justify-end">
+            <Pin className="size-repost-icon" strokeWidth={stroke.strong} aria-hidden="true" />
+          </div>
+          <span>Pinned</span>
+        </div>
+      )}
+      {repostedBy && (
+        <div className="mb-space-1 flex items-center gap-space-2 pt-post-top text-sm font-bold text-secondary">
           <div className="flex w-avatar shrink-0 justify-end">
             <Repeat2 className="size-repost-icon" strokeWidth={stroke.strong} aria-hidden="true" />
           </div>
@@ -68,9 +78,9 @@ export const Post = memo(function Post({
           </span>
         </div>
       )}
-      <div className="flex items-start gap-space-2">
-        <AuthorAvatar author={post.author} className="size-avatar! text-sm!" />
-        <div className="min-w-0 flex-1">
+      <div className="flex items-stretch gap-space-2">
+        <ThreadAvatar author={post.author} line={entry.line} hasSpaceAbove={!repostedBy} />
+        <div className={classes("min-w-0 flex-1 pb-post-bottom", !repostedBy && "pt-post-top")}>
           <Byline author={post.author} createdAt={post.createdAt} />
           <PostText fragments={post.text} />
           <PostMedia media={post.media} />

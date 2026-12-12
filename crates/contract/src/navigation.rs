@@ -46,7 +46,7 @@ pub(crate) fn navigation(surface: &Surface) -> Result<Navigation, ContractError>
     Ok(Navigation::Path { path })
 }
 
-fn valid_handle(handle: &str) -> Result<&str, ContractError> {
+pub(crate) fn valid_handle(handle: &str) -> Result<&str, ContractError> {
     let is_valid = (1..=HANDLE_LENGTH).contains(&handle.len())
         && handle
             .bytes()

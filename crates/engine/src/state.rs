@@ -15,6 +15,7 @@ pub struct State {
     feeds: Cache,
     watch: Watch,
     generation: u64,
+    viewer: Option<String>,
     pub rules: Rules,
     pub preferences: PreferencesFile,
 }
@@ -26,6 +27,7 @@ impl State {
             feeds: Cache::new(Surface::default()),
             watch: Watch::default(),
             generation: 0,
+            viewer: None,
             rules: Rules::new(),
             preferences: PreferencesFile::open(storage),
         }
@@ -33,6 +35,10 @@ impl State {
 
     pub fn session(&self) -> Session {
         self.session
+    }
+
+    pub fn set_viewer(&mut self, viewer: String) {
+        self.viewer = Some(viewer);
     }
 
     pub fn surface(&self) -> &Surface {
@@ -62,11 +68,23 @@ impl State {
 
     pub fn receive(&mut self, capture: &Capture) -> Arrival {
         self.session = Session::SignedIn;
-        self.feeds.receive(
-            capture.surface.clone(),
-            &capture.page,
-            capture.header.as_ref(),
-        )
+        let surface = match (&capture.surface, &capture.profile_identifier) {
+            (Surface::Profile { tab, .. }, Some(identifier)) => {
+                let Some(handle) = self.feeds.profile_handle(identifier) else {
+                    return Arrival::Ignored;
+                };
+                Surface::Profile {
+                    handle: handle.to_string(),
+                    tab: *tab,
+                }
+            }
+            (Surface::Profile { handle, .. }, None) if handle.is_empty() => {
+                return Arrival::Ignored;
+            }
+            (surface, _) => surface.clone(),
+        };
+        self.feeds
+            .receive(surface, &capture.page, capture.header.as_ref())
     }
 
     pub fn give_up_opening(&mut self, surface: &Surface) -> bool {
@@ -113,7 +131,8 @@ impl State {
         Snapshot {
             session: self.session,
             surface: current.surface.clone(),
-            header: current.header.clone(),
+            header: self.feeds.header().cloned(),
+            viewer: self.viewer.clone(),
             feed: Feed {
                 status: current.status,
                 entries,
@@ -141,12 +160,40 @@ mod tests {
     use super::*;
     use crate::session::{ABANDONED, STEADY};
     use basalt_model::{
-        Author, AuthorIdentifier, Counts, Cursor, Entry, EntryIdentifier, Fragment, HomeTab, Page,
-        Post, PostEntry,
+        Author, AuthorIdentifier, Counts, Cursor, Entry, EntryIdentifier, Fragment, Header,
+        HomeTab, Page, Post, PostEntry, Profile, ProfileTab,
     };
 
     fn state() -> State {
         State::new(std::env::temp_dir().join("basalt-state-never-written"))
+    }
+
+    fn profile(handle: &str, tab: ProfileTab) -> Surface {
+        Surface::Profile {
+            handle: String::from(handle),
+            tab,
+        }
+    }
+
+    fn profile_header(identifier: &str, handle: &str) -> Header {
+        Header::Profile(Profile {
+            identifier: AuthorIdentifier(String::from(identifier)),
+            name: String::from(handle),
+            handle: String::from(handle),
+            avatar: None,
+            banner: None,
+            bio: vec![],
+            location: None,
+            website: None,
+            joined_at: None,
+            followers: 0,
+            following: 0,
+            posts: 0,
+            is_verified: false,
+            is_protected: false,
+            is_followed_by_reader: None,
+            is_following_reader: None,
+        })
     }
 
     fn entry(identifier: &str) -> Entry {
@@ -172,6 +219,7 @@ mod tests {
             },
             reposted_by: None,
             is_promoted: false,
+            is_pinned: false,
             line: None,
         })
     }
@@ -184,8 +232,10 @@ mod tests {
         Capture {
             surface,
             header: None,
+            profile_identifier: None,
             page: Page {
                 entries: identifiers.iter().map(|value| entry(value)).collect(),
+                is_placeholder: false,
                 requested: requested.map(|value| Cursor(value.to_string())),
                 top: Some(Cursor(format!("top-after-{}", identifiers.join("-")))),
                 bottom: Some(Cursor(format!("bottom-after-{}", identifiers.join("-")))),
@@ -241,6 +291,95 @@ mod tests {
         capture.header = Some(list_header("replacement"));
         state.receive(&capture);
         assert_eq!(state.snapshot().header, Some(list_header("replacement")));
+    }
+
+    #[test]
+    fn a_late_profile_page_never_changes_another_profiles_feed() {
+        let mut state = state();
+        let mut first_header = captured(profile("Alice", ProfileTab::Posts), &[], None);
+        first_header.header = Some(profile_header("a", "Alice"));
+        state.receive(&first_header);
+        let mut second_header = captured(profile("Bob", ProfileTab::Posts), &[], None);
+        second_header.header = Some(profile_header("b", "Bob"));
+        state.receive(&second_header);
+        state.open(profile("BOB", ProfileTab::Posts));
+        let mut second = captured(profile("", ProfileTab::Posts), &["bob-post"], None);
+        second.profile_identifier = Some(AuthorIdentifier("b".into()));
+        state.receive(&second);
+        let mut late = captured(profile("", ProfileTab::Posts), &["alice-post"], None);
+        late.profile_identifier = Some(AuthorIdentifier("a".into()));
+        state.receive(&late);
+        assert_eq!(state.snapshot().surface, profile("bob", ProfileTab::Posts));
+        assert_eq!(identifiers(&state), ["bob-post"]);
+        state.open(profile("ALICE", ProfileTab::Posts));
+        assert_eq!(identifiers(&state), ["alice-post"]);
+        assert_eq!(state.snapshot().header, Some(profile_header("a", "Alice")));
+    }
+
+    #[test]
+    fn an_unknown_profile_identifier_does_not_change_the_open_feed() {
+        let mut state = state();
+        state.open(profile("bob", ProfileTab::Posts));
+        state.receive(&captured(
+            profile("bob", ProfileTab::Posts),
+            &["bob-post"],
+            None,
+        ));
+        let mut page = captured(profile("", ProfileTab::Posts), &["unknown-post"], None);
+        page.profile_identifier = Some(AuthorIdentifier("unknown".into()));
+        assert_eq!(state.receive(&page), Arrival::Ignored);
+        assert_eq!(identifiers(&state), ["bob-post"]);
+    }
+
+    #[test]
+    fn a_profile_header_does_not_clear_its_existing_feed() {
+        let mut state = state();
+        state.open(profile("reader", ProfileTab::Posts));
+        state.receive(&captured(
+            profile("reader", ProfileTab::Posts),
+            &["post"],
+            None,
+        ));
+        let mut header = captured(profile("reader", ProfileTab::Posts), &[], None);
+        header.page = Page::default();
+        header.header = Some(profile_header("a", "reader"));
+        state.receive(&header);
+        assert_eq!(identifiers(&state), ["post"]);
+    }
+
+    #[test]
+    fn a_profile_header_keeps_its_own_handle_even_when_another_profile_is_open() {
+        let mut state = state();
+        state.open(profile("someoneelse", ProfileTab::Posts));
+        let mut header = captured(profile("juniperhale", ProfileTab::Posts), &[], None);
+        header.header = Some(profile_header("4200000001", "juniperhale"));
+        state.receive(&header);
+        state.open(profile("juniperhale", ProfileTab::Posts));
+        assert!(state.snapshot().header.is_some());
+        state.open(profile("someoneelse", ProfileTab::Posts));
+        assert!(state.snapshot().header.is_none());
+    }
+
+    #[test]
+    fn a_profile_header_answers_for_every_tab_of_its_handle() {
+        let mut state = state();
+        state.open(profile("juniperhale", ProfileTab::Posts));
+        let mut header = captured(profile("juniperhale", ProfileTab::Posts), &["1"], None);
+        header.header = Some(profile_header("4200000001", "juniperhale"));
+        state.receive(&header);
+        state.open(profile("juniperhale", ProfileTab::Replies));
+        assert_eq!(
+            state.snapshot().header,
+            Some(profile_header("4200000001", "juniperhale"))
+        );
+    }
+
+    #[test]
+    fn a_captured_viewer_reaches_the_snapshot() {
+        let mut state = state();
+        assert_eq!(state.snapshot().viewer, None);
+        state.set_viewer(String::from("juniperhale"));
+        assert_eq!(state.snapshot().viewer.as_deref(), Some("juniperhale"));
     }
 
     fn list_header(name: &str) -> basalt_model::Header {

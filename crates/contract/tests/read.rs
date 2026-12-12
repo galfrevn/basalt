@@ -3,7 +3,8 @@ use std::path::Path;
 
 use basalt_contract::Contract;
 use basalt_model::{
-    Entry, Fragment, Header, HomeTab, Location, Media, Page, Photo, PostEntry, Site, Surface, Video,
+    Entry, Fragment, Header, HomeTab, Line, Location, Media, NotificationsTab, Page, Photo,
+    PostEntry, PostIdentifier, ProfileTab, Site, Surface, Video,
 };
 
 mod support;
@@ -16,6 +17,11 @@ const BOOKMARKS_CURSOR_ADDRESS: &str = "https://api.x.com/graphql/hash/BookmarkT
 const LISTS_ADDRESS: &str = "https://api.x.com/graphql/hash/listsManagementQuery";
 const LIST_HEADER_ADDRESS: &str = "https://api.x.com/graphql/hash/ListByIdQuery";
 const LIST_TIMELINE_ADDRESS: &str = "https://api.x.com/graphql/hash/ListTimeline?variables=%7B%22listId%22%3A%221960000000000000004%22%7D";
+const DETAIL_ADDRESS: &str = "https://api.x.com/graphql/hash/TweetDetail?variables=%7B%22focalTweetId%22%3A%221910000000000000002%22%2C%22withFocalTweet%22%3Atrue%7D";
+const DETAIL_MORE_ADDRESS: &str = "https://api.x.com/graphql/hash/TweetDetail?variables=%7B%22focalTweetId%22%3A%221910000000000000002%22%2C%22cursor%22%3A%22DAACBottom0001%22%2C%22withFocalTweet%22%3Afalse%7D";
+const SINGLE_ADDRESS: &str = "https://api.x.com/graphql/hash/TweetResultByRestId?variables=%7B%22tweetId%22%3A%221910000000000000002%22%7D";
+const NOTIFICATIONS_ADDRESS: &str = "https://api.x.com/graphql/hash/NotificationsTimeline";
+const MENTIONS_ADDRESS: &str = "https://api.x.com/graphql/hash/NotificationsTimeline?variables=%7B%22timelineType%22%3A%22Mentions%22%7D";
 
 fn fixture(name: &str) -> String {
     fixture_in("timeline", name)
@@ -25,6 +31,33 @@ fn fixture_in(folder: &str, name: &str) -> String {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures")
         .join(folder)
+        .join(format!("{name}.json"));
+    fs::read_to_string(path).expect("the fixture exists")
+}
+
+fn profile_fixture(name: &str) -> String {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/profile")
+        .join(format!("{name}.json"));
+    fs::read_to_string(path).expect("the fixture exists")
+}
+
+fn conversation_fixture(name: &str) -> String {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/conversation")
+        .join(format!("{name}.json"));
+    fs::read_to_string(path).expect("the fixture exists")
+}
+
+fn post_surface(identifier: &str) -> Surface {
+    Surface::Post {
+        identifier: PostIdentifier(String::from(identifier)),
+    }
+}
+
+fn notification_fixture(name: &str) -> String {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/notifications")
         .join(format!("{name}.json"));
     fs::read_to_string(path).expect("the fixture exists")
 }
@@ -468,6 +501,287 @@ fn each_home_operation_maps_to_its_tab() {
     }
 }
 
+fn post<'a>(page: &'a Page, identifier: &str) -> &'a PostEntry {
+    page.entries
+        .iter()
+        .map(post_entry)
+        .find(|entry| entry.post.identifier.0 == identifier)
+        .unwrap_or_else(|| panic!("the post {identifier} is on the page"))
+}
+
+#[test]
+fn a_post_detail_maps_to_the_post_surface_in_reading_order() {
+    let capture = Contract
+        .read(DETAIL_ADDRESS, &conversation_fixture("detail"))
+        .expect("the page parses")
+        .expect("the operation is read");
+    assert_eq!(capture.surface, post_surface("1910000000000000002"));
+    let identifiers: Vec<&str> = capture
+        .page
+        .entries
+        .iter()
+        .map(|entry| post_entry(entry).post.identifier.0.as_str())
+        .collect();
+    assert_eq!(
+        identifiers,
+        vec![
+            "1910000000000000001",
+            "1910000000000000002",
+            "1910000000000000010",
+            "1910000000000000011",
+            "1910000000000000020",
+            "1910000000000000030",
+        ]
+    );
+    assert_eq!(capture.page.requested, None);
+    assert_eq!(
+        capture.page.bottom.expect("a bottom cursor").0,
+        "DAACBottom0001"
+    );
+}
+
+#[test]
+fn an_unavailable_requested_post_does_not_mark_an_ancestor_as_focal() {
+    let address = "https://api.x.com/graphql/hash/TweetDetail?variables=%7B%22focalTweetId%22%3A%22missing%22%7D";
+    let capture = Contract
+        .read(address, &conversation_fixture("detail"))
+        .unwrap()
+        .unwrap();
+    assert!(capture.page.entries.iter().all(|entry| {
+        !post_entry(entry)
+            .line
+            .as_ref()
+            .is_some_and(|line| line.is_focal)
+    }));
+}
+
+#[test]
+fn the_requested_post_is_focal_even_when_another_top_level_post_follows() {
+    let address = "https://api.x.com/graphql/hash/TweetDetail?variables=%7B%22focalTweetId%22%3A%221910000000000000001%22%7D";
+    let capture = Contract
+        .read(address, &conversation_fixture("detail"))
+        .unwrap()
+        .unwrap();
+    assert!(
+        post(&capture.page, "1910000000000000001")
+            .line
+            .as_ref()
+            .unwrap()
+            .is_focal
+    );
+    assert!(
+        !post(&capture.page, "1910000000000000002")
+            .line
+            .as_ref()
+            .unwrap()
+            .is_focal
+    );
+}
+
+#[test]
+fn a_thread_cursor_is_the_bottom_cursor_when_the_page_has_none() {
+    let capture = Contract
+        .read(DETAIL_ADDRESS, &conversation_fixture("module"))
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        capture.page.bottom,
+        Some(basalt_model::Cursor("DAACShowMoreThread0002".into()))
+    );
+}
+
+#[test]
+fn ancestors_and_replies_carry_the_line_that_joins_them() {
+    let capture = Contract
+        .read(DETAIL_ADDRESS, &conversation_fixture("detail"))
+        .expect("the page parses")
+        .expect("the operation is read");
+    let line = |identifier: &str| post(&capture.page, identifier).line.clone();
+    assert_eq!(
+        line("1910000000000000001"),
+        Some(Line {
+            has_line_above: false,
+            has_line_below: true,
+            is_focal: false,
+        })
+    );
+    assert_eq!(
+        line("1910000000000000002"),
+        Some(Line {
+            has_line_above: true,
+            has_line_below: false,
+            is_focal: true,
+        })
+    );
+    assert_eq!(
+        line("1910000000000000010"),
+        Some(Line {
+            has_line_above: false,
+            has_line_below: true,
+            is_focal: false,
+        })
+    );
+    assert_eq!(
+        line("1910000000000000011"),
+        Some(Line {
+            has_line_above: true,
+            has_line_below: false,
+            is_focal: false,
+        })
+    );
+    assert_eq!(line("1910000000000000020"), None);
+    assert_eq!(line("1910000000000000030"), None);
+}
+
+#[test]
+fn a_reply_page_carries_its_requested_cursor_and_the_new_threads() {
+    let capture = Contract
+        .read(DETAIL_MORE_ADDRESS, &conversation_fixture("more"))
+        .expect("the page parses")
+        .expect("the operation is read");
+    assert_eq!(capture.surface, post_surface("1910000000000000002"));
+    assert_eq!(
+        capture.page.requested.expect("a requested cursor").0,
+        "DAACBottom0001"
+    );
+    assert_eq!(
+        capture.page.bottom.expect("a bottom cursor").0,
+        "DAACBottom0002"
+    );
+    let identifiers: Vec<&str> = capture
+        .page
+        .entries
+        .iter()
+        .map(|entry| post_entry(entry).post.identifier.0.as_str())
+        .collect();
+    assert_eq!(
+        identifiers,
+        vec!["1910000000000000060", "1910000000000000061"]
+    );
+}
+
+#[test]
+fn a_single_post_is_a_quick_first_paint_of_the_focal_post() {
+    let capture = Contract
+        .read(SINGLE_ADDRESS, &conversation_fixture("post"))
+        .expect("the page parses")
+        .expect("the operation is read");
+    assert_eq!(capture.surface, post_surface("1910000000000000002"));
+    assert!(capture.page.is_placeholder);
+    assert_eq!(capture.page.entries.len(), 1);
+    let entry = post_entry(&capture.page.entries[0]);
+    assert_eq!(entry.post.identifier.0, "1910000000000000002");
+    assert_eq!(
+        entry.line,
+        Some(Line {
+            has_line_above: false,
+            has_line_below: false,
+            is_focal: true,
+        })
+    );
+    assert_eq!(capture.page.requested, None);
+}
+
+#[test]
+fn the_notifications_operation_maps_the_timeline_type_to_its_tab() {
+    let all = Contract
+        .read(NOTIFICATIONS_ADDRESS, &notification_fixture("all"))
+        .expect("the page parses")
+        .expect("the operation is read");
+    assert_eq!(
+        all.surface,
+        Surface::Notifications {
+            tab: NotificationsTab::All
+        }
+    );
+    assert!(
+        all.page
+            .entries
+            .iter()
+            .any(|entry| matches!(entry, Entry::Notification(_)))
+    );
+    assert!(
+        all.page
+            .entries
+            .iter()
+            .any(|entry| matches!(entry, Entry::Post(_)))
+    );
+    let mentions = Contract
+        .read(MENTIONS_ADDRESS, &notification_fixture("mentions"))
+        .expect("the page parses")
+        .expect("the operation is read");
+    assert_eq!(
+        mentions.surface,
+        Surface::Notifications {
+            tab: NotificationsTab::Mentions
+        }
+    );
+}
+
+#[test]
+fn an_explicit_all_tab_is_captured_but_an_unknown_tab_is_not() {
+    let all = "https://api.x.com/graphql/hash/NotificationsTimeline?variables=%7B%22timelineType%22%3A%22All%22%7D";
+    let unknown = "https://api.x.com/graphql/hash/NotificationsTimeline?variables=%7B%22timelineType%22%3A%22Verified%22%7D";
+    let body = notification_fixture("all");
+    assert_eq!(
+        Contract.read(all, &body).unwrap().unwrap().surface,
+        Surface::Notifications {
+            tab: NotificationsTab::All
+        }
+    );
+    assert!(Contract.read(unknown, &body).unwrap().is_none());
+    for value in ["null", "42", "%22all%22"] {
+        let address =
+            format!("{NOTIFICATIONS_ADDRESS}?variables=%7B%22timelineType%22%3A{value}%7D");
+        assert!(Contract.read(&address, &body).unwrap().is_none(), "{value}");
+    }
+}
+
+#[test]
+fn quoted_mentions_are_posts_and_actual_quotes_are_rows_only_on_all() {
+    let body = notification_fixture("all");
+    let mentions = Contract.read(MENTIONS_ADDRESS, &body).unwrap().unwrap();
+    assert!(matches!(
+        mentions
+            .page
+            .entries
+            .iter()
+            .find(|entry| entry.identifier().0 == "notification-quote0001"),
+        Some(Entry::Post(_))
+    ));
+    let all = Contract
+        .read(NOTIFICATIONS_ADDRESS, &body)
+        .unwrap()
+        .unwrap();
+    assert!(matches!(
+        all.page
+            .entries
+            .iter()
+            .find(|entry| entry.identifier().0 == "notification-quote0001"),
+        Some(Entry::Post(_))
+    ));
+    let quote_body = body.replace("user_mentioned_you", "user_quoted_you");
+    let all = Contract
+        .read(NOTIFICATIONS_ADDRESS, &quote_body)
+        .unwrap()
+        .unwrap();
+    assert!(
+        matches!(all.page.entries.iter().find(|entry| entry.identifier().0 == "notification-quote0001"), Some(Entry::Notification(notification)) if notification.notification.kind == basalt_model::NotificationKind::Quoted)
+    );
+    let mentions = Contract
+        .read(MENTIONS_ADDRESS, &quote_body)
+        .unwrap()
+        .unwrap();
+    assert!(matches!(
+        mentions
+            .page
+            .entries
+            .iter()
+            .find(|entry| entry.identifier().0 == "notification-quote0001"),
+        Some(Entry::Post(_))
+    ));
+}
+
 #[test]
 fn a_bookmarks_page_maps_to_its_surface() {
     let capture = Contract
@@ -489,6 +803,99 @@ fn a_bookmarks_page_carries_the_requested_cursor() {
     assert_eq!(
         capture.page.requested.map(|cursor| cursor.0),
         Some(String::from("HBbBottomBookmarks0001"))
+    );
+}
+
+#[test]
+fn the_hook_watches_every_read_operation() {
+    let hook = Contract.hook().expect("the hook is built");
+    assert!(hook.ends_with(
+        r#"(["HomeTimeline","HomeLatestTimeline","HomeLatestTimelineQuery","BookmarkTimeline","listsManagementQuery","ListByIdQuery","ListTimeline","UserByScreenName","UserOriginalsTimeline","UserRepliesTimeline","UserVideoTimeline","TweetDetail","TweetResultByRestId","NotificationsTimeline"]);"#
+    ));
+}
+
+#[test]
+fn each_profile_operation_maps_to_its_tab() {
+    let cases = [
+        ("UserByScreenName", "header", ProfileTab::Posts, true),
+        ("UserOriginalsTimeline", "posts", ProfileTab::Posts, false),
+        ("UserRepliesTimeline", "replies", ProfileTab::Replies, false),
+        ("UserVideoTimeline", "videos", ProfileTab::Media, false),
+    ];
+    for (operation, name, tab, has_header) in cases {
+        let capture = Contract
+            .read(
+                &format!("https://api.x.com/graphql/hash/{operation}?variables=%7B%22userId%22%3A%224200000001%22%7D"),
+                &profile_fixture(name),
+            )
+            .expect("the page parses")
+            .expect("the operation is read");
+        match capture.surface {
+            Surface::Profile { tab: found, .. } => assert_eq!(found, tab, "{operation}"),
+            other => panic!("{operation} mapped to {other:?}"),
+        }
+        assert_eq!(capture.header.is_some(), has_header, "{operation}");
+        if !has_header {
+            assert_eq!(capture.profile_identifier.unwrap().0, "4200000001");
+        }
+    }
+}
+
+#[test]
+fn the_profile_header_names_the_handle_of_the_response() {
+    let capture = Contract
+        .read(
+            "https://api.x.com/graphql/hash/UserByScreenName",
+            &profile_fixture("header"),
+        )
+        .expect("the page parses")
+        .expect("the operation is read");
+    assert_eq!(
+        capture.surface,
+        Surface::Profile {
+            handle: String::from("juniperhale"),
+            tab: ProfileTab::Posts,
+        }
+    );
+    assert!(capture.page.entries.is_empty());
+}
+
+#[test]
+fn a_profile_timeline_without_a_user_identifier_is_ignored() {
+    let capture = Contract
+        .read(
+            "https://api.x.com/graphql/hash/UserOriginalsTimeline",
+            &profile_fixture("posts"),
+        )
+        .expect("the request parses");
+    assert!(capture.is_none());
+}
+
+#[test]
+fn the_posts_tab_carries_its_pinned_post_once() {
+    let first = Contract
+        .read(
+            "https://api.x.com/graphql/hash/UserOriginalsTimeline?variables=%7B%22userId%22%3A%224200000001%22%7D",
+            &profile_fixture("posts"),
+        )
+        .expect("the page parses")
+        .expect("the operation is read");
+    let pinned = post_entry(&first.page.entries[0]);
+    assert!(pinned.is_pinned);
+    assert_eq!(pinned.identifier.0, "tweet-1910000000000000001");
+    let later = Contract
+        .read(
+            "https://api.x.com/graphql/hash/UserOriginalsTimeline?variables=%7B%22userId%22%3A%224200000001%22%2C%22cursor%22%3A%22DAAHCgABProfileBottom0001%22%7D",
+            &profile_fixture("posts"),
+        )
+        .expect("the page parses")
+        .expect("the operation is read");
+    assert!(
+        later
+            .page
+            .entries
+            .iter()
+            .all(|entry| !post_entry(entry).is_pinned)
     );
 }
 
@@ -609,9 +1016,19 @@ fn a_list_timeline_without_a_list_identifier_is_ignored() {
 }
 
 #[test]
-fn the_hook_watches_every_read_operation() {
-    let hook = Contract.hook().expect("the hook is built");
-    assert!(hook.ends_with(
-        r#"(["HomeTimeline","HomeLatestTimeline","HomeLatestTimelineQuery","BookmarkTimeline","listsManagementQuery","ListByIdQuery","ListTimeline"]);"#
-    ));
+fn the_viewer_hand_over_is_read_only_from_its_own_address() {
+    assert_eq!(
+        Contract.viewer("https://x.com/i/basalt/viewer", "juniperhale"),
+        Some(String::from("juniperhale"))
+    );
+    assert_eq!(
+        Contract.viewer("https://x.com/i/basalt/viewer", "juniperhale\n"),
+        Some(String::from("juniperhale"))
+    );
+    assert_eq!(
+        Contract.viewer("https://x.com/i/basalt/viewer", "not a handle"),
+        None
+    );
+    assert_eq!(Contract.viewer("https://x.com/i/basalt/viewer", ""), None);
+    assert_eq!(Contract.viewer("https://x.com/home", "juniperhale"), None);
 }

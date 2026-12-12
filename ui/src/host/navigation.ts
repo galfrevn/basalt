@@ -14,32 +14,65 @@ export interface Navigation {
   open(surface: Surface): void;
   select(surface: Surface): void;
   back(): void;
+  viewerArrived(): void;
 }
 
-const starting: Readonly<Record<Destination, Surface | null>> = {
-  home: { kind: "home", tab: "forYou" },
-  search: null,
-  notifications: { kind: "notifications", tab: "all" },
-  bookmarks: { kind: "bookmarks" },
-  lists: { kind: "lists" },
-  profile: null,
-};
+function starting(destination: Destination, viewer: string | null): Surface | null {
+  switch (destination) {
+    case "home":
+      return { kind: "home", tab: "forYou" };
+    case "search":
+      return null;
+    case "notifications":
+      return { kind: "notifications", tab: "all" };
+    case "bookmarks":
+      return { kind: "bookmarks" };
+    case "lists":
+      return { kind: "lists" };
+    case "profile":
+      return viewer === null
+        ? null
+        : { kind: "profile", handle: viewer.toLowerCase(), tab: "posts" };
+  }
+}
 
-export function createNavigation(): Navigation {
+export function createNavigation(viewer: () => string | null = () => null): Navigation {
   const remembered = new Map<Destination, Surface | null>();
-  const route = createStore<Route>({ destination: "home", surface: starting.home, stack: [] });
+  const route = createStore<Route>({
+    destination: "home",
+    surface: starting("home", viewer()),
+    stack: [],
+  });
   return {
     route,
     go(destination) {
-      if (route.value.destination === destination && route.value.stack.length === 0) return;
-      const surface = remembered.get(destination) ?? starting[destination];
+      let surface = remembered.get(destination) ?? starting(destination, viewer());
+      if (destination === "profile") {
+        const own = starting(destination, viewer());
+        surface =
+          own?.kind === "profile" &&
+          surface?.kind === "profile" &&
+          surface.handle.toLowerCase() === own.handle
+            ? { ...own, tab: surface.tab }
+            : own;
+      }
+      if (
+        route.value.destination === destination &&
+        route.value.stack.length === 0 &&
+        isSameSurface(route.value.surface, surface)
+      )
+        return;
       route.set({ destination, surface, stack: [] });
     },
     open(surface) {
+      if (surface.kind === "profile")
+        surface = { ...surface, handle: surface.handle.toLowerCase() };
       if (isSameSurface(shownSurface(route.value), surface)) return;
       route.set({ ...route.value, stack: [...route.value.stack, surface] });
     },
     select(surface) {
+      if (surface.kind === "profile")
+        surface = { ...surface, handle: surface.handle.toLowerCase() };
       const { destination, stack } = route.value;
       if (isSameSurface(shownSurface(route.value), surface)) return;
       if (stack.length > 0) {
@@ -52,6 +85,11 @@ export function createNavigation(): Navigation {
     back() {
       if (route.value.stack.length === 0) return;
       route.set({ ...route.value, stack: route.value.stack.slice(0, -1) });
+    },
+    viewerArrived() {
+      if (route.value.destination !== "profile" || route.value.surface !== null) return;
+      const surface = starting("profile", viewer());
+      if (surface !== null) route.set({ ...route.value, surface });
     },
   };
 }

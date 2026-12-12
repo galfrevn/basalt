@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { definePlugin, type Plugin } from "@basalt/sdk";
+import { plugins } from "@basalt/plugins";
 
 import { createTransport, snapshot } from "./double";
 import { createHost } from "./host";
@@ -15,6 +16,54 @@ function command(identifier: string, keys: readonly string[] = []) {
 }
 
 describe("host", () => {
+  test("an arriving viewer opens the previously empty profile destination", async () => {
+    const connection = createTransport();
+    const host = createHost(connection);
+    await host.start();
+    host.navigation.go("profile");
+    expect(host.navigation.current.surface).toBeNull();
+    connection.emit({ ...snapshot, viewer: "reader" });
+    expect(host.navigation.current.surface).toEqual({
+      kind: "profile",
+      handle: "reader",
+      tab: "posts",
+    });
+    expect(connection.opened.at(-1)).toEqual({ kind: "profile", handle: "reader", tab: "posts" });
+  });
+
+  test("an arriving viewer fills the profile destination beneath an open post", async () => {
+    const connection = createTransport();
+    const host = createHost(connection);
+    await host.start();
+    host.navigation.go("profile");
+    host.navigation.open({ kind: "post", identifier: "1" });
+    connection.emit({ ...snapshot, viewer: "reader" });
+    expect(host.navigation.current.stack).toEqual([{ kind: "post", identifier: "1" }]);
+    host.navigation.back();
+    expect(host.navigation.current.surface).toEqual({
+      kind: "profile",
+      handle: "reader",
+      tab: "posts",
+    });
+  });
+
+  test("opening the selected focal post browses it while a reply opens in the app", async () => {
+    const connection = createTransport();
+    const browsed: string[] = [];
+    connection.browse = async (identifier) => {
+      browsed.push(identifier);
+    };
+    const host = createHost(connection);
+    host.activate(plugins);
+    await host.start();
+    connection.emit({ ...snapshot, surface: { kind: "post", identifier: "first" } });
+    host.selection.set("first");
+    await host.commands.run("post.open");
+    expect(browsed).toEqual(["first"]);
+    host.selection.set("second");
+    await host.commands.run("post.open");
+    expect(connection.opened).toContainEqual({ kind: "post", identifier: "second" });
+  });
   test("links open through the transport and report failures", async () => {
     const addresses: string[] = [];
     const connection = createTransport();

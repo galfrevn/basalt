@@ -11,11 +11,13 @@ pub(crate) fn read(request: &Request, body: &str) -> Result<Option<Capture>, Con
         surface: Surface::Lists,
         page: Page {
             entries,
+            is_placeholder: false,
             requested: request.cursor(),
             top,
             bottom,
         },
         header: None,
+        profile_identifier: None,
     }))
 }
 

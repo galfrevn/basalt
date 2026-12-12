@@ -6,9 +6,12 @@ import type {
   Filtered,
   Fragment,
   Header,
+  Line,
   List,
   Media,
+  NotificationKind,
   Post,
+  Profile,
   Snapshot,
   Surface,
 } from "@basalt/sdk";
@@ -30,6 +33,7 @@ function person(handle: string, name: string, avatar: number | null, isVerified 
 }
 
 const people = {
+  reader: person("quietreader", "Quiet Reader", 33),
   mara: person("maravale", "Mara Vale", 5, true),
   ellis: person("ellisreed", "Ellis Reed", 12),
   noa: person("noawells", "Noa Wells", 32, true),
@@ -127,15 +131,286 @@ function compose(draft: Draft, now: number): Post {
   };
 }
 
-function entry(post: Post, repostedBy: Author | null = null, isPromoted = false): Entry {
+function entry(
+  post: Post,
+  repostedBy: Author | null = null,
+  isPromoted = false,
+  line: Line | null = null,
+  isPinned = false,
+): Entry {
   return {
     kind: "post",
     identifier: repostedBy ? `${post.identifier}-by-${repostedBy.handle}` : post.identifier,
     post,
     repostedBy,
     isPromoted,
-    line: null,
+    isPinned,
+    line,
   };
+}
+
+type NotificationDraft = {
+  identifier: string;
+  kind: NotificationKind;
+  people: Author[];
+  peopleCount: number;
+  message: string;
+  age: number;
+  post?: Post | null;
+  target?: string | null;
+};
+
+function notification(draft: NotificationDraft, now: number): Entry {
+  return {
+    kind: "notification",
+    identifier: draft.identifier,
+    notification: {
+      identifier: draft.identifier,
+      kind: draft.kind,
+      people: draft.people,
+      peopleCount: draft.peopleCount,
+      message: draft.message ? [text(draft.message)] : [],
+      createdAt: new Date(now - draft.age).toISOString(),
+      post: draft.post ?? null,
+      target: draft.target ?? null,
+    },
+  };
+}
+
+function sampleNotifications(now: number): Entry[] {
+  const liked = compose(
+    {
+      identifier: "notified-liked",
+      author: people.reader,
+      age: 5 * day,
+      text: [text("A quiet morning with the feed and the notifications off.")],
+      counts: counts(2, 6, 54, 1200),
+    },
+    now,
+  );
+  const reposted = compose(
+    {
+      identifier: "notified-reposted",
+      author: people.reader,
+      age: 2 * day,
+      text: [text("Slow software is a feature, not a limitation.")],
+      counts: counts(8, 21, 340, 8900),
+    },
+    now,
+  );
+  const quoting = compose(
+    {
+      identifier: "notified-quoting",
+      author: people.sage,
+      age: 2 * hour,
+      text: [text("Saving this line for later. It describes the whole design brief.")],
+      quote: liked,
+      counts: counts(3, 9, 88, 2400),
+    },
+    now,
+  );
+  return [
+    notification(
+      {
+        identifier: "notification-liked",
+        kind: "liked",
+        people: [
+          people.mara,
+          people.ellis,
+          people.noa,
+          people.rowan,
+          people.kit,
+          people.remy,
+          people.sage,
+          people.tess,
+        ],
+        peopleCount: 24,
+        message: "Mara Vale and 23 others liked your post",
+        age: 4 * minute,
+        post: liked,
+        target: liked.permalink,
+      },
+      now,
+    ),
+    notification(
+      {
+        identifier: "notification-followed",
+        kind: "followed",
+        people: [people.ari, people.zoe],
+        peopleCount: 2,
+        message: "Ari Lane and Zoë Ångström followed you",
+        age: 22 * minute,
+      },
+      now,
+    ),
+    notification(
+      {
+        identifier: "notification-reposted",
+        kind: "reposted",
+        people: [people.jules],
+        peopleCount: 1,
+        message: "Jules Hart reposted your post",
+        age: 51 * minute,
+        post: reposted,
+        target: reposted.permalink,
+      },
+      now,
+    ),
+    notification(
+      {
+        identifier: "notification-quoted",
+        kind: "quoted",
+        people: [people.sage],
+        peopleCount: 1,
+        message: "Sage Wynn quoted your post",
+        age: 2 * hour,
+        post: quoting,
+        target: quoting.permalink,
+      },
+      now,
+    ),
+    notification(
+      {
+        identifier: "notification-milestone",
+        kind: "other",
+        people: [],
+        peopleCount: 0,
+        message: "Your account reached a small milestone. Thanks for reading.",
+        age: 5 * hour,
+      },
+      now,
+    ),
+    entry(
+      compose(
+        {
+          identifier: "notified-mention",
+          author: people.ines,
+          age: 7 * hour,
+          text: [
+            text("A note for "),
+            mention(people.reader),
+            text(" about the reading list: it is the quietest thing I use."),
+          ],
+          counts: counts(2, 4, 38, 900),
+        },
+        now,
+      ),
+    ),
+  ];
+}
+
+function sampleMentions(now: number): Entry[] {
+  return [
+    entry(
+      compose(
+        {
+          identifier: "mention-note",
+          author: people.ines,
+          age: 7 * hour,
+          text: [
+            text("A note for "),
+            mention(people.reader),
+            text(" about the reading list: it is the quietest thing I use."),
+          ],
+          counts: counts(2, 4, 38, 900),
+        },
+        now,
+      ),
+    ),
+    entry(
+      compose(
+        {
+          identifier: "mention-question",
+          author: people.ottoline,
+          age: 15 * hour,
+          text: [
+            text("A question from "),
+            mention(people.reader),
+            text(" that deserves a longer answer than office hours allows."),
+          ],
+          counts: counts(6, 12, 210, 5400),
+        },
+        now,
+      ),
+    ),
+    entry(
+      compose(
+        {
+          identifier: "mention-photo",
+          author: people.bartholomew,
+          age: 2 * day,
+          text: [
+            text("The cups arrived this morning. Thank you, "),
+            mention(people.reader),
+            text("."),
+          ],
+          media: [photo("notifiedcups", 1400, 1000, "Row of glazed cups on a wooden table")],
+          counts: counts(4, 25, 640, 12000),
+        },
+        now,
+      ),
+    ),
+  ];
+}
+
+export function sampleNextNotifications(page: number, now = Date.now()): Entry[] {
+  const kinds: NotificationKind[] = ["liked", "followed", "reposted", "other"];
+  return kinds.map((kind, position) =>
+    notification(
+      {
+        identifier: `notification-page-${page}-${kind}`,
+        kind,
+        people:
+          kind === "followed" ? [people.tess, people.remy] : kind === "other" ? [] : [people.jules],
+        peopleCount: kind === "followed" ? 2 : kind === "other" ? 0 : 1,
+        message:
+          kind === "liked"
+            ? "Jules Hart and 11 others liked your post"
+            : kind === "followed"
+              ? "Tess Grove and Remy Moss followed you"
+              : kind === "reposted"
+                ? "Jules Hart reposted your post"
+                : "A new reading summary is ready for you.",
+        age: (8 + page * 3 + position) * hour,
+        post:
+          kind === "liked" || kind === "reposted"
+            ? compose(
+                {
+                  identifier: `notification-page-post-${page}-${kind}`,
+                  author: people.reader,
+                  age: (2 + page) * day,
+                  text: [text("A small note on reading slowly, written in one sitting.")],
+                  counts: counts(1, 3, 28, 700),
+                },
+                now,
+              )
+            : null,
+      },
+      now,
+    ),
+  );
+}
+
+export function sampleNextMentions(page: number, now = Date.now()): Entry[] {
+  const authors = [people.kit, people.zoe, people.remy, people.sage];
+  return authors.map((author, position) =>
+    entry(
+      compose(
+        {
+          identifier: `mention-page-${page}-${position}`,
+          author,
+          age: (2 + page) * day + position * hour,
+          text: [
+            text("A longer reply for "),
+            mention(people.reader),
+            text(" about the quietest parts of the reading list."),
+          ],
+          counts: counts(position + 1, position * 3, 40 + position * 17, 900 + page * 120),
+        },
+        now,
+      ),
+    ),
+  );
 }
 
 const fullLength =
@@ -574,6 +849,75 @@ function filtered(now: number): Filtered[] {
   ];
 }
 
+function conversation(identifier: string, now: number): Entry[] {
+  const at = (draft: Draft) => compose(draft, now);
+  const ancestor = at({
+    identifier: "post-ancestor",
+    author: people.ellis,
+    age: 3 * hour,
+    text: [text("Which field guide do you keep in your bag?")],
+    counts: counts(1, 1, 12, 340),
+  });
+  const firstReply = at({
+    identifier: "post-reply-1",
+    author: people.noa,
+    age: 90 * minute,
+    text: [text("Mosses are underrated.")],
+    counts: counts(3, 1, 12, 340),
+  });
+  const secondReply = at({
+    identifier: "post-reply-2",
+    author: people.kit,
+    age: 80 * minute,
+    text: [text("They really are. The section on lichens too.")],
+    counts: counts(1, 1, 12, 340),
+  });
+  const thirdReply = at({
+    identifier: "post-reply-3",
+    author: people.sage,
+    age: 40 * minute,
+    text: [text("Adding it to my list.")],
+    counts: counts(0, 1, 12, 340),
+  });
+  const candidates = [
+    ...timeline(now),
+    entry(ancestor),
+    entry(firstReply),
+    entry(secondReply),
+    entry(thirdReply),
+    ...sampleMoreReplies(1, now),
+    ...sampleMoreReplies(2, now),
+  ];
+  const focal = candidates
+    .flatMap((candidate) =>
+      candidate.kind === "post"
+        ? [candidate.post, ...(candidate.post.quote ? [candidate.post.quote] : [])]
+        : [],
+    )
+    .find((post) => post.identifier === identifier);
+  if (!focal) return [];
+  return [
+    ...(ancestor.identifier === identifier
+      ? []
+      : [
+          entry(ancestor, null, false, { hasLineAbove: false, hasLineBelow: true, isFocal: false }),
+        ]),
+    entry(focal, null, false, {
+      hasLineAbove: ancestor.identifier !== identifier,
+      hasLineBelow: false,
+      isFocal: true,
+    }),
+    entry(firstReply, null, false, { hasLineAbove: false, hasLineBelow: true, isFocal: false }),
+    entry(secondReply, null, false, { hasLineAbove: true, hasLineBelow: false, isFocal: false }),
+    entry(thirdReply, null, false, null),
+  ].filter(
+    (candidate) =>
+      candidate.kind !== "post" ||
+      candidate.line?.isFocal ||
+      candidate.post.identifier !== identifier,
+  );
+}
+
 const pageTexts = [
   "Rearranged the bookshelf by color. Already regretting it.",
   "The bakery on the corner started opening at six. Dangerous.",
@@ -655,6 +999,7 @@ function listEntries(): Entry[] {
 }
 
 export function sampleHeader(surface: Surface): Header | null {
+  if (surface.kind === "profile") return { kind: "profile", ...sampleProfile(surface.handle) };
   if (surface.kind !== "list") return null;
   const list =
     sampleLists.find((candidate) => candidate.identifier === surface.identifier) ?? sampleLists[0];
@@ -665,13 +1010,100 @@ function surfaceSeed(surface: Surface): number {
   return [...surfaceKey(surface)].reduce((total, character) => total + character.charCodeAt(0), 0);
 }
 
+function ownerOf(handle: string): Author {
+  return Object.values(people).find((candidate) => candidate.handle === handle) ?? people.mara;
+}
+
+function sampleProfile(handle: string): Profile {
+  const owner = ownerOf(handle);
+  return {
+    identifier: owner.identifier,
+    name: owner.name,
+    handle: owner.handle,
+    avatar: owner.avatar,
+    banner: `https://picsum.photos/seed/${owner.handle}-banner/1500/500`,
+    bio: [
+      text("Notes on slow software, long walks and the occasional loaf. Writing at "),
+      link("example.org/notes", "notes"),
+      text(" and always glad to hear from "),
+      mention(people.noa),
+      text("."),
+    ],
+    location: "Harbor Town",
+    website: { label: "example.org", target: "https://example.org" },
+    joinedAt: "2018-10-10T20:19:24Z",
+    followers: 2604,
+    following: 422,
+    posts: 4044,
+    isVerified: owner.isVerified,
+    isProtected: false,
+    isFollowedByReader: true,
+    isFollowingReader: true,
+  };
+}
+
 export function sampleEntries(surface: Surface, now = Date.now()): Entry[] {
   if (surface.kind === "lists") return listEntries();
+  if (surface.kind === "post") return conversation(surface.identifier, now);
+  if (surface.kind === "notifications")
+    return surface.tab === "mentions" ? sampleMentions(now) : sampleNotifications(now);
   const entries = timeline(now);
   if (surface.kind === "home" && surface.tab === "forYou") return entries;
   const offset = surfaceSeed(surface) % entries.length;
-  return [...entries.slice(offset), ...entries.slice(0, offset)].filter(
+  const rotated = [...entries.slice(offset), ...entries.slice(0, offset)].filter(
     (_, position) => position % 3 !== 2,
+  );
+  if (surface.kind === "profile" && surface.tab === "posts") {
+    const pinned = entry(
+      compose(
+        {
+          identifier: `pinned-${surface.handle}`,
+          author: ownerOf(surface.handle),
+          age: 14 * day,
+          text: [text("Start here: the posts I keep coming back to.")],
+          counts: counts(12, 40, 260, 9800),
+        },
+        now,
+      ),
+      null,
+      false,
+      null,
+      true,
+    );
+    return [pinned, ...rotated];
+  }
+  return rotated;
+}
+
+const replyTexts = [
+  "Same one here. Mine has a waterproof cover.",
+  "The illustrations are the reason I keep it.",
+  "Checked the pocket guide against mine, it is the same edition.",
+  "I lent mine to a friend and never got it back.",
+];
+
+const replyAuthors = [people.rowan, people.jules, people.tess, people.ines];
+
+export function sampleMoreReplies(page: number, now = Date.now()): Entry[] {
+  const start = (page - 1) * 2;
+  return replyTexts.slice(start, start + 2).map((value, position) =>
+    entry(
+      compose(
+        {
+          identifier: `post-more-${page}-${position}`,
+          author: replyAuthors[start + position] ?? people.rowan,
+          age: (100 + page * 10 + position * 4) * minute,
+          text: [text(value)],
+          counts: counts(position, position * 2, 20 + position * 9, 500 + position * 120),
+        },
+        now,
+      ),
+      null,
+      false,
+      position === 0
+        ? { hasLineAbove: false, hasLineBelow: true, isFocal: false }
+        : { hasLineAbove: true, hasLineBelow: false, isFocal: false },
+    ),
   );
 }
 
@@ -680,6 +1112,7 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
     session: "signedIn",
     surface: { kind: "home", tab: "forYou" },
     header: null,
+    viewer: "maravale",
     preferences: {
       theme: "light",
       layout: {

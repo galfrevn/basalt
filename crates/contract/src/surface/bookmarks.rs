@@ -9,5 +9,6 @@ pub(crate) fn read(request: &Request, body: &str) -> Result<Option<Capture>, Con
         surface: Surface::Bookmarks,
         page: read_bookmarks_page(request, body)?,
         header: None,
+        profile_identifier: None,
     }))
 }
