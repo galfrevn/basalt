@@ -325,13 +325,16 @@ export function createPreview(
         feeds.set(surfaceKey(current.surface), { ...current.feed, status: "ready" });
       }
       const isReturn = !isSameSurface(current.surface, surface);
+      const areBothShown = [current.surface, surface].every((shown) =>
+        keptSurfaces.some((kept) => isSameSurface(kept, shown)),
+      );
       const cached = feeds.get(surfaceKey(surface));
       update({
         ...current,
         surface,
         restorePosition: !isReturn
           ? current.restorePosition
-          : cached
+          : cached && !areBothShown
             ? restoreReturn(surface, cached)
             : null,
         header: sampleHeader(surface),
