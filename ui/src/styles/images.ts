@@ -11,6 +11,8 @@ export const avatarSize = {
 
 export const thumbnailSize = 48;
 
+export const hovercardWidth = 300;
+
 export const previewThumbnailSize = 112;
 
 export const columnWidth: Record<Width, number> = {

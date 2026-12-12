@@ -1245,6 +1245,8 @@ type PersonDraft = {
   following: number;
   isFollowed: boolean;
   isFollowingReader: boolean;
+  location?: string;
+  hasBanner?: boolean;
 };
 
 const samplePeople: readonly PersonDraft[] = [
@@ -1255,6 +1257,8 @@ const samplePeople: readonly PersonDraft[] = [
     following: 312,
     isFollowed: true,
     isFollowingReader: true,
+    location: "Lisbon, Portugal",
+    hasBanner: true,
   },
   {
     author: people.ellis,
@@ -1271,6 +1275,7 @@ const samplePeople: readonly PersonDraft[] = [
     following: 96,
     isFollowed: true,
     isFollowingReader: true,
+    location: "Copenhagen",
   },
   {
     author: people.ines,
@@ -1339,9 +1344,9 @@ export function samplePortrait(handle: string): Portrait | null {
   const draft = samplePeople.find((candidate) => candidate.author === author);
   return {
     ...author,
-    banner: null,
+    banner: draft?.hasBanner ? `https://picsum.photos/seed/${author.handle}-banner/1500/500` : null,
     bio: draft ? [text(draft.bio)] : [],
-    location: null,
+    location: draft?.location ?? null,
     followers: draft?.followers ?? null,
     following: draft?.following ?? null,
     isFollowingReader: draft?.isFollowingReader ?? null,
