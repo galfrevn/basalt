@@ -103,16 +103,22 @@ Shortcuts do not run while the reader types in a field.
 | `context.feed.browse(post)`                                           | opens a post in the browser                                                                                  |
 | `context.reader.toggle()`                                             | opens or closes the article reader when the current post has an author thread                                |
 | `context.inspector.toggle()`                                          | opens or closes the inspector for the selected post when the plugin is enabled                               |
+| `context.history.isPaused`                                            | whether history recording is paused                                                                          |
+| `context.history.setPaused(isPaused)`                                 | pauses or resumes history recording when the History plugin is enabled                                       |
+| `context.history.clear()`                                             | removes every visit from history when the History plugin is enabled                                          |
 | `context.selection.current`                                           | the selected entry, or `null`                                                                                |
 | `context.selection.move(offset)`                                      | moves the selection by `offset` entries                                                                      |
 | `context.selection.set(entry)`                                        | selects an entry, or clears with `null`                                                                      |
 | `context.panels.toggle(panel)`                                        | opens or closes `"filtered"`, `"shortcuts"` or `"settings"`                                                  |
 | `context.navigation.current`                                          | the destination, its surface and the surfaces stacked on it                                                  |
-| `context.navigation.go(destination)`                                  | shows a destination, such as `"home"` or `"search"`                                                          |
+| `context.navigation.go(destination)`                                  | shows a destination, such as `"home"`, `"search"` or `"history"`                                             |
 | `context.navigation.open(surface)`                                    | stacks a surface, such as a profile or a post, on the current                                                |
 | `context.navigation.select(surface)`                                  | replaces the surface shown, such as another tab, without a step                                              |
 | `context.navigation.back()`                                           | returns from the last stacked surface                                                                        |
 | `context.layout.update(change)`                                       | changes the sidebar, column width, density or context panel                                                  |
+
+The built-in History plugin in `plugins/history` is a short example of a destination with its own
+keys and commands. Turning it off in Settings also stops the core from recording history.
 
 `register`, `contribute` and `subscribe` return a `Disposable`. The types live in `sdk/src`; the
 model types are generated from the Rust model by `bun run generate`.
