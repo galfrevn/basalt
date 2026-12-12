@@ -168,7 +168,7 @@ export function createPreview(
     requests[surface.tab] =
       position &&
       feed.entries.some(
-        (entry) => entry.kind === "post" && entry.post.identifier === position.identifier,
+        (entry) => entry.kind === "post" && entry.identifier === position.identifier,
       )
         ? position
         : null;
@@ -388,16 +388,18 @@ export function createPreview(
       const feed = feeds.get(surfaceKey(surface));
       if (!feed) return;
       const index = feed.entries.findIndex(
-        (entry) => entry.kind === "post" && entry.post.identifier === position.identifier,
+        (entry) => entry.kind === "post" && entry.identifier === position.identifier,
       );
       if (index < 0) return;
+      const entry = feed.entries[index];
+      if (!entry || entry.kind !== "post") return;
       const previous = feed.entries.findIndex(
-        (entry) => entry.kind === "post" && entry.post.identifier === seen[surface.tab],
+        (candidate) => candidate.kind === "post" && candidate.post.identifier === seen[surface.tab],
       );
       if (previous < 0 || index < previous) {
-        seen[surface.tab] = position.identifier;
+        seen[surface.tab] = entry.post.identifier;
         try {
-          storage?.setItem(`basalt-seen-${surface.tab}`, position.identifier);
+          storage?.setItem(`basalt-seen-${surface.tab}`, entry.post.identifier);
         } catch {}
         if (isSameSurface(current.surface, surface)) update(current);
       }

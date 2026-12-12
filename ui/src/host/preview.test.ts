@@ -13,7 +13,7 @@ test("preview retains a pending restore across tab switches until acknowledged",
   const preview = createPreview("signedIn", storage);
   const entry = (await preview.snapshot()).feed.entries[4];
   if (!entry || entry.kind !== "post") throw new Error("missing post");
-  const position = { identifier: entry.post.identifier, offset: 22 };
+  const position = { identifier: entry.identifier, offset: 22 };
   await preview.rememberPosition({ kind: "home", tab: "forYou" }, position);
   const reopened = createPreview("signedIn", storage);
   expect((await reopened.snapshot()).restorePosition).toEqual(position);
@@ -39,11 +39,11 @@ test("preview restores a saved home position after reopening", async () => {
   if (!entry || entry.kind !== "post") throw new Error("missing post");
   await first.rememberPosition(
     { kind: "home", tab: "forYou" },
-    { identifier: entry.post.identifier, offset: 22 },
+    { identifier: entry.identifier, offset: 22 },
   );
   const reopened = createPreview("signedIn", storage);
   expect((await reopened.snapshot()).restorePosition).toEqual({
-    identifier: entry.post.identifier,
+    identifier: entry.identifier,
     offset: 22,
   });
   expect((await reopened.snapshot()).leftOff).toBe(entry.identifier);

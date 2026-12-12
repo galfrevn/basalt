@@ -210,21 +210,21 @@ mod tests {
 
     #[test]
     fn reading_positions_for_home_tabs_survive_reopening() {
-        use basalt_model::{HomeTab, Position, PostIdentifier};
+        use basalt_model::{EntryIdentifier, HomeTab, Position};
 
         let location = tempfile::tempdir().unwrap();
         let mut file = PreferencesFile::open(location.path().to_path_buf());
         file.remember_position(
             HomeTab::ForYou,
             Position {
-                identifier: PostIdentifier("first".into()),
+                identifier: EntryIdentifier("first".into()),
                 offset: 31,
             },
         );
         file.remember_position(
             HomeTab::Following,
             Position {
-                identifier: PostIdentifier("second".into()),
+                identifier: EntryIdentifier("second".into()),
                 offset: 7,
             },
         );
@@ -253,12 +253,12 @@ mod tests {
 
     #[test]
     fn pending_positions_are_saved_together_without_early_writes() {
-        use basalt_model::{HomeTab, Position, PostIdentifier};
+        use basalt_model::{EntryIdentifier, HomeTab, Position};
 
         let location = tempfile::tempdir().unwrap();
         let mut file = PreferencesFile::open(location.path().to_path_buf());
         let position = Position {
-            identifier: PostIdentifier("first".into()),
+            identifier: EntryIdentifier("first".into()),
             offset: 12,
         };
         file.remember_position(HomeTab::ForYou, position.clone());
@@ -274,14 +274,14 @@ mod tests {
 
     #[test]
     fn another_preference_does_not_flush_a_pending_reading_position() {
-        use basalt_model::{HomeTab, Position, PostIdentifier};
+        use basalt_model::{EntryIdentifier, HomeTab, Position};
 
         let location = tempfile::tempdir().unwrap();
         let mut file = PreferencesFile::open(location.path().to_path_buf());
         file.remember_position(
             HomeTab::ForYou,
             Position {
-                identifier: PostIdentifier("first".into()),
+                identifier: EntryIdentifier("first".into()),
                 offset: 12,
             },
         );
@@ -303,14 +303,14 @@ mod tests {
 
     #[test]
     fn disabling_the_setting_discards_a_pending_reading_position() {
-        use basalt_model::{HomeTab, Position, PostIdentifier};
+        use basalt_model::{EntryIdentifier, HomeTab, Position};
 
         let location = tempfile::tempdir().unwrap();
         let mut file = PreferencesFile::open(location.path().to_path_buf());
         file.remember_position(
             HomeTab::ForYou,
             Position {
-                identifier: PostIdentifier("first".into()),
+                identifier: EntryIdentifier("first".into()),
                 offset: 12,
             },
         );

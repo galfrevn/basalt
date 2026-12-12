@@ -167,8 +167,15 @@ impl State {
         {
             let index = home_index(tab);
             if let Some(position) = self.restore_candidates[index].take()
-                && self.preferences.current().layout.is_reading_position_remembered
-                && capture.page.entries.iter().any(|entry| matches!(entry, Entry::Post(post) if post.post.identifier == position.identifier) && self.rules.apply(entry).is_none())
+                && self
+                    .preferences
+                    .current()
+                    .layout
+                    .is_reading_position_remembered
+                && capture.page.entries.iter().any(|entry| {
+                    matches!(entry, Entry::Post(post) if post.identifier == position.identifier)
+                        && self.rules.apply(entry).is_none()
+                })
             {
                 self.restore_requests[index] = Some(position);
             }
@@ -390,7 +397,9 @@ impl State {
             .iter()
             .filter(|entry| self.rules.apply(entry).is_none())
             .collect();
-        let index = entries.iter().position(|entry| matches!(entry, Entry::Post(post) if post.post.identifier == position.identifier))?;
+        let index = entries.iter().position(
+            |entry| matches!(entry, Entry::Post(post) if post.identifier == position.identifier),
+        )?;
         let seen = match tab {
             HomeTab::ForYou => self.preferences.current().for_you_seen.as_ref(),
             HomeTab::Following => self.preferences.current().following_seen.as_ref(),
@@ -402,8 +411,10 @@ impl State {
         });
         let is_seen_changed = previous.is_none_or(|previous| index < previous);
         if is_seen_changed {
-            self.preferences
-                .remember_seen(*tab, position.identifier.clone());
+            if let Entry::Post(post) = entries[index] {
+                self.preferences
+                    .remember_seen(*tab, post.post.identifier.clone());
+            }
         }
         let is_remembered = self
             .preferences
@@ -762,6 +773,33 @@ mod tests {
     }
 
     #[test]
+    fn a_repost_row_is_remembered_by_its_own_entry_identifier() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut state = State::new(folder.path().to_path_buf());
+        let mut capture = page(&["original"], None);
+        let mut repost = entry("original");
+        if let Entry::Post(post) = &mut repost {
+            post.identifier = EntryIdentifier("repost-row".into());
+        }
+        capture.page.entries.push(repost);
+        state.receive(&capture);
+        state.remember_position(
+            &Surface::default(),
+            Position {
+                identifier: EntryIdentifier("repost-row".into()),
+                offset: 12,
+            },
+        );
+        state.preferences.save_positions().unwrap();
+        let mut reopened = State::new(folder.path().to_path_buf());
+        reopened.receive(&capture);
+        assert_eq!(
+            reopened.snapshot().restore_position.unwrap().identifier.0,
+            "repost-row"
+        );
+    }
+
+    #[test]
     fn a_saved_position_is_requested_only_when_the_first_page_contains_the_post() {
         let folder = tempfile::tempdir().unwrap();
         std::fs::write(
@@ -814,7 +852,7 @@ mod tests {
             state.remember_position(
                 &Surface::default(),
                 Position {
-                    identifier: PostIdentifier("first".into()),
+                    identifier: EntryIdentifier("first".into()),
                     offset: 5
                 }
             ),
@@ -875,7 +913,7 @@ mod tests {
             state.remember_position(
                 &Surface::default(),
                 Position {
-                    identifier: PostIdentifier(identifier.into()),
+                    identifier: EntryIdentifier(identifier.into()),
                     offset: 0,
                 },
             );
@@ -884,7 +922,7 @@ mod tests {
         state.remember_position(
             &Surface::default(),
             Position {
-                identifier: PostIdentifier("new".into()),
+                identifier: EntryIdentifier("new".into()),
                 offset: 0,
             },
         );
@@ -929,14 +967,14 @@ mod tests {
         state.remember_position(
             &Surface::default(),
             Position {
-                identifier: PostIdentifier("first".into()),
+                identifier: EntryIdentifier("first".into()),
                 offset: 0,
             },
         );
         state.remember_position(
             &following(),
             Position {
-                identifier: PostIdentifier("second".into()),
+                identifier: EntryIdentifier("second".into()),
                 offset: 0,
             },
         );

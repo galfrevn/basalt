@@ -80,9 +80,7 @@ export const Timeline = memo(function Timeline({
   );
   const restoreEntry =
     restore &&
-    feed.entries.find(
-      (entry) => entry.kind === "post" && entry.post.identifier === restore.identifier,
-    );
+    feed.entries.find((entry) => entry.kind === "post" && entry.identifier === restore.identifier);
   const readingPosition = useMemo(
     () =>
       surface.kind === "home"
@@ -95,7 +93,7 @@ export const Timeline = memo(function Timeline({
               const entry = feed.entries.find((candidate) => candidate.identifier === key);
               if (entry?.kind === "post")
                 void host.transport.rememberPosition(surface, {
-                  identifier: entry.post.identifier,
+                  identifier: entry.identifier,
                   offset,
                 });
             },

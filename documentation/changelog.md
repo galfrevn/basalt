@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- restore the exact home feed row, including a repost of a post also shown separately
 - restore the reading position separately for each home tab when its first page contains the post
 - mark where you left off when newer home posts arrive above the newest one you have seen
 - turn reading position restoration on or off in settings under layout
