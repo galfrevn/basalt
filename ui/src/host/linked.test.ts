@@ -50,6 +50,41 @@ describe("links", () => {
     expect(host.links.current).toBeNull();
   });
 
+  test("the links command reads the address of the post's preview card", async () => {
+    const connection = createTransport();
+    const host = createHost(connection);
+    host.activate(plugins);
+    await host.start();
+    const previewed = "https://journal.example.com/essays/carded";
+    const linked = withLink(address);
+    connection.emit({
+      ...linked,
+      feed: {
+        ...linked.feed,
+        entries: linked.feed.entries.map((entry): Entry =>
+          entry.kind === "post" && entry.identifier === "first"
+            ? {
+                ...entry,
+                post: {
+                  ...entry.post,
+                  preview: {
+                    target: previewed,
+                    domain: "journal.example.com",
+                    title: "Carded",
+                    description: null,
+                    image: null,
+                  },
+                },
+              }
+            : entry,
+        ),
+      },
+    });
+    host.selection.set("first");
+    await host.commands.run("links.toggle");
+    expect(connection.readArticles).toEqual([previewed]);
+  });
+
   test("a post without a web link reads nothing", async () => {
     const { connection, host } = await started("mailto:someone@example.com");
     host.selection.set("first");

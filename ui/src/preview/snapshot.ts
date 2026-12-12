@@ -514,6 +514,46 @@ function timeline(now: number): Entry[] {
     ),
     entry(
       at({
+        identifier: "large-card",
+        author: people.noa,
+        age: 6 * minute,
+        text: [
+          text("The best thing I read this month, about why slow software feels calm: "),
+          link("example.org/essays/the-quiet-int…", "essays/the-quiet-interface"),
+        ],
+        preview: {
+          target: `${site}/essays/the-quiet-interface`,
+          domain: "example.org",
+          title: "The quiet interface",
+          description:
+            "Why software that waits for you feels calmer than software that chases you, and how to build it.",
+          image: { kind: "large", address: "https://picsum.photos/seed/quietinterface/1200/628" },
+        },
+        counts: counts(33, 190, 2700, 88000, 41, 920),
+      }),
+    ),
+    entry(
+      at({
+        identifier: "summary-card",
+        author: people.ellis,
+        age: 7 * minute,
+        text: [
+          text("Pinned this to the fridge for the winter: "),
+          link("example.org/birds/winter", "birds/winter"),
+        ],
+        preview: {
+          target: `${site}/birds/winter`,
+          domain: "example.org",
+          title: "A field guide to winter birds",
+          description:
+            "Forty species you can spot from a kitchen window, and where they spend the cold months.",
+          image: { kind: "thumbnail", address: "https://picsum.photos/seed/winterbirds/280/280" },
+        },
+        counts: counts(4, 12, 310, 5200),
+      }),
+    ),
+    entry(
+      at({
         identifier: "landscape",
         author: people.rowan,
         age: 9 * minute,
