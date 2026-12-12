@@ -51,9 +51,9 @@ shows which reply sits at the top of the screen, how many there are and how long
 came. The Conversation plugin can be turned off in Settings to show replies in the site's order.
 
 Rest the pointer on an author's name or avatar, or on a mention, for half a second to see a card
-with their avatar, name, handle, bio, counts and whether they follow you, as far as Basalt already
-knows them from what it has loaded; tabbing to a name or mention does the same. A link shows its
-domain and full address. Moving into the card keeps it open, and Escape, a click or scrolling closes
+with their avatar, name, handle, bio, location, counts and whether they follow you, and their
+banner once you have visited their profile, as far as Basalt already knows them from the posts it
+has loaded; tabbing to a name or mention does the same. A link shows its domain and full address. Moving into the card keeps it open, and Escape, a click or scrolling closes
 it. Basalt never opens a page in the hidden site for a card. The Hover cards plugin can be turned off
 in Settings.
 
@@ -70,6 +70,10 @@ Developers can enable the Inspector plugin in Settings, then select a post and p
 Inspect post. The context panel shows the core's JSON export and post facts; its copy controls copy
 the export, identifiers or post address. The inspector follows selection and closes with `i` or Escape.
 The browser preview uses invented sample data. Language is shown as unknown when unavailable.
+
+A post that links to a web page shows the site's preview of it: a large card with its photo, or a
+compact card with a thumbnail beside the title, description and domain. Clicking the card opens the
+page in the browser.
 
 When a selected post links to a web page, press `Shift O`, choose Read here on its link card or
 Option-click the link to read the article inside the app, with its author, date and reading time.
