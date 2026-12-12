@@ -7,8 +7,9 @@ no API keys and no server: everything stays on your computer.
 ## Using it
 
 Open the app and sign in on the site's own page; Basalt never sees your password, and the
-session stays on your computer between launches. The timeline shows whichever tab you last chose
-on the site, and reaching the end loads more.
+session stays on your computer between launches. Home has a For you and a Following tab, and
+reaching the end of any feed loads more. Names, avatars and mentions open the profile, and a post
+opens with its replies, inside the app; going back is instant.
 
 The sidebar on the left leads to Home, Search, Notifications, Bookmarks, Lists and your Profile,
 and folds into a rail of icons. The reading column sits in the middle, and a context panel can
@@ -19,7 +20,9 @@ panel shows; Basalt remembers them between launches.
 | Key                | Action                                 |
 | ------------------ | -------------------------------------- |
 | `j` / `k`          | Next and previous post                 |
-| `Enter`            | Open the selected post in the browser  |
+| `Enter`            | Open the selected post                 |
+| `o`                | Open the selected post in the browser  |
+| `<` / `>`          | Previous and next tab                  |
 | `1` to `6`         | Go to Home, Search, Notifications, ... |
 | `Command [` or Esc | Go back from a profile or a post       |
 | `[` / `]`          | Collapse the sidebar, show the context |

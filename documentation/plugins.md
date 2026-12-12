@@ -88,15 +88,16 @@ Shortcuts do not run while the reader types in a field.
 | `context.themes.current`                     | the theme in use, when it is registered                         |
 | `context.filter.contribute(words)`           | hides posts with any of the words; the reason shows the word    |
 | `context.feed.loadMore()`                    | loads the next posts                                            |
-| `context.feed.open(post)`                    | opens a post in the browser                                     |
+| `context.feed.browse(post)`                  | opens a post in the browser                                     |
 | `context.selection.current`                  | the selected entry, or `null`                                   |
 | `context.selection.move(offset)`             | moves the selection by `offset` entries                         |
 | `context.selection.set(entry)`               | selects an entry, or clears with `null`                         |
 | `context.panels.toggle(panel)`               | opens or closes `"filtered"`, `"shortcuts"` or `"settings"`     |
-| `context.navigation.current`                 | the destination and the views stacked on it                     |
+| `context.navigation.current`                 | the destination, its surface and the surfaces stacked on it     |
 | `context.navigation.go(destination)`         | shows a destination, such as `"home"` or `"search"`             |
-| `context.navigation.open(view)`              | stacks a profile or a post on the current destination           |
-| `context.navigation.back()`                  | returns from the last stacked view                              |
+| `context.navigation.open(surface)`           | stacks a surface, such as a profile or a post, on the current   |
+| `context.navigation.select(surface)`         | replaces the surface shown, such as another tab, without a step |
+| `context.navigation.back()`                  | returns from the last stacked surface                           |
 | `context.layout.update(change)`              | changes the sidebar, column width, density or context panel     |
 
 `register`, `contribute` and `subscribe` return a `Disposable`. The types live in `sdk/src`; the
