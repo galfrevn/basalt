@@ -27,3 +27,5 @@
 - home has for you and following tabs, switched from the app with `<` and `>`; names, avatars,
   mentions and posts open inside the app, the browser stays one `o` away, and the last eight
   feeds are kept so going back is instant
+- search has a field reached from anywhere with `/`, top, latest, people and media tabs, a
+  trending list before a query, person rows that open the profile and a three-column media grid
