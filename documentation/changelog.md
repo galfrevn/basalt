@@ -9,6 +9,8 @@
 - mark everything on home as seen from the digest, which moves both tabs to their newest post
 - the filter prepares its phrases once instead of for every post, so feeds are filtered faster
 - both home feeds stay cached however many other screens open after them
+- returning to a feed keeps your place: home, its tabs, profiles, lists, bookmarks,
+  notifications and search go back to the row you left, and newer posts wait behind the pill
 - read a post's linked article inside the app with `Shift O`, Read here on its link card, or
   Option-click on the link; it shows the title, author, date and reading time, copies as markdown,
   and offers the browser when the page cannot be read

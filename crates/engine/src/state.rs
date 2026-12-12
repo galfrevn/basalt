@@ -29,6 +29,17 @@ fn home_index(tab: HomeTab) -> usize {
     }
 }
 
+fn first_visible(rules: &Rules, entries: &[Entry], positions: &[Position]) -> Option<Position> {
+    positions
+        .iter()
+        .find(|position| {
+            entries.iter().any(|entry| {
+                entry.identifier() == &position.identifier && rules.apply(entry).is_none()
+            })
+        })
+        .cloned()
+}
+
 pub struct State {
     session: Session,
     session_generation: u64,
@@ -42,7 +53,6 @@ pub struct State {
     viewer: Option<String>,
     ledger: Ledger,
     restore_candidates: [Vec<Position>; 2],
-    restore_requests: [Option<Position>; 2],
     visit_baseline: Option<String>,
     digest: Option<Selection>,
     pub rules: Rules,
@@ -70,7 +80,6 @@ impl State {
             viewer: None,
             ledger: Ledger::default(),
             restore_candidates,
-            restore_requests: [None, None],
             visit_baseline: preferences.current().caught_up_at.clone(),
             digest: None,
             rules,
@@ -82,8 +91,8 @@ impl State {
         if entries.is_empty() {
             return;
         }
-        self.request_restore(tab, &entries);
         self.feeds.restore(Surface::Home { tab }, entries);
+        self.request_restore(tab);
         self.session = Session::Resuming;
     }
 
@@ -120,7 +129,9 @@ impl State {
         self.preferences.set_layout(layout)?;
         if !layout.is_reading_position_remembered {
             self.restore_candidates = [Vec::new(), Vec::new()];
-            self.restore_requests = [None, None];
+            for slot in self.feeds.slots_mut() {
+                slot.restore = None;
+            }
         }
         Ok(())
     }
@@ -139,19 +150,16 @@ impl State {
     }
 
     fn prune_restores(&mut self) {
-        for tab in [HomeTab::ForYou, HomeTab::Following] {
-            let index = home_index(tab);
-            let Some(position) = &self.restore_requests[index] else {
-                continue;
-            };
-            let surface = Surface::Home { tab };
-            let is_present = self.feeds.get(&surface).is_some_and(|slot| {
-                slot.store.entries().iter().any(|entry| {
-                    entry.identifier() == &position.identifier && self.rules.apply(entry).is_none()
-                })
-            });
-            if !is_present {
-                self.restore_requests[index] = None;
+        for slot in self.feeds.slots_mut() {
+            if let Some(position) = &slot.restore
+                && first_visible(
+                    &self.rules,
+                    slot.store.entries(),
+                    std::slice::from_ref(position),
+                )
+                .is_none()
+            {
+                slot.restore = None;
             }
         }
     }
@@ -198,10 +206,18 @@ impl State {
     }
 
     pub fn open(&mut self, surface: Surface) {
-        if self.surface() != &surface {
+        let is_changed = self.surface() != &surface;
+        if is_changed {
             self.refresh_generation += 1;
         }
         self.feeds.open(surface);
+        let current = self.feeds.current_mut();
+        if is_changed
+            && let Some(position) =
+                first_visible(&self.rules, current.store.entries(), &current.positions)
+        {
+            current.restore = Some(position);
+        }
     }
 
     pub fn receive(&mut self, capture: &Capture) -> Arrival {
@@ -233,7 +249,7 @@ impl State {
             && arrival == Arrival::Replace
             && !capture.page.is_placeholder
         {
-            self.request_restore(tab, &capture.page.entries);
+            self.request_restore(tab);
         }
         for action in self.ledger.actions() {
             let (identifier, kind) = (action.identifier(), action.kind());
@@ -246,23 +262,16 @@ impl State {
         arrival
     }
 
-    fn request_restore(&mut self, tab: HomeTab, entries: &[Entry]) {
-        let index = home_index(tab);
-        let candidates = std::mem::take(&mut self.restore_candidates[index]);
+    fn request_restore(&mut self, tab: HomeTab) {
+        let candidates = std::mem::take(&mut self.restore_candidates[home_index(tab)]);
         let is_remembered = self
             .preferences
             .current()
             .layout
             .is_reading_position_remembered;
-        self.restore_requests[index] = if is_remembered {
-            candidates.into_iter().find(|position| {
-                entries.iter().any(|entry| {
-                    entry.identifier() == &position.identifier && self.rules.apply(entry).is_none()
-                })
-            })
-        } else {
-            None
-        };
+        if is_remembered && let Some(slot) = self.feeds.get_mut(&Surface::Home { tab }) {
+            slot.restore = first_visible(&self.rules, slot.store.entries(), &candidates);
+        }
     }
 
     pub fn capture_generation(&self) -> Option<u64> {
@@ -473,28 +482,28 @@ impl State {
             .layout
             .is_reading_position_remembered;
         for tab in DIGEST_TABS {
-            let index = home_index(tab);
-            self.restore_candidates[index].clear();
-            self.restore_requests[index] = None;
-            let first = self.feeds.get(&Surface::Home { tab }).and_then(|slot| {
-                slot.store
-                    .entries()
-                    .iter()
-                    .find(|entry| self.rules.apply(entry).is_none())
-                    .map(|entry| entry.identifier().clone())
-            });
-            let Some(first) = first else {
+            self.restore_candidates[home_index(tab)].clear();
+            let Some(slot) = self.feeds.get_mut(&Surface::Home { tab }) else {
                 continue;
             };
-            self.preferences.remember_seen(tab, first.clone());
+            slot.restore = None;
+            let Some(first) = slot
+                .store
+                .entries()
+                .iter()
+                .find(|entry| self.rules.apply(entry).is_none())
+                .map(|entry| entry.identifier().clone())
+            else {
+                continue;
+            };
+            let top = vec![Position {
+                identifier: first.clone(),
+                offset: 0,
+            }];
+            slot.positions.clone_from(&top);
+            self.preferences.remember_seen(tab, first);
             if is_remembered {
-                self.preferences.remember_positions(
-                    tab,
-                    vec![Position {
-                        identifier: first,
-                        offset: 0,
-                    }],
-                );
+                self.preferences.remember_positions(tab, top);
             }
         }
         if let Some(newest) = newest {
@@ -543,18 +552,7 @@ impl State {
             trends: self.trends.clone(),
             pending: self.ledger.identifiers(),
             notice: self.ledger.notice().cloned(),
-            restore_position: match current.surface {
-                Surface::Home { tab }
-                    if self
-                        .preferences
-                        .current()
-                        .layout
-                        .is_reading_position_remembered =>
-                {
-                    self.restore_requests[home_index(tab)].clone()
-                }
-                _ => None,
-            },
+            restore_position: current.restore.clone(),
             left_off,
             missed: (matches!(current.surface, Surface::Home { .. }) && self.is_digest_enabled())
                 .then(|| self.missed_since_visit().len())
@@ -571,7 +569,9 @@ impl State {
     pub fn acknowledge_restore(&mut self, surface: &Surface) {
         if let Surface::Home { tab } = surface {
             self.restore_candidates[home_index(*tab)].clear();
-            self.restore_requests[home_index(*tab)] = None;
+        }
+        if let Some(slot) = self.feeds.get_mut(surface) {
+            slot.restore = None;
         }
     }
 
@@ -580,29 +580,30 @@ impl State {
         surface: &Surface,
         mut positions: Vec<Position>,
     ) -> Option<bool> {
+        let slot = self.feeds.get_mut(surface)?;
+        let anchor = positions.first()?.identifier.clone();
+        let rank = slot.store.rank(&anchor)?;
+        positions.truncate(RESTORE_CANDIDATES);
+        slot.positions.clone_from(&positions);
         let Surface::Home { tab } = surface else {
             return None;
         };
-        let store = &self.feeds.get(surface)?.store;
-        let anchor = positions.first()?;
-        let rank = store.rank(&anchor.identifier)?;
         let is_seen_changed = self
             .preferences
             .current()
             .reading(*tab)
             .seen
             .as_ref()
-            .and_then(|seen| store.rank(seen))
+            .and_then(|seen| slot.store.rank(seen))
             .is_none_or(|seen| rank < seen);
         if is_seen_changed {
-            let created_at = store.entries().iter().find_map(|entry| match entry {
-                Entry::Post(post) if post.identifier == anchor.identifier => {
+            let created_at = slot.store.entries().iter().find_map(|entry| match entry {
+                Entry::Post(post) if post.identifier == anchor => {
                     Some(post.post.created_at.clone())
                 }
                 _ => None,
             });
-            self.preferences
-                .remember_seen(*tab, anchor.identifier.clone());
+            self.preferences.remember_seen(*tab, anchor);
             if let Some(created_at) = created_at {
                 self.preferences.remember_caught_up(&created_at);
             }
@@ -613,7 +614,6 @@ impl State {
             .layout
             .is_reading_position_remembered;
         if is_remembered {
-            positions.truncate(RESTORE_CANDIDATES);
             self.preferences.remember_positions(*tab, positions);
         }
         (is_seen_changed || is_remembered).then_some(is_seen_changed)
@@ -1216,6 +1216,104 @@ mod tests {
             .unwrap();
         state.set_layout(basalt_model::Layout::default()).unwrap();
         assert!(state.snapshot().restore_position.is_none());
+    }
+
+    fn opened_post(identifier: &str) -> Surface {
+        Surface::Post {
+            identifier: PostIdentifier(identifier.into()),
+        }
+    }
+
+    #[test]
+    fn returning_to_a_surface_restores_the_row_the_reader_left() {
+        let mut state = ready();
+        state.open(Surface::Bookmarks);
+        state.receive(&captured(
+            Surface::Bookmarks,
+            &["first", "second", "third"],
+            None,
+        ));
+        assert!(state.snapshot().restore_position.is_none());
+        state.remember_position(
+            &Surface::Bookmarks,
+            vec![at("second", -40), at("third", 120)],
+        );
+        state.open(opened_post("second"));
+        state.open(Surface::Bookmarks);
+        assert_eq!(state.snapshot().restore_position, Some(at("second", -40)));
+        state.acknowledge_restore(&Surface::Bookmarks);
+        assert!(state.snapshot().restore_position.is_none());
+    }
+
+    #[test]
+    fn reopening_the_surface_already_shown_requests_no_restore() {
+        let mut state = ready();
+        state.remember_position(&Surface::default(), vec![at("1", -40)]);
+        state.open(Surface::default());
+        assert!(state.snapshot().restore_position.is_none());
+    }
+
+    #[test]
+    fn the_live_page_after_returning_home_keeps_the_restore_request() {
+        let mut state = ready();
+        state.remember_position(&Surface::default(), vec![at("1", 0)]);
+        state.open(opened_post("1"));
+        state.open(Surface::default());
+        assert_eq!(state.snapshot().restore_position, Some(at("1", 0)));
+        state.receive(&page(&["newer", "1"], Some("top-after-1")));
+        assert_eq!(identifiers(&state), ["newer", "1"]);
+        assert_eq!(state.snapshot().restore_position, Some(at("1", 0)));
+    }
+
+    #[test]
+    fn returning_home_restores_the_place_even_when_saving_positions_is_off() {
+        let (_folder, mut state) =
+            saved(r#"{"theme":"dark","layout":{"isReadingPositionRemembered":false}}"#);
+        state.receive(&page(&["first", "second"], None));
+        state.remember_position(&Surface::default(), vec![at("second", 12)]);
+        assert!(
+            state
+                .preferences
+                .current()
+                .for_you_reading
+                .positions
+                .is_empty()
+        );
+        state.open(opened_post("second"));
+        state.open(Surface::default());
+        assert_eq!(state.snapshot().restore_position, Some(at("second", 12)));
+    }
+
+    #[test]
+    fn a_return_skips_a_row_hidden_while_the_reader_was_away() {
+        let (_folder, mut state) = saved(r#"{"theme":"dark"}"#);
+        state.open(Surface::Bookmarks);
+        state.receive(&captured(
+            Surface::Bookmarks,
+            &["first", "second", "third"],
+            None,
+        ));
+        state.remember_position(
+            &Surface::Bookmarks,
+            vec![at("second", -40), at("third", 120)],
+        );
+        state.open(opened_post("first"));
+        state.set_hidden("second".into(), true).unwrap();
+        state.open(Surface::Bookmarks);
+        assert_eq!(state.snapshot().restore_position, Some(at("third", 120)));
+    }
+
+    #[test]
+    fn each_surface_returns_to_its_own_place() {
+        let mut state = ready();
+        state.remember_position(&Surface::default(), vec![at("1", 7)]);
+        state.open(Surface::Bookmarks);
+        state.receive(&captured(Surface::Bookmarks, &["saved"], None));
+        state.remember_position(&Surface::Bookmarks, vec![at("saved", 30)]);
+        state.open(Surface::default());
+        assert_eq!(state.snapshot().restore_position, Some(at("1", 7)));
+        state.open(Surface::Bookmarks);
+        assert_eq!(state.snapshot().restore_position, Some(at("saved", 30)));
     }
 
     #[test]
@@ -2647,6 +2745,17 @@ mod tests {
         state.open_digest();
         state.set_hidden(String::from("hidden"), true).unwrap();
         assert_eq!(digest_identifiers(&state), ["kept"]);
+    }
+
+    #[test]
+    fn returning_home_after_marking_all_as_seen_lands_on_the_newest_post() {
+        let (_folder, mut state) = returning();
+        state.receive(&home_page(Surface::default(), recent("mine", 25, 200)));
+        state.remember_position(&Surface::default(), vec![at("mine10", 0)]);
+        state.mark_digest_seen().unwrap();
+        state.open(Surface::Bookmarks);
+        state.open(Surface::default());
+        assert_eq!(state.snapshot().restore_position, Some(at("mine0", 0)));
     }
 
     #[test]
