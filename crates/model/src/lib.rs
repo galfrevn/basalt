@@ -1,6 +1,7 @@
 #![deny(unused, dead_code)]
 
 mod action;
+mod assistant;
 mod author;
 mod cached;
 mod capture;
@@ -43,6 +44,7 @@ mod website;
 mod width;
 
 pub use action::{Action, ActionKind};
+pub use assistant::{AssistantEvent, AssistantFailure, AssistantSettings, AssistantTask, Provider};
 pub use author::{Author, AuthorIdentifier};
 pub use cached::CachedPost;
 pub use capture::Capture;

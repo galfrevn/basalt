@@ -1,5 +1,8 @@
 import type {
   Action,
+  AssistantEvent,
+  AssistantSettings,
+  AssistantTask,
   ExportFormat,
   Layout,
   Portrait,
@@ -42,4 +45,11 @@ export interface Transport {
   setWords(source: string, words: readonly string[]): Promise<void>;
   setHidden(post: PostIdentifier, isHidden: boolean): Promise<void>;
   setMuted(handle: string, isMuted: boolean): Promise<void>;
+  setAssistant(settings: AssistantSettings): Promise<void>;
+  consentAssistant(): Promise<void>;
+  assistantKey(): Promise<boolean>;
+  saveAssistantKey(key: string): Promise<void>;
+  deleteAssistantKey(): Promise<void>;
+  runAssistant(task: AssistantTask, listener: (event: AssistantEvent) => void): Promise<void>;
+  cancelAssistant(): Promise<void>;
 }

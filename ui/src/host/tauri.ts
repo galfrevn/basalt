@@ -1,7 +1,7 @@
-import { convertFileSrc, invoke } from "@tauri-apps/api/core";
+import { Channel, convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import type { Portrait, Snapshot } from "@basalt/sdk";
+import type { AssistantEvent, Portrait, Snapshot } from "@basalt/sdk";
 import type { BridgeStatus, Transport } from "./transport";
 
 export const tauri: Transport = {
@@ -37,4 +37,12 @@ export const tauri: Transport = {
   setWords: (source, words) => invoke("set_words", { source, words }),
   setHidden: (identifier, isHidden) => invoke("set_hidden", { identifier, isHidden }),
   setMuted: (handle, isMuted) => invoke("set_muted", { handle, isMuted }),
+  setAssistant: (settings) => invoke("set_assistant", { settings }),
+  consentAssistant: () => invoke("consent_assistant"),
+  assistantKey: () => invoke<boolean>("assistant_key"),
+  saveAssistantKey: (key) => invoke("save_assistant_key", { key }),
+  deleteAssistantKey: () => invoke("delete_assistant_key"),
+  runAssistant: (task, listener) =>
+    invoke("run_assistant", { task, events: new Channel<AssistantEvent>(listener) }),
+  cancelAssistant: () => invoke("cancel_assistant"),
 };

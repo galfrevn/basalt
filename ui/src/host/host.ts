@@ -17,6 +17,7 @@ import type {
 } from "@basalt/sdk";
 import { isSameSurface, shownSurface, surfaceKey } from "@basalt/sdk";
 
+import { createAssistant, type Assistant } from "./assistant";
 import { createCommands, type ListedCommand } from "./commands";
 import { applyTheme } from "./document";
 import { createHover, type Hover } from "./hover";
@@ -94,6 +95,7 @@ export interface ApplicationHost {
     subscribe(listener: Listener<boolean>): Disposable;
   };
   readonly bridge: NonNullable<Context["bridge"]> & { settled(): Promise<void> };
+  readonly assistant: Assistant;
   readonly hover: Hover;
   readonly copied: Store<boolean>;
   readonly appearance: {
@@ -130,7 +132,7 @@ const initial: Snapshot = {
     accent: "blue",
     font: "system",
     textSize: "medium",
-    disabledPlugins: ["bridge", "inspector"],
+    disabledPlugins: ["bridge", "inspector", "assistant"],
     hiddenPosts: [],
     mutedHandles: [],
     forYouReading: { positions: [], seen: null },
@@ -143,6 +145,15 @@ const initial: Snapshot = {
       isFocusMode: false,
       isReadingPositionRemembered: true,
     },
+    assistant: {
+      provider: "local",
+      localAddress: "http://127.0.0.1:11434/v1",
+      localModel: "",
+      remoteAddress: "https://openrouter.ai/api/v1",
+      remoteModel: "",
+      language: "English",
+    },
+    assistantConsent: null,
   },
 };
 
@@ -167,6 +178,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
   const palette = createStore(false);
   const reader = createStore(false);
   const inspector = createStore(false);
+  const assistant = createAssistant(transport);
   const failure = createStore<string | null>(null);
   const pendingKeys = createStore<string | null>(null);
   const media = createStore<{ items: Media[]; position: number; revision: number } | null>(null);
@@ -209,6 +221,8 @@ export function createHost(transport: Transport, report: Report = () => {}): App
     next = { ...next, preferences: { ...next.preferences, disabledPlugins: [...disabledPlugins] } };
     if (!next.thread || disabledPlugins.has("reader")) reader.set(false);
     if (disabledPlugins.has("inspector")) inspector.set(false);
+    if (disabledPlugins.has("assistant") && assistant.current.phase !== "closed")
+      void assistant.close();
     if (typeof document !== "undefined") {
       document.documentElement.dataset.accent = next.preferences.accent;
       document.documentElement.dataset.font = next.preferences.font;
@@ -313,6 +327,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
     failure,
     pendingKeys,
     copied,
+    assistant,
     inspector: {
       get isOpen() {
         return inspector.value;
@@ -605,6 +620,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
         if (!isEnabled) {
           if (identifier === "reader") reader.set(false);
           if (identifier === "inspector") inspector.set(false);
+          if (identifier === "assistant") void assistant.close();
           const currentTheme = themes.find(preferences.theme);
           record.activation?.dispose();
           delete record.activation;
