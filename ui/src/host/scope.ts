@@ -146,7 +146,8 @@ export function createScope(plugin: Plugin, services: Services): Scope {
     },
     reader: {
       toggle: () => {
-        if (!isStopped) host.reader.toggle();
+        if (!isStopped && !host.snapshot.preferences.disabledPlugins.includes("reader"))
+          host.reader.toggle();
       },
     },
     ...(plugin.identifier === "bridge"

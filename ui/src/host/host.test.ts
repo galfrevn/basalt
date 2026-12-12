@@ -16,6 +16,32 @@ function command(identifier: string, keys: readonly string[] = []) {
 }
 
 describe("host", () => {
+  test("another plugin cannot open the reader while it is disabled", async () => {
+    const connection = createTransport();
+    const host = createHost(connection);
+    let toggle: (() => void) | undefined;
+    host.activate([
+      ...plugins,
+      definePlugin({
+        identifier: "other",
+        title: "Other",
+        setup(context) {
+          toggle = context.reader.toggle;
+        },
+      }),
+    ]);
+    await host.start();
+    const posts = snapshot.feed.entries.flatMap((entry) =>
+      entry.kind === "post" ? [entry.post] : [],
+    );
+    const surface = { kind: "post" as const, identifier: "first" };
+    host.navigation.open(surface);
+    connection.emit({ ...snapshot, surface, thread: posts });
+    await host.plugins.setEnabled("reader", false);
+    expect(toggle).toBeDefined();
+    toggle?.();
+    expect(host.reader.isOpen).toBe(false);
+  });
   test("article selection requests preserve the conversation selection after closing", async () => {
     const connection = createTransport();
     const host = createHost(connection);
