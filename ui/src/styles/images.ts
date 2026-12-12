@@ -11,6 +11,10 @@ export const avatarSize = {
 
 export const thumbnailSize = 48;
 
+export const hovercardWidth = 300;
+
+export const previewThumbnailSize = 112;
+
 export const columnWidth: Record<Width, number> = {
   comfortable: 600,
   wide: 720,
@@ -25,3 +29,5 @@ export const mediaTallHeight = 510;
 export const mediaRatio = 16 / 9;
 
 export const bannerRatio = 3;
+
+export const previewRatio = 1.91;

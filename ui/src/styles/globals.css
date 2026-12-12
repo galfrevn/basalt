@@ -64,6 +64,7 @@
   --aspect-media: 16 / 9;
   --aspect-banner: 3 / 1;
   --aspect-profile-banner: 16 / 3;
+  --aspect-preview: 1.91 / 1;
   --shadow-resting: var(--shadow-resting);
   --shadow-raised: var(--shadow-raised);
   --shadow-floating: var(--shadow-floating);
@@ -151,6 +152,7 @@
   --spacing-divider: 1px;
   --spacing-avatar-preview: 32px;
   --spacing-thumbnail: 48px;
+  --spacing-preview-thumbnail: 112px;
   --spacing-shortcut-row: 36px;
   --spacing-mark: 56px;
   --spacing-icon-control: 44px;

@@ -10,6 +10,8 @@ pub(crate) struct WireEntitySet {
 
 #[derive(serde::Deserialize)]
 pub(crate) struct WireUrl {
+    #[serde(default)]
+    pub url: Option<String>,
     pub expanded_url: String,
     pub display_url: String,
     pub indices: [u32; 2],

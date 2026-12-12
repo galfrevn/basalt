@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::{Author, Counts, Fragment, Media};
+use crate::{Author, Counts, Fragment, Media, Preview};
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -16,6 +16,8 @@ pub struct Post {
     pub created_at: String,
     pub text: Vec<Fragment>,
     pub media: Vec<Media>,
+    #[serde(default)]
+    pub preview: Option<Preview>,
     pub counts: Counts,
     pub quote: Option<Box<Post>>,
     pub permalink: String,

@@ -3,8 +3,11 @@ import {
   avatarSize,
   bannerRatio,
   columnWidth,
+  hovercardWidth,
   mediaRatio,
   mediaTallHeight,
+  previewRatio,
+  previewThumbnailSize,
   thumbnailSize,
   widestPane,
 } from "./images";
@@ -41,6 +44,9 @@ test("requested media slots match the layout tokens they render in", () => {
   expect(mediaTallHeight).toBe(pixels("spacing-media-tall"));
   expect(mediaRatio).toBe(ratio("aspect-media"));
   expect(bannerRatio).toBe(ratio("aspect-banner"));
+  expect(previewRatio).toBe(ratio("aspect-preview"));
+  expect(previewThumbnailSize).toBe(pixels("spacing-preview-thumbnail"));
+  expect(hovercardWidth).toBe(pixels("hovercard-width", ":root"));
   expect(columnWidth.comfortable).toBe(pixels("column-width", ":root"));
   expect(columnWidth.wide).toBe(pixels("column-width", '[data-width="wide"]'));
 });

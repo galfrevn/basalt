@@ -16,7 +16,7 @@ export function HoverLayer() {
       id={hoverLayerIdentifier}
       role="tooltip"
       data-side={placement.side}
-      className="hovercard animate-fade-in rounded-surface border border-border bg-surface-raised p-space-4 shadow-floating"
+      className="hovercard animate-fade-in overflow-hidden rounded-surface border border-border bg-surface-raised p-space-4 shadow-floating"
       style={
         {
           "--hover-x": `${placement.x}px`,

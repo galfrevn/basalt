@@ -1,4 +1,5 @@
 pub(crate) mod bookmarks;
+pub(crate) mod card;
 pub(crate) mod conversation;
 pub(crate) mod entities;
 pub(crate) mod home;

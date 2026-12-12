@@ -1,9 +1,10 @@
-use basalt_model::{Capture, Confirmation, Location, Navigation, Site, Surface};
+use basalt_model::{Capture, Confirmation, Location, Navigation, Portrait, Site, Surface};
 
 use crate::address::{diagnosis, is_viewer, locate, operation};
 use crate::error::ContractError;
 use crate::mutation;
 use crate::operation::{find, names};
+use crate::portrait::read_portraits;
 
 const HOOK: &str = include_str!("hook.js");
 const NAVIGATOR: &str = include_str!("navigate.js");
@@ -67,6 +68,10 @@ impl Site for Contract {
             Some(found) => (found.read)(&request, body),
             None => Ok(None),
         }
+    }
+
+    fn portraits(&self, body: &str) -> Vec<Portrait> {
+        read_portraits(body)
     }
 
     fn confirm(&self, address: &str, body: &str) -> Option<Confirmation> {

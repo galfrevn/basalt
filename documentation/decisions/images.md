@@ -27,7 +27,8 @@ larger than the pixels they covered, and every launch fetched them again from th
 - The engine multiplies the size by the device pixel ratio. The contract owns the media hosts and
   their variants: only `https` addresses on its two media hosts are accepted, and it picks the
   smallest variant whose bound covers the pixels (photo and poster sizes small, medium, large and
-  orig; avatar squares from 24 to 400 pixels; banner widths from 300 to 1500 pixels). Any other
+  orig; avatar squares from 24 to 400 pixels; banner widths from 300 to 1500 pixels). Link
+  preview images keep the variant their card chose, see [previews.md](previews.md). Any other
   address is refused before a request is made.
 - The engine's `ImageCache` stores each variant once in `images/` under the app cache folder,
   named by a 128-bit FNV-1a hash of its address. Concurrent requests for one variant share a single

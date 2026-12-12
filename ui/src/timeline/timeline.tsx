@@ -17,6 +17,7 @@ import { CatchingUp, Notice } from "./notice";
 import { Placeholder } from "./placeholder";
 import { Post } from "./post";
 import { PositionContext, useSurfacePosition } from "./position";
+import { previewHeight } from "./preview";
 
 const placeholders = 8;
 const estimatedHeight = { base: 100, line: 20, charactersPerLine: 60, media: 300, quote: 110 };
@@ -40,6 +41,7 @@ export function estimatePost(entry: Entry): number {
     (repostedBy ? estimatedHeight.line : 0) +
     Math.ceil(characters / estimatedHeight.charactersPerLine) * estimatedHeight.line +
     (post.media.length ? estimatedHeight.media : 0) +
+    previewHeight(post.preview) +
     (post.quote ? estimatedHeight.quote : 0)
   );
 }

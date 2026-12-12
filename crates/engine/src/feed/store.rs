@@ -205,6 +205,7 @@ pub(crate) mod tests {
                 text: String::new(),
             }],
             media: vec![],
+            preview: None,
             counts: Counts::default(),
             quote: None,
             permalink: String::new(),
