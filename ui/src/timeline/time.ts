@@ -64,6 +64,17 @@ export function clockTime(value: string): string {
   return isValidDate(date) ? clock.format(date) : "";
 }
 
+export function laterTime(from: string, to: string): string {
+  const start = new Date(from);
+  const end = new Date(to);
+  if (!isValidDate(start) || !isValidDate(end)) return "";
+  const seconds = Math.max(0, Math.floor((end.getTime() - start.getTime()) / 1000));
+  if (seconds < 60) return "moments later";
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m later`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h later`;
+  return `${Math.floor(seconds / 86400)}d later`;
+}
+
 export function monthAndYear(value: string): string {
   return monthAndYearFormat.format(new Date(value));
 }

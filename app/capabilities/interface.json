@@ -36,6 +36,7 @@
     "allow-filter-history",
     "allow-clear-history",
     "allow-set-history-paused",
+    "allow-set-collapsed",
     "allow-set-assistant",
     "allow-consent-assistant",
     "allow-assistant-key",

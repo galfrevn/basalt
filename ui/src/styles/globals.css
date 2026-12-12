@@ -130,6 +130,8 @@
   --spacing-avatar-hovercard: 56px;
   --spacing-repost-icon: 16px;
   --spacing-thread-line: 2px;
+  --spacing-thread-indent: var(--thread-indent);
+  --spacing-thread-fold: var(--thread-fold);
   --spacing-quote-rule: 2px;
   --spacing-divider: 1px;
   --spacing-avatar-preview: 32px;
@@ -214,6 +216,44 @@
   height: auto;
 }
 
+.thread-indent {
+  padding-left: calc(var(--space-4) + var(--thread-level) * var(--thread-indent));
+}
+
+.thread-rail,
+.thread-elbow {
+  position: absolute;
+  top: 0;
+  left: calc(
+    var(--space-4) + var(--thread-rail) * var(--thread-indent) +
+      (var(--spacing-avatar) - var(--spacing-thread-line)) / 2
+  );
+  pointer-events: none;
+}
+
+.thread-rail {
+  bottom: 0;
+  width: var(--spacing-thread-line);
+  background: var(--border);
+}
+
+.thread-elbow {
+  width: calc(var(--thread-indent) - (var(--spacing-avatar) - var(--spacing-thread-line)) / 2);
+  height: calc(var(--post-top) + (var(--spacing-avatar) + var(--spacing-thread-line)) / 2);
+  border-bottom: var(--spacing-thread-line) solid var(--border);
+  border-left: var(--spacing-thread-line) solid var(--border);
+  border-bottom-left-radius: var(--thread-elbow);
+}
+
+.thread-fold {
+  position: absolute;
+  bottom: var(--space-2);
+  left: calc(
+    var(--space-4) + var(--thread-level) * var(--thread-indent) +
+      (var(--spacing-avatar) - var(--thread-fold)) / 2
+  );
+}
+
 [role="feed"] [data-shortcut-focus]:focus-visible {
   --focus-outline-width: 0px;
 }
@@ -291,6 +331,9 @@ html[data-native] img[data-loading] {
   --post-text-lines: 8;
   --post-top: var(--space-3);
   --post-bottom: var(--space-1);
+  --thread-indent: 36px;
+  --thread-fold: 18px;
+  --thread-elbow: 12px;
   --palette-light-background: #ffffff;
   --palette-light-foreground: #0f1419;
   --palette-dark-background: #000000;

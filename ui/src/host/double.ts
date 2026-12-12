@@ -102,6 +102,7 @@ export interface TransportDouble extends Transport {
   readonly hidden: [string, boolean][];
   readonly muted: [string, boolean][];
   readonly history: string[];
+  readonly collapsed: [string, boolean][];
   readonly assistant: {
     readonly tasks: AssistantTask[];
     readonly settings: AssistantSettings[];
@@ -121,6 +122,7 @@ export function createTransport(): TransportDouble {
   const hidden: [string, boolean][] = [];
   const muted: [string, boolean][] = [];
   const history: string[] = [];
+  const collapsed: [string, boolean][] = [];
   const readArticles: string[] = [];
   const exportedArticles: string[] = [];
   const listeners = new Set<(next: Snapshot) => void>();
@@ -142,6 +144,7 @@ export function createTransport(): TransportDouble {
     hidden,
     muted,
     history,
+    collapsed,
     readArticles,
     exportedArticles,
     emit: (next) => listeners.forEach((listener) => listener(next)),
@@ -208,6 +211,9 @@ export function createTransport(): TransportDouble {
     },
     setHistoryPaused: async (isPaused) => {
       history.push(isPaused ? "pause" : "resume");
+    },
+    setCollapsed: async (post, isCollapsed) => {
+      collapsed.push([post, isCollapsed]);
     },
     setAssistant: async (settings) => {
       assistant.settings.push(settings);

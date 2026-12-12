@@ -43,6 +43,7 @@ export const tauri: Transport = {
   filterHistory: (query) => invoke("filter_history", { query }),
   clearHistory: () => invoke("clear_history"),
   setHistoryPaused: (isPaused) => invoke("set_history_paused", { isPaused }),
+  setCollapsed: (post, isCollapsed) => invoke("set_collapsed", { post, isCollapsed }),
   setAssistant: (settings) => invoke("set_assistant", { settings }),
   consentAssistant: () => invoke("consent_assistant"),
   assistantKey: () => invoke<boolean>("assistant_key"),

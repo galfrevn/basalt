@@ -153,6 +153,38 @@ function recorded(visits: readonly VisitEntry[], visit: Visit): VisitEntry[] {
   ].slice(0, historyCapacity);
 }
 
+function withReplies(entries: readonly Entry[], more: readonly Entry[]): Entry[] {
+  const focal = entries.find((entry) => entry.kind === "post" && entry.line?.isFocal);
+  const line = focal?.kind === "post" ? focal.line : null;
+  if (!focal || !line) return [...entries, ...more];
+  const first = line.ordinal + line.replies + 1;
+  return [
+    ...entries.map((entry) =>
+      entry === focal
+        ? { ...focal, line: { ...line, replies: line.replies + more.length } }
+        : entry,
+    ),
+    ...more.map((entry, position): Entry =>
+      entry.kind === "post"
+        ? {
+            ...entry,
+            line: {
+              hasLineAbove: false,
+              hasLineBelow: false,
+              isFocal: false,
+              rails: [],
+              parent: focal.identifier,
+              ordinal: first + position,
+              replies: 0,
+              isCollapsed: false,
+              hasMore: false,
+            },
+          }
+        : entry,
+    ),
+  ];
+}
+
 function wait(duration: number): Promise<void> {
   return new Promise<void>((resolve) => setTimeout(resolve, duration));
 }
@@ -251,8 +283,9 @@ export function createPreview(
   let bridgeToken = 1;
   let isBridgeRunning = false;
   const history: ((post: Post) => Post)[] = [];
-  const replay = (entries: readonly Entry[]): Entry[] =>
-    history.reduce((changed, touch) => changedPosts(changed, touch), [...entries]);
+  const replay = (entries: readonly Entry[], from = 0): Entry[] =>
+    history.slice(from).reduce((changed, touch) => changedPosts(changed, touch), [...entries]);
+  const folded = new Map<PostIdentifier, { entries: Entry[]; from: number }>();
   let visits = sampleVisits();
   let historyQuery = "";
   const isRecording = () =>
@@ -458,7 +491,11 @@ export function createPreview(
                 ? sampleNextMentions(request)
                 : sampleNextNotifications(request)
               : sampleNextPage(surface, request);
-      settle(surface, { ...feed, status: "ready", entries: [...feed.entries, ...replay(more)] });
+      const entries =
+        surface.kind === "post"
+          ? withReplies(feed.entries, replay(more))
+          : [...feed.entries, ...replay(more)];
+      settle(surface, { ...feed, status: "ready", entries });
     },
     act: async (action) => {
       const { identifier } = action;
@@ -609,6 +646,40 @@ export function createPreview(
       if (isSameSurface(current.surface, surface)) update({ ...current, restorePosition: null });
     },
     setWords: async () => {},
+    setCollapsed: async (post, isCollapsed) => {
+      if (current.surface.kind !== "post") return;
+      const entries = [...current.feed.entries];
+      const position = entries.findIndex(
+        (entry) => entry.kind === "post" && entry.post.identifier === post,
+      );
+      const row = entries[position];
+      if (row?.kind !== "post" || !row.line || row.line.isFocal || row.line.replies === 0) return;
+      if (row.line.isCollapsed === isCollapsed) return;
+      const { ordinal, replies } = row.line;
+      const isInside = (entry: Entry) =>
+        entry.kind === "post" &&
+        entry.line !== null &&
+        entry.line.ordinal > ordinal &&
+        entry.line.ordinal <= ordinal + replies;
+      if (isCollapsed) {
+        folded.set(post, { entries: entries.filter(isInside), from: history.length });
+      } else {
+        const saved = folded.get(post);
+        folded.delete(post);
+        entries.splice(position + 1, 0, ...(saved ? replay(saved.entries, saved.from) : []));
+      }
+      entries[position] = {
+        ...row,
+        line: { ...row.line, isCollapsed, hasLineBelow: !isCollapsed },
+      };
+      update({
+        ...current,
+        feed: {
+          ...current.feed,
+          entries: isCollapsed ? entries.filter((entry) => !isInside(entry)) : entries,
+        },
+      });
+    },
     setHidden: async (identifier, isHidden) => {
       const hiddenPosts = current.preferences.hiddenPosts.filter((item) => item !== identifier);
       if (isHidden) hiddenPosts.push(identifier);

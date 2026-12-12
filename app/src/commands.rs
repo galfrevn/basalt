@@ -205,6 +205,11 @@ pub fn set_hidden(identifier: String, is_hidden: bool, engine: State<'_, Arc<Cor
 }
 
 #[tauri::command]
+pub fn set_collapsed(post: PostIdentifier, is_collapsed: bool, engine: State<'_, Arc<Core>>) {
+    engine.set_collapsed(post, is_collapsed);
+}
+
+#[tauri::command]
 pub fn set_muted(handle: String, is_muted: bool, engine: State<'_, Arc<Core>>) -> Outcome {
     engine.set_muted(handle, is_muted).map_err(describe)
 }
@@ -338,6 +343,7 @@ mod tests {
         let _: fn(String, State<'_, Arc<Core>>) = filter_history;
         let _: fn(State<'_, Arc<Core>>) -> Outcome = clear_history;
         let _: fn(bool, State<'_, Arc<Core>>) -> Outcome = set_history_paused;
+        let _: fn(PostIdentifier, bool, State<'_, Arc<Core>>) = set_collapsed;
         let _: fn(AssistantSettings, State<'_, Arc<Core>>) -> Outcome = set_assistant;
         let _: fn(State<'_, Arc<Core>>) -> Outcome = consent_assistant;
         let _: fn() -> Result<bool, AssistantFailure> = assistant_key;
@@ -370,6 +376,7 @@ mod tests {
             "allow-set-disabled-plugins",
             "allow-set-hidden",
             "allow-set-muted",
+            "allow-set-collapsed",
             "allow-remember-position",
             "allow-acknowledge-restore",
             "allow-record-article",

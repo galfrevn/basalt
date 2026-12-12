@@ -1,5 +1,13 @@
 import { beforeAll, expect, test } from "bun:test";
-import { clockTime, dayLabel, fullTime, isSameLocalDay, monthAndYear, relativeTime } from "./time";
+import {
+  clockTime,
+  dayLabel,
+  fullTime,
+  isSameLocalDay,
+  laterTime,
+  monthAndYear,
+  relativeTime,
+} from "./time";
 
 beforeAll(() => {
   process.env.TZ = "UTC";
@@ -51,4 +59,13 @@ test("visits on the same local day share a day and show their clock time", () =>
   expect(isSameLocalDay("2026-03-04T23:59:00Z", "2026-03-05T00:00:00Z")).toBe(false);
   expect(clockTime("2026-03-05T15:45:00Z")).toBe("3:45 PM");
   expect(clockTime("not a date")).toBe("");
+});
+
+test("a reply reads how long after the post it came", () => {
+  const post = "2026-03-05T12:00:00Z";
+  expect(laterTime(post, "2026-03-05T12:00:40Z")).toBe("moments later");
+  expect(laterTime(post, "2026-03-05T12:25:00Z")).toBe("25m later");
+  expect(laterTime(post, "2026-03-05T15:10:00Z")).toBe("3h later");
+  expect(laterTime(post, "2026-03-07T13:00:00Z")).toBe("2d later");
+  expect(laterTime(post, "garbage")).toBe("");
 });

@@ -128,6 +128,7 @@ fn main() {
             commands::filter_history,
             commands::clear_history,
             commands::set_history_paused,
+            commands::set_collapsed,
             commands::set_assistant,
             commands::consent_assistant,
             commands::assistant_key,

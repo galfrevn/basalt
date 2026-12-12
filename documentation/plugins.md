@@ -111,6 +111,7 @@ before anything goes to a remote provider; see
 | `context.feed.loadMore()`                                             | loads the next posts                                                                                         |
 | `context.feed.browse(post)`                                           | opens a post in the browser                                                                                  |
 | `context.reader.toggle()`                                             | opens or closes the article reader when the current post has an author thread                                |
+| `context.conversation.setCollapsed(post, isCollapsed)`                | folds or shows the replies under a reply in the open post                                                    |
 | `context.inspector.toggle()`                                          | opens or closes the inspector for the selected post when the plugin is enabled                               |
 | `context.history.isPaused`                                            | whether history recording is paused                                                                          |
 | `context.history.setPaused(isPaused)`                                 | pauses or resumes history recording when the History plugin is enabled                                       |

@@ -156,6 +156,29 @@ describe("layout", () => {
     expect(layout.takeCorrectedTop()).toBeNull();
   });
 
+  test("a branch folded above the viewport keeps the reader on the row they were reading", () => {
+    const layout = createLayout(100, 0);
+    layout.setItems(keys, estimates);
+    layout.scrolled(330);
+    const anchor = layout.span.anchor;
+    layout.setItems(["a", "d", "e"], [100, 100, 100]);
+    expect(layout.top).toBe(130);
+    expect(layout.takeCorrectedTop()).toBe(130);
+    expect(layout.span.anchor).toBe(anchor - 2);
+    layout.setItems(keys, estimates);
+    expect(layout.top).toBe(330);
+    expect(layout.takeCorrectedTop()).toBe(330);
+  });
+
+  test("a branch folded below the viewport top leaves the scroll position alone", () => {
+    const layout = createLayout(100, 0);
+    layout.setItems(keys, estimates);
+    layout.scrolled(130);
+    layout.setItems(["a", "b", "e"], [100, 100, 100]);
+    expect(layout.top).toBe(130);
+    expect(layout.takeCorrectedTop()).toBeNull();
+  });
+
   test("appended rows leave the scroll position alone", () => {
     const layout = createLayout(100, 0);
     layout.setItems(keys, estimates);

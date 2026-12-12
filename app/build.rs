@@ -29,6 +29,7 @@ const COMMANDS: &[&str] = &[
     "filter_history",
     "clear_history",
     "set_history_paused",
+    "set_collapsed",
     "set_assistant",
     "consent_assistant",
     "assistant_key",
