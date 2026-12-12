@@ -17,6 +17,7 @@ struct Totals {
     reposts: usize,
     quotes: usize,
     media: usize,
+    previews: usize,
 }
 
 fn has_text(post: &Post) -> bool {
@@ -81,6 +82,7 @@ fn every_recorded_response_yields_readable_entries() {
             totals.reposts += usize::from(entry.reposted_by.is_some());
             totals.quotes += usize::from(entry.post.quote.is_some());
             totals.media += entry.post.media.len();
+            totals.previews += usize::from(entry.post.preview.is_some());
         }
         totals.responses += 1;
     }

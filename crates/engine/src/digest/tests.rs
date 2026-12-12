@@ -133,6 +133,7 @@ impl Draft {
                 ),
                 text,
                 media,
+                preview: None,
                 counts: Counts {
                     replies: self.replies,
                     likes: self.likes,

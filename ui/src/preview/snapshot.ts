@@ -13,6 +13,7 @@ import type {
   Portrait,
   Post,
   PostEntry,
+  Preview,
   Profile,
   Snapshot,
   Surface,
@@ -123,6 +124,7 @@ type Draft = {
   age: number;
   text?: Fragment[];
   media?: Media[];
+  preview?: Preview;
   counts?: Counts;
   quote?: Post;
   isLiked?: boolean;
@@ -137,6 +139,7 @@ function compose(draft: Draft, now: number): Post {
     createdAt: new Date(now - draft.age).toISOString(),
     text: draft.text ?? [],
     media: draft.media ?? [],
+    preview: draft.preview ?? null,
     counts: draft.counts ?? counts(0, 0, 0, 0),
     quote: draft.quote ?? null,
     permalink: `${site}/${draft.author.handle}/status/${draft.identifier}`,

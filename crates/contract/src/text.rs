@@ -242,6 +242,7 @@ mod tests {
 
     fn link(text: &str, short: &str, display: &str) -> WireUrl {
         WireUrl {
+            url: Some(String::from(short)),
             expanded_url: format!("https://{display}"),
             display_url: String::from(display),
             indices: indices(text, short),

@@ -23,6 +23,7 @@ fn post(identifier: &str, author: &str, reply_to: Option<&str>) -> Entry {
             created_at: String::new(),
             text: Vec::new(),
             media: Vec::new(),
+            preview: None,
             counts: Counts::default(),
             quote: None,
             permalink: String::new(),

@@ -151,6 +151,7 @@ mod tests {
                 height: 800,
                 description: Some(String::from("A described photo")),
             })],
+            preview: None,
             counts: Counts {
                 replies: 3,
                 reposts: 5,
