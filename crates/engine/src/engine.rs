@@ -228,11 +228,18 @@ impl<S: Site, R: Runtime> Engine<S, R> {
                 let arrival = self
                     .shared
                     .update(|state| state.receive_capture(generation, &capture));
+                let read = started.elapsed();
+                let portraits = self.shared.site.portraits(body);
+                let remembered = portraits.len();
+                self.shared
+                    .state()
+                    .remember_portraits(generation, portraits);
                 log::info!(
-                    "captured page operation={} arrival={arrival:?} entries={} elapsed_ms={}",
+                    "captured page operation={} arrival={arrival:?} entries={} portraits={remembered} elapsed_ms={} portraits_ms={}",
                     self.operation_name(address),
                     capture.page.entries.len(),
-                    started.elapsed().as_millis()
+                    read.as_millis(),
+                    (started.elapsed() - read).as_millis()
                 );
                 self.shared.schedule_history();
                 if arrival != Arrival::Ignored && matches!(capture.surface, Surface::Home { .. }) {

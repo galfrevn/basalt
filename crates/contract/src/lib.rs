@@ -18,6 +18,7 @@ mod navigation;
 pub mod notifications;
 mod operation;
 mod person;
+mod portrait;
 mod post;
 mod preview;
 pub mod profile;

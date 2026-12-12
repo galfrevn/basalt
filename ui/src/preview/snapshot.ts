@@ -1339,7 +1339,9 @@ export function samplePortrait(handle: string): Portrait | null {
   const draft = samplePeople.find((candidate) => candidate.author === author);
   return {
     ...author,
+    banner: null,
     bio: draft ? [text(draft.bio)] : [],
+    location: null,
     followers: draft?.followers ?? null,
     following: draft?.following ?? null,
     isFollowingReader: draft?.isFollowingReader ?? null,

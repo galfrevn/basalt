@@ -2,20 +2,34 @@ use std::fs;
 use std::path::Path;
 
 use basalt_contract::Contract;
-use basalt_model::{Capture, Preview, PreviewImage, Site};
+use basalt_model::{AuthorIdentifier, Capture, Fragment, Portrait, Preview, PreviewImage, Site};
 
 mod support;
 use support::post_entry;
 
 const ADDRESS: &str = "https://api.x.com/graphql/hash/HomeTimeline";
+const CARDS: &str = "timeline/cards.json";
+
+fn body(fixture: &str) -> String {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures")
+        .join(fixture);
+    fs::read_to_string(path).expect("the fixture exists")
+}
 
 fn capture() -> Capture {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/timeline/cards.json");
-    let body = fs::read_to_string(path).expect("the cards fixture exists");
     Contract
-        .read(ADDRESS, &body)
+        .read(ADDRESS, &body(CARDS))
         .expect("the page parses")
-        .expect("the page is a timeline page")
+        .expect("the page is read")
+}
+
+fn portrait(fixture: &str, handle: &str) -> Portrait {
+    Contract
+        .portraits(&body(fixture))
+        .into_iter()
+        .find(|portrait| portrait.handle == handle)
+        .unwrap_or_else(|| panic!("{handle} has a portrait"))
 }
 
 fn preview_at(capture: &Capture, position: usize) -> Option<&Preview> {
@@ -77,4 +91,62 @@ fn a_player_card_is_a_plain_link_preview_without_an_image() {
 #[test]
 fn a_card_without_a_title_has_no_preview() {
     assert_eq!(preview_at(&capture(), 3), None);
+}
+
+#[test]
+fn an_author_card_carries_the_bio_counts_location_and_whether_they_follow_you() {
+    assert_eq!(
+        portrait(CARDS, "adaquill"),
+        Portrait {
+            identifier: AuthorIdentifier(String::from("4100000001")),
+            name: String::from("Ada Quill"),
+            handle: String::from("adaquill"),
+            avatar: Some(String::from(
+                "https://media.example.com/profile/adaquill_200x200.jpg"
+            )),
+            banner: None,
+            is_verified: true,
+            bio: vec![
+                Fragment::Text {
+                    text: String::from("Field notes on slow software. Essays at ")
+                },
+                Fragment::Link {
+                    label: String::from("notes.example.org"),
+                    target: String::from("https://notes.example.org"),
+                },
+                Fragment::Text {
+                    text: String::from(" and walks with ")
+                },
+                Fragment::Mention {
+                    handle: String::from("marlowe"),
+                    target: String::from("https://x.com/marlowe"),
+                },
+            ],
+            location: Some(String::from("Lisbon, Portugal")),
+            followers: Some(18400),
+            following: Some(210),
+            is_following_reader: Some(true),
+        }
+    );
+}
+
+#[test]
+fn an_author_without_a_bio_or_a_location_leaves_both_empty() {
+    let marlowe = portrait(CARDS, "marlowe");
+    assert_eq!(marlowe.bio, Vec::new());
+    assert_eq!(marlowe.location, None);
+    assert_eq!(marlowe.followers, Some(1200));
+    assert_eq!(marlowe.is_following_reader, Some(false));
+}
+
+#[test]
+fn people_named_in_notifications_get_author_cards_too() {
+    for handle in ["reader1", "reader9", "adaquill", "irisfenwick"] {
+        assert_eq!(portrait("notifications/all.json", handle).handle, handle);
+    }
+}
+
+#[test]
+fn a_body_that_is_not_json_names_nobody() {
+    assert_eq!(Contract.portraits("not json"), Vec::new());
 }

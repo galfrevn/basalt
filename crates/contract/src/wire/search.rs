@@ -1,10 +1,9 @@
 use serde::de::DeserializeOwned;
 
-use super::entities::WireEntitySet;
 use super::instructions::WireInstructions;
 use super::lenient::Lenient;
 use super::timeline::WireCursorType;
-use super::user::WireUser;
+use super::user::{WireBio, WirePerspectives, WireRelationshipCounts, WireUser};
 
 #[derive(serde::Deserialize)]
 #[serde(bound = "Item: DeserializeOwned")]
@@ -80,30 +79,4 @@ pub(crate) struct WirePerson {
     pub relationship_perspectives: Option<WirePerspectives>,
     #[serde(default)]
     pub relationship_counts: Option<WireRelationshipCounts>,
-}
-
-#[derive(serde::Deserialize)]
-pub(crate) struct WireBio {
-    #[serde(default)]
-    pub description: String,
-    #[serde(default)]
-    pub entities: Option<WireBioEntities>,
-}
-
-#[derive(serde::Deserialize)]
-pub(crate) struct WireBioEntities {
-    #[serde(default)]
-    pub description: Option<WireEntitySet>,
-}
-
-#[derive(serde::Deserialize)]
-pub(crate) struct WirePerspectives {
-    #[serde(default)]
-    pub following: bool,
-}
-
-#[derive(serde::Deserialize)]
-pub(crate) struct WireRelationshipCounts {
-    #[serde(default)]
-    pub followers: Option<u32>,
 }

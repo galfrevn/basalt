@@ -12,11 +12,13 @@ const known: Portrait = {
   name: "Mara Vale",
   handle: "maravale",
   avatar: null,
+  banner: null,
   isVerified: true,
   bio: [
     { kind: "text", text: "Quiet software with " },
     { kind: "mention", handle: "noawells", target: "https://example.org/noawells" },
   ],
+  location: null,
   followers: 18_400,
   following: 312,
   isFollowingReader: true,

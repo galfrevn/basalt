@@ -1,7 +1,7 @@
 use super::entities::WireEntitySet;
 use super::lenient::Lenient;
 use super::timeline::WireEntry;
-use super::user::{WireAvatar, WireVerification};
+use super::user::{WireAvatar, WireLocation, WireVerification};
 
 #[derive(serde::Deserialize)]
 pub(crate) struct ProfileResponse {
@@ -113,12 +113,6 @@ pub(crate) struct WireWebsiteSet {
 pub(crate) struct WireWebsite {
     pub display_url: String,
     pub expanded_url: String,
-}
-
-#[derive(serde::Deserialize)]
-pub(crate) struct WireLocation {
-    #[serde(default)]
-    pub location: String,
 }
 
 #[derive(serde::Deserialize)]

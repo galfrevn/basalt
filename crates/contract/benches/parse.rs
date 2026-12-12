@@ -52,19 +52,36 @@ fn main() {
         .expect("the large page parses")
         .expect("the large page is a timeline")
         .page;
-    let samples = (0..ROUNDS)
-        .map(|_| {
-            let started = Instant::now();
-            black_box(Contract.read(ADDRESS, black_box(&body)).ok());
-            started.elapsed()
-        })
-        .collect::<Vec<_>>();
-    let fastest = *samples.iter().min().expect("rounds ran");
+    let (median_read, fastest_read) = timed(|| {
+        black_box(Contract.read(ADDRESS, black_box(&body)).ok());
+    });
     println!(
         "home timeline bytes={} entries={} median_us={} fastest_us={} rounds={ROUNDS}",
         body.len(),
         page.entries.len(),
-        median(samples).as_micros(),
-        fastest.as_micros(),
+        median_read.as_micros(),
+        fastest_read.as_micros(),
     );
+    let portraits = Contract.portraits(&body).len();
+    let (median_portraits, fastest_portraits) = timed(|| {
+        black_box(Contract.portraits(black_box(&body)));
+    });
+    println!(
+        "author cards bytes={} portraits={portraits} median_us={} fastest_us={} rounds={ROUNDS}",
+        body.len(),
+        median_portraits.as_micros(),
+        fastest_portraits.as_micros(),
+    );
+}
+
+fn timed(mut work: impl FnMut()) -> (Duration, Duration) {
+    let samples = (0..ROUNDS)
+        .map(|_| {
+            let started = Instant::now();
+            work();
+            started.elapsed()
+        })
+        .collect::<Vec<_>>();
+    let fastest = *samples.iter().min().expect("rounds ran");
+    (median(samples), fastest)
 }
