@@ -184,6 +184,19 @@ export function createPreview(
   current.restorePosition = restore(current.surface, current.feed);
   current.leftOff = marker(current.surface, current.feed);
   const feeds = new Map<string, Feed>([[surfaceKey(current.surface), current.feed]]);
+  const updatedAt = new Map<string, number>([
+    [surfaceKey(current.surface), Math.floor(Date.now() / 1000)],
+  ]);
+  let keptSurfaces: readonly Surface[] = [];
+  const keptFeeds = (surface: Surface) =>
+    keptSurfaces.flatMap((kept) => {
+      const key = surfaceKey(kept);
+      const feed = feeds.get(key);
+      const updated = updatedAt.get(key);
+      return isSameSurface(kept, surface) || !feed || updated === undefined
+        ? []
+        : [{ surface: kept, feed, updatedAt: updated }];
+    });
   const simulatedHidden = new Map<string, { entry: Entry; position: number; surface: string }>();
   const pages = new Map<string, number>();
   const listeners = new Set<(snapshot: Snapshot) => void>();
@@ -206,8 +219,12 @@ export function createPreview(
             return entry?.kind === "post" ? [entry.post] : [];
           })
         : [];
+    if (next.feed !== feeds.get(surfaceKey(next.surface)))
+      updatedAt.set(surfaceKey(next.surface), Math.floor(Date.now() / 1000));
+    feeds.set(surfaceKey(next.surface), next.feed);
     current = {
       ...next,
+      kept: keptFeeds(next.surface),
       leftOff: marker(next.surface, next.feed),
       thread:
         thread.length === identifiers.length &&
@@ -215,7 +232,6 @@ export function createPreview(
           ? thread
           : null,
     };
-    feeds.set(surfaceKey(current.surface), current.feed);
     listeners.forEach((listener) => listener(current));
   };
   if (typeof window !== "undefined") {
@@ -250,6 +266,7 @@ export function createPreview(
   };
   const settle = (surface: Snapshot["surface"], feed: Feed) => {
     feeds.set(surfaceKey(surface), feed);
+    updatedAt.set(surfaceKey(surface), Math.floor(Date.now() / 1000));
     if (isSameSurface(current.surface, surface))
       update({
         ...current,
@@ -288,6 +305,10 @@ export function createPreview(
       await wait(arrival);
       const filtered = sampleSnapshot().feed.filtered;
       settle(surface, { status: "ready", entries: replay(sampleEntries(surface)), filtered });
+    },
+    keep: async (surfaces) => {
+      keptSurfaces = surfaces;
+      update(current);
     },
     loadMore: async () => {
       if (current.feed.status !== "ready") return;

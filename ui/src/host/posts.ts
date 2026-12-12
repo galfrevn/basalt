@@ -1,7 +1,7 @@
-import type { Post, PostIdentifier, Snapshot } from "@basalt/sdk";
+import type { Entry, Post, PostIdentifier, Snapshot } from "@basalt/sdk";
 
-function postsOf(snapshot: Snapshot): Post[] {
-  return snapshot.feed.entries.flatMap((entry) => {
+function postsOf(entries: readonly Entry[]): Post[] {
+  return entries.flatMap((entry) => {
     const post =
       entry.kind === "post"
         ? entry.post
@@ -13,5 +13,7 @@ function postsOf(snapshot: Snapshot): Post[] {
 }
 
 export function findPost(snapshot: Snapshot, identifier: PostIdentifier): Post | undefined {
-  return postsOf(snapshot).find((post) => post.identifier === identifier);
+  return [snapshot.feed, ...snapshot.kept.map((kept) => kept.feed)]
+    .flatMap((feed) => postsOf(feed.entries))
+    .find((post) => post.identifier === identifier);
 }

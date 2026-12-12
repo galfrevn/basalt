@@ -1318,6 +1318,11 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
         isContextOpen: false,
         isFocusMode: false,
         isReadingPositionRemembered: true,
+        arrangement: "single",
+        columns: [
+          { kind: "home", tab: "forYou" },
+          { kind: "notifications", tab: "all" },
+        ],
       },
     },
     feed: { status: "ready", entries: timeline(now), filtered: filtered(now) },
@@ -1325,5 +1330,6 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
     trends: sampleTrends,
     pending: [],
     notice: null,
+    kept: [],
   };
 }

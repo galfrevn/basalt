@@ -20,6 +20,7 @@ export interface Transport {
   cancelSignIn(): Promise<void>;
   loadMore(): Promise<void>;
   open(surface: Surface): Promise<void>;
+  keep(surfaces: readonly Surface[]): Promise<void>;
   act(action: Action): Promise<void>;
   browse(post: PostIdentifier): Promise<void>;
   export(identifiers: readonly PostIdentifier[], format: ExportFormat): Promise<string>;

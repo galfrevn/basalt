@@ -30,6 +30,7 @@ test("a selected list row is focusable and exposes its selected state", async ()
   const host = createHost(transport);
   await host.start();
   await transport.open({ kind: "lists" });
+  host.navigation.go("lists");
   const entry = host.snapshot.feed.entries[0];
   if (!entry) throw new Error("expected a list entry");
   host.selection.set(entry.identifier);

@@ -173,6 +173,10 @@ export function createScope(plugin: Plugin, services: Services): Scope {
       set: (entry) => {
         if (!isStopped) host.selection.set(entry);
       },
+      isExpanded: (entry) => host.selection.isExpanded(entry),
+      toggleExpanded: (entry) => {
+        if (!isStopped) host.selection.toggleExpanded(entry);
+      },
     },
     panels: {
       toggle: (panel) => {
@@ -183,8 +187,8 @@ export function createScope(plugin: Plugin, services: Services): Scope {
       get current() {
         return host.navigation.current;
       },
-      go: (destination) => {
-        if (!isStopped) host.navigation.go(destination);
+      go: (destination, surface) => {
+        if (!isStopped) host.navigation.go(destination, surface);
       },
       open: (surface) => {
         if (!isStopped) host.navigation.open(surface);
