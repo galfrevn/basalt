@@ -1,4 +1,4 @@
-use basalt_model::{Layout, PostIdentifier, Snapshot, Surface};
+use basalt_model::{Action, Layout, PostIdentifier, Snapshot, Surface};
 use tauri::{AppHandle, State};
 use tauri_plugin_opener::OpenerExt;
 
@@ -33,6 +33,11 @@ pub fn load_more(engine: State<'_, Core>) {
 #[tauri::command]
 pub fn open(surface: Surface, engine: State<'_, Core>) -> Outcome {
     engine.open(surface).map_err(describe)
+}
+
+#[tauri::command]
+pub fn act(action: Action, engine: State<'_, Core>) {
+    engine.act(action);
 }
 
 #[tauri::command]
