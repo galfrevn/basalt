@@ -86,7 +86,11 @@ function ActionButton({ control, isPending }: { control: Control; isPending: boo
             aria-hidden="true"
           />
         </span>
-        {value > 0 && <span aria-hidden="true">{compactNumber(value)}</span>}
+        {value > 0 && (
+          <span className="post-action-count" aria-hidden="true">
+            {compactNumber(value)}
+          </span>
+        )}
       </button>
     </div>
   );
@@ -160,7 +164,7 @@ export function PostActions({ post, hasCounts = true }: { post: Post; hasCounts?
     },
   ];
   return (
-    <div className="mt-space-1 flex h-action items-center text-sm text-secondary tabular-nums">
+    <div className="post-actions mt-space-1 flex h-action items-center text-sm text-secondary tabular-nums">
       {controls.map((control) => (
         <ActionButton key={control.key} control={control} isPending={isPending} />
       ))}
@@ -169,7 +173,11 @@ export function PostActions({ post, hasCounts = true }: { post: Post; hasCounts?
           <span className="flex h-action items-center gap-space-1">
             <BarChart3 className={iconClass} strokeWidth={stroke.regular} aria-hidden="true" />
             <span className="sr-only">{spoken(counts.views, "view", "views")}</span>
-            {counts.views > 0 && <span aria-hidden="true">{compactNumber(counts.views)}</span>}
+            {counts.views > 0 && (
+              <span className="post-action-count" aria-hidden="true">
+                {compactNumber(counts.views)}
+              </span>
+            )}
           </span>
         )}
       </div>

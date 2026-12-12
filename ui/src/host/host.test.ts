@@ -16,6 +16,21 @@ function command(identifier: string, keys: readonly string[] = []) {
 }
 
 describe("host", () => {
+  test("the focus command toggles the saved layout and can be disabled", async () => {
+    const connection = createTransport();
+    const host = createHost(connection);
+    host.activate(plugins);
+    await host.start();
+    await host.layout.update({ isContextOpen: true });
+    expect(host.commands.bound("z")?.identifier).toBe("focus.toggle");
+    await host.commands.run("focus.toggle");
+    expect(connection.layouts.at(-1)?.isFocusMode).toBe(true);
+    expect(connection.layouts.at(-1)?.isContextOpen).toBe(true);
+    await host.commands.run("focus.toggle");
+    expect(connection.layouts.at(-1)?.isFocusMode).toBe(false);
+    await host.plugins.setEnabled("focus", false);
+    expect(host.commands.bound("z")).toBeUndefined();
+  });
   test("the inspector command toggles only for a selected post and stops when disabled", async () => {
     const host = createHost(createTransport());
     host.activate(plugins);

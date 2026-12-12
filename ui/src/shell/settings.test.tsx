@@ -7,6 +7,52 @@ import { createHost } from "../host/host";
 import { createPreview } from "../host/preview";
 import { Choices } from "./settings";
 
+test("layout settings expose the saved focus mode", async () => {
+  const host = createHost(createPreview());
+  await host.start();
+  host.activate(plugins);
+  await host.layout.update({ isFocusMode: true });
+  const html = renderToStaticMarkup(
+    <HostProvider host={host}>
+      <Choices />
+    </HostProvider>,
+  );
+  expect(html).toMatch(/aria-checked="true"[^>]*aria-label="Focus mode"/);
+});
+
+test("disabling the focus plugin leaves focus and hides its layout toggle", async () => {
+  const host = createHost(createPreview());
+  await host.start();
+  host.activate(plugins);
+  await host.layout.update({ isFocusMode: true });
+  await host.plugins.setEnabled("focus", false);
+  expect(host.snapshot.preferences.layout.isFocusMode).toBe(false);
+  const html = renderToStaticMarkup(
+    <HostProvider host={host}>
+      <Choices />
+    </HostProvider>,
+  );
+  expect(html.match(/aria-label="Focus mode"/g)).toHaveLength(1);
+  expect(html).toContain("Read with fewer distractions.");
+});
+
+test("the focus command preserves the context panel preference", async () => {
+  const host = createHost(createPreview());
+  await host.start();
+  host.activate(plugins);
+  await host.layout.update({ isContextOpen: true });
+  await host.commands.run("focus.toggle");
+  expect(host.snapshot.preferences.layout).toMatchObject({
+    isFocusMode: true,
+    isContextOpen: true,
+  });
+  await host.commands.run("focus.toggle");
+  expect(host.snapshot.preferences.layout).toMatchObject({
+    isFocusMode: false,
+    isContextOpen: true,
+  });
+});
+
 test("the reading position switch shows the saved layout preference", async () => {
   const host = createHost(createPreview());
   await host.start();

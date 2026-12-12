@@ -1,9 +1,13 @@
 import { ArrowLeft } from "lucide-react";
-import { useRef, type ReactNode, type UIEvent } from "react";
+import { useEffect, useMemo, useRef, type ReactNode, type UIEvent } from "react";
 import { ScrollArea } from "@/components/arc/scroll-area/scroll-area";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
-import { ScrollerContext, StickyHeaderContext } from "@/components/feed/scroller";
-import { useHost, useRouteValue } from "@/host/context";
+import {
+  ScrollDirectionContext,
+  ScrollerContext,
+  StickyHeaderContext,
+} from "@/components/feed/scroller";
+import { useHost, useLayout, useRouteValue } from "@/host/context";
 import { iconSize, stroke } from "@/styles/icons";
 
 function Back({ onBack }: { onBack?: () => void }) {
@@ -42,8 +46,20 @@ export function Screen({
   children: ReactNode;
 }) {
   const hasBack = useRouteValue((route) => route.stack.length > 0);
+  const { isFocusMode } = useLayout();
   const viewport = useRef<HTMLDivElement>(null);
   const stickyHeader = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (isFocusMode) stickyHeader.current?.removeAttribute("data-hidden");
+  }, [isFocusMode]);
+  const onDirectionChange = useMemo(
+    () =>
+      isFocusMode
+        ? (isDescending: boolean) =>
+            void stickyHeader.current?.toggleAttribute("data-hidden", isDescending)
+        : null,
+    [isFocusMode],
+  );
   return (
     <ScrollArea
       className="absolute! inset-0"
@@ -59,7 +75,7 @@ export function Screen({
       <div className="mx-auto flex min-h-full w-full max-w-column flex-col border-x border-border bg-background">
         <header
           ref={stickyHeader}
-          className="sticky top-0 z-20 shrink-0 border-b border-border bg-background"
+          className="focus-header sticky top-0 z-20 shrink-0 border-b border-border bg-background"
         >
           <div
             className="flex h-column-header items-center gap-space-4 px-space-4"
@@ -72,12 +88,14 @@ export function Screen({
             {actions && <div className="ml-auto">{actions}</div>}
           </div>
           {tabs}
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex translate-y-1/2 justify-center px-space-4">
-            {notice}
-          </div>
         </header>
+        <div className="pointer-events-none sticky top-0 z-30 flex h-0 items-start justify-center px-space-4">
+          {notice}
+        </div>
         <ScrollerContext value={viewport}>
-          <StickyHeaderContext value={stickyHeader}>{children}</StickyHeaderContext>
+          <StickyHeaderContext value={stickyHeader}>
+            <ScrollDirectionContext value={onDirectionChange}>{children}</ScrollDirectionContext>
+          </StickyHeaderContext>
         </ScrollerContext>
       </div>
     </ScrollArea>

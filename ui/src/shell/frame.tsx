@@ -38,13 +38,15 @@ function ContextToggle({ isOpen }: { isOpen: boolean }) {
 }
 
 export function Frame() {
-  const { isContextOpen } = useLayout();
+  const { isContextOpen, isFocusMode } = useLayout();
   const isInspecting = useInspector();
-  const isOpen = isContextOpen || isInspecting;
+  const isAsideOpen = (isContextOpen || isInspecting) && !isFocusMode;
   const { region, offset } = useGlide();
   return (
     <div className="relative flex h-full min-h-0">
-      <Sidebar />
+      <div className="focus-sidebar" inert={isFocusMode}>
+        <Sidebar />
+      </div>
       <motion.div
         className="relative min-w-0 flex-1 bg-background"
         ref={region}
@@ -52,10 +54,15 @@ export function Frame() {
       >
         <Screens />
         <Toast />
+        {isFocusMode && (
+          <div className="focus-hint" role="status">
+            Focus · Esc to leave
+          </div>
+        )}
       </motion.div>
-      {isOpen && <div className="w-aside shrink-0" />}
-      <Aside isOpen={isOpen} />
-      <ContextToggle isOpen={isOpen} />
+      {isAsideOpen && <div className="w-aside shrink-0" />}
+      <Aside isOpen={isAsideOpen} />
+      {!isFocusMode && <ContextToggle isOpen={isAsideOpen} />}
     </div>
   );
 }

@@ -25,6 +25,7 @@ export const snapshot: Snapshot = {
       width: "comfortable",
       density: "comfortable",
       isContextOpen: false,
+      isFocusMode: false,
       isReadingPositionRemembered: true,
     },
   },

@@ -19,6 +19,12 @@ function documentOffset(element: HTMLElement): number {
   return offset;
 }
 
+export interface ScrollerSurroundings {
+  header: HTMLElement | null;
+  sticky: HTMLElement | null;
+  onDirectionChange: ((isDescending: boolean) => void) | null;
+}
+
 export interface Virtualizer {
   readonly span: Span;
   positionOf(key: string): string;
@@ -26,8 +32,7 @@ export interface Virtualizer {
   setItems(keys: readonly string[], estimates: readonly number[]): void;
   attachScroller(
     element: HTMLElement | null,
-    header: HTMLElement | null,
-    sticky?: HTMLElement | null,
+    surroundings: ScrollerSurroundings,
   ): (() => void) | undefined;
   attachContainer(element: HTMLElement | null): void;
   attachRow(element: HTMLElement | null): (() => void) | undefined;
@@ -111,12 +116,17 @@ export function createVirtualizer(initialHeight: number, overscanRatio: number):
       layout.setItems(next, estimates);
     },
     place,
-    attachScroller(element, header, sticky) {
+    attachScroller(element, { header, sticky, onDirectionChange }) {
       if (!element) return undefined;
       scroller = element;
+      let previousScroll = element.scrollTop;
       const scrolled = () => {
         const before = layout.span;
-        layout.scrolled(feedTop(element.scrollTop, offset), offset);
+        const scroll = element.scrollTop;
+        layout.scrolled(feedTop(scroll, offset), offset);
+        if (onDirectionChange && scroll !== previousScroll)
+          onDirectionChange(scroll > previousScroll && scroll > 0);
+        previousScroll = scroll;
         notifyIfMoved(before);
       };
       const measureViewport = () => {

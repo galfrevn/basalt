@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- focus mode keeps post actions subtly visible without changing row height
+- focus mode centers reading and quiets navigation and post actions, with a shortcut and layout setting
 - restore the exact home feed row, including a repost of a post also shown separately
 - restore to the next remembered row when the top one is no longer in the first page
 - keep the latest reading position when the window is hidden right after scrolling

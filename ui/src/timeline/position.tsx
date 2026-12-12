@@ -36,12 +36,6 @@ export function useReadingPosition<Item>(
   const feedTop = useRef(0);
   const [restorer] = useState(createRestorer);
 
-  useEffect(
-    () =>
-      virtualizer.attachScroller(scroller?.current ?? null, header.current, stickyHeader?.current),
-    [virtualizer, scroller, header, stickyHeader],
-  );
-
   useEffect(() => {
     const element = scroller?.current;
     const heading = header.current;

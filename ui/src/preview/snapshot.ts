@@ -1316,6 +1316,7 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
         width: "comfortable",
         density: "comfortable",
         isContextOpen: false,
+        isFocusMode: false,
         isReadingPositionRemembered: true,
       },
     },

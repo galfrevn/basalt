@@ -11,6 +11,7 @@ pub struct Layout {
     pub width: Width,
     pub density: Density,
     pub is_context_open: bool,
+    pub is_focus_mode: bool,
     pub is_reading_position_remembered: bool,
 }
 
@@ -21,6 +22,7 @@ impl Default for Layout {
             width: Width::default(),
             density: Density::default(),
             is_context_open: false,
+            is_focus_mode: false,
             is_reading_position_remembered: true,
         }
     }

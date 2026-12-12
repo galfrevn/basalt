@@ -56,6 +56,19 @@ function recording() {
 }
 
 describe("keyboard", () => {
+  test("escape leaves focus mode before navigating back", async () => {
+    const host = createHost(createTransport());
+    host.activate(plugins);
+    await host.start();
+    host.navigation.open({ kind: "post", identifier: "first" });
+    await host.commands.run("focus.toggle");
+    const target = new EventTarget();
+    const keyboard = installKeyboard(host, target);
+    expect(press(target, { key: "Escape" }).defaultPrevented).toBe(true);
+    expect(host.snapshot.preferences.layout.isFocusMode).toBe(false);
+    expect(host.navigation.current.stack).toHaveLength(1);
+    keyboard.dispose();
+  });
   test("inspector controls keep their keys instead of running global shortcuts", () => {
     const previous = globalThis.HTMLElement;
     class InspectorControl {

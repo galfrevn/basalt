@@ -12,7 +12,7 @@ import { prefersReducedMotion } from "@/host/document";
 import { useHost, useLatest } from "@/host/context";
 import { createEndTracker } from "./layout";
 import { createReading } from "./reading";
-import { ScrollerContext, StickyHeaderContext } from "./scroller";
+import { ScrollDirectionContext, ScrollerContext, StickyHeaderContext } from "./scroller";
 import { createVirtualizer } from "./virtualizer";
 import { useReadingPosition } from "@/timeline/position";
 
@@ -104,8 +104,19 @@ export function Feed<Item>({
   const [reading] = useState(() => createReading(revealTop));
   const scroller = useContext(ScrollerContext);
   const stickyHeader = useContext(StickyHeaderContext);
+  const onDirectionChange = useContext(ScrollDirectionContext);
   const host = useHost();
   const headerElement = useRef<HTMLDivElement>(null);
+
+  useEffect(
+    () =>
+      virtualizer.attachScroller(scroller?.current ?? null, {
+        header: headerElement.current,
+        sticky: stickyHeader?.current ?? null,
+        onDirectionChange,
+      }),
+    [virtualizer, scroller, stickyHeader, onDirectionChange],
+  );
 
   useLayoutEffect(() => virtualizer.place());
 
