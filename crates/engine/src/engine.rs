@@ -3,7 +3,7 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use basalt_model::{Layout, Location, PostIdentifier, Session, Site, Snapshot};
+use basalt_model::{Layout, Location, PostIdentifier, Session, Site, Snapshot, Surface};
 use tauri::utils::config::BackgroundThrottlingPolicy;
 use tauri::webview::WebviewBuilder;
 use tauri::{AppHandle, Emitter, LogicalSize, Manager, Runtime, Url, Webview, WebviewUrl, Window};
@@ -28,6 +28,7 @@ const SCROLL_TO_END: &str = r#"(() => {
 })();"#;
 const WATCH_INTERVAL: Duration = Duration::from_millis(500);
 const LOAD_MORE_PATIENCE: Duration = Duration::from_secs(4);
+const OPEN_PATIENCE: Duration = Duration::from_secs(8);
 
 struct Shared<S: Site, R: Runtime> {
     site: S,
@@ -57,8 +58,9 @@ impl<S: Site, R: Runtime> Engine<S, R> {
     pub fn attach(&self, window: &Window<R>) -> Result<(), EngineError> {
         let address = Url::parse(self.shared.site.timeline())?;
         let (position, size) = Placement::Hidden.frame(logical_size(window)?);
+        let hook = self.shared.site.hook().map_err(|_| EngineError::Site)?;
         let builder = WebviewBuilder::new(SITE, WebviewUrl::External(address))
-            .initialization_script(self.shared.site.hook())
+            .initialization_script(hook)
             .user_agent(USER_AGENT)
             .background_throttling(BackgroundThrottlingPolicy::Disabled)
             .focused(false);
@@ -88,20 +90,25 @@ impl<S: Site, R: Runtime> Engine<S, R> {
         self.shared.choose(Session::SignedOut)
     }
 
+    pub fn open(&self, surface: Surface) -> Result<(), EngineError> {
+        self.shared.update(|state| state.open(surface));
+        self.shared.navigate()
+    }
+
     pub fn capture(&self, address: &str, body: &str) {
         let started = Instant::now();
         match self.shared.site.read(address, body) {
-            Ok(Some(page)) => {
+            Ok(Some(capture)) => {
                 let (arrival, previous) = self.shared.update(|state| {
                     let previous = state.session();
-                    (state.receive(&page), previous)
+                    (state.receive(&capture), previous)
                 });
-                if previous != Session::SignedIn && self.shared.place().is_err() {
-                    log::warn!("site placement failed after capture");
+                if previous != Session::SignedIn {
+                    self.shared.arrive();
                 }
                 log::info!(
                     "captured page arrival={arrival:?} entries={} elapsed_ms={}",
-                    page.entries.len(),
+                    capture.page.entries.len(),
                     started.elapsed().as_millis()
                 );
             }
@@ -198,7 +205,7 @@ impl<S: Site, R: Runtime> Shared<S, R> {
         self.place()
     }
 
-    fn observe(&self, location: Location) {
+    fn observe(self: &Arc<Self>, location: Location) {
         let session = {
             let mut state = self.state();
             if !state.observe(location) {
@@ -208,9 +215,51 @@ impl<S: Site, R: Runtime> Shared<S, R> {
             state.session()
         };
         log::info!("session observed session={session:?}");
-        if self.place().is_err() {
+        if session == Session::SignedIn {
+            self.arrive();
+        } else if self.place().is_err() {
             log::warn!("site placement failed after a session change");
         }
+    }
+
+    fn arrive(self: &Arc<Self>) {
+        if self.place().is_err() {
+            log::warn!("site placement failed after signing in");
+        }
+        if self.navigate().is_err() {
+            log::warn!("navigation failed after signing in");
+        }
+    }
+
+    fn navigate(self: &Arc<Self>) -> Result<(), EngineError> {
+        let (surface, session) = {
+            let state = self.state();
+            (state.surface().clone(), state.session())
+        };
+        if session != Session::SignedIn {
+            return Ok(());
+        }
+        let Ok(navigation) = self.site.navigation(&surface) else {
+            self.update(|state| state.give_up_opening(&surface));
+            return Err(EngineError::Unreachable);
+        };
+        let script = format!(
+            "({})({});",
+            self.site.navigator(),
+            serde_json::to_string(&navigation)?
+        );
+        self.webview()?.eval(script)?;
+        log::info!("navigation started");
+        let shared = Arc::downgrade(self);
+        thread::spawn(move || {
+            thread::sleep(OPEN_PATIENCE);
+            if let Some(shared) = shared.upgrade()
+                && shared.update(|state| state.give_up_opening(&surface))
+            {
+                log::info!("navigation ended without a page");
+            }
+        });
+        Ok(())
     }
 
     fn scroll_to_end(&self) -> Result<(), EngineError> {
