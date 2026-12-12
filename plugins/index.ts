@@ -3,6 +3,7 @@ import type { Plugin } from "@basalt/sdk";
 import { actions } from "./actions";
 import { appearance } from "./appearance";
 import { bridge } from "./bridge";
+import { conversation } from "./conversation";
 import { destinations } from "./destinations";
 import { focus } from "./focus";
 import { inspector } from "./inspector";
@@ -34,4 +35,5 @@ export const plugins: readonly Plugin[] = [
   panels,
   quiet,
   reader,
+  conversation,
 ];
