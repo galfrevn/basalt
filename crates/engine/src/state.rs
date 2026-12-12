@@ -300,12 +300,27 @@ impl State {
     }
 
     pub fn cached_feed(&self, surface: &Surface) -> Result<Option<String>, crate::EngineError> {
-        let Some(slot) = self.feeds.get(surface) else {
+        let Some(posts) = self.cached_posts(surface) else {
             return Ok(None);
         };
-        if slot.updated_at.is_none() {
-            return Ok(None);
-        }
+        Ok(Some(crate::export::json_array(&posts)?))
+    }
+
+    pub fn cached_feed_metadata(&self, surface: &Surface) -> Option<crate::FeedMetadata> {
+        let updated_at = self.feeds.get(surface)?.updated_at?;
+        let count = self.cached_posts(surface)?.len();
+        Some(crate::FeedMetadata {
+            count,
+            updated_at: updated_at
+                .duration_since(std::time::UNIX_EPOCH)
+                .ok()?
+                .as_secs(),
+        })
+    }
+
+    fn cached_posts(&self, surface: &Surface) -> Option<Vec<&basalt_model::Post>> {
+        let slot = self.feeds.get(surface)?;
+        slot.updated_at?;
         let posts = slot
             .store
             .entries()
@@ -328,7 +343,32 @@ impl State {
                 _ => None,
             })
             .collect::<Vec<_>>();
-        Ok(Some(crate::export::json_array(&posts)?))
+        Some(posts)
+    }
+
+    pub fn cached_post(
+        &self,
+        identifier: &PostIdentifier,
+    ) -> Result<Option<String>, crate::EngineError> {
+        let post = self.feeds.entries().find_map(|entry| match entry {
+            Entry::Post(entry) if &entry.post.identifier == identifier => {
+                (self.rules.apply(&Entry::Post(entry.clone())).is_none()).then_some(&entry.post)
+            }
+            _ => None,
+        });
+        let Some(post) = post else {
+            return Ok(None);
+        };
+        let surface = Surface::Post {
+            identifier: identifier.clone(),
+        };
+        if let Some(conversation) = self.cached_feed(&surface)? {
+            return Ok(Some(conversation));
+        }
+        Ok(Some(crate::export::render(
+            &[post],
+            crate::ExportFormat::Json,
+        )?))
     }
 }
 
@@ -478,6 +518,52 @@ mod tests {
             state.cached_feed(&Surface::default()).unwrap().unwrap(),
             "[]"
         );
+    }
+
+    #[test]
+    fn a_cached_post_includes_its_unfiltered_conversation() {
+        let mut state = state();
+        let surface = Surface::Post {
+            identifier: PostIdentifier("1".into()),
+        };
+        let mut capture = captured(surface, &["1", "2", "hidden"], None);
+        if let Entry::Post(post) = &mut capture.page.entries[2] {
+            post.is_promoted = true;
+        }
+        state.receive(&capture);
+        let output = state
+            .cached_post(&PostIdentifier("1".into()))
+            .unwrap()
+            .unwrap();
+        assert!(output.contains("\"identifier\": \"1\""));
+        assert!(output.contains("\"identifier\": \"2\""));
+        assert!(!output.contains("hidden"));
+        assert!(
+            state
+                .cached_post(&PostIdentifier("hidden".into()))
+                .unwrap()
+                .is_none()
+        );
+        assert!(
+            state
+                .cached_post(&PostIdentifier("missing".into()))
+                .unwrap()
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn cached_feed_metadata_counts_only_visible_posts_and_records_an_update() {
+        let mut state = state();
+        assert!(state.cached_feed_metadata(&following()).is_none());
+        let mut capture = captured(following(), &["visible", "hidden"], None);
+        if let Entry::Post(post) = &mut capture.page.entries[1] {
+            post.is_promoted = true;
+        }
+        state.receive(&capture);
+        let metadata = state.cached_feed_metadata(&following()).unwrap();
+        assert_eq!(metadata.count, 1);
+        assert!(metadata.updated_at > 0);
     }
 
     #[test]

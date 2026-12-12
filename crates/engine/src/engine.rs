@@ -177,6 +177,14 @@ impl<S: Site, R: Runtime> Engine<S, R> {
         self.shared.state().cached_feed(surface)
     }
 
+    pub fn cached_post(&self, identifier: &PostIdentifier) -> Result<Option<String>, EngineError> {
+        self.shared.state().cached_post(identifier)
+    }
+
+    pub fn cached_feed_metadata(&self, surface: &Surface) -> Option<crate::FeedMetadata> {
+        self.shared.state().cached_feed_metadata(surface)
+    }
+
     pub fn set_theme(&self, theme: String) -> Result<(), EngineError> {
         Ok(self
             .shared
