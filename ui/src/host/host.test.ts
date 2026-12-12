@@ -16,6 +16,22 @@ function command(identifier: string, keys: readonly string[] = []) {
 }
 
 describe("host", () => {
+  test("article selection requests preserve the conversation selection after closing", async () => {
+    const connection = createTransport();
+    const host = createHost(connection);
+    await host.start();
+    const posts = snapshot.feed.entries.flatMap((entry) =>
+      entry.kind === "post" ? [entry.post] : [],
+    );
+    const surface = { kind: "post" as const, identifier: "first" };
+    host.navigation.open(surface);
+    connection.emit({ ...snapshot, surface, thread: posts });
+    host.selection.set("first");
+    host.reader.toggle();
+    host.selection.set("second");
+    host.reader.close();
+    expect(host.selection.current).toBe("first");
+  });
   test("post commands cannot use the hidden conversation selection in an article", async () => {
     const connection = createTransport();
     const host = createHost(connection);

@@ -452,7 +452,9 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       get current() {
         return reader.value ? null : selected();
       },
-      set: chooseSelection,
+      set: (value) => {
+        if (!reader.value) chooseSelection(value);
+      },
       subscribe: (listener) => selections.subscribe(() => listener(selected())),
       forSurface: (surface) => selections.value.get(surfaceKey(surface)) ?? null,
       move(offset) {
