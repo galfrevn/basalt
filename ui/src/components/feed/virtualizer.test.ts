@@ -72,6 +72,42 @@ test("a selected list row can take focus from outside the scroller", () => {
 
 function nothing() {}
 
+test("a selected row is revealed when its scroller attaches after the request", () => {
+  const previous = globalThis.ResizeObserver;
+  globalThis.ResizeObserver = class {
+    observe() {}
+    disconnect() {}
+    unobserve() {}
+  } as unknown as typeof ResizeObserver;
+  try {
+    let request: ScrollToOptions | undefined;
+    const scroller = {
+      scrollTop: 0,
+      clientHeight: 100,
+      scrollHeight: 500,
+      addEventListener: nothing,
+      removeEventListener: nothing,
+      scrollTo: (options: ScrollToOptions) => {
+        request = options;
+      },
+    };
+    const virtualizer = createVirtualizer(100, 0);
+    virtualizer.setItems(["first", "second", "third"], [100, 100, 100]);
+    virtualizer.reveal(2, true);
+    virtualizer.attachScroller(scroller as unknown as HTMLElement, null);
+    expect(request).toEqual({ top: 200, behavior: "instant" });
+    request = undefined;
+    const cancelled = createVirtualizer(100, 0);
+    cancelled.setItems(["first", "second", "third"], [100, 100, 100]);
+    cancelled.reveal(2, true);
+    cancelled.cancelReveal();
+    cancelled.attachScroller(scroller as unknown as HTMLElement, null);
+    expect(request).toBeUndefined();
+  } finally {
+    globalThis.ResizeObserver = previous;
+  }
+});
+
 test("paging scrolls a viewport and selects the first fully visible row", () => {
   const previous = globalThis.ResizeObserver;
   globalThis.ResizeObserver = class {

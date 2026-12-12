@@ -122,14 +122,18 @@ export function Feed<Item>({
     const rowKey = items[selectedIndex] === undefined ? null : identify(items[selectedIndex]);
     const wasClicked = clicked.current === rowKey;
     clicked.current = null;
-    if (selectedIndex < 0 || wasClicked) return;
+    if (selectedIndex < 0 || wasClicked) {
+      virtualizer.cancelReveal();
+      return;
+    }
     if (!keyboardFocus.current) virtualizer.reveal(selectedIndex, prefersReducedMotion());
     if (rowKey !== null) virtualizer.focusRow(rowKey, isFocusRequired || keyboardFocus.current);
     keyboardFocus.current = false;
   });
   useLayoutEffect(() => {
     if (selected !== null) reveal();
-  }, [selected]);
+    else virtualizer.cancelReveal();
+  }, [selected, virtualizer]);
 
   const reachEnd = useEffectEvent(() => onEndReached());
   useEffect(() => {
