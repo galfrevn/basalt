@@ -5,7 +5,7 @@ use crate::Summary;
 
 pub enum Response {
     Feed(Vec<Post>),
-    Post(Post),
+    Post(Box<Post>),
     Conversation(Vec<Post>),
     Surfaces(Vec<Summary>),
 }

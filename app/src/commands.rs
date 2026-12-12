@@ -102,21 +102,12 @@ pub fn bridge_status(bridge: State<'_, Mutex<Bridge>>) -> Option<BridgeStatus> {
 }
 
 #[tauri::command(async)]
-pub fn set_bridge_enabled(
-    is_enabled: bool,
-    bridge: State<'_, Mutex<Bridge>>,
-    engine: State<'_, Arc<Core>>,
-) -> Outcome {
+pub fn set_bridge_enabled(is_enabled: bool, bridge: State<'_, Mutex<Bridge>>) -> Outcome {
     let mut bridge = bridge.lock().unwrap_or_else(|failure| failure.into_inner());
     if is_enabled {
         bridge.start().map_err(describe)?;
-        if let Err(failure) = engine.set_bridge_enabled(true) {
-            bridge.stop();
-            return Err(describe(failure));
-        }
     } else {
-        crate::bridge::disable(&mut bridge, || engine.set_bridge_enabled(false))
-            .map_err(describe)?;
+        bridge.stop();
     }
     Ok(())
 }

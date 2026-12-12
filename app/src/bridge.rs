@@ -63,14 +63,6 @@ impl Bridge {
     }
 }
 
-pub fn disable<Failure>(
-    bridge: &mut Bridge,
-    write: impl FnOnce() -> Result<(), Failure>,
-) -> Result<(), Failure> {
-    bridge.stop();
-    write()
-}
-
 #[cfg(test)]
 mod tests {
     use std::io::{Read, Write};
@@ -141,17 +133,5 @@ mod tests {
         bridge.regenerate().unwrap();
         bridge.start().unwrap();
         assert_ne!(bridge.status().unwrap().token, previous);
-    }
-
-    #[test]
-    fn a_failed_disable_write_still_stops_the_listener() {
-        let folder = tempfile::tempdir().unwrap();
-        let mut bridge = super::Bridge::new(folder.path().to_path_buf(), 0, Arc::new(Empty));
-        bridge.start().unwrap();
-        let address = bridge.status().unwrap().address;
-        let outcome = super::disable(&mut bridge, || Err::<(), _>("write failed"));
-        assert_eq!(outcome, Err("write failed"));
-        assert!(bridge.status().is_none());
-        assert!(TcpStream::connect(address.strip_prefix("http://").unwrap()).is_err());
     }
 }

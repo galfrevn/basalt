@@ -40,10 +40,6 @@ impl PreferencesFile {
         self.update(|preferences| preferences.disabled_plugins = disabled_plugins)
     }
 
-    pub fn set_bridge_enabled(&mut self, is_enabled: bool) -> io::Result<()> {
-        self.update(|preferences| preferences.is_bridge_enabled = is_enabled)
-    }
-
     pub fn set_layout(&mut self, layout: Layout) -> io::Result<()> {
         self.update(|preferences| preferences.layout = layout)
     }
@@ -80,14 +76,40 @@ fn change(items: &mut Vec<String>, value: String, is_present: bool) {
 
 fn read(path: &Path) -> Option<Preferences> {
     let content = fs::read_to_string(path).ok()?;
-    serde_json::from_str(&content).ok()
+    let stored: StoredPreferences = serde_json::from_str(&content).ok()?;
+    let mut preferences = stored.preferences;
+    if stored.bridge_plugin_version.is_none() {
+        preferences
+            .disabled_plugins
+            .retain(|identifier| identifier != "bridge");
+        if !stored.is_bridge_enabled.unwrap_or(false) {
+            preferences.disabled_plugins.push(String::from("bridge"));
+        }
+    }
+    Some(preferences)
+}
+
+#[derive(serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct StoredPreferences {
+    #[serde(flatten)]
+    preferences: Preferences,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    is_bridge_enabled: Option<bool>,
+    #[serde(default)]
+    bridge_plugin_version: Option<u8>,
 }
 
 fn write(path: &Path, preferences: &Preferences) -> io::Result<()> {
     if let Some(folder) = path.parent() {
         fs::create_dir_all(folder)?;
     }
-    let content = serde_json::to_string_pretty(preferences).map_err(io::Error::other)?;
+    let content = serde_json::to_string_pretty(&StoredPreferences {
+        preferences: preferences.clone(),
+        is_bridge_enabled: None,
+        bridge_plugin_version: Some(1),
+    })
+    .map_err(io::Error::other)?;
     fs::write(path, content)
 }
 
@@ -206,16 +228,14 @@ mod tests {
     }
 
     #[test]
-    fn an_older_file_has_no_disabled_plugins() {
+    fn an_older_file_disables_only_the_bridge_plugin() {
         let location = folder("older-plugins");
         fs::create_dir_all(&location).expect("the folder is created");
         fs::write(location.join("preferences.json"), r#"{ "theme": "light" }"#)
             .expect("the file is written");
-        assert!(
-            PreferencesFile::open(location)
-                .current()
-                .disabled_plugins
-                .is_empty()
+        assert_eq!(
+            PreferencesFile::open(location).current().disabled_plugins,
+            ["bridge"]
         );
     }
 
@@ -225,9 +245,44 @@ mod tests {
         fs::create_dir_all(&location).unwrap();
         fs::write(location.join("preferences.json"), r#"{"theme":"light"}"#).unwrap();
         let mut file = PreferencesFile::open(location.clone());
-        assert!(!file.current().is_bridge_enabled);
-        file.set_bridge_enabled(true).unwrap();
-        assert!(PreferencesFile::open(location).current().is_bridge_enabled);
+        assert_eq!(file.current().disabled_plugins, ["bridge"]);
+        file.set_disabled_plugins(vec![]).unwrap();
+        assert!(
+            PreferencesFile::open(location)
+                .current()
+                .disabled_plugins
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn legacy_bridge_enablement_becomes_the_plugin_preference() {
+        let folder = tempfile::tempdir().unwrap();
+        fs::write(
+            folder.path().join("preferences.json"),
+            r#"{"theme":"dark","disabledPlugins":[],"isBridgeEnabled":false}"#,
+        )
+        .unwrap();
+        assert!(
+            PreferencesFile::open(folder.path().to_path_buf())
+                .current()
+                .disabled_plugins
+                .contains(&"bridge".into())
+        );
+        fs::write(
+            folder.path().join("preferences.json"),
+            r#"{"theme":"dark","disabledPlugins":[],"isBridgeEnabled":true}"#,
+        )
+        .unwrap();
+        let mut file = PreferencesFile::open(folder.path().to_path_buf());
+        assert!(!file.current().disabled_plugins.contains(&"bridge".into()));
+        file.set_disabled_plugins(vec!["bridge".into()]).unwrap();
+        assert!(
+            PreferencesFile::open(folder.path().to_path_buf())
+                .current()
+                .disabled_plugins
+                .contains(&"bridge".into())
+        );
     }
 
     #[test]
@@ -311,6 +366,6 @@ mod tests {
         assert_eq!(file.current().accent, "blue");
         assert_eq!(file.current().font, "system");
         assert_eq!(file.current().text_size, "medium");
-        assert!(file.current().disabled_plugins.is_empty());
+        assert_eq!(file.current().disabled_plugins, ["bridge"]);
     }
 }

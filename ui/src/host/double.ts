@@ -13,7 +13,6 @@ export const snapshot: Snapshot = {
     font: "system",
     textSize: "medium",
     disabledPlugins: [],
-    isBridgeEnabled: false,
     hiddenPosts: [],
     mutedHandles: [],
     layout: {

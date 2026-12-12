@@ -52,16 +52,54 @@ test("a registered theme preview shows its own colors", async () => {
   expect(html).toContain("--preview-foreground:#abcdef");
 });
 
-test("the local bridge is off by default and its preview can be enabled and stopped", async () => {
+test("the bridge plugin owns the listener when enabled and disabled", async () => {
   const transport = createPreview();
-  expect((await transport.snapshot()).preferences.isBridgeEnabled).toBe(false);
+  const host = createHost(transport);
+  await host.start();
+  host.activate(plugins);
   expect(await transport.bridgeStatus()).toBeNull();
-  await transport.setBridgeEnabled(true);
-  expect((await transport.snapshot()).preferences.isBridgeEnabled).toBe(true);
+  await host.plugins.setEnabled("bridge", true);
   expect((await transport.bridgeStatus())?.address).toBe("http://127.0.0.1:4747");
   const original = (await transport.bridgeStatus())?.token;
   await transport.regenerateBridgeToken();
   expect((await transport.bridgeStatus())?.token).not.toBe(original);
-  await transport.setBridgeEnabled(false);
+  await host.plugins.setEnabled("bridge", false);
   expect(await transport.bridgeStatus()).toBeNull();
+});
+
+test("disposing the bridge during startup stops it after startup finishes", async () => {
+  const transport = createPreview();
+  const change = transport.setBridgeEnabled;
+  let release: (() => void) | undefined;
+  transport.setBridgeEnabled = async (isEnabled) => {
+    if (isEnabled)
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
+    await change(isEnabled);
+  };
+  const host = createHost(transport);
+  await host.start();
+  const activation = host.activate(plugins);
+  const enabling = host.plugins.setEnabled("bridge", true);
+  await Promise.resolve();
+  activation.dispose();
+  release?.();
+  await enabling;
+  await host.bridge.settled();
+  expect(await transport.bridgeStatus()).toBeNull();
+});
+
+test("a failed plugin preference write leaves the bridge stopped", async () => {
+  const transport = createPreview();
+  const host = createHost(transport);
+  await host.start();
+  host.activate(plugins);
+  await host.plugins.setEnabled("bridge", true);
+  transport.setDisabledPlugins = async () => {
+    throw new Error("write failed");
+  };
+  await host.plugins.setEnabled("bridge", false);
+  expect(await transport.bridgeStatus()).toBeNull();
+  expect(host.failure.value).toBe("The plugins could not be saved.");
 });

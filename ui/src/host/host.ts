@@ -81,6 +81,7 @@ export interface ApplicationHost {
   readonly layout: Context["layout"];
   readonly filter: Pick<Context["filter"], "setHidden" | "setMuted">;
   readonly share: Context["share"];
+  readonly bridge: Context["bridge"] & { settled(): Promise<void> };
   readonly copied: Store<boolean>;
   readonly appearance: {
     setAccent(accent: string): Promise<void>;
@@ -113,8 +114,7 @@ const initial: Snapshot = {
     accent: "blue",
     font: "system",
     textSize: "medium",
-    disabledPlugins: [],
-    isBridgeEnabled: false,
+    disabledPlugins: ["bridge"],
     hiddenPosts: [],
     mutedHandles: [],
     layout: {
@@ -163,6 +163,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
   const registeredPlugins = new Map<string, { plugin: Plugin; activation?: Disposable }>();
   const pendingPlugins = new Map<string, { isEnabled: boolean; version: number }>();
   let pluginWrites = Promise.resolve();
+  let bridgeTransition = Promise.resolve();
   let pluginVersion = 0;
   let writingPluginVersion = 0;
   let opened: Surface | null = null;
@@ -282,6 +283,27 @@ export function createHost(transport: Transport, report: Report = () => {}): App
     failure,
     pendingKeys,
     copied,
+    bridge: {
+      start() {
+        bridgeTransition = bridgeTransition
+          .then(() => transport.setBridgeEnabled(true))
+          .catch((cause: unknown) => {
+            report("The local bridge could not be started.", cause);
+            failure.set("The local bridge could not be started.");
+          });
+        return {
+          dispose: () => {
+            bridgeTransition = bridgeTransition
+              .then(() => transport.setBridgeEnabled(false))
+              .catch((cause: unknown) => {
+                report("The local bridge could not be stopped.", cause);
+                failure.set("The local bridge could not be stopped.");
+              });
+          },
+        };
+      },
+      settled: () => bridgeTransition,
+    },
     share: {
       export: (identifiers, format) => transport.export(identifiers, format),
       async copy(text) {
@@ -485,7 +507,8 @@ export function createHost(transport: Transport, report: Report = () => {}): App
           ...snapshot.value,
           preferences: { ...snapshot.value.preferences, disabledPlugins },
         });
-        pluginWrites = pluginWrites.then(() => {
+        pluginWrites = pluginWrites.then(async () => {
+          await bridgeTransition;
           writingPluginVersion = version;
           return attempt(
             () => transport.setDisabledPlugins(disabledPlugins),

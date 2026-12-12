@@ -81,9 +81,8 @@ function Toggle({
   );
 }
 
-function BridgeRow() {
+function BridgeRow({ isEnabled }: { isEnabled: boolean }) {
   const host = useHost();
-  const isEnabled = useSnapshotValue((snapshot) => snapshot.preferences.isBridgeEnabled);
   const [status, setStatus] = useState<BridgeStatus | null>(null);
   const [isBusy, setBusy] = useState(false);
   useEffect(() => {
@@ -91,27 +90,19 @@ function BridgeRow() {
     if (!isEnabled) {
       return;
     }
-    void host.transport.bridgeStatus().then(
-      (next) => {
-        if (isCurrent) setStatus(next);
-      },
-      () => host.failure.set("The local bridge status could not be read."),
-    );
+    void host.bridge
+      .settled()
+      .then(() => host.transport.bridgeStatus())
+      .then(
+        (next) => {
+          if (isCurrent) setStatus(next);
+        },
+        () => host.failure.set("The local bridge status could not be read."),
+      );
     return () => {
       isCurrent = false;
     };
   }, [host, isEnabled]);
-  const change = async (next: boolean) => {
-    setBusy(true);
-    try {
-      await host.transport.setBridgeEnabled(next);
-      setStatus(next ? await host.transport.bridgeStatus() : null);
-    } catch {
-      host.failure.set("The local bridge could not be changed.");
-    } finally {
-      setBusy(false);
-    }
-  };
   const regenerate = async () => {
     setBusy(true);
     try {
@@ -125,20 +116,6 @@ function BridgeRow() {
   };
   return (
     <div className="flex flex-col gap-space-2">
-      <div className="flex min-h-row items-center justify-between gap-space-4">
-        <div className="flex flex-col">
-          <span className="text-sm text-foreground">Local bridge</span>
-          <span className="text-xs text-secondary">
-            Read cached posts locally with agents and scripts.
-          </span>
-        </div>
-        <Switch
-          aria-label="Local bridge"
-          checked={isEnabled}
-          disabled={isBusy}
-          onCheckedChange={(next) => void change(next)}
-        />
-      </div>
       {isEnabled && status && (
         <div className="flex flex-col gap-space-2 text-xs text-secondary">
           <span>Address: {status.address}</span>
@@ -292,14 +269,9 @@ export function Choices() {
         <h3 id="settings-plugins" className="text-base font-bold text-foreground">
           Plugins
         </h3>
-        {host.plugins.list().map((plugin) =>
-          plugin.identifier === "bridge" ? (
-            <BridgeRow key={plugin.identifier} />
-          ) : (
-            <div
-              key={plugin.identifier}
-              className="flex min-h-row items-center justify-between gap-space-4"
-            >
+        {host.plugins.list().map((plugin) => (
+          <div key={plugin.identifier} className="flex flex-col gap-space-2">
+            <div className="flex min-h-row items-center justify-between gap-space-4">
               <div className="flex flex-col">
                 <span className="text-sm text-foreground">{plugin.title}</span>
                 <span className="text-xs text-secondary">{plugin.description}</span>
@@ -323,8 +295,11 @@ export function Choices() {
                 }
               />
             </div>
-          ),
-        )}
+            {plugin.identifier === "bridge" && (
+              <BridgeRow isEnabled={!preferences.disabledPlugins.includes(plugin.identifier)} />
+            )}
+          </div>
+        ))}
       </section>
     </div>
   );

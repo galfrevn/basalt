@@ -118,6 +118,7 @@ export function createPreview(session: Session = "signedIn"): Transport {
   let performed = 0;
   let notices = 0;
   let bridgeToken = 1;
+  let isBridgeRunning = false;
   const history: ((post: Post) => Post)[] = [];
   const replay = (entries: readonly Entry[]): Entry[] =>
     history.reduce((changed, touch) => changedPosts(changed, touch), [...entries]);
@@ -261,11 +262,12 @@ export function createPreview(session: Session = "signedIn"): Transport {
         preferences: { ...current.preferences, disabledPlugins: [...disabledPlugins] },
       }),
     bridgeStatus: async () =>
-      current.preferences.isBridgeEnabled
+      isBridgeRunning
         ? { address: "http://127.0.0.1:4747", token: `preview-token-${bridgeToken}` }
         : null,
-    setBridgeEnabled: async (isBridgeEnabled) =>
-      update({ ...current, preferences: { ...current.preferences, isBridgeEnabled } }),
+    setBridgeEnabled: async (isEnabled) => {
+      isBridgeRunning = isEnabled;
+    },
     regenerateBridgeToken: async () => {
       bridgeToken += 1;
     },

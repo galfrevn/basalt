@@ -191,6 +191,39 @@ describe("host", () => {
     expect(exports).toBe(0);
     expect(host.copied.value).toBe(false);
   });
+
+  test("a stopped plugin cannot start the local bridge", async () => {
+    const connection = createTransport();
+    let starts = 0;
+    connection.setBridgeEnabled = async (isEnabled) => {
+      if (isEnabled) starts += 1;
+    };
+    let resume!: () => void;
+    let finish!: () => void;
+    const waiting = new Promise<void>((resolve) => {
+      resume = resolve;
+    });
+    const finished = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const host = createHost(connection);
+    host.activate([
+      definePlugin({
+        identifier: "later-bridge",
+        title: "Later bridge",
+        async setup(context) {
+          await waiting;
+          context.bridge.start();
+          finish();
+        },
+      }),
+    ]);
+    await host.plugins.setEnabled("later-bridge", false);
+    resume();
+    await finished;
+    await host.bridge.settled();
+    expect(starts).toBe(0);
+  });
   test("share commands copy the selected post and the conversation in reading order", async () => {
     const previous = Object.getOwnPropertyDescriptor(globalThis, "navigator");
     const copied: string[] = [];

@@ -240,7 +240,6 @@ dependencies = [
  "basalt-model",
  "log",
  "serde",
- "serde_json",
  "tauri",
  "tauri-build",
  "tauri-plugin-log",
@@ -283,6 +282,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tauri",
+ "tempfile",
  "thiserror 2.0.21",
  "url",
 ]

@@ -236,12 +236,6 @@ impl<S: Site, R: Runtime> Engine<S, R> {
             .update(|state| state.preferences.set_disabled_plugins(disabled_plugins))?)
     }
 
-    pub fn set_bridge_enabled(&self, is_enabled: bool) -> Result<(), EngineError> {
-        Ok(self
-            .shared
-            .update(|state| state.preferences.set_bridge_enabled(is_enabled))?)
-    }
-
     pub fn set_layout(&self, layout: Layout) -> Result<(), EngineError> {
         Ok(self
             .shared

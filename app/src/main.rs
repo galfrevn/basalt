@@ -30,14 +30,11 @@ fn open(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         app.handle().clone(),
         app.path().app_data_dir()?,
     ));
-    let mut bridge = bridge::Bridge::new(
+    let bridge = bridge::Bridge::new(
         app.path().app_data_dir()?,
         4747,
         Arc::new(cache::Cached(Arc::clone(&engine))),
     );
-    if engine.snapshot().preferences.is_bridge_enabled && bridge.start().is_err() {
-        log::warn!("bridge startup failed");
-    }
     app.manage(engine);
     app.manage(Mutex::new(bridge));
     let window = WindowBuilder::new(app, "main")

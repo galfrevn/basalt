@@ -210,21 +210,11 @@ pub(crate) fn request(
     if method != "GET" {
         return (405, String::new());
     }
-    let body = if path == "/v1/surfaces" {
-        cache.surfaces().map(Some)
-    } else if let Some(surface) = path.strip_prefix("/v1/feed?surface=") {
-        match surface.parse() {
-            Ok(surface) => cache.feed(surface),
-            Err(()) => Ok(None),
-        }
-    } else if let Some(identifier) = path.strip_prefix("/v1/post/") {
-        if identifier.is_empty() || identifier.contains(['/', '?', '#']) {
-            Ok(None)
-        } else {
-            cache.post(&basalt_model::PostIdentifier(identifier.to_string()))
-        }
-    } else {
-        Ok(None)
+    let body = match crate::Request::try_from(path) {
+        Ok(crate::Request::Surfaces) => cache.surfaces().map(Some),
+        Ok(crate::Request::Feed(surface)) => cache.feed(surface),
+        Ok(crate::Request::Post(identifier)) => cache.post(&identifier),
+        Err(()) => Ok(None),
     };
     match body {
         Ok(Some(body)) => match body.serialize() {

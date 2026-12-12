@@ -1,11 +1,13 @@
 #![deny(unused, dead_code)]
 
+mod request;
 mod response;
 mod server;
 mod summary;
 mod surface;
 mod token;
 
+pub use request::Request;
 pub use response::Response;
 pub use server::{Cache, Server, SignedOut};
 pub use summary::Summary;
@@ -107,7 +109,7 @@ mod tests {
             &self,
             identifier: &basalt_model::PostIdentifier,
         ) -> Result<Option<super::Response>, super::SignedOut> {
-            Ok((identifier.0 == "42").then(|| super::Response::Post(post())))
+            Ok((identifier.0 == "42").then(|| super::Response::Post(Box::new(post()))))
         }
 
         fn surfaces(&self) -> Result<super::Response, super::SignedOut> {

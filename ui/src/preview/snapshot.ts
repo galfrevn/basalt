@@ -1272,8 +1272,7 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
       accent: "blue",
       font: "system",
       textSize: "medium",
-      disabledPlugins: [],
-      isBridgeEnabled: false,
+      disabledPlugins: ["bridge"],
       hiddenPosts: [],
       mutedHandles: [],
       layout: {

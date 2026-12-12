@@ -52,10 +52,10 @@ impl Store {
                 let position = usize::from(
                     matches!(self.entries.first(), Some(Entry::Post(post)) if post.is_pinned),
                 );
-                if let Some(focal_position) = &mut self.focal_position {
-                    if position <= *focal_position {
-                        *focal_position += fresh.len();
-                    }
+                if let Some(focal_position) = &mut self.focal_position
+                    && position <= *focal_position
+                {
+                    *focal_position += fresh.len();
                 }
                 self.entries.splice(position..position, fresh);
                 if page.top.is_some() {
@@ -89,10 +89,10 @@ impl Store {
             return false;
         }
         self.entries.insert(position + 1, entry);
-        if let Some(focal_position) = &mut self.focal_position {
-            if position < *focal_position {
-                *focal_position += 1;
-            }
+        if let Some(focal_position) = &mut self.focal_position
+            && position < *focal_position
+        {
+            *focal_position += 1;
         }
         true
     }

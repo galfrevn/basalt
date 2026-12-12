@@ -391,9 +391,7 @@ impl State {
                 iter::once(post).chain(quote)
             })
             .find(|post| &post.identifier == identifier);
-        let Some(post) = post else {
-            return None;
-        };
+        let post = post?;
         let surface = Surface::Post {
             identifier: identifier.clone(),
         };
@@ -417,7 +415,7 @@ impl State {
                 conversation.into_iter().cloned().collect(),
             ));
         }
-        Some(basalt_model::CachedPost::Post(post.clone()))
+        Some(basalt_model::CachedPost::Post(Box::new(post.clone())))
     }
 }
 
