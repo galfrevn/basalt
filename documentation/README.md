@@ -8,8 +8,10 @@ no API keys and no server: everything stays on your computer.
 
 Open the app and sign in on the site's own page; Basalt never sees your password, and the
 session stays on your computer between launches. Home has a For you and a Following tab, and
-reaching the end of any feed loads more. Names, avatars and mentions open the profile, and a post
-opens with its replies, inside the app; going back is instant.
+reaching the end of any feed loads more. When newer posts arrive while you read further down, a
+pill at the top of the column says how many, and clicking it or pressing `.` takes you back to
+them. Names, avatars and mentions open the profile, and a post opens with its replies, inside the
+app; going back is instant.
 
 The sidebar on the left leads to Home, Search, Notifications, Bookmarks, Lists and your Profile,
 and folds into a rail of icons. The reading column sits in the middle, and a context panel can
@@ -22,6 +24,7 @@ panel shows; Basalt remembers them between launches.
 | `j` / `k`          | Next and previous post                 |
 | `Enter`            | Open the selected post                 |
 | `o`                | Open the selected post in the browser  |
+| `.`                | Go to the newest posts                 |
 | `<` / `>`          | Previous and next tab                  |
 | `1` to `6`         | Go to Home, Search, Notifications, ... |
 | `Command [` or Esc | Go back from a profile or a post       |

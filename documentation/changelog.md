@@ -27,3 +27,8 @@
 - home has for you and following tabs, switched from the app with `<` and `>`; names, avatars,
   mentions and posts open inside the app, the browser stays one `o` away, and the last eight
   feeds are kept so going back is instant
+- home tells you when newer posts have arrived while you read further down: a floating
+  `N new posts` pill with their avatars waits at the top of the column, and clicking it or
+  pressing `.` returns you to the top without losing your place
+- each home tab keeps its own scroll position and selection, and the hidden site is asked for
+  newer posts while home is on screen so the pill stays current
