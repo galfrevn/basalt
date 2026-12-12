@@ -16,6 +16,10 @@
 - a typescript plugin sdk for commands, themes and filter words, with key chords such as
   `mod+k`, reported key conflicts and failing plugins kept apart from the rest
 - repository tooling and checks
+- a layout of our own: a navigation sidebar that folds into an icon rail, a centered reading
+  column with a header for each screen and a back button for nested ones, and an optional
+  context panel; the sidebar, column width, density and panel are remembered in settings, and
+  `1` to `6`, `[`, `]`, `Command [` and `Command ,` reach them from the keyboard
 - the timeline mounts only the posts near the screen, so scrolling, `j` held down and new pages
   stay smooth on long feeds, and a post re-renders only when its own data changes
 - the timeline reads the site's current response format, so posts appear again and later pages

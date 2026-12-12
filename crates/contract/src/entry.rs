@@ -2,7 +2,7 @@ use basalt_model::{Entry, EntryIdentifier};
 
 use crate::post::{author_of, build_post};
 use crate::wire::timeline::{WireEntry, WireEntryContent, WireItemContent};
-use crate::wire::tweet::TweetResult;
+use crate::wire::tweet::{TweetResult, TweetResults};
 
 const PROMOTED_PREFIX: &str = "promoted-";
 
@@ -28,6 +28,14 @@ fn build_entry(identifier: &str, content: &WireItemContent) -> Option<Entry> {
     else {
         return None;
     };
+    build_tweet_entry(identifier, tweet_results, promoted_metadata.is_some())
+}
+
+pub(crate) fn build_tweet_entry(
+    identifier: &str,
+    tweet_results: &TweetResults,
+    has_promoted_metadata: bool,
+) -> Option<Entry> {
     let tweet = tweet_results.result.as_ref()?.tweet()?;
     let original = tweet
         .legacy
@@ -43,6 +51,6 @@ fn build_entry(identifier: &str, content: &WireItemContent) -> Option<Entry> {
         identifier: EntryIdentifier(identifier.to_string()),
         post,
         reposted_by,
-        is_promoted: identifier.starts_with(PROMOTED_PREFIX) || promoted_metadata.is_some(),
+        is_promoted: identifier.starts_with(PROMOTED_PREFIX) || has_promoted_metadata,
     })
 }

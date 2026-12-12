@@ -43,9 +43,8 @@ export function createVirtualizer(initialHeight: number, overscanRatio: number):
           layout.measured(
             entries.flatMap(({ target, borderBoxSize, contentRect }) => {
               const key = target instanceof HTMLElement ? target.dataset.row : undefined;
-              return key === undefined
-                ? []
-                : [{ key, size: borderBoxSize[0]?.blockSize ?? contentRect.height }];
+              const size = borderBoxSize[0]?.blockSize ?? contentRect.height;
+              return key === undefined || size <= 0 ? [] : [{ key, size }];
             }),
           );
           place();
@@ -72,9 +71,14 @@ export function createVirtualizer(initialHeight: number, overscanRatio: number):
         notifyIfMoved(before);
       };
       const viewport = new ResizeObserver(([entry]) => {
-        if (!entry) return;
+        if (!entry || entry.contentRect.height <= 0) return;
+        const inset = container
+          ? container.getBoundingClientRect().top -
+            element.getBoundingClientRect().top +
+            element.scrollTop
+          : 0;
         const before = layout.span;
-        layout.resized(entry.contentRect.height);
+        layout.resized(entry.contentRect.height - inset);
         notifyIfMoved(before);
       });
       element.addEventListener("scroll", scrolled, { passive: true });

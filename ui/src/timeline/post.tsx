@@ -27,10 +27,9 @@ export const Post = memo(function Post({
   return (
     <article
       className={classes(
-        "cursor-pointer border-b border-border px-space-4 pt-space-3 pb-space-1 transition-colors ease-standard motion-reduce:transition-none [--focus-outline-offset:var(--focus-outline-inset)]",
+        "cursor-pointer border-b border-border px-space-4 pt-post-top pb-post-bottom transition-colors ease-standard motion-reduce:transition-none [--focus-outline-offset:var(--focus-outline-inset)]",
         isSelected ? "bg-selection shadow-selected" : "hover:bg-hover",
       )}
-      data-entry={entry.identifier}
       data-selected={isSelected || undefined}
       aria-label={[
         post.author.name,

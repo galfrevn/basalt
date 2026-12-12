@@ -1,0 +1,49 @@
+{
+  "data": {
+    "list_by_rest_id_v2": {
+      "default_banner_media": {
+        "id": "TWVkaWE60004",
+        "media_info": {
+          "__typename": "ApiImage",
+          "original_img_url": "https://media.example.com/banners/default-0004.jpg"
+        }
+      },
+      "custom_banner_media": {
+        "id": "TWVkaWE60004",
+        "media_info": {
+          "__typename": "ApiImage",
+          "original_img_url": "https://media.example.com/banners/custom-0004.jpg"
+        }
+      },
+      "description": "Writers who publish slowly",
+      "id": "TGlzdDoxOTYwMDAwMDAwMDAwMDAwMDA0",
+      "member_count": 52,
+      "mode": "Public",
+      "name": "Slow writers",
+      "owner_results": {
+        "id": "VXNlcjo4200000001",
+        "result": {
+          "__typename": "User",
+          "id": "VXNlcjo4200000001",
+          "rest_id": "4200000001",
+          "avatar": {
+            "image_url": "https://media.example.com/profile/adaquill_normal.jpg"
+          },
+          "core": {
+            "name": "Ada Quill",
+            "screen_name": "adaquill"
+          },
+          "privacy": {
+            "protected": false
+          },
+          "profile_image_shape": "Circle",
+          "verification": {
+            "is_blue_verified": true
+          }
+        }
+      },
+      "rest_id": "1960000000000000004",
+      "subscriber_count": 1234
+    }
+  }
+}

@@ -39,7 +39,10 @@ export function createPreview(session: Session = "signedIn"): Transport {
     openLink: async (address) => {
       window.open(address, "_blank", "noopener,noreferrer");
     },
-    setTheme: async (theme) => update({ ...current, preferences: { theme } }),
+    setTheme: async (theme) =>
+      update({ ...current, preferences: { ...current.preferences, theme } }),
+    setLayout: async (layout) =>
+      update({ ...current, preferences: { ...current.preferences, layout } }),
     setWords: async () => {},
   };
 }

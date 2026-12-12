@@ -3,7 +3,7 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use basalt_model::{Location, PostIdentifier, Session, Site, Snapshot};
+use basalt_model::{Layout, Location, PostIdentifier, Session, Site, Snapshot};
 use tauri::utils::config::BackgroundThrottlingPolicy;
 use tauri::webview::WebviewBuilder;
 use tauri::{AppHandle, Emitter, LogicalSize, Manager, Runtime, Url, Webview, WebviewUrl, Window};
@@ -131,6 +131,12 @@ impl<S: Site, R: Runtime> Engine<S, R> {
         Ok(self
             .shared
             .update(|state| state.preferences.set_theme(theme))?)
+    }
+
+    pub fn set_layout(&self, layout: Layout) -> Result<(), EngineError> {
+        Ok(self
+            .shared
+            .update(|state| state.preferences.set_layout(layout))?)
     }
 
     pub fn set_words(&self, source: String, words: Vec<String>) {

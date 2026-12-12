@@ -17,7 +17,7 @@ function isTyping(event: KeyboardEvent): boolean {
 export function installKeyboard(host: ApplicationHost, target: EventTarget = window): Disposable {
   const listener = (input: Event) => {
     const event = input as KeyboardEvent;
-    if (isTyping(event)) return;
+    if (event.defaultPrevented || isTyping(event)) return;
     if (event.key === "Escape" && host.panels.open) {
       host.panels.toggle(host.panels.open);
       event.preventDefault();

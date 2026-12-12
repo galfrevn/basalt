@@ -1,0 +1,193 @@
+{
+  "data": {
+    "bookmark_timeline_v2": {
+      "id": "Qm9va21hcmtUaW1lbGluZTo0MjAw",
+      "timeline": {
+        "id": "VGltZWxpbmU6Qm9va21hcmtz",
+        "instructions": [
+          {
+            "__typename": "TimelineAddEntries",
+            "entries": [
+              {
+                "content": {
+                  "__typename": "TimelineTimelineItem",
+                  "content": {
+                    "__isTimelineTimelineItemContent": "TimelineTweet",
+                    "__typename": "TimelineTweet",
+                    "display_type": "Tweet",
+                    "tweet_results": {
+                      "id": "VHdlZXQ61950000000000000001",
+                      "rest_id": "1950000000000000001",
+                      "result": {
+                        "__isTweetResult": "Tweet",
+                        "__typename": "Tweet",
+                        "id": "VHdlZXQ61950000000000000001",
+                        "rest_id": "1950000000000000001",
+                        "core": {
+                          "user_results": {
+                            "id": "VXNlcjo4200000001",
+                            "result": {
+                              "__typename": "User",
+                              "id": "VXNlcjo4200000001",
+                              "rest_id": "4200000001",
+                              "avatar": {
+                                "image_url": "https://media.example.com/profile/adaquill_normal.jpg"
+                              },
+                              "core": {
+                                "name": "Ada Quill",
+                                "screen_name": "adaquill"
+                              },
+                              "privacy": {
+                                "protected": false
+                              },
+                              "profile_image_shape": "Circle",
+                              "verification": {
+                                "is_blue_verified": true
+                              }
+                            }
+                          }
+                        },
+                        "counts": {
+                          "favorite_count": 12,
+                          "quote_count": 1,
+                          "reply_count": 3,
+                          "retweet_count": 4,
+                          "bookmark_count": 9
+                        },
+                        "details": {
+                          "created_at_ms": 1765400000000,
+                          "display_text_range": [0, 33],
+                          "full_text": "A saved note about quiet software",
+                          "hashtag_entities": [],
+                          "cashtag_entities": [],
+                          "smarttags": []
+                        },
+                        "legacy": {
+                          "conversation_id_str": "1950000000000000001",
+                          "lang": "en",
+                          "possibly_sensitive": false
+                        },
+                        "media_entities2": [],
+                        "mention_entities": [],
+                        "url_entities": [],
+                        "views": {
+                          "count": "321"
+                        }
+                      }
+                    }
+                  }
+                },
+                "entry_id": "tweet-1950000000000000001",
+                "sort_index": "1950000000000000001"
+              },
+              {
+                "content": {
+                  "__typename": "TimelineTimelineItem",
+                  "content": {
+                    "__isTimelineTimelineItemContent": "TimelineTweet",
+                    "__typename": "TimelineTweet",
+                    "display_type": "Tweet",
+                    "tweet_results": {
+                      "id": "VHdlZXQ61950000000000000002",
+                      "rest_id": "1950000000000000002",
+                      "result": {
+                        "__isTweetResult": "Tweet",
+                        "__typename": "Tweet",
+                        "id": "VHdlZXQ61950000000000000002",
+                        "rest_id": "1950000000000000002",
+                        "core": {
+                          "user_results": {
+                            "id": "VXNlcjo4200000002",
+                            "result": {
+                              "__typename": "User",
+                              "id": "VXNlcjo4200000002",
+                              "rest_id": "4200000002",
+                              "avatar": {
+                                "image_url": "https://media.example.com/profile/bramhollow_normal.jpg"
+                              },
+                              "core": {
+                                "name": "Bram Hollow",
+                                "screen_name": "bramhollow"
+                              },
+                              "privacy": {
+                                "protected": false
+                              },
+                              "profile_image_shape": "Circle",
+                              "verification": {
+                                "is_blue_verified": false
+                              }
+                            }
+                          }
+                        },
+                        "counts": {
+                          "favorite_count": 12,
+                          "quote_count": 1,
+                          "reply_count": 3,
+                          "retweet_count": 4,
+                          "bookmark_count": 9
+                        },
+                        "details": {
+                          "created_at_ms": 1765300000000,
+                          "display_text_range": [0, 39],
+                          "full_text": "Bookmarked for the weekend reading pile",
+                          "hashtag_entities": [],
+                          "cashtag_entities": [],
+                          "smarttags": []
+                        },
+                        "legacy": {
+                          "conversation_id_str": "1950000000000000002",
+                          "lang": "en",
+                          "possibly_sensitive": false
+                        },
+                        "media_entities2": [],
+                        "mention_entities": [],
+                        "url_entities": [],
+                        "views": {
+                          "count": "321"
+                        }
+                      }
+                    }
+                  }
+                },
+                "entry_id": "tweet-1950000000000000002",
+                "sort_index": "1950000000000000002"
+              },
+              {
+                "content": {
+                  "__typename": "TimelineTimelineItem",
+                  "content": {
+                    "__typename": "TimelineTweet",
+                    "tweet_results": {}
+                  }
+                },
+                "entry_id": "tweet-1950000000000000003",
+                "sort_index": "1950000000000000003"
+              },
+              {
+                "broken": true
+              },
+              {
+                "content": {
+                  "__typename": "TimelineTimelineCursor",
+                  "cursor_type": "Top",
+                  "value": "HBbTopBookmarks0001"
+                },
+                "entry_id": "cursor-top-1950000000000000999",
+                "sort_index": "1950000000000000999"
+              },
+              {
+                "content": {
+                  "__typename": "TimelineTimelineCursor",
+                  "cursor_type": "Bottom",
+                  "value": "HBbBottomBookmarks0001"
+                },
+                "entry_id": "cursor-bottom-1950000000000000999",
+                "sort_index": "1950000000000000999"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

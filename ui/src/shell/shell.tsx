@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Alert } from "@/components/arc/alert/alert";
-import { useFailure, useHost, useSnapshotValue } from "@/host/context";
-import { Timeline } from "@/timeline/timeline";
+import { useFailure, useHost, useLayout, useSnapshotValue } from "@/host/context";
 import { Filtered } from "./filtered";
+import { Frame } from "./frame";
 import { Shortcuts } from "./shortcuts";
 import { Signin } from "./signin";
 import { Starting } from "./starting";
@@ -11,21 +11,27 @@ import { Titlebar } from "./titlebar";
 export function Shell() {
   const host = useHost();
   const session = useSnapshotValue((snapshot) => snapshot.session);
+  const { width, density } = useLayout();
   const failure = useFailure();
   const [message, setMessage] = useState(failure);
   if (failure !== null && failure !== message) setMessage(failure);
   return (
-    <div className="relative flex h-full min-h-0 flex-col" data-tauri-drag-region>
+    <div
+      className="relative flex h-full min-h-0 flex-col"
+      data-tauri-drag-region
+      data-width={width}
+      data-density={density}
+    >
       <Titlebar />
-      <main className="mx-auto flex min-h-0 w-full max-w-column flex-1 flex-col overflow-hidden border-x border-border bg-background">
-        {session === "starting" ? (
-          <Starting />
-        ) : session === "signedOut" ? (
-          <Signin />
-        ) : session === "signedIn" ? (
-          <Timeline />
-        ) : null}
-      </main>
+      {session === "signedIn" ? (
+        <main className="min-h-0 flex-1">
+          <Frame />
+        </main>
+      ) : (
+        <main className="mx-auto flex min-h-0 w-full max-w-column flex-1 flex-col overflow-hidden border-x border-border bg-background">
+          {session === "starting" ? <Starting /> : session === "signedOut" ? <Signin /> : null}
+        </main>
+      )}
       <div className="pointer-events-none absolute inset-x-0 bottom-space-6 z-60 mx-auto w-full max-w-column px-space-4 *:pointer-events-auto">
         <Alert
           className="border-border! bg-surface-raised! shadow-floating!"

@@ -5,15 +5,17 @@ import type {
   Listener,
   Panel,
   Plugin,
+  Route,
   Snapshot,
   Theme,
 } from "@basalt/sdk";
 
 import { createCommands, type ListedCommand } from "./commands";
 import { applyTheme } from "./document";
+import { createNavigation } from "./navigation";
+import { reconcile } from "./reconcile";
 import type { Report } from "./report";
 import { createScope } from "./scope";
-import { share } from "./share";
 import { createStore, type Store } from "./store";
 import { createThemes } from "./themes";
 import type { Transport } from "./transport";
@@ -39,6 +41,10 @@ export interface ApplicationHost {
     readonly open: Panel | null;
     subscribe(listener: Listener<Panel | null>): Disposable;
   };
+  readonly navigation: Context["navigation"] & {
+    subscribe(listener: Listener<Route>): Disposable;
+  };
+  readonly layout: Context["layout"];
   readonly links: { open(address: string): Promise<void> };
   readonly transport: Transport;
   readonly failure: Store<string | null>;
@@ -49,7 +55,15 @@ export interface ApplicationHost {
 const initial: Snapshot = {
   session: "starting",
   feed: { status: "loading", entries: [], filtered: [] },
-  preferences: { theme: "dark" },
+  preferences: {
+    theme: "dark",
+    layout: {
+      isSidebarCollapsed: false,
+      width: "comfortable",
+      density: "comfortable",
+      isContextOpen: false,
+    },
+  },
 };
 
 function clamp(position: number, length: number): number {
@@ -61,6 +75,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
   const selection = createStore<EntryIdentifier | null>(null);
   const panel = createStore<Panel | null>(null);
   const failure = createStore<string | null>(null);
+  const navigation = createNavigation();
   const commands = createCommands(report);
   const themes = createThemes(report);
   const activePlugins = new Set<string>();
@@ -167,6 +182,23 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       toggle: (next) => panel.set(panel.value === next ? null : next),
       subscribe: panel.subscribe,
     },
+    navigation: {
+      get current() {
+        return navigation.route.value;
+      },
+      go: navigation.go,
+      open: navigation.open,
+      back: navigation.back,
+      subscribe: navigation.route.subscribe,
+    },
+    layout: {
+      async update(change) {
+        const { preferences } = snapshot.value;
+        const layout = { ...preferences.layout, ...change };
+        snapshot.set({ ...snapshot.value, preferences: { ...preferences, layout } });
+        await attempt(() => transport.setLayout(layout), "The layout could not be saved.");
+      },
+    },
     activate(plugins) {
       const started = plugins.flatMap((plugin) => start(plugin) ?? []);
       return { dispose: () => started.forEach((plugin) => plugin.dispose()) };
@@ -176,10 +208,10 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       await attempt(async () => {
         await transport.listen((next) => {
           received = true;
-          snapshot.set(share(snapshot.value, next));
+          snapshot.set(reconcile(snapshot.value, next));
         });
         const first = await transport.snapshot();
-        if (!received) snapshot.set(share(snapshot.value, first));
+        if (!received) snapshot.set(reconcile(snapshot.value, first));
       }, "Basalt could not reach its core. Restart the app.");
     },
   };

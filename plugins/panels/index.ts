@@ -18,5 +18,12 @@ export const panels = definePlugin({
       keys: ["?"],
       run: () => context.panels.toggle("shortcuts"),
     });
+    context.commands.register({
+      identifier: "panel.settings",
+      title: "Show settings",
+      group: "View",
+      keys: ["mod+,"],
+      run: () => context.panels.toggle("settings"),
+    });
   },
 });

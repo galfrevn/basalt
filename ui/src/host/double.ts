@@ -1,10 +1,18 @@
-import type { Snapshot } from "@basalt/sdk";
+import type { Layout, Snapshot } from "@basalt/sdk";
 
 import type { Transport } from "./transport";
 
 export const snapshot: Snapshot = {
   session: "signedIn",
-  preferences: { theme: "light" },
+  preferences: {
+    theme: "light",
+    layout: {
+      isSidebarCollapsed: false,
+      width: "comfortable",
+      density: "comfortable",
+      isContextOpen: false,
+    },
+  },
   feed: {
     status: "ready",
     entries: ["first", "second"].map((identifier) => ({
@@ -28,14 +36,17 @@ export const snapshot: Snapshot = {
 
 export interface TransportDouble extends Transport {
   readonly words: Map<string, readonly string[]>;
+  readonly layouts: Layout[];
   emit(next: Snapshot): void;
 }
 
 export function createTransport(): TransportDouble {
   const words = new Map<string, readonly string[]>();
+  const layouts: Layout[] = [];
   const listeners = new Set<(next: Snapshot) => void>();
   return {
     words,
+    layouts,
     emit: (next) => listeners.forEach((listener) => listener(next)),
     snapshot: async () => snapshot,
     listen: async (listener) => {
@@ -48,6 +59,9 @@ export function createTransport(): TransportDouble {
     open: async () => {},
     openLink: async () => {},
     setTheme: async () => {},
+    setLayout: async (layout) => {
+      layouts.push(layout);
+    },
     setWords: async (source, list) => {
       if (list.length === 0) words.delete(source);
       else words.set(source, list);

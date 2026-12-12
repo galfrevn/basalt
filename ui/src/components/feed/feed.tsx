@@ -1,4 +1,5 @@
 import {
+  useContext,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
@@ -8,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { prefersReducedMotion } from "@/host/document";
+import { ScrollerContext } from "./scroller";
 import { createVirtualizer } from "./virtualizer";
 
 const overscanRatio = 1;
@@ -73,6 +75,9 @@ export function Feed<Item>({
   );
   const [focused, setFocused] = useState<string | null>(null);
   const clicked = useRef<string | null>(null);
+  const scroller = useContext(ScrollerContext);
+
+  useEffect(() => virtualizer.attachScroller(scroller?.current ?? null), [virtualizer, scroller]);
 
   useLayoutEffect(() => virtualizer.place());
 
@@ -99,33 +104,27 @@ export function Feed<Item>({
 
   return (
     <div
-      ref={virtualizer.attachScroller}
-      className="h-full min-h-0 overflow-y-auto [overflow-anchor:none] contain-strict"
+      className="flex-1"
+      role="feed"
+      aria-label={label}
+      aria-busy={isBusy}
+      onClickCapture={(event) => {
+        clicked.current = rowKeyOf(event.target);
+        setTimeout(() => {
+          clicked.current = null;
+        });
+      }}
+      onFocus={(event) => {
+        const key = rowKeyOf(event.target);
+        if (key !== focused) setFocused(key);
+      }}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setFocused(null);
+      }}
     >
-      <div
-        className="min-h-full"
-        role="feed"
-        aria-label={label}
-        aria-busy={isBusy}
-        onClickCapture={(event) => {
-          clicked.current = rowKeyOf(event.target);
-          setTimeout(() => {
-            clicked.current = null;
-          });
-        }}
-        onFocus={(event) => {
-          const key = rowKeyOf(event.target);
-          if (key !== focused) setFocused(key);
-        }}
-        onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget)) setFocused(null);
-        }}
-      >
-        <div ref={virtualizer.attachContainer} className="relative">
-          {mountedIndexes(first, Math.min(last, items.length - 1), [
-            selectedIndex,
-            focusedIndex,
-          ]).map((index) => {
+      <div ref={virtualizer.attachContainer} className="relative">
+        {mountedIndexes(first, Math.min(last, items.length - 1), [selectedIndex, focusedIndex]).map(
+          (index) => {
             const item = items[index];
             if (item === undefined) return null;
             const key = identify(item);
@@ -144,10 +143,10 @@ export function Feed<Item>({
                 })}
               </div>
             );
-          })}
-        </div>
-        {children}
+          },
+        )}
       </div>
+      {children}
     </div>
   );
 }

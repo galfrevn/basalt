@@ -1,0 +1,19 @@
+{
+  "data": {
+    "tweet_result_by_rest_id": {
+      "id": "VHdlZXQ6MTkxMDAwMDAwMDAwMDAwMDAwMw==",
+      "rest_id": "1910000000000000003",
+      "result": {
+        "__typename": "TweetTombstone",
+        "tombstone": {
+          "__typename": "TextTombstone",
+          "text": {
+            "rtl": false,
+            "text": "This post is unavailable.",
+            "entities": []
+          }
+        }
+      }
+    }
+  }
+}

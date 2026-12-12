@@ -1,0 +1,49 @@
+import { PanelRight } from "lucide-react";
+import { motion } from "motion/react";
+import { Tooltip } from "@/components/arc/tooltip/tooltip";
+import { useHost, useLayout } from "@/host/context";
+import { iconSize, stroke } from "@/styles/icons";
+import { Aside } from "./aside";
+import { useGlide } from "./glide";
+import { Hint } from "./row";
+import { Screens } from "./screens";
+import { Sidebar } from "./sidebar";
+
+function ContextToggle({ isOpen }: { isOpen: boolean }) {
+  const host = useHost();
+  const label = isOpen ? "Hide context panel" : "Show context panel";
+  const shortcut = host.commands.list().find((command) => command.identifier === "layout.context")
+    ?.keys[0];
+  return (
+    <div className="absolute top-0 right-space-3 z-30 flex h-titlebar items-center">
+      <Tooltip content={<Hint label={label} shortcut={shortcut} />} side="bottom">
+        <button
+          className="grid size-control cursor-pointer place-items-center rounded-pill text-secondary transition-colors ease-standard hover:bg-control-hover hover:text-foreground motion-reduce:transition-none"
+          type="button"
+          aria-label={label}
+          aria-expanded={isOpen}
+          aria-controls="context"
+          onClick={() => void host.layout.update({ isContextOpen: !isOpen })}
+        >
+          <PanelRight size={iconSize.small} strokeWidth={stroke.regular} aria-hidden="true" />
+        </button>
+      </Tooltip>
+    </div>
+  );
+}
+
+export function Frame() {
+  const { isContextOpen } = useLayout();
+  const { region, offset } = useGlide();
+  return (
+    <div className="relative flex h-full min-h-0">
+      <Sidebar />
+      <motion.div className="relative min-w-0 flex-1" ref={region} style={{ x: offset }}>
+        <Screens />
+      </motion.div>
+      {isContextOpen && <div className="w-aside shrink-0" />}
+      <Aside isOpen={isContextOpen} />
+      <ContextToggle isOpen={isContextOpen} />
+    </div>
+  );
+}

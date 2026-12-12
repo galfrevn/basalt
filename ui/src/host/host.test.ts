@@ -299,4 +299,44 @@ describe("host", () => {
     expect(received).toEqual(["signedIn"]);
     expect(reports).toEqual(['A snapshot listener of the plugin "throwing" failed.']);
   });
+
+  test("a layout change shows at once, is saved whole and keeps the feed reference", async () => {
+    const connection = createTransport();
+    const host = createHost(connection);
+    await host.start();
+    const feed = host.snapshot.feed;
+    await host.layout.update({ isSidebarCollapsed: true });
+    expect(host.snapshot.preferences.layout.isSidebarCollapsed).toBe(true);
+    expect(host.snapshot.feed).toBe(feed);
+    expect(connection.layouts).toEqual([
+      { ...snapshot.preferences.layout, isSidebarCollapsed: true },
+    ]);
+  });
+
+  test("a snapshot equal to the current one keeps the references of its feed", async () => {
+    const connection = createTransport();
+    const host = createHost(connection);
+    await host.start();
+    const feed = host.snapshot.feed;
+    connection.emit(structuredClone(host.snapshot));
+    expect(host.snapshot.feed).toBe(feed);
+  });
+
+  test("plugins navigate through their context", () => {
+    const host = createHost(createTransport());
+    host.activate([
+      definePlugin({
+        identifier: "places",
+        title: "Places",
+        setup: (context) => {
+          context.navigation.go("bookmarks");
+          context.navigation.open({ kind: "post", post: "first" });
+        },
+      }),
+    ]);
+    expect(host.navigation.current).toEqual({
+      destination: "bookmarks",
+      stack: [{ kind: "post", post: "first" }],
+    });
+  });
 });

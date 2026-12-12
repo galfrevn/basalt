@@ -1,0 +1,69 @@
+import { ArrowLeft } from "lucide-react";
+import { useRef, type ReactNode, type UIEvent } from "react";
+import { ScrollArea } from "@/components/arc/scroll-area/scroll-area";
+import { Tooltip } from "@/components/arc/tooltip/tooltip";
+import { ScrollerContext } from "@/components/feed/scroller";
+import { useHost, useRoute } from "@/host/context";
+import { iconSize, stroke } from "@/styles/icons";
+
+function Back() {
+  const host = useHost();
+  return (
+    <Tooltip content="Back" side="bottom">
+      <button
+        className="-ml-space-2 grid size-control shrink-0 cursor-pointer place-items-center rounded-pill text-foreground transition-colors ease-standard hover:bg-control-hover motion-reduce:transition-none"
+        type="button"
+        aria-label="Back"
+        onClick={host.navigation.back}
+      >
+        <ArrowLeft size={iconSize.regular} strokeWidth={stroke.strong} aria-hidden="true" />
+      </button>
+    </Tooltip>
+  );
+}
+
+export function Screen({
+  title,
+  label,
+  tabs,
+  onScroll,
+  children,
+}: {
+  title: string;
+  label: string;
+  tabs?: ReactNode;
+  onScroll?: (event: UIEvent<HTMLDivElement>) => void;
+  children: ReactNode;
+}) {
+  const { stack } = useRoute();
+  const viewport = useRef<HTMLDivElement>(null);
+  return (
+    <ScrollArea
+      className="absolute! inset-0"
+      viewportClassName="h-full [overflow-anchor:none]"
+      viewportRef={viewport}
+      label={label}
+      fade={0}
+      {...(onScroll ? { onScroll } : {})}
+    >
+      <div className="pointer-events-none sticky top-0 z-10 h-0">
+        <div className="pointer-events-auto h-titlebar" data-tauri-drag-region />
+      </div>
+      <div className="mx-auto flex min-h-full w-full max-w-column flex-col border-x border-border bg-background">
+        <header className="sticky top-0 z-20 shrink-0 border-b border-border bg-background">
+          <div
+            className="flex h-column-header items-center gap-space-4 px-space-4"
+            data-tauri-drag-region
+          >
+            {stack.length > 0 && <Back />}
+            <h1 className="pointer-events-none min-w-0 truncate text-xl font-bold text-foreground">
+              {title}
+            </h1>
+          </div>
+          {tabs}
+        </header>
+        <ScrollerContext value={viewport}>{children}</ScrollerContext>
+      </div>
+    </ScrollArea>
+  );
+}

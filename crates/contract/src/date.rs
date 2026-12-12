@@ -1,4 +1,5 @@
 use time::OffsetDateTime;
+use time::format_description::well_known::Rfc3339;
 
 const MILLISECONDS_PER_SECOND: i64 = 1000;
 
@@ -15,6 +16,11 @@ pub(crate) fn format_milliseconds(milliseconds: i64) -> Option<String> {
         datetime.minute(),
         datetime.second()
     ))
+}
+
+pub(crate) fn format_instant(text: &str) -> Option<String> {
+    let datetime = OffsetDateTime::parse(text, &Rfc3339).ok()?;
+    format_milliseconds(datetime.unix_timestamp() * MILLISECONDS_PER_SECOND)
 }
 
 #[cfg(test)]
@@ -35,6 +41,27 @@ mod tests {
             format_milliseconds(1_704_067_199_999).as_deref(),
             Some("2023-12-31T23:59:59Z")
         );
+    }
+
+    #[test]
+    fn an_instant_with_a_fraction_becomes_rfc_3339_in_utc_without_it() {
+        assert_eq!(
+            format_instant("2025-12-05T04:19:09.298Z").as_deref(),
+            Some("2025-12-05T04:19:09Z")
+        );
+    }
+
+    #[test]
+    fn an_instant_with_an_offset_is_moved_to_utc() {
+        assert_eq!(
+            format_instant("2025-12-05T01:19:09-03:00").as_deref(),
+            Some("2025-12-05T04:19:09Z")
+        );
+    }
+
+    #[test]
+    fn text_that_is_not_an_instant_has_no_date() {
+        assert_eq!(format_instant("yesterday"), None);
     }
 
     #[test]

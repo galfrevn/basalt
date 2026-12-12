@@ -1,8 +1,9 @@
 import type { Entry } from "@basalt/sdk";
-import { useRef } from "react";
+import { memo, useRef } from "react";
 import { Feed, type FeedRow } from "@/components/feed/feed";
 import { Spinner } from "@/components/spinner";
-import { useHost, useSelection, useSnapshotValue } from "@/host/context";
+import { useFeed, useHost, useSelection } from "@/host/context";
+import { Screen } from "@/shell/screen";
 import { Placeholder } from "./placeholder";
 import { Post } from "./post";
 
@@ -43,9 +44,9 @@ function Empty() {
   );
 }
 
-export function Timeline() {
+export const Timeline = memo(function Timeline() {
   const host = useHost();
-  const feed = useSnapshotValue((snapshot) => snapshot.feed);
+  const feed = useFeed();
   const selected = useSelection();
   const pending = useRef(false);
   function loadMore() {
@@ -57,13 +58,7 @@ export function Timeline() {
   }
   const isLoading = feed.status === "loading" && !feed.entries.length;
   return (
-    <>
-      <header
-        className="flex h-column-header shrink-0 items-center border-b border-border px-space-4"
-        data-tauri-drag-region
-      >
-        <h1 className="pointer-events-none text-xl font-bold text-foreground">Home</h1>
-      </header>
+    <Screen title="Home" label="Timeline">
       <Feed
         label="Timeline"
         items={feed.entries}
@@ -88,6 +83,6 @@ export function Timeline() {
           </div>
         )}
       </Feed>
-    </>
+    </Screen>
   );
-}
+});

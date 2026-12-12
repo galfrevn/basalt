@@ -1,4 +1,4 @@
-use basalt_model::{PostIdentifier, Snapshot};
+use basalt_model::{Layout, PostIdentifier, Snapshot};
 use tauri::{AppHandle, State};
 use tauri_plugin_opener::OpenerExt;
 
@@ -44,6 +44,11 @@ pub fn open(post: PostIdentifier, engine: State<'_, Core>, handle: AppHandle) ->
 #[tauri::command]
 pub fn set_theme(theme: String, engine: State<'_, Core>) -> Outcome {
     engine.set_theme(theme).map_err(describe)
+}
+
+#[tauri::command]
+pub fn set_layout(layout: Layout, engine: State<'_, Core>) -> Outcome {
+    engine.set_layout(layout).map_err(describe)
 }
 
 #[tauri::command]

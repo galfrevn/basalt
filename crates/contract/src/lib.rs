@@ -1,13 +1,19 @@
 #![deny(unused, dead_code)]
 
 mod address;
+pub mod bookmarks;
 mod contract;
+pub mod conversation;
 mod date;
 mod entities;
 mod entry;
 mod error;
+mod instructions;
+pub mod lists;
 mod media;
+pub mod notifications;
 mod post;
+pub mod profile;
 mod text;
 mod wire;
 
