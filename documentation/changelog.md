@@ -4,6 +4,9 @@
 
 - returning to a feed keeps your place: home, its tabs, profiles, lists, bookmarks,
   notifications and search go back to the row you left, and newer posts wait behind the pill
+- read a post's linked article inside the app with `Shift O`, Read here on its link card, or
+  Option-click on the link; it shows the title, author, date and reading time, copies as markdown,
+  and offers the browser when the page cannot be read
 - an optional assistant, off by default, explains a post, summarizes a conversation, translates a
   post and sums up what you missed, with a model on this mac or a remote provider whose key stays
   in the keychain and which is shown what it will receive before the first request

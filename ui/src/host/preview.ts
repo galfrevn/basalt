@@ -23,6 +23,7 @@ import {
   sampleReply,
   sampleSnapshot,
 } from "../preview/snapshot";
+import { isUnreadable, sampleArticle } from "../preview/article";
 import { createPreviewAssistant } from "../preview/assistant";
 import type { Transport } from "./transport";
 
@@ -429,6 +430,12 @@ export function createPreview(
     openLink: async (address) => {
       window.open(address, "_blank", "noopener,noreferrer");
     },
+    readArticle: async (address) => {
+      await wait(arrival);
+      if (isUnreadable(address)) throw "The site could not be reached.";
+      return sampleArticle(address);
+    },
+    exportArticle: async () => "Preview output",
     setTheme: async (theme) =>
       update({ ...current, preferences: { ...current.preferences, theme } }),
     setAccent: async (accent) =>
