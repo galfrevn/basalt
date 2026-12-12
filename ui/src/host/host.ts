@@ -119,6 +119,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
     selections.set(next);
   };
   const publish = (next: Snapshot) => {
+    const previouslyDisabled = snapshot.value.preferences.disabledPlugins;
     if (typeof document !== "undefined") {
       document.documentElement.dataset.accent = next.preferences.accent;
       document.documentElement.dataset.font = next.preferences.font;
@@ -132,7 +133,11 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       if (!isEnabled && record.activation) {
         record.activation.dispose();
         delete record.activation;
-      } else if (isEnabled && !record.activation) {
+      } else if (
+        isEnabled &&
+        !record.activation &&
+        previouslyDisabled.includes(record.plugin.identifier)
+      ) {
         const activation = start(record.plugin);
         if (activation) record.activation = activation;
       }

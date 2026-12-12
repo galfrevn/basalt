@@ -93,6 +93,25 @@ describe("host", () => {
     await host.start();
     expect(host.commands.list().some((item) => item.identifier === "optional.command")).toBe(false);
   });
+
+  test("a failed plugin is not restarted by unrelated snapshots", async () => {
+    const connection = createTransport();
+    const host = createHost(connection);
+    let attempts = 0;
+    host.activate([
+      definePlugin({
+        identifier: "broken",
+        title: "Broken",
+        setup: () => {
+          attempts += 1;
+          throw new Error("failed");
+        },
+      }),
+    ]);
+    await host.start();
+    connection.emit(snapshot);
+    expect(attempts).toBe(1);
+  });
   test("changing text size applies it and sends it to the core", async () => {
     const previous = globalThis.document;
     const root = { dataset: {} as Record<string, string> };
