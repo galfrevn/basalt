@@ -3,7 +3,7 @@ import { tokenize } from "./token";
 function Highlight({ text }: { text: string }) {
   const colors = {
     key: "text-link",
-    string: "text-tone-green",
+    string: "text-tone-green whitespace-pre-wrap",
     number: "text-warning",
     literal: "text-tone-pink",
     punctuation: "text-secondary",

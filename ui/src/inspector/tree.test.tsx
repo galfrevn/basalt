@@ -16,3 +16,8 @@ test("expanded json retains commas between object and array members", () => {
   const text = markup.replace(/<[^>]+>/g, "").replaceAll("&quot;", '"');
   expect(JSON.parse(text)).toEqual(value);
 });
+
+test("json string tokens retain repeated spaces when rendered", () => {
+  const markup = renderToStaticMarkup(<Tree value={{ text: "one  two" }} />);
+  expect(markup).toContain('class="text-tone-green whitespace-pre-wrap">&quot;one  two&quot;');
+});
