@@ -1,3 +1,4 @@
+pub(crate) mod conversation;
 pub(crate) mod entities;
 pub(crate) mod lenient;
 pub(crate) mod media;

@@ -1,0 +1,171 @@
+{
+  "data": {
+    "threaded_conversation_with_injections_v2": {
+      "id": "UmFua2VkUmVwbGllc1Byb2R1Y3QtVGltZWxpbmU=",
+      "instructions": [
+        {
+          "__typename": "TimelineAddToModule",
+          "module_entry_id": "conversationthread-1910000000000000010",
+          "prepend": false,
+          "module_items": [
+            {
+              "entry_id": "conversationthread-1910000000000000010-tweet-1910000000000000012",
+              "item": {
+                "__typename": "TimelineTimelineItem",
+                "client_event_info": {
+                  "component": "tweet",
+                  "details": {
+                    "conversation_details": {
+                      "conversation_section": "HighQuality"
+                    },
+                    "timelines_details": {
+                      "controller_data": "DAACDAAEDAABCgABAAAAAAAAAAEKAAIAAAAAAAAAAAoAAwAAAAAAAAAAAAAA"
+                    }
+                  },
+                  "element": "tweet"
+                },
+                "content": {
+                  "__isTimelineTimelineItemContent": "TimelineTweet",
+                  "__typename": "TimelineTweet",
+                  "display_type": "Tweet",
+                  "tweet_results": {
+                    "id": "VHdlZXQ6MTkxMDAwMDAwMDAwMDAwMDAxMg==",
+                    "rest_id": "1910000000000000012",
+                    "result": {
+                      "__isTweetResult": "Tweet",
+                      "__typename": "Tweet",
+                      "cashtag_attachments": [],
+                      "conversation_muted": false,
+                      "core": {
+                        "user_results": {
+                          "id": "VXNlcjo0MTAwMDAwMDAz",
+                          "result": {
+                            "__typename": "User",
+                            "id": "VXNlcjo0MTAwMDAwMDAz",
+                            "rest_id": "4100000003",
+                            "avatar": {
+                              "image_url": "https://media.example.com/profile/catoreyes_normal.jpg"
+                            },
+                            "core": {
+                              "name": "Cato Reyes",
+                              "screen_name": "catoreyes"
+                            },
+                            "follow_request_sent": false,
+                            "is_following": false,
+                            "parody_commentary_fan_label": "None",
+                            "privacy": {
+                              "protected": false
+                            },
+                            "profile_image_shape": "Circle",
+                            "relationship_counts": {
+                              "followers": 800,
+                              "following": 200
+                            },
+                            "verification": {
+                              "is_blue_verified": false
+                            }
+                          }
+                        }
+                      },
+                      "counts": {
+                        "favorite_count": 12,
+                        "quote_count": 0,
+                        "reply_count": 0,
+                        "retweet_count": 1,
+                        "bookmark_count": 0
+                      },
+                      "details": {
+                        "cashtag_entities": [],
+                        "created_at_ms": 1765400000000,
+                        "display_text_range": [0, 27],
+                        "full_text": "The section on lichens too.",
+                        "hashtag_entities": [],
+                        "smarttags": []
+                      },
+                      "edit_control": {
+                        "__typename": "EditControlInitial",
+                        "edit_tweet_ids": ["1910000000000000012"],
+                        "editable_until_msecs": "1765403600000",
+                        "edits_remaining": "5",
+                        "is_edit_eligible": false
+                      },
+                      "id": "VHdlZXQ6MTkxMDAwMDAwMDAwMDAwMDAxMg==",
+                      "is_translatable": false,
+                      "legacy": {
+                        "conversation_id_str": "1910000000000000001",
+                        "lang": "en",
+                        "possibly_sensitive": false
+                      },
+                      "media_entities2": [],
+                      "mention_entities": [],
+                      "perspective": {
+                        "bookmarked": false,
+                        "favorited": false,
+                        "retweeted": false
+                      },
+                      "quick_promote_eligibility": {
+                        "eligibility": "IneligibleNotProfessional"
+                      },
+                      "rest_id": "1910000000000000012",
+                      "unmention_data": {
+                        "id": "VW5tZW50aW9uRGF0YToxOTEwMDAwMDAwMDAwMDAwMDEy"
+                      },
+                      "url_entities": [],
+                      "views": {
+                        "count": "340"
+                      },
+                      "reply_to_results": {
+                        "__typename": "Tweet",
+                        "id": "VHdlZXQ6MTkxMDAwMDAwMDAwMDAwMDAxMQ==",
+                        "rest_id": "1910000000000000011"
+                      },
+                      "reply_to_user_results": {
+                        "id": "VXNlcjo0MTAwMDAwMDAy",
+                        "rest_id": "4100000002",
+                        "result": {
+                          "__typename": "User",
+                          "core": {
+                            "screen_name": "brookfern"
+                          },
+                          "id": "VXNlcjo0MTAwMDAwMDAy",
+                          "rest_id": "4100000002"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "entry_id": "conversationthread-1910000000000000010-cursor-showmore-19100000000000000109",
+              "item": {
+                "__typename": "TimelineTimelineItem",
+                "client_event_info": {
+                  "component": "cursor",
+                  "details": {
+                    "conversation_details": {
+                      "conversation_section": "HighQuality"
+                    },
+                    "timelines_details": {
+                      "controller_data": "DAACDAAEDAABCgABAAAAAAAAAAEKAAIAAAAAAAAAAAoAAwAAAAAAAAAAAAAA"
+                    }
+                  },
+                  "element": "tweet"
+                },
+                "content": {
+                  "__isTimelineTimelineItemContent": "TimelineTimelineCursor",
+                  "__typename": "TimelineTimelineCursor",
+                  "cursor_type": "ShowMore",
+                  "display_treatment": {
+                    "action_text": "Show replies"
+                  },
+                  "value": "DAACShowMoreThread0002"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
