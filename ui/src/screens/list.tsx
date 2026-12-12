@@ -3,7 +3,7 @@ import { List as ListIcon } from "lucide-react";
 import { Skeleton } from "@/components/arc/skeleton/skeleton";
 import { SizedImage } from "@/components/image";
 import { useSnapshotValue } from "@/host/context";
-import { columnWidth } from "@/styles/images";
+import { widestPane } from "@/styles/images";
 import { compactNumber } from "@/timeline/number";
 import { Timeline } from "@/timeline/timeline";
 import { Empty } from "./empty";
@@ -17,7 +17,6 @@ function ListHeader({ list }: { list: List }) {
     list.members === null ? null : count(list.members, "member"),
     list.followers === null ? null : count(list.followers, "follower"),
   ].filter((part): part is string => part !== null);
-  const width = useSnapshotValue((snapshot) => columnWidth[snapshot.preferences.layout.width]);
   return (
     <div className="border-b border-border">
       <div className="relative aspect-profile-banner overflow-hidden bg-surface-muted">
@@ -25,7 +24,7 @@ function ListHeader({ list }: { list: List }) {
           <SizedImage
             className="size-full object-cover"
             address={list.banner}
-            size={width}
+            size={widestPane()}
             alt=""
           />
         )}

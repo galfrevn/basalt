@@ -18,8 +18,9 @@ larger than the pixels they covered, and every launch fetched them again from th
   from the slot: avatars and thumbnails use their token sizes, mirrored in
   `ui/src/styles/images.ts` and checked against `globals.css` by a test; photos and posters use the
   length that covers their grid cell with `object-fit: cover`, measured against the column width,
-  which is an upper bound of the media box in every context, so a slot is never under-served. The
-  viewer asks for the photo's natural size.
+  which is an upper bound of the media box in every context, so a slot is never under-served.
+  Profile and list banners span the content area, which grows with the window, so they ask for
+  the screen width, the widest that area can be. The viewer asks for the photo's natural size.
 - In the app the address becomes `media://localhost/?address=…&size=…&density=…`, served by a
   Tauri asynchronous URI scheme. In the browser preview, which has no Tauri, it stays the plain
   address.
