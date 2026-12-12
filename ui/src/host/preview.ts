@@ -1,5 +1,11 @@
 import { isSameSurface, surfaceKey, type Feed, type Session, type Snapshot } from "@basalt/sdk";
-import { sampleEntries, sampleNextPage, sampleSnapshot } from "../preview/snapshot";
+import {
+  sampleEntries,
+  sampleNextMentions,
+  sampleNextNotifications,
+  sampleNextPage,
+  sampleSnapshot,
+} from "../preview/snapshot";
 import type { Transport } from "./transport";
 
 const arrival = 400;
@@ -49,7 +55,12 @@ export function createPreview(session: Session = "signedIn"): Transport {
       await wait(600);
       if (!isSameSurface(current.surface, surface)) return;
       page += 1;
-      const more = sampleNextPage(page);
+      const more =
+        surface.kind === "notifications"
+          ? surface.tab === "mentions"
+            ? sampleNextMentions(page)
+            : sampleNextNotifications(page)
+          : sampleNextPage(page);
       update({
         ...current,
         feed: { ...current.feed, status: "ready", entries: [...current.feed.entries, ...more] },

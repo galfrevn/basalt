@@ -27,3 +27,6 @@
 - home has for you and following tabs, switched from the app with `<` and `>`; names, avatars,
   mentions and posts open inside the app, the browser stays one `o` away, and the last eight
   feeds are kept so going back is instant
+- notifications with all and mentions tabs: likes, reposts and new followers arrive as rows with
+  their people and the post they touched, mentions open as full posts, and the mentions tab keeps
+  its own empty state

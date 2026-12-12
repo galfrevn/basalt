@@ -6,6 +6,7 @@ import type {
   Filtered,
   Fragment,
   Media,
+  NotificationKind,
   Post,
   Snapshot,
   Surface,
@@ -28,6 +29,7 @@ function person(handle: string, name: string, avatar: number | null, isVerified 
 }
 
 const people = {
+  reader: person("quietreader", "Quiet Reader", 33),
   mara: person("maravale", "Mara Vale", 5, true),
   ellis: person("ellisreed", "Ellis Reed", 12),
   noa: person("noawells", "Noa Wells", 32, true),
@@ -134,6 +136,270 @@ function entry(post: Post, repostedBy: Author | null = null, isPromoted = false)
     isPromoted,
     line: null,
   };
+}
+
+type NotificationDraft = {
+  identifier: string;
+  kind: NotificationKind;
+  people: Author[];
+  peopleCount: number;
+  message: string;
+  age: number;
+  post?: Post | null;
+  target?: string | null;
+};
+
+function notification(draft: NotificationDraft, now: number): Entry {
+  return {
+    kind: "notification",
+    identifier: draft.identifier,
+    notification: {
+      identifier: draft.identifier,
+      kind: draft.kind,
+      people: draft.people,
+      peopleCount: draft.peopleCount,
+      message: draft.message ? [text(draft.message)] : [],
+      createdAt: new Date(now - draft.age).toISOString(),
+      post: draft.post ?? null,
+      target: draft.target ?? null,
+    },
+  };
+}
+
+function sampleNotifications(now: number): Entry[] {
+  const liked = compose(
+    {
+      identifier: "notified-liked",
+      author: people.reader,
+      age: 5 * day,
+      text: [text("A quiet morning with the feed and the notifications off.")],
+      counts: counts(2, 6, 54, 1200),
+    },
+    now,
+  );
+  const reposted = compose(
+    {
+      identifier: "notified-reposted",
+      author: people.reader,
+      age: 2 * day,
+      text: [text("Slow software is a feature, not a limitation.")],
+      counts: counts(8, 21, 340, 8900),
+    },
+    now,
+  );
+  const quoting = compose(
+    {
+      identifier: "notified-quoting",
+      author: people.sage,
+      age: 2 * hour,
+      text: [text("Saving this line for later. It describes the whole design brief.")],
+      quote: liked,
+      counts: counts(3, 9, 88, 2400),
+    },
+    now,
+  );
+  return [
+    notification(
+      {
+        identifier: "notification-liked",
+        kind: "liked",
+        people: [
+          people.mara,
+          people.ellis,
+          people.noa,
+          people.rowan,
+          people.kit,
+          people.remy,
+          people.sage,
+          people.tess,
+        ],
+        peopleCount: 24,
+        message: "Mara Vale and 23 others liked your post",
+        age: 4 * minute,
+        post: liked,
+        target: liked.permalink,
+      },
+      now,
+    ),
+    notification(
+      {
+        identifier: "notification-followed",
+        kind: "followed",
+        people: [people.ari, people.zoe],
+        peopleCount: 2,
+        message: "Ari Lane and Zoë Ångström followed you",
+        age: 22 * minute,
+      },
+      now,
+    ),
+    notification(
+      {
+        identifier: "notification-reposted",
+        kind: "reposted",
+        people: [people.jules],
+        peopleCount: 1,
+        message: "Jules Hart reposted your post",
+        age: 51 * minute,
+        post: reposted,
+        target: reposted.permalink,
+      },
+      now,
+    ),
+    notification(
+      {
+        identifier: "notification-quoted",
+        kind: "quoted",
+        people: [people.sage],
+        peopleCount: 1,
+        message: "Sage Wynn quoted your post",
+        age: 2 * hour,
+        post: quoting,
+        target: quoting.permalink,
+      },
+      now,
+    ),
+    notification(
+      {
+        identifier: "notification-milestone",
+        kind: "other",
+        people: [],
+        peopleCount: 0,
+        message: "Your account reached a small milestone. Thanks for reading.",
+        age: 5 * hour,
+      },
+      now,
+    ),
+    entry(
+      compose(
+        {
+          identifier: "notified-mention",
+          author: people.ines,
+          age: 7 * hour,
+          text: [
+            text("A note for "),
+            mention(people.reader),
+            text(" about the reading list: it is the quietest thing I use."),
+          ],
+          counts: counts(2, 4, 38, 900),
+        },
+        now,
+      ),
+    ),
+  ];
+}
+
+function sampleMentions(now: number): Entry[] {
+  return [
+    entry(
+      compose(
+        {
+          identifier: "mention-note",
+          author: people.ines,
+          age: 7 * hour,
+          text: [
+            text("A note for "),
+            mention(people.reader),
+            text(" about the reading list: it is the quietest thing I use."),
+          ],
+          counts: counts(2, 4, 38, 900),
+        },
+        now,
+      ),
+    ),
+    entry(
+      compose(
+        {
+          identifier: "mention-question",
+          author: people.ottoline,
+          age: 15 * hour,
+          text: [
+            text("A question from "),
+            mention(people.reader),
+            text(" that deserves a longer answer than office hours allows."),
+          ],
+          counts: counts(6, 12, 210, 5400),
+        },
+        now,
+      ),
+    ),
+    entry(
+      compose(
+        {
+          identifier: "mention-photo",
+          author: people.bartholomew,
+          age: 2 * day,
+          text: [
+            text("The cups arrived this morning. Thank you, "),
+            mention(people.reader),
+            text("."),
+          ],
+          media: [photo("notifiedcups", 1400, 1000, "Row of glazed cups on a wooden table")],
+          counts: counts(4, 25, 640, 12000),
+        },
+        now,
+      ),
+    ),
+  ];
+}
+
+export function sampleNextNotifications(page: number, now = Date.now()): Entry[] {
+  const kinds: NotificationKind[] = ["liked", "followed", "reposted", "other"];
+  return kinds.map((kind, position) =>
+    notification(
+      {
+        identifier: `notification-page-${page}-${kind}`,
+        kind,
+        people:
+          kind === "followed" ? [people.tess, people.remy] : kind === "other" ? [] : [people.jules],
+        peopleCount: kind === "followed" ? 2 : kind === "other" ? 0 : 1,
+        message:
+          kind === "liked"
+            ? "Jules Hart and 11 others liked your post"
+            : kind === "followed"
+              ? "Tess Grove and Remy Moss followed you"
+              : kind === "reposted"
+                ? "Jules Hart reposted your post"
+                : "A new reading summary is ready for you.",
+        age: (8 + page * 3 + position) * hour,
+        post:
+          kind === "liked" || kind === "reposted"
+            ? compose(
+                {
+                  identifier: `notification-page-post-${page}-${kind}`,
+                  author: people.reader,
+                  age: (2 + page) * day,
+                  text: [text("A small note on reading slowly, written in one sitting.")],
+                  counts: counts(1, 3, 28, 700),
+                },
+                now,
+              )
+            : null,
+      },
+      now,
+    ),
+  );
+}
+
+export function sampleNextMentions(page: number, now = Date.now()): Entry[] {
+  const authors = [people.kit, people.zoe, people.remy, people.sage];
+  return authors.map((author, position) =>
+    entry(
+      compose(
+        {
+          identifier: `mention-page-${page}-${position}`,
+          author,
+          age: (2 + page) * day + position * hour,
+          text: [
+            text("A longer reply for "),
+            mention(people.reader),
+            text(" about the quietest parts of the reading list."),
+          ],
+          counts: counts(position + 1, position * 3, 40 + position * 17, 900 + page * 120),
+        },
+        now,
+      ),
+    ),
+  );
 }
 
 const fullLength =
@@ -606,6 +872,8 @@ function surfaceSeed(surface: Surface): number {
 }
 
 export function sampleEntries(surface: Surface, now = Date.now()): Entry[] {
+  if (surface.kind === "notifications")
+    return surface.tab === "mentions" ? sampleMentions(now) : sampleNotifications(now);
   const entries = timeline(now);
   if (surface.kind === "home" && surface.tab === "forYou") return entries;
   const offset = surfaceSeed(surface) % entries.length;
