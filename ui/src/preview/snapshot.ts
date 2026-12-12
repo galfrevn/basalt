@@ -1274,6 +1274,8 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
       textSize: "medium",
       disabledPlugins: [],
       isBridgeEnabled: false,
+      hiddenPosts: [],
+      mutedHandles: [],
       layout: {
         isSidebarCollapsed: false,
         width: "comfortable",

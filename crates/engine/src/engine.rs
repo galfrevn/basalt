@@ -232,6 +232,18 @@ impl<S: Site, R: Runtime> Engine<S, R> {
             .update(|state| state.rules.set_words(source, words));
     }
 
+    pub fn set_hidden(&self, identifier: String, is_hidden: bool) -> Result<(), EngineError> {
+        Ok(self
+            .shared
+            .update(|state| state.set_hidden(identifier, is_hidden))?)
+    }
+
+    pub fn set_muted(&self, handle: String, is_muted: bool) -> Result<(), EngineError> {
+        Ok(self
+            .shared
+            .update(|state| state.set_muted(handle, is_muted))?)
+    }
+
     pub fn resize(&self) -> Result<(), EngineError> {
         self.shared.place()
     }

@@ -71,6 +71,10 @@ function chord(modifiers: ReadonlySet<Modifier>, key: string): string {
 }
 
 export function parseKeys(text: string): string {
+  return text.split(" ").map(parseChord).join(" ");
+}
+
+function parseChord(text: string): string {
   const parts = text.split("+");
   const written = parts.pop() ?? "";
   const modifiers = new Set<Modifier>();

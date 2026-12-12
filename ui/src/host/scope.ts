@@ -79,6 +79,12 @@ export function createScope(plugin: Plugin, services: Services): Scope {
       },
     },
     filter: {
+      setHidden: async (post, isHidden) => {
+        if (!isStopped) await host.filter.setHidden(post, isHidden);
+      },
+      setMuted: async (handle, isMuted) => {
+        if (!isStopped) await host.filter.setMuted(handle, isMuted);
+      },
       contribute(words) {
         if (isStopped) return inactive();
         const contribution = [...words];
@@ -118,6 +124,12 @@ export function createScope(plugin: Plugin, services: Services): Scope {
       },
       toTop: () => {
         if (!isStopped) host.feed.toTop();
+      },
+      page: (direction) => {
+        if (!isStopped) host.feed.page(direction);
+      },
+      toBottom: () => {
+        if (!isStopped) host.feed.toBottom();
       },
     },
     media: {

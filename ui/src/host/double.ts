@@ -14,6 +14,8 @@ export const snapshot: Snapshot = {
     textSize: "medium",
     disabledPlugins: [],
     isBridgeEnabled: false,
+    hiddenPosts: [],
+    mutedHandles: [],
     layout: {
       isSidebarCollapsed: false,
       width: "comfortable",
@@ -56,6 +58,8 @@ export interface TransportDouble extends Transport {
   readonly words: Map<string, readonly string[]>;
   readonly layouts: Layout[];
   readonly acted: Action[];
+  readonly hidden: [string, boolean][];
+  readonly muted: [string, boolean][];
   emit(next: Snapshot): void;
 }
 
@@ -64,12 +68,16 @@ export function createTransport(): TransportDouble {
   const layouts: Layout[] = [];
   const opened: Surface[] = [];
   const acted: Action[] = [];
+  const hidden: [string, boolean][] = [];
+  const muted: [string, boolean][] = [];
   const listeners = new Set<(next: Snapshot) => void>();
   return {
     words,
     layouts,
     opened,
     acted,
+    hidden,
+    muted,
     emit: (next) => listeners.forEach((listener) => listener(next)),
     snapshot: async () => snapshot,
     listen: async (listener) => {
@@ -102,6 +110,12 @@ export function createTransport(): TransportDouble {
     setWords: async (source, list) => {
       if (list.length === 0) words.delete(source);
       else words.set(source, list);
+    },
+    setHidden: async (post, isHidden) => {
+      hidden.push([post, isHidden]);
+    },
+    setMuted: async (handle, isMuted) => {
+      muted.push([handle, isMuted]);
     },
   };
 }

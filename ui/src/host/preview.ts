@@ -111,6 +111,7 @@ function wait(duration: number): Promise<void> {
 export function createPreview(session: Session = "signedIn"): Transport {
   let current = { ...sampleSnapshot(), session };
   const feeds = new Map<string, Feed>([[surfaceKey(current.surface), current.feed]]);
+  const simulatedHidden = new Map<string, { entry: Entry; position: number; surface: string }>();
   const pages = new Map<string, number>();
   const listeners = new Set<(snapshot: Snapshot) => void>();
   let sequence = 0;
@@ -271,5 +272,51 @@ export function createPreview(session: Session = "signedIn"): Transport {
     setLayout: async (layout) =>
       update({ ...current, preferences: { ...current.preferences, layout } }),
     setWords: async () => {},
+    setHidden: async (identifier, isHidden) => {
+      const hiddenPosts = current.preferences.hiddenPosts.filter((item) => item !== identifier);
+      if (isHidden) hiddenPosts.push(identifier);
+      const preferences = { ...current.preferences, hiddenPosts };
+      const surface = surfaceKey(current.surface);
+      let feed = current.feed;
+      if (isHidden) {
+        const position = feed.entries.findIndex(
+          (entry) => entry.kind === "post" && entry.post.identifier === identifier,
+        );
+        const entry = feed.entries[position];
+        if (entry) {
+          simulatedHidden.set(identifier, { entry, position, surface });
+          feed = {
+            ...feed,
+            entries: feed.entries.filter((_, index) => index !== position),
+            filtered: [...feed.filtered, { entry, reason: { kind: "hidden" } }],
+          };
+        }
+      } else {
+        const saved = simulatedHidden.get(identifier);
+        if (saved) {
+          const original = feeds.get(saved.surface);
+          if (original) {
+            const entries = [...original.entries];
+            entries.splice(saved.position, 0, saved.entry);
+            const restored = {
+              ...original,
+              entries,
+              filtered: original.filtered.filter((item) => item.entry !== saved.entry),
+            };
+            feeds.set(saved.surface, restored);
+            if (saved.surface === surface) feed = restored;
+          }
+          simulatedHidden.delete(identifier);
+        }
+      }
+      update({ ...current, preferences, feed });
+    },
+    setMuted: async (handle, isMuted) => {
+      handle = handle.toLowerCase();
+      const mutedHandles = current.preferences.mutedHandles.filter((item) => item !== handle);
+      if (isMuted) mutedHandles.push(handle);
+      const preferences = { ...current.preferences, mutedHandles };
+      update({ ...current, preferences });
+    },
   };
 }

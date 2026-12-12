@@ -89,6 +89,8 @@ fn main() {
             commands::regenerate_bridge_token,
             commands::set_layout,
             commands::set_words,
+            commands::set_hidden,
+            commands::set_muted,
             commands::capture,
         ])
         .on_window_event(|window, event| {

@@ -9,6 +9,7 @@ import { media } from "./media";
 import { navigation } from "./navigation";
 import { palette } from "./palette";
 import { panels } from "./panels";
+import { quiet } from "./quiet";
 import { search } from "./search";
 import { share } from "./share";
 import { tabs } from "./tabs";
@@ -26,4 +27,5 @@ export const plugins: readonly Plugin[] = [
   bridge,
   layout,
   panels,
+  quiet,
 ];

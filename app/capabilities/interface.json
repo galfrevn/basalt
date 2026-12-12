@@ -23,6 +23,8 @@
     "allow-set-bridge-enabled",
     "allow-regenerate-bridge-token",
     "allow-set-layout",
-    "allow-set-words"
+    "allow-set-words",
+    "allow-set-hidden",
+    "allow-set-muted"
   ]
 }

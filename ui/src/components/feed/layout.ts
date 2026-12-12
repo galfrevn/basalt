@@ -53,6 +53,17 @@ export function indexAt(starts: readonly number[], offset: number): number {
   return Math.max(0, low);
 }
 
+export function firstFullyVisible(starts: readonly number[], top: number, height: number): number {
+  if (starts.length < 2) return -1;
+  const anchor = indexAt(starts, top);
+  const first = (starts[anchor] ?? 0) < top ? anchor + 1 : anchor;
+  for (let index = first; index < starts.length - 1; index++) {
+    if ((starts[index + 1] ?? Infinity) <= top + height) return index;
+    if ((starts[index] ?? Infinity) >= top + height) break;
+  }
+  return anchor;
+}
+
 export function spanOf(
   starts: readonly number[],
   top: number,

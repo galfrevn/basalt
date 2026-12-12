@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { definePlugin } from "@basalt/sdk";
+import { destinations } from "../../../plugins/destinations";
+import { navigation } from "../../../plugins/navigation";
+import { tabs } from "../../../plugins/tabs";
 
 import { createTransport } from "./double";
 import { createHost } from "./host";
@@ -9,6 +12,7 @@ interface Pressed {
   readonly key: string;
   readonly metaKey?: boolean;
   readonly shiftKey?: boolean;
+  readonly repeat?: boolean;
 }
 
 function press(target: EventTarget, pressed: Pressed): Event {
@@ -51,6 +55,186 @@ function recording() {
 }
 
 describe("keyboard", () => {
+  test("repeated keydowns neither run shortcuts nor complete a sequence", () => {
+    const { host, runs, target, keyboard } = recording();
+    host.activate([navigation]);
+    press(target, { key: "j", repeat: true });
+    expect(runs).toEqual([]);
+    press(target, { key: "g" });
+    press(target, { key: "g", repeat: true });
+    expect(host.feed.request).toBe(0);
+    expect(host.pendingKeys.value).toBe("g");
+    press(target, { key: "g" });
+    expect(host.feed.request).toBe(1);
+    keyboard.dispose();
+  });
+  test("the tab aliases select the next and previous tabs", () => {
+    const host = createHost(createTransport());
+    host.activate([tabs]);
+    const target = new EventTarget();
+    const keyboard = installKeyboard(host, target);
+    press(target, { key: "n" });
+    expect(host.navigation.current.surface).toEqual({ kind: "home", tab: "following" });
+    press(target, { key: "p" });
+    expect(host.navigation.current.surface).toEqual({ kind: "home", tab: "forYou" });
+    keyboard.dispose();
+  });
+
+  test("the newest posts alias works on home only", () => {
+    const host = createHost(createTransport());
+    host.activate([navigation]);
+    const target = new EventTarget();
+    const keyboard = installKeyboard(host, target);
+    press(target, { key: "u" });
+    expect(host.feed.request).toBe(1);
+    host.navigation.go("bookmarks");
+    press(target, { key: "u" });
+    expect(host.feed.request).toBe(1);
+    keyboard.dispose();
+  });
+
+  test("the top sequence reveals the top of the current feed", () => {
+    const host = createHost(createTransport());
+    host.activate([navigation]);
+    const target = new EventTarget();
+    const keyboard = installKeyboard(host, target);
+    press(target, { key: "g" });
+    press(target, { key: "g" });
+    expect(host.feed.request).toBe(1);
+    keyboard.dispose();
+  });
+
+  test("opening the palette cancels a pending sequence", () => {
+    const { host, target, keyboard } = recording();
+    host.activate([destinations]);
+    press(target, { key: "g" });
+    host.palette.toggle();
+    press(target, { key: "h" });
+    expect(host.pendingKeys.value).toBeNull();
+    host.palette.close();
+    press(target, { key: "n" });
+    expect(host.navigation.current.destination).toBe("home");
+    keyboard.dispose();
+  });
+
+  test("escape clears the selection when there is no page to go back to", () => {
+    const host = createHost(createTransport());
+    host.activate([destinations]);
+    host.selection.set("post");
+    const target = new EventTarget();
+    const keyboard = installKeyboard(host, target);
+    press(target, { key: "Escape" });
+    expect(host.selection.current).toBeNull();
+    keyboard.dispose();
+  });
+  test("a destination sequence opens its destination", () => {
+    const host = createHost(createTransport());
+    host.activate([destinations]);
+    const target = new EventTarget();
+    const keyboard = installKeyboard(host, target);
+    press(target, { key: "g" });
+    press(target, { key: "n" });
+    expect(host.navigation.current.destination).toBe("notifications");
+    keyboard.dispose();
+  });
+  test("a sequence runs only after its two keys are pressed", () => {
+    const { host, runs, target, keyboard } = recording();
+    host.activate([
+      definePlugin({
+        identifier: "sequence",
+        title: "Sequence",
+        setup(context) {
+          context.commands.register({
+            identifier: "home",
+            title: "Home",
+            keys: ["g h"],
+            run: () => void runs.push("home"),
+          });
+        },
+      }),
+    ]);
+    expect(press(target, { key: "g" }).defaultPrevented).toBe(true);
+    expect(runs).toEqual([]);
+    press(target, { key: "h" });
+    expect(runs).toEqual(["home"]);
+    keyboard.dispose();
+  });
+
+  test("a mismatched second key can still run its own command", () => {
+    const { host, runs, target, keyboard } = recording();
+    host.activate([
+      definePlugin({
+        identifier: "sequence",
+        title: "Sequence",
+        setup(context) {
+          context.commands.register({
+            identifier: "home",
+            title: "Home",
+            keys: ["g h"],
+            run: () => void runs.push("home"),
+          });
+        },
+      }),
+    ]);
+    press(target, { key: "g" });
+    press(target, { key: "j" });
+    expect(runs).toEqual(["next"]);
+    keyboard.dispose();
+  });
+
+  test("a pending sequence expires before a later second key", async () => {
+    const { host, runs, target, keyboard } = recording();
+    host.activate([
+      definePlugin({
+        identifier: "sequence",
+        title: "Sequence",
+        setup(context) {
+          context.commands.register({
+            identifier: "home",
+            title: "Home",
+            keys: ["g h"],
+            run: () => void runs.push("home"),
+          });
+        },
+      }),
+    ]);
+    press(target, { key: "g" });
+    expect(host.pendingKeys.value).toBe("g");
+    await Bun.sleep(1100);
+    expect(host.pendingKeys.value).toBeNull();
+    press(target, { key: "h" });
+    expect(runs).toEqual([]);
+    keyboard.dispose();
+  });
+
+  test("a single key and a sequence cannot claim the same prefix", () => {
+    const reports: string[] = [];
+    const host = createHost(createTransport(), (message) => reports.push(message));
+    host.activate([
+      definePlugin({
+        identifier: "conflicts",
+        title: "Conflicts",
+        setup(context) {
+          context.commands.register({
+            identifier: "single",
+            title: "Single",
+            keys: ["g"],
+            run: () => {},
+          });
+          context.commands.register({
+            identifier: "sequence",
+            title: "Sequence",
+            keys: ["g h"],
+            run: () => {},
+          });
+        },
+      }),
+    ]);
+    expect(host.commands.bound("g")?.identifier).toBe("single");
+    expect(host.commands.bound("g h")).toBeUndefined();
+    expect(reports).toHaveLength(1);
+  });
+
   test("single key shortcuts do not run while the palette is open", () => {
     const { host, runs, target, keyboard } = recording();
     host.palette.toggle();

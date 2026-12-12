@@ -1,17 +1,34 @@
-import { Fragment, useId } from "react";
+import { Fragment, useId, useState } from "react";
 import { Dialog, DialogContent } from "@/components/arc/dialog/dialog";
+import { Input } from "@/components/arc/input/input";
 import { Kbd } from "@/components/arc/kbd/kbd";
 import type { ListedCommand } from "@/host/commands";
 import { useHost, usePanel } from "@/host/context";
 import { useReturnFocus } from "./focus";
 
-function groupCommands(commands: readonly ListedCommand[]) {
+export function shortcutGroups(commands: readonly ListedCommand[], query: string) {
   const groups = new Map<string, ListedCommand[]>();
+  const search = query.trim().toLowerCase();
   for (const command of commands) {
     if (!command.keys.length) continue;
+    if (
+      ![command.title, command.group, ...command.keys].some((value) =>
+        value.toLowerCase().includes(search),
+      )
+    )
+      continue;
     groups.set(command.group, [...(groups.get(command.group) ?? []), command]);
   }
   return [...groups].map(([title, grouped]) => ({ title, commands: grouped }));
+}
+
+export function ShortcutKeys({ shortcut }: { shortcut: string }) {
+  return shortcut.split(" ").map((chord, position) => (
+    <Fragment key={`${position}:${chord}`}>
+      {position > 0 && <span className="text-xs text-muted">then</span>}
+      <Kbd keys={chord} />
+    </Fragment>
+  ));
 }
 
 function ShortcutGroup({ title, commands }: { title: string; commands: readonly ListedCommand[] }) {
@@ -32,7 +49,7 @@ function ShortcutGroup({ title, commands }: { title: string; commands: readonly 
               {command.keys.map((key, position) => (
                 <Fragment key={key}>
                   {position > 0 && <span>or</span>}
-                  <Kbd keys={key} />
+                  <ShortcutKeys shortcut={key} />
                 </Fragment>
               ))}
             </dd>
@@ -47,6 +64,7 @@ export function Shortcuts() {
   const host = useHost();
   const focus = useReturnFocus();
   const panel = usePanel();
+  const [query, setQuery] = useState("");
   return (
     <Dialog
       open={panel === "shortcuts"}
@@ -59,8 +77,13 @@ export function Shortcuts() {
         title="Shortcuts"
         description="Move through your timeline without leaving the keyboard."
       >
-        <div className="flex flex-col gap-space-6">
-          {groupCommands(host.commands.list()).map((group) => (
+        <Input
+          label="Filter shortcuts"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+        <div className="mt-space-6 grid grid-cols-1 gap-space-6 sm:grid-cols-2">
+          {shortcutGroups(host.commands.list(), query).map((group) => (
             <ShortcutGroup key={group.title} title={group.title} commands={group.commands} />
           ))}
         </div>

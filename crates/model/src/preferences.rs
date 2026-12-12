@@ -19,6 +19,10 @@ pub struct Preferences {
     #[serde(default)]
     pub is_bridge_enabled: bool,
     #[serde(default)]
+    pub hidden_posts: Vec<String>,
+    #[serde(default)]
+    pub muted_handles: Vec<String>,
+    #[serde(default)]
     pub layout: Layout,
 }
 
@@ -31,6 +35,8 @@ impl Default for Preferences {
             text_size: default_text_size(),
             disabled_plugins: Vec::new(),
             is_bridge_enabled: false,
+            hidden_posts: Vec::new(),
+            muted_handles: Vec::new(),
             layout: Layout::default(),
         }
     }

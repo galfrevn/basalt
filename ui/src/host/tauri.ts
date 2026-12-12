@@ -25,4 +25,6 @@ export const tauri: Transport = {
   regenerateBridgeToken: () => invoke("regenerate_bridge_token"),
   setLayout: (layout) => invoke("set_layout", { layout }),
   setWords: (source, words) => invoke("set_words", { source, words }),
+  setHidden: (identifier, isHidden) => invoke("set_hidden", { identifier, isHidden }),
+  setMuted: (handle, isMuted) => invoke("set_muted", { handle, isMuted }),
 };

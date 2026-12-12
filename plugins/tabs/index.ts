@@ -17,13 +17,13 @@ export const tabs = definePlugin({
     context.commands.register({
       identifier: "tab.previous",
       title: "Previous tab",
-      keys: ["<"],
+      keys: ["<", "p"],
       run: () => step(context, -1),
     });
     context.commands.register({
       identifier: "tab.next",
       title: "Next tab",
-      keys: [">"],
+      keys: [">", "n"],
       run: () => step(context, 1),
     });
   },

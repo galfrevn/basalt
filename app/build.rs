@@ -17,6 +17,8 @@ const COMMANDS: &[&str] = &[
     "regenerate_bridge_token",
     "set_layout",
     "set_words",
+    "set_hidden",
+    "set_muted",
     "capture",
 ];
 

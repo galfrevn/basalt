@@ -12,6 +12,7 @@ export interface Commands {
   register(command: Command, group: string): Disposable;
   find(identifier: string): ListedCommand | undefined;
   bound(chord: string): ListedCommand | undefined;
+  hasPrefix(prefix: string): boolean;
   list(): readonly ListedCommand[];
 }
 
@@ -35,7 +36,11 @@ export function createCommands(report: Report): Commands {
         ignore(problem(cause));
         continue;
       }
-      const holder = accepted.has(chord) ? command.identifier : bindings.get(chord);
+      const conflict = (existing: string) =>
+        existing === chord || existing.startsWith(`${chord} `) || chord.startsWith(`${existing} `);
+      const holder = [...accepted.keys()].some(conflict)
+        ? command.identifier
+        : [...bindings].find(([existing]) => conflict(existing))?.[1];
       if (holder === undefined) accepted.set(chord, key);
       else ignore(`it already runs "${holder}"`);
     }
@@ -73,6 +78,7 @@ export function createCommands(report: Report): Commands {
       const identifier = bindings.get(chord);
       return identifier === undefined ? undefined : commands.get(identifier);
     },
+    hasPrefix: (prefix) => [...bindings.keys()].some((binding) => binding.startsWith(`${prefix} `)),
     list: () => [...commands.values()],
   };
 }
