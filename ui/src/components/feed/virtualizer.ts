@@ -24,7 +24,11 @@ export interface Virtualizer {
   positionOf(key: string): string;
   subscribe(listener: () => void): () => void;
   setItems(keys: readonly string[], estimates: readonly number[]): void;
-  attachScroller(element: HTMLElement | null, header: HTMLElement | null): (() => void) | undefined;
+  attachScroller(
+    element: HTMLElement | null,
+    header: HTMLElement | null,
+    sticky?: HTMLElement | null,
+  ): (() => void) | undefined;
   attachContainer(element: HTMLElement | null): void;
   attachRow(element: HTMLElement | null): (() => void) | undefined;
   place(): void;
@@ -107,7 +111,7 @@ export function createVirtualizer(initialHeight: number, overscanRatio: number):
       layout.setItems(next, estimates);
     },
     place,
-    attachScroller(element, header) {
+    attachScroller(element, header, sticky) {
       if (!element) return undefined;
       scroller = element;
       const scrolled = () => {
@@ -116,16 +120,18 @@ export function createVirtualizer(initialHeight: number, overscanRatio: number):
         notifyIfMoved(before);
       };
       const measureViewport = () => {
-        offset = container ? documentOffset(container) - documentOffset(element) : 0;
+        const padding = sticky?.offsetHeight ?? 0;
+        offset = (container ? documentOffset(container) - documentOffset(element) : 0) - padding;
         const before = layout.span;
         layout.scrolled(feedTop(element.scrollTop, offset), offset);
-        layout.resized(element.clientHeight);
+        layout.resized(Math.max(0, element.clientHeight - padding));
         notifyIfMoved(before);
       };
       const viewport = new ResizeObserver(measureViewport);
       element.addEventListener("scroll", scrolled, { passive: true });
       viewport.observe(element);
       if (header) viewport.observe(header);
+      if (sticky) viewport.observe(sticky);
       measureViewport();
       if (pendingReveal) {
         const request = pendingReveal;

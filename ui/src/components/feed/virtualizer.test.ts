@@ -72,6 +72,31 @@ test("a selected list row can take focus from outside the scroller", () => {
 
 function nothing() {}
 
+test("the anchor excludes rows obscured by the sticky screen header", () => {
+  const previous = globalThis.ResizeObserver;
+  globalThis.ResizeObserver = class {
+    observe() {}
+    disconnect() {}
+    unobserve() {}
+  } as unknown as typeof ResizeObserver;
+  try {
+    const scroller = {
+      scrollTop: 60,
+      clientHeight: 200,
+      addEventListener: nothing,
+      removeEventListener: nothing,
+    };
+    const sticky = { offsetHeight: 60 };
+    const virtualizer = createVirtualizer(200, 0);
+    virtualizer.setItems(["first", "second", "third"], [100, 100, 100]);
+    virtualizer.attachScroller(scroller as unknown as HTMLElement, null, sticky as HTMLElement);
+    expect(virtualizer.span.anchor).toBe(1);
+    expect(virtualizer.span.isAtTop).toBe(false);
+  } finally {
+    globalThis.ResizeObserver = previous;
+  }
+});
+
 test("a selected row is revealed when its scroller attaches after the request", () => {
   const previous = globalThis.ResizeObserver;
   globalThis.ResizeObserver = class {

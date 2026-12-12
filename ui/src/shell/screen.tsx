@@ -2,7 +2,7 @@ import { ArrowLeft } from "lucide-react";
 import { useRef, type ReactNode, type UIEvent } from "react";
 import { ScrollArea } from "@/components/arc/scroll-area/scroll-area";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
-import { ScrollerContext } from "@/components/feed/scroller";
+import { ScrollerContext, StickyHeaderContext } from "@/components/feed/scroller";
 import { useHost, useRouteValue } from "@/host/context";
 import { iconSize, stroke } from "@/styles/icons";
 
@@ -43,6 +43,7 @@ export function Screen({
 }) {
   const hasBack = useRouteValue((route) => route.stack.length > 0);
   const viewport = useRef<HTMLDivElement>(null);
+  const stickyHeader = useRef<HTMLElement>(null);
   return (
     <ScrollArea
       className="absolute! inset-0"
@@ -56,7 +57,10 @@ export function Screen({
         <div className="pointer-events-auto h-titlebar" data-tauri-drag-region />
       </div>
       <div className="mx-auto flex min-h-full w-full max-w-column flex-col border-x border-border bg-background">
-        <header className="sticky top-0 z-20 shrink-0 border-b border-border bg-background">
+        <header
+          ref={stickyHeader}
+          className="sticky top-0 z-20 shrink-0 border-b border-border bg-background"
+        >
           <div
             className="flex h-column-header items-center gap-space-4 px-space-4"
             data-tauri-drag-region
@@ -72,7 +76,9 @@ export function Screen({
             {notice}
           </div>
         </header>
-        <ScrollerContext value={viewport}>{children}</ScrollerContext>
+        <ScrollerContext value={viewport}>
+          <StickyHeaderContext value={stickyHeader}>{children}</StickyHeaderContext>
+        </ScrollerContext>
       </div>
     </ScrollArea>
   );

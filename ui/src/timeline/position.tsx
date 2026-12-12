@@ -25,6 +25,7 @@ export function useReadingPosition<Item>(
   virtualizer: Virtualizer,
   scroller: RefObject<HTMLElement | null> | null,
   header: RefObject<HTMLDivElement | null>,
+  stickyHeader: RefObject<HTMLElement | null> | null,
   items: readonly Item[],
   identify: (item: Item) => string,
   isActive: boolean,
@@ -34,8 +35,9 @@ export function useReadingPosition<Item>(
   const restored = useRef<string | null>(null);
 
   useEffect(
-    () => virtualizer.attachScroller(scroller?.current ?? null, header.current),
-    [virtualizer, scroller, header],
+    () =>
+      virtualizer.attachScroller(scroller?.current ?? null, header.current, stickyHeader?.current),
+    [virtualizer, scroller, header, stickyHeader],
   );
 
   useEffect(() => {
@@ -46,12 +48,14 @@ export function useReadingPosition<Item>(
       feedTop.current =
         heading.getBoundingClientRect().bottom -
         element.getBoundingClientRect().top +
-        element.scrollTop;
+        element.scrollTop -
+        (stickyHeader?.current?.offsetHeight ?? 0);
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     observer.observe(heading);
+    if (stickyHeader?.current) observer.observe(stickyHeader.current);
     const request = position.restore;
     const key = request && JSON.stringify([request.scope, request.key, request.offset]);
     let frame = 0;
@@ -100,7 +104,7 @@ export function useReadingPosition<Item>(
       element.removeEventListener("keydown", cancelOnKey);
       element.removeEventListener("pointerdown", cancelOnPointer);
     };
-  }, [scroller, header, position, isActive, items, identify, virtualizer]);
+  }, [scroller, header, stickyHeader, position, isActive, items, identify, virtualizer]);
 
   useEffect(() => {
     const element = scroller?.current;
