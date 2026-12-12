@@ -32,6 +32,7 @@ type Control = {
 };
 
 const iconClass = "size-icon-action";
+const wholeNumber = new Intl.NumberFormat("en-US");
 const transition = "transition-colors ease-standard motion-reduce:transition-none";
 
 function usePop(isActive: boolean): boolean {
@@ -41,7 +42,7 @@ function usePop(isActive: boolean): boolean {
 }
 
 function spoken(value: number, singular: string, plural: string): string {
-  return `${value.toLocaleString("en-US")} ${value === 1 ? singular : plural}`;
+  return `${wholeNumber.format(value)} ${value === 1 ? singular : plural}`;
 }
 
 function ActionButton({ control, isPending }: { control: Control; isPending: boolean }) {
