@@ -13,6 +13,9 @@ pill at the top of the column says how many, and clicking it or pressing `.` tak
 them. Names, avatars and mentions open the profile, and a post opens with its replies, inside the
 app; going back is instant.
 
+Long posts can be expanded in place with Show more. Feed images use variants sized for their
+display, and other screens are prepared after Home appears.
+
 The sidebar on the left leads to Home, Search, Notifications, Bookmarks, Lists and your Profile,
 and folds into a rail of icons. The reading column sits in the middle, and a context panel can
 open on the right. Settings, at the foot of the sidebar, choose the theme, whether the sidebar is

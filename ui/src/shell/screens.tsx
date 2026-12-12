@@ -5,17 +5,44 @@ import {
   type Destination,
   type Surface,
 } from "@basalt/sdk";
-import { memo } from "react";
+import { lazy, memo, Suspense, useEffect } from "react";
+import { Spinner } from "@/components/spinner";
 import { useRoute } from "@/host/context";
-import { BookmarksScreen } from "@/screens/bookmarks";
 import { HomeScreen } from "@/screens/home";
-import { ListScreen } from "@/screens/list";
-import { ListsScreen } from "@/screens/lists";
-import { NotificationsScreen } from "@/screens/notifications";
-import { PostScreen } from "@/screens/post";
-import { ProfileScreen } from "@/screens/profile";
-import { SearchScreen } from "@/screens/search";
 import { classes } from "@/styles/classes";
+
+const loadBookmarks = () => import("@/screens/bookmarks");
+const loadList = () => import("@/screens/list");
+const loadLists = () => import("@/screens/lists");
+const loadNotifications = () => import("@/screens/notifications");
+const loadPost = () => import("@/screens/post");
+const loadProfile = () => import("@/screens/profile");
+const loadSearch = () => import("@/screens/search");
+const BookmarksScreen = lazy(() =>
+  loadBookmarks().then((screen) => ({ default: screen.BookmarksScreen })),
+);
+const ListScreen = lazy(() => loadList().then((screen) => ({ default: screen.ListScreen })));
+const ListsScreen = lazy(() => loadLists().then((screen) => ({ default: screen.ListsScreen })));
+const NotificationsScreen = lazy(() =>
+  loadNotifications().then((screen) => ({ default: screen.NotificationsScreen })),
+);
+const PostScreen = lazy(() => loadPost().then((screen) => ({ default: screen.PostScreen })));
+const ProfileScreen = lazy(() =>
+  loadProfile().then((screen) => ({ default: screen.ProfileScreen })),
+);
+const SearchScreen = lazy(() => loadSearch().then((screen) => ({ default: screen.SearchScreen })));
+
+function prefetch() {
+  void Promise.allSettled([
+    loadBookmarks(),
+    loadList(),
+    loadLists(),
+    loadNotifications(),
+    loadPost(),
+    loadProfile(),
+    loadSearch(),
+  ]);
+}
 
 type Home = Extract<Surface, { kind: "home" }>;
 
@@ -52,6 +79,23 @@ function Unhomed({ surface, destination }: { surface: Surface | null; destinatio
 }
 
 export const Screens = memo(function Screens() {
+  useEffect(() => {
+    let second = 0;
+    let idle = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => {
+        idle = window.requestIdleCallback
+          ? window.requestIdleCallback(prefetch)
+          : window.setTimeout(prefetch, 0);
+      });
+    });
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(second);
+      if (window.cancelIdleCallback) window.cancelIdleCallback(idle);
+      else clearTimeout(idle);
+    };
+  }, []);
   const route = useRoute();
   const surface = shownSurface(route);
   const isHomeShown = surface?.kind === "home";
@@ -70,11 +114,15 @@ export const Screens = memo(function Screens() {
         );
       })}
       {!isHomeShown && (
-        <Unhomed
-          surface={surface}
-          destination={route.destination}
-          key={surface === null ? route.destination : `${route.stack.length}${surfaceKey(surface)}`}
-        />
+        <Suspense fallback={<Spinner label="Loading screen" />}>
+          <Unhomed
+            surface={surface}
+            destination={route.destination}
+            key={
+              surface === null ? route.destination : `${route.stack.length}${surfaceKey(surface)}`
+            }
+          />
+        </Suspense>
       )}
     </>
   );
