@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- the app starts with less code: dialogs load the first time they open, and switching screens
+  no longer redraws the hidden home timelines
 - the local bridge follows its plugin switch, including when plugins are disabled
 - the local bridge refuses reads while signed out and clears cached feeds on sign-out
 - invalid bridge tokens recover automatically, and tokens can be regenerated while the bridge is off

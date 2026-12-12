@@ -14,6 +14,7 @@ import { useFeed, useRoute, useSnapshotValue } from "@/host/context";
 import { HomeScreen } from "@/screens/home";
 import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
+import { dialogLoaders } from "./dialogs";
 
 const loadBookmarks = () => import("@/screens/bookmarks");
 const loadList = () => import("@/screens/list");
@@ -38,7 +39,7 @@ function createScreens() {
   };
 }
 
-export function prefetchScreens(
+export function prefetchChunks(
   loaders: readonly (() => Promise<unknown>)[],
   idle: (callback: () => void) => () => void,
 ) {
@@ -173,8 +174,17 @@ export const Screens = memo(function Screens() {
   }, [isHomeReady, hasRenderedHome]);
   useEffect(() => {
     if (!hasRenderedHome) return;
-    return prefetchScreens(
-      [loadBookmarks, loadList, loadLists, loadNotifications, loadPost, loadProfile, loadSearch],
+    return prefetchChunks(
+      [
+        loadBookmarks,
+        loadList,
+        loadLists,
+        loadNotifications,
+        loadPost,
+        loadProfile,
+        loadSearch,
+        ...dialogLoaders,
+      ],
       (callback) => {
         if (window.requestIdleCallback) {
           const handle = window.requestIdleCallback(callback, { timeout: 1500 });
