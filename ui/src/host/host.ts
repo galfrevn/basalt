@@ -450,12 +450,13 @@ export function createHost(transport: Transport, report: Report = () => {}): App
     },
     selection: {
       get current() {
-        return selected();
+        return reader.value ? null : selected();
       },
       set: chooseSelection,
       subscribe: (listener) => selections.subscribe(() => listener(selected())),
       forSurface: (surface) => selections.value.get(surfaceKey(surface)) ?? null,
       move(offset) {
+        if (reader.value) return;
         const entries = snapshot.value.feed.entries;
         if (entries.length === 0) return;
         const current = entries.findIndex((entry) => entry.identifier === selected());

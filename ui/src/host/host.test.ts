@@ -16,6 +16,30 @@ function command(identifier: string, keys: readonly string[] = []) {
 }
 
 describe("host", () => {
+  test("post commands cannot use the hidden conversation selection in an article", async () => {
+    const connection = createTransport();
+    const host = createHost(connection);
+    host.activate(plugins);
+    await host.start();
+    const posts = snapshot.feed.entries.flatMap((entry) =>
+      entry.kind === "post" ? [entry.post] : [],
+    );
+    host.navigation.open({ kind: "post", identifier: "first" });
+    connection.emit({ ...snapshot, surface: { kind: "post", identifier: "first" }, thread: posts });
+    host.selection.set("first");
+    host.reader.toggle();
+    expect(host.selection.current).toBeNull();
+    await host.commands.run("post.like");
+    await host.commands.run("post.reply");
+    await host.commands.run("post.repost");
+    await host.commands.run("post.bookmark");
+    await host.commands.run("quiet.hide");
+    await host.commands.run("quiet.mute");
+    expect(connection.acted).toEqual([]);
+    expect(connection.hidden).toEqual([]);
+    expect(connection.muted).toEqual([]);
+    expect(host.actions.composing).toBeNull();
+  });
   test("the reader command opens only an available thread and can be disabled", async () => {
     const connection = createTransport();
     const host = createHost(connection);
