@@ -4,6 +4,7 @@ import { actions } from "./actions";
 import { appearance } from "./appearance";
 import { bridge } from "./bridge";
 import { destinations } from "./destinations";
+import { digest } from "./digest";
 import { focus } from "./focus";
 import { inspector } from "./inspector";
 import { layout } from "./layout";
@@ -34,4 +35,5 @@ export const plugins: readonly Plugin[] = [
   panels,
   quiet,
   reader,
+  digest,
 ];
