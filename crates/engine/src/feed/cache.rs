@@ -14,6 +14,7 @@ pub struct Slot {
     pub store: Store,
     pub header: Option<Header>,
     pub updated_at: Option<SystemTime>,
+    pub has_conversation: bool,
 }
 
 impl Slot {
@@ -24,6 +25,7 @@ impl Slot {
             store: Store::new(),
             header: None,
             updated_at: None,
+            has_conversation: false,
         }
     }
 
@@ -31,6 +33,9 @@ impl Slot {
         let arrival = self.store.receive(page);
         if !matches!(arrival, Arrival::Ignored) {
             self.updated_at = Some(SystemTime::now());
+            if !page.is_placeholder && matches!(self.surface, Surface::Post { .. }) {
+                self.has_conversation = true;
+            }
         }
         if matches!(arrival, Arrival::Replace | Arrival::Append) {
             self.status = FeedStatus::Ready;

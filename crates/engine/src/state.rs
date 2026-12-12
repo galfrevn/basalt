@@ -414,7 +414,12 @@ impl State {
         let surface = Surface::Post {
             identifier: identifier.clone(),
         };
-        if let Some(mut conversation) = self.cached_posts(&surface) {
+        if self
+            .feeds
+            .get(&surface)
+            .is_some_and(|slot| slot.has_conversation)
+            && let Some(mut conversation) = self.cached_posts(&surface)
+        {
             if !conversation
                 .iter()
                 .any(|candidate| &candidate.identifier == identifier)
@@ -572,6 +577,26 @@ mod tests {
         let generation = state.capture_generation().unwrap();
         state.receive_capture(generation, &page(&["current"], None));
         assert_eq!(identifiers(&state), ["current"]);
+    }
+
+    #[test]
+    fn a_single_post_placeholder_is_not_a_cached_conversation() {
+        let mut state = ready();
+        let surface = Surface::Post {
+            identifier: PostIdentifier("1".into()),
+        };
+        let mut placeholder = captured(surface.clone(), &["1"], None);
+        placeholder.page.is_placeholder = true;
+        state.receive(&placeholder);
+        assert!(matches!(
+            state.cached_post(&PostIdentifier("1".into())),
+            Some(basalt_model::CachedPost::Post(_))
+        ));
+        state.receive(&captured(surface, &["1", "reply"], None));
+        assert!(matches!(
+            state.cached_post(&PostIdentifier("1".into())),
+            Some(basalt_model::CachedPost::Conversation(_))
+        ));
     }
 
     #[test]
