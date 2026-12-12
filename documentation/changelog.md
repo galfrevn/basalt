@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- scrolling any feed drops fewer frames: rows further down mount between frames, tooltips in rows
+  load when first pointed at or focused, and tabs no longer redraw while a page loads
 - focus mode keeps post actions subtly visible without changing row height
 - focus mode centers reading and quiets navigation and post actions, with a shortcut and layout setting
 - restore the exact home feed row, including a repost of a post also shown separately
