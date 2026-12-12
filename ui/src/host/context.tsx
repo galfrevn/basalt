@@ -54,13 +54,13 @@ export function useFeed(): Feed {
 
 export function useSurfaceFeed(surface: Surface): Feed | null {
   const host = useHost();
-  const shown = useObserved(host.subscribe, () => host.snapshot.surface);
-  const feed = useFeed();
-  const isShown = isSameSurface(shown, surface);
+  const shown = useObserved(host.subscribe, () =>
+    isSameSurface(host.snapshot.surface, surface) ? host.snapshot.feed : null,
+  );
   const [kept, setKept] = useState<{ surface: Surface; feed: Feed } | null>(null);
-  if (isShown && (kept?.feed !== feed || !isSameSurface(kept.surface, surface)))
-    setKept({ surface, feed });
-  if (isShown) return feed;
+  if (shown !== null && (kept?.feed !== shown || !isSameSurface(kept.surface, surface)))
+    setKept({ surface, feed: shown });
+  if (shown !== null) return shown;
   return kept !== null && isSameSurface(kept.surface, surface) ? kept.feed : null;
 }
 
@@ -82,6 +82,11 @@ export function useProfile(handle: string): Profile | null {
 export function useRoute(): Route {
   const host = useHost();
   return useObserved(host.navigation.subscribe, () => host.navigation.current);
+}
+
+export function useRouteValue<Value>(select: (route: Route) => Value): Value {
+  const host = useHost();
+  return useObserved(host.navigation.subscribe, () => select(host.navigation.current));
 }
 
 export function useSelection(surface: Surface): EntryIdentifier | null {

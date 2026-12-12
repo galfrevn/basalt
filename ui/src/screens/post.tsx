@@ -3,7 +3,13 @@ import { MessageSquareText } from "lucide-react";
 import { useRef } from "react";
 import { Feed, type FeedRow } from "@/components/feed/feed";
 import { Spinner } from "@/components/spinner";
-import { useHost, useRoute, useSelection, useSnapshotValue, useSurfaceFeed } from "@/host/context";
+import {
+  useHost,
+  useRouteValue,
+  useSelection,
+  useSnapshotValue,
+  useSurfaceFeed,
+} from "@/host/context";
 import { Screen } from "@/shell/screen";
 import { isActiveSurface } from "@/timeline/activity";
 import { FocalPost } from "@/timeline/focal";
@@ -64,7 +70,7 @@ export function PostScreen({ surface }: { surface: Extract<Surface, { kind: "pos
   const host = useHost();
   const feed = useSurfaceFeed(surface) ?? loading;
   const isShown = useSnapshotValue((snapshot) => isSameSurface(surface, snapshot.surface));
-  const isActive = isActiveSurface(useRoute(), surface) && isShown;
+  const isActive = useRouteValue((route) => isActiveSurface(route, surface)) && isShown;
   const selection = useSelection(surface);
   const pending = useRef(false);
   function loadMore() {

@@ -3,7 +3,13 @@ import { Images, Play, Search, Users } from "lucide-react";
 import { memo, useEffect, useRef, useState, type ReactNode } from "react";
 import { Feed, type FeedRow } from "@/components/feed/feed";
 import { Spinner } from "@/components/spinner";
-import { useHost, useRoute, useSelection, useSnapshotValue, useSurfaceFeed } from "@/host/context";
+import {
+  useHost,
+  useRouteValue,
+  useSelection,
+  useSnapshotValue,
+  useSurfaceFeed,
+} from "@/host/context";
 import { Screen } from "@/shell/screen";
 import { iconSize, stroke } from "@/styles/icons";
 import { isActiveSurface } from "@/timeline/activity";
@@ -156,7 +162,7 @@ function Results({ surface }: { surface: Search }) {
   const host = useHost();
   const feed = useSurfaceFeed(surface) ?? loading;
   const isShown = useSnapshotValue((snapshot) => isSameSurface(surface, snapshot.surface));
-  const isActive = isActiveSurface(useRoute(), surface) && isShown;
+  const isActive = useRouteValue((route) => isActiveSurface(route, surface)) && isShown;
   const selection = useSelection(surface);
   const [grid, setGrid] = useState<{
     entries: Entry[] | null;

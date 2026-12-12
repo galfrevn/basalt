@@ -6,7 +6,7 @@ import {
   useHost,
   useLatest,
   useSelection,
-  useRoute,
+  useRouteValue,
   useSurfaceFeed,
   useUnseen,
 } from "@/host/context";
@@ -71,7 +71,7 @@ export const Timeline = memo(function Timeline({
 }) {
   const host = useHost();
   const feed = useSurfaceFeed(surface) ?? loading;
-  const isActive = isActiveSurface(useRoute(), surface);
+  const isActive = useRouteValue((route) => isActiveSurface(route, surface));
   const selection = useSelection(surface);
   const unseen = useUnseen();
   const request = useLatest();
