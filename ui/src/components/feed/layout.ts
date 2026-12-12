@@ -3,10 +3,23 @@ export interface Span {
   last: number;
   isNearEnd: boolean;
   anchor: number;
+  lastVisible: number;
   isAtTop: boolean;
 }
 
-const empty: Span = { first: 0, last: -1, isNearEnd: false, anchor: 0, isAtTop: true };
+export interface LaidOutSpan<Item> {
+  items: readonly Item[];
+  span: Span;
+}
+
+const empty: Span = {
+  first: 0,
+  last: -1,
+  isNearEnd: false,
+  anchor: 0,
+  lastVisible: -1,
+  isAtTop: true,
+};
 const negligible = 0.01;
 
 export function feedTop(top: number, offset: number): number {
@@ -78,8 +91,17 @@ export function spanOf(
     last: indexAt(starts, bottom),
     isNearEnd: bottom >= (starts.at(-1) ?? 0),
     anchor: indexAt(starts, top),
+    lastVisible: indexAt(starts, top + height),
     isAtTop: top + offset <= negligible,
   };
+}
+
+export function mountedSpan<Item>(current: LaidOutSpan<Item>, deferred: LaidOutSpan<Item>): Span {
+  const isVisibleCovered =
+    deferred.items === current.items &&
+    deferred.span.first <= current.span.anchor &&
+    deferred.span.last >= current.span.lastVisible;
+  return isVisibleCovered ? deferred.span : current.span;
 }
 
 export function revealedTop(
@@ -127,6 +149,7 @@ export function createLayout(initialHeight: number, overscanRatio: number): Layo
       next.last !== span.last ||
       next.isNearEnd !== span.isNearEnd ||
       next.anchor !== span.anchor ||
+      next.lastVisible !== span.lastVisible ||
       next.isAtTop !== span.isAtTop
     )
       span = next;

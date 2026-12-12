@@ -1,8 +1,10 @@
 import {
   useContext,
+  useDeferredValue,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -10,7 +12,7 @@ import {
 } from "react";
 import { prefersReducedMotion } from "@/host/document";
 import { useHost, useLatest } from "@/host/context";
-import { createEndTracker } from "./layout";
+import { createEndTracker, mountedSpan } from "./layout";
 import { createReading } from "./reading";
 import { ScrollDirectionContext, ScrollerContext, StickyHeaderContext } from "./scroller";
 import { createVirtualizer } from "./virtualizer";
@@ -92,11 +94,14 @@ export function Feed<Item>({
     setLaidOut(items);
     virtualizer.setItems(items.map(identify), items.map(estimate));
   }
-  const { first, last, isNearEnd, anchor, isAtTop } = useSyncExternalStore(
+  const span = useSyncExternalStore(
     virtualizer.subscribe,
     () => virtualizer.span,
     () => virtualizer.span,
   );
+  const { isNearEnd, anchor, isAtTop } = span;
+  const laidOutSpan = useMemo(() => ({ items, span }), [items, span]);
+  const { first, last } = mountedSpan(laidOutSpan, useDeferredValue(laidOutSpan));
   const [focused, setFocused] = useState<string | null>(null);
   const clicked = useRef<string | null>(null);
   const keyboardFocus = useRef(false);

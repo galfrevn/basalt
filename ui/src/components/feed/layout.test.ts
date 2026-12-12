@@ -6,6 +6,7 @@ import {
   feedTop,
   indexAt,
   firstFullyVisible,
+  mountedSpan,
   revealedTop,
   scrollerTop,
   spanOf,
@@ -60,6 +61,7 @@ describe("layout", () => {
       last: 3,
       isNearEnd: false,
       anchor: 2,
+      lastVisible: 3,
       isAtTop: false,
     });
     expect(spanOf(starts, 200, 100, 100)).toEqual({
@@ -67,6 +69,7 @@ describe("layout", () => {
       last: 4,
       isNearEnd: false,
       anchor: 2,
+      lastVisible: 3,
       isAtTop: false,
     });
     expect(spanOf([0], 0, 100, 100)).toEqual({
@@ -74,8 +77,20 @@ describe("layout", () => {
       last: -1,
       isNearEnd: false,
       anchor: 0,
+      lastVisible: -1,
       isAtTop: true,
     });
+  });
+
+  test("rows entering the overscan may mount later, but a visible row never waits", () => {
+    const starts = startsOf(keys, new Map(), estimates);
+    const scrolled = { items: keys, span: spanOf(starts, 200, 100, 100) };
+    const earlier = { items: keys, span: spanOf(starts, 150, 100, 100) };
+    const behind = { items: keys, span: spanOf(starts, 0, 100, 100) };
+    const replaced = { items: [...keys], span: earlier.span };
+    expect(mountedSpan(scrolled, earlier)).toBe(earlier.span);
+    expect(mountedSpan(scrolled, behind)).toBe(scrolled.span);
+    expect(mountedSpan(scrolled, replaced)).toBe(scrolled.span);
   });
 
   test("the anchor is the row under the viewport top and the top is the very start", () => {
@@ -175,6 +190,7 @@ describe("layout", () => {
       last: 4,
       isNearEnd: false,
       anchor: 3,
+      lastVisible: 4,
       isAtTop: false,
     });
   });
