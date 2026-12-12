@@ -1,10 +1,9 @@
-import { definePlugin, type Context } from "@basalt/sdk";
+import { definePlugin, type Context, type Post } from "@basalt/sdk";
 
-function openSelected(context: Context): Promise<void> {
-  const selected = context.snapshot.feed.entries.find(
+function selectedPost(context: Context): Post | undefined {
+  return context.snapshot.feed.entries.find(
     (entry) => entry.identifier === context.selection.current,
-  );
-  return selected ? context.feed.open(selected.post.identifier) : Promise.resolve();
+  )?.post;
 }
 
 export const navigation = definePlugin({
@@ -25,9 +24,21 @@ export const navigation = definePlugin({
     });
     context.commands.register({
       identifier: "post.open",
-      title: "Open post in browser",
+      title: "Open post",
       keys: ["Enter"],
-      run: () => openSelected(context),
+      run: () => {
+        const post = selectedPost(context);
+        if (post) context.navigation.open({ kind: "post", identifier: post.identifier });
+      },
+    });
+    context.commands.register({
+      identifier: "post.browse",
+      title: "Open post in browser",
+      keys: ["o"],
+      run: () => {
+        const post = selectedPost(context);
+        return post ? context.feed.browse(post.identifier) : undefined;
+      },
     });
   },
 });
