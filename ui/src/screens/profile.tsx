@@ -164,13 +164,17 @@ function OpenedProfile({ surface }: { surface: Extract<Surface, { kind: "profile
     <Timeline
       surface={surface}
       title={profile?.name ?? `@${surface.handle}`}
-      tabs={<SurfaceTabs surface={surface} label="Profile" />}
       header={
-        isHeaderLoading ? (
-          <ProfilePlaceholder />
-        ) : profile ? (
-          <ProfileHeader profile={profile} />
-        ) : null
+        <>
+          {isHeaderLoading ? (
+            <ProfilePlaceholder />
+          ) : profile ? (
+            <ProfileHeader profile={profile} />
+          ) : null}
+          <div className="border-b border-border pt-space-2">
+            <SurfaceTabs surface={surface} label="Profile" />
+          </div>
+        </>
       }
       empty={
         <Empty
