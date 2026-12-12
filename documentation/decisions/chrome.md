@@ -47,7 +47,12 @@ to hover, click and collapse.
   the current row is a CSS background instead of a measured shared highlight.
 - The vendored arc tooltip no longer subscribes every mounted tooltip to the shared warm state. The
   trigger reads it when the pointer first moves over it and opens at once when another tooltip was
-  just open. This is the only edit to the vendored arc code.
+  just open.
+- Tooltips are small and colored like the theme: `--text-xs` text, `--space-1` by `--space-2`
+  padding, the `--radius-tooltip` corner, the raised surface with the subtle border and the resting
+  shadow, instead of the large inverted bubble. They show only the label; shortcuts stay in the
+  command palette and the shortcuts sheet. This and the warm state above are the only edits to the
+  vendored arc code, both in `components/arc/tooltip`.
 
 ## Consequences
 

@@ -12,7 +12,6 @@ import { iconSize, stroke } from "@/styles/icons";
 import { Aside, useIsAsideOpen } from "./aside";
 import { Deck } from "./deck";
 import { useGlide } from "./glide";
-import { Hint } from "./row";
 import { Screens, ScreensProvider } from "./screens";
 import { Sidebar } from "./sidebar";
 import { Split } from "./split";
@@ -22,11 +21,9 @@ function ContextToggle() {
   const host = useHost();
   const isOpen = useIsAsideOpen();
   const label = isOpen ? "Hide context panel" : "Show context panel";
-  const shortcut = host.commands.list().find((command) => command.identifier === "layout.context")
-    ?.keys[0];
   return (
     <div className="absolute top-0 right-space-3 z-30 flex h-titlebar items-center">
-      <Tooltip content={<Hint label={label} shortcut={shortcut} />} side="bottom">
+      <Tooltip content={label} side="bottom">
         <button
           className="grid size-control cursor-pointer place-items-center rounded-pill text-secondary transition-colors ease-standard hover:bg-control-hover hover:text-foreground motion-reduce:transition-none"
           type="button"

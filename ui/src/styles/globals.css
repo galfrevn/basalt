@@ -285,6 +285,7 @@ html[data-native] img[data-loading] {
   --duration-hover-open: 500ms;
   --duration-hover-grace: 200ms;
   --hovercard-width: 300px;
+  --radius-tooltip: 6px;
   --focus-header-height: 40px;
   --focus-actions-opacity: 0.3;
   --font-choice-system:

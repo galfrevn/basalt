@@ -17,7 +17,7 @@ import { memo } from "react";
 import { SlotText } from "@/components/arc/slot-text/slot-text";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
 import { useHost, useLayoutValue, usePanel, useRouteValue, useSnapshotValue } from "@/host/context";
-import { Hint, Row } from "./row";
+import { Row } from "./row";
 
 const places: readonly { destination: Destination; title: string; icon: LucideIcon }[] = [
   { destination: "home", title: "Home", icon: House },
@@ -28,11 +28,6 @@ const places: readonly { destination: Destination; title: string; icon: LucideIc
   { destination: "profile", title: "Profile", icon: UserRound },
   { destination: "history", title: "History", icon: History },
 ];
-
-function useShortcut(command: string): string | undefined {
-  const host = useHost();
-  return host.commands.list().find((listed) => listed.identifier === command)?.keys[0];
-}
 
 function filteredLabel(count: number): string {
   if (count === 0) return "Filtered, nothing hidden yet";
@@ -50,10 +45,9 @@ function Place({
 }) {
   const host = useHost();
   const isCurrent = useRouteValue((route) => route.destination === destination);
-  const shortcut = useShortcut(`go.${destination}`);
   return (
     <li>
-      <Tooltip content={<Hint label={title} shortcut={shortcut} />} side="right">
+      <Tooltip content={title} side="right">
         <Row
           icon={icon}
           label={title}
@@ -69,9 +63,8 @@ function Place({
 function SettingsRow() {
   const host = useHost();
   const isOpen = usePanel() === "settings";
-  const shortcut = useShortcut("panel.settings");
   return (
-    <Tooltip content={<Hint label="Settings" shortcut={shortcut} />} side="right">
+    <Tooltip content="Settings" side="right">
       <Row
         icon={Settings2}
         label="Settings"
@@ -87,9 +80,8 @@ function FilteredRow() {
   const host = useHost();
   const count = useSnapshotValue((snapshot) => snapshot.feed.filtered.length);
   const isOpen = usePanel() === "filtered";
-  const shortcut = useShortcut("panel.filtered");
   return (
-    <Tooltip content={<Hint label="Filtered posts" shortcut={shortcut} />} side="right">
+    <Tooltip content="Filtered posts" side="right">
       <Row
         icon={ListFilter}
         label="Filtered"
@@ -122,10 +114,9 @@ function FilteredRow() {
 function Collapse() {
   const host = useHost();
   const isCollapsed = useLayoutValue((layout) => layout.isSidebarCollapsed);
-  const shortcut = useShortcut("layout.sidebar");
   const label = isCollapsed ? "Expand sidebar" : "Collapse sidebar";
   return (
-    <Tooltip content={<Hint label={label} shortcut={shortcut} />} side="right">
+    <Tooltip content={label} side="right">
       <Row
         icon={isCollapsed ? PanelLeftOpen : PanelLeftClose}
         label="Collapse"
