@@ -18,6 +18,13 @@ function postsOf(entries: readonly Entry[]): Post[] {
   });
 }
 
+export function findEntry(snapshot: Snapshot, identifier: string): Entry | undefined {
+  return [snapshot.feed, ...snapshot.kept.map((kept) => kept.feed)]
+    .flatMap((feed) => feed.entries)
+    .concat(digestEntries(snapshot))
+    .find((entry) => entry.identifier === identifier);
+}
+
 export function findPost(snapshot: Snapshot, identifier: PostIdentifier): Post | undefined {
   return [snapshot.feed, ...snapshot.kept.map((kept) => kept.feed)]
     .flatMap((feed) => postsOf(feed.entries))

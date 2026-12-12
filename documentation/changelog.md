@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- resting on a post with `j` and `k` or the pointer prepares its first photo at full size and the
+  post screen, and resting on an author prepares their profile picture, so opening them is instant
 - while you scroll, the photos and avatars of the next screen of posts in that direction download
   quietly in the background, so a fast scroll or a jump finds them ready
 - choose how screens are arranged in layout settings or the command palette: single, split with a

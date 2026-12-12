@@ -21,10 +21,7 @@ import { copyImage, imageBlob, loadCopyImage, writeLink } from "./copy";
 import { boundedPan } from "./pan";
 import { Picture } from "./picture";
 import { mediaPosition } from "./position";
-
-function fullSize(item: Media): number {
-  return Math.max(item.width, item.height) || Math.max(window.innerWidth, window.innerHeight);
-}
+import { fullSize } from "./size";
 
 const control =
   "grid size-icon-control shrink-0 cursor-pointer place-items-center rounded-pill text-foreground hover:bg-control-hover focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-default disabled:opacity-pending";
