@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { prefersReducedMotion } from "@/host/document";
+import { createEndTracker } from "./layout";
 import { ScrollerContext } from "./scroller";
 import { createVirtualizer } from "./virtualizer";
 
@@ -27,6 +28,9 @@ export interface FeedProps<Item> {
   estimate: (item: Item) => number;
   renderRow: (item: Item, row: FeedRow) => ReactNode;
   selected: string | null;
+  selectionIndex?: (items: readonly Item[], selected: string) => number;
+  entryCount?: number;
+  isEndEnabled?: boolean;
   isBusy: boolean;
   onEndReached: () => void;
   children?: ReactNode;
@@ -56,6 +60,9 @@ export function Feed<Item>({
   estimate,
   renderRow,
   selected,
+  selectionIndex,
+  entryCount = items.length,
+  isEndEnabled = true,
   isBusy,
   onEndReached,
   children,
@@ -63,6 +70,7 @@ export function Feed<Item>({
   const [virtualizer] = useState(() =>
     createVirtualizer(typeof window === "undefined" ? 0 : window.innerHeight, overscanRatio),
   );
+  const [endReached] = useState(createEndTracker);
   const [laidOut, setLaidOut] = useState<readonly Item[] | null>(null);
   if (laidOut !== items) {
     setLaidOut(items);
@@ -82,25 +90,29 @@ export function Feed<Item>({
   useLayoutEffect(() => virtualizer.place());
 
   const selectedIndex =
-    selected === null ? -1 : items.findIndex((item) => identify(item) === selected);
+    selected === null
+      ? -1
+      : (selectionIndex?.(items, selected) ??
+        items.findIndex((item) => identify(item) === selected));
   const focusedIndex =
     focused === null ? -1 : items.findIndex((item) => identify(item) === focused);
 
-  const reveal = useEffectEvent((key: string) => {
-    const wasClicked = clicked.current === key;
+  const reveal = useEffectEvent(() => {
+    const rowKey = items[selectedIndex] === undefined ? null : identify(items[selectedIndex]);
+    const wasClicked = clicked.current === rowKey;
     clicked.current = null;
     if (selectedIndex < 0 || wasClicked) return;
     virtualizer.reveal(selectedIndex, prefersReducedMotion());
-    virtualizer.focusRow(key);
+    if (rowKey !== null) virtualizer.focusRow(rowKey);
   });
   useLayoutEffect(() => {
-    if (selected !== null) reveal(selected);
+    if (selected !== null) reveal();
   }, [selected]);
 
   const reachEnd = useEffectEvent(() => onEndReached());
   useEffect(() => {
-    if (isNearEnd && items.length > 0) reachEnd();
-  }, [isNearEnd, items.length]);
+    if (!isBusy && isEndEnabled && endReached(isNearEnd, entryCount)) reachEnd();
+  });
 
   return (
     <div

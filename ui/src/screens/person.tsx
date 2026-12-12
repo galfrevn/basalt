@@ -1,7 +1,6 @@
 import type { Fragment, PersonEntry } from "@basalt/sdk";
 import { BadgeCheck } from "lucide-react";
 import { memo } from "react";
-import { ExpandableText } from "@/components/arc/expandable-text/expandable-text";
 import { useHost } from "@/host/context";
 import { classes } from "@/styles/classes";
 import { stroke } from "@/styles/icons";
@@ -9,21 +8,12 @@ import { AuthorAvatar } from "@/timeline/author";
 import { compactNumber } from "@/timeline/number";
 import { Fragments, hasText } from "@/timeline/text";
 
-const bioLines = 2;
-
 function Bio({ bio }: { bio: Fragment[] }) {
   if (!hasText(bio)) return null;
   return (
-    <ExpandableText
-      className="text-base! text-secondary! [&>button]:font-normal! [&>button]:text-link!"
-      lines={bioLines}
-      moreLabel="Show more"
-      lessLabel="Show less"
-    >
-      <div className="whitespace-pre-wrap wrap-break-word">
-        <Fragments fragments={bio} />
-      </div>
-    </ExpandableText>
+    <div className="line-clamp-2 whitespace-pre-wrap wrap-break-word text-base text-secondary">
+      <Fragments fragments={bio} />
+    </div>
   );
 }
 

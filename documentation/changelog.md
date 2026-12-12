@@ -29,3 +29,4 @@
   feeds are kept so going back is instant
 - search has a field reached from anywhere with `/`, top, latest, people and media tabs, a
   trending list before a query, person rows that open the profile and a three-column media grid
+- search media results support keyboard selection and continue loading across partial grid rows

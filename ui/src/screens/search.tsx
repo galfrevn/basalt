@@ -1,6 +1,6 @@
 import { isSameSurface, type Entry, type Feed as SurfaceFeed, type Surface } from "@basalt/sdk";
 import { Images, Play, Search, Users } from "lucide-react";
-import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useEffect, useRef, useState, type ReactNode } from "react";
 import { Feed, type FeedRow } from "@/components/feed/feed";
 import { Spinner } from "@/components/spinner";
 import { useHost, useSelection, useSnapshotValue, useSurfaceFeed } from "@/host/context";
@@ -56,9 +56,7 @@ function renderPerson(entry: Entry, row: FeedRow): ReactNode {
 }
 
 function gridRows(entries: Entry[]): PostItem[][] {
-  const posts = entries.filter(
-    (entry): entry is PostItem => entry.kind === "post" && entry.post.media.length > 0,
-  );
+  const posts = entries.filter((entry): entry is PostItem => entry.kind === "post");
   const rows: PostItem[][] = [];
   for (let position = 0; position < posts.length; position += columns)
     rows.push(posts.slice(position, position + columns));
@@ -69,16 +67,31 @@ function gridIdentifier(row: PostItem[]): string {
   return row[0]?.identifier ?? "";
 }
 
-function GridCell({ post }: { post: PostItem }) {
+function gridSelectionIndex(rows: readonly PostItem[][], selected: string): number {
+  return rows.findIndex((row) => row.some((post) => post.identifier === selected));
+}
+
+const GridCell = memo(function GridCell({
+  post,
+  isSelected,
+}: {
+  post: PostItem;
+  isSelected: boolean;
+}) {
   const host = useHost();
   const media = post.post.media[0];
   if (!media) return null;
   return (
     <button
-      className="relative aspect-square cursor-pointer overflow-hidden bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent-strong"
+      className="relative aspect-square cursor-pointer overflow-hidden bg-surface-muted focus-visible:outline-2 [--focus-outline-offset:var(--focus-outline-inset)] focus-visible:outline-accent-strong"
       type="button"
       aria-label={`Open the post by ${post.post.author.name}`}
-      onClick={() => host.navigation.open({ kind: "post", identifier: post.post.identifier })}
+      aria-current={isSelected || undefined}
+      data-selected={isSelected || undefined}
+      onClick={() => {
+        host.selection.set(post.identifier);
+        host.navigation.open({ kind: "post", identifier: post.post.identifier });
+      }}
     >
       {media.kind === "photo" ? (
         <Photo photo={media} />
@@ -100,19 +113,31 @@ function GridCell({ post }: { post: PostItem }) {
           </span>
         </>
       )}
+      {isSelected && (
+        <span
+          className="pointer-events-none absolute inset-0 ring-2 ring-inset ring-accent-strong"
+          aria-hidden="true"
+        />
+      )}
     </button>
   );
-}
+});
 
-function renderGridRow(row: PostItem[]): ReactNode {
+const GridRow = memo(function GridRow({
+  row,
+  selected,
+}: {
+  row: PostItem[];
+  selected: string | null;
+}) {
   return (
     <div className="grid grid-cols-3 gap-media-gap p-media-gap">
       {row.map((post) => (
-        <GridCell key={post.identifier} post={post} />
+        <GridCell key={post.identifier} post={post} isSelected={post.identifier === selected} />
       ))}
     </div>
   );
-}
+});
 
 function emptyState(tab: Search["tab"]): ReactNode {
   if (tab === "people")
@@ -127,18 +152,28 @@ function Results({ surface }: { surface: Search }) {
   const feed = useSurfaceFeed(surface) ?? loading;
   const isActive = useSnapshotValue((snapshot) => isSameSurface(surface, snapshot.surface));
   const selection = useSelection();
-  const pending = useRef(false);
-  const rows = useMemo(
-    () => (surface.tab === "media" ? gridRows(feed.entries) : []),
-    [feed.entries, surface.tab],
-  );
+  const [grid, setGrid] = useState<{
+    entries: Entry[] | null;
+    tab: Search["tab"] | null;
+    rows: PostItem[][];
+  }>({ entries: null, tab: null, rows: [] });
+  if (grid.entries !== feed.entries || grid.tab !== surface.tab) {
+    const next = surface.tab === "media" ? gridRows(feed.entries) : [];
+    const rows = next.map((row, index) => {
+      const previous = grid.rows[index];
+      return previous &&
+        previous.length === row.length &&
+        previous.every((post, position) => post === row[position])
+        ? previous
+        : row;
+    });
+    setGrid({ entries: feed.entries, tab: surface.tab, rows });
+  }
+  const rows = grid.rows;
   const items = surface.tab === "media" ? rows : feed.entries;
   function loadMore() {
-    if (!isActive || feed.status !== "ready" || pending.current) return;
-    pending.current = true;
-    void host.feed.loadMore().finally(() => {
-      pending.current = false;
-    });
+    if (!isActive || feed.status !== "ready") return;
+    void host.feed.loadMore();
   }
   const isLoading = feed.status === "loading" && !feed.entries.length;
   const children = (
@@ -162,6 +197,7 @@ function Results({ surface }: { surface: Search }) {
     label: "Search results",
     selected: isActive ? selection : null,
     isBusy: feed.status !== "ready",
+    isEndEnabled: isActive,
     onEndReached: loadMore,
     children,
   };
@@ -171,9 +207,12 @@ function Results({ surface }: { surface: Search }) {
         items={rows}
         identify={gridIdentifier}
         estimate={() => gridRowHeight}
-        renderRow={renderGridRow}
+        renderRow={(row, state) => (
+          <GridRow row={row} selected={state.isSelected ? selection : null} />
+        )}
+        selectionIndex={gridSelectionIndex}
+        entryCount={feed.entries.length}
         {...shared}
-        selected={null}
       />
     );
   if (surface.tab === "people")
