@@ -27,6 +27,13 @@ pub(crate) fn fragments(text: &str, entities: &Entities, range: Option<[u32; 2]>
     spans.retain(|span| {
         span.start >= visible_start && span.end <= visible_end && span.start < span.end
     });
+    let code = code_spans(&characters, &spans, visible_start, visible_end);
+    spans.retain(|span| {
+        !code
+            .iter()
+            .any(|item| span.start < item.end && span.end > item.start)
+    });
+    spans.extend(code);
     spans.sort_by_key(|span| span.start);
     let mut fragments = Vec::new();
     let mut position = visible_start;
@@ -34,11 +41,17 @@ pub(crate) fn fragments(text: &str, entities: &Entities, range: Option<[u32; 2]>
         if span.start < position {
             continue;
         }
-        push_fragments(&mut fragments, &characters[position..span.start]);
+        push_text(
+            &mut fragments,
+            &decode(&characters[position..span.start].iter().collect::<String>()),
+        );
         fragments.extend(span.fragment);
         position = span.end;
     }
-    push_fragments(&mut fragments, &characters[position..visible_end]);
+    push_text(
+        &mut fragments,
+        &decode(&characters[position..visible_end].iter().collect::<String>()),
+    );
     trim(&mut fragments);
     fragments
 }
@@ -100,33 +113,62 @@ fn push_text(fragments: &mut Vec<Fragment>, text: &str) {
     }
 }
 
-fn push_fragments(fragments: &mut Vec<Fragment>, characters: &[char]) {
-    let text = decode(&characters.iter().collect::<String>());
-    let mut remaining = text.as_str();
-    while let Some(start) = remaining.find('`') {
-        push_text(fragments, &remaining[..start]);
-        remaining = &remaining[start..];
-        if let Some(fenced) = remaining.strip_prefix("```") {
-            let Some((language, body)) = fenced.split_once('\n') else {
+fn code_spans(characters: &[char], entities: &[Span], start: usize, end: usize) -> Vec<Span> {
+    let mut protected = vec![false; characters.len()];
+    for entity in entities {
+        protected[entity.start..entity.end].fill(true);
+    }
+    let is_fence = |position: usize| {
+        position + 3 <= end
+            && characters[position..position + 3] == ['`', '`', '`']
+            && protected[position..position + 3]
+                .iter()
+                .all(|is_protected| !is_protected)
+    };
+    let mut result = Vec::new();
+    let mut position = start;
+    while position < end {
+        if characters[position] != '`' || protected[position] {
+            position += 1;
+            continue;
+        }
+        if is_fence(position) {
+            let Some(line_end) = (position + 3..end).find(|&index| characters[index] == '\n')
+            else {
                 break;
             };
-            let Some(end) = body.find("```") else { break };
-            fragments.push(Fragment::CodeBlock {
-                language: (!language.trim().is_empty()).then(|| language.trim().to_string()),
-                text: body[..end].to_string(),
+            let Some(close) = (line_end + 1..end).find(|&index| is_fence(index)) else {
+                break;
+            };
+            let language = characters[position + 3..line_end]
+                .iter()
+                .collect::<String>();
+            let text = decode(&characters[line_end + 1..close].iter().collect::<String>());
+            result.push(Span {
+                start: position,
+                end: close + 3,
+                fragment: Some(Fragment::CodeBlock {
+                    language: (!language.trim().is_empty()).then(|| language.trim().to_string()),
+                    text,
+                }),
             });
-            remaining = &body[end + 3..];
+            position = close + 3;
         } else {
-            let Some(end) = remaining[1..].find('`') else {
+            let Some(close) =
+                (position + 1..end).find(|&index| characters[index] == '`' && !protected[index])
+            else {
                 break;
             };
-            fragments.push(Fragment::Code {
-                text: remaining[1..end + 1].to_string(),
+            let text = decode(&characters[position + 1..close].iter().collect::<String>());
+            result.push(Span {
+                start: position,
+                end: close + 1,
+                fragment: Some(Fragment::Code { text }),
             });
-            remaining = &remaining[end + 2..];
+            position = close + 1;
         }
     }
-    push_text(fragments, remaining);
+    result
 }
 
 fn decode(text: &str) -> String {
@@ -340,6 +382,22 @@ mod tests {
             serde_json::to_value(result).unwrap(),
             serde_json::json!([
                 {"kind": "codeBlock", "language": null, "text": "hello\n"}
+            ])
+        );
+    }
+
+    #[test]
+    fn code_can_contain_a_link_entity_without_losing_its_fences() {
+        let text = "```\nvisit https://example.test/`part` &amp; more\n```";
+        let links = [link(text, "https://example.test/`part`", "example.test")];
+        let entities = Entities {
+            links: &links,
+            ..Entities::default()
+        };
+        assert_eq!(
+            serde_json::to_value(fragments(text, &entities, None)).unwrap(),
+            serde_json::json!([
+                {"kind": "codeBlock", "language": null, "text": "visit https://example.test/`part` & more\n"}
             ])
         );
     }
