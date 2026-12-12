@@ -64,7 +64,12 @@ function estimate(entry: Entry): number {
 function renderRow(entry: Entry, row: FeedRow) {
   if (entry.kind !== "post") return null;
   return entry.line?.isFocal === true ? (
-    <FocalPost entry={entry} isSelected={row.isSelected} />
+    <FocalPost
+      entry={entry}
+      position={row.position}
+      total={row.total}
+      isSelected={row.isSelected}
+    />
   ) : (
     <Post entry={entry} position={row.position} total={row.total} isSelected={row.isSelected} />
   );
@@ -120,7 +125,8 @@ export function PostScreen({ surface }: { surface: Extract<Surface, { kind: "pos
         onEndReached={loadMore}
       >
         {isLoading && (
-          <div role="status" aria-label="Loading the post">
+          <div role="status">
+            <span className="sr-only">Loading the post</span>
             {Array.from({ length: placeholders }, (_, position) => (
               <Placeholder key={position} position={position} />
             ))}

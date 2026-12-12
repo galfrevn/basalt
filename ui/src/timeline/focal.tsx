@@ -65,9 +65,13 @@ function TallyRow({ counts }: { counts: Counts }) {
 
 export const FocalPost = memo(function FocalPost({
   entry,
+  position,
+  total,
   isSelected,
 }: {
   entry: PostEntry;
+  position: number;
+  total: number;
   isSelected: boolean;
 }) {
   const host = useHost();
@@ -81,6 +85,8 @@ export const FocalPost = memo(function FocalPost({
       data-selected={isSelected || undefined}
       aria-label={[post.author.name, `@${post.author.handle}`, fullTime(post.createdAt)].join(", ")}
       aria-current={isSelected || undefined}
+      aria-posinset={position}
+      aria-setsize={total}
       tabIndex={0}
       onClick={() => host.selection.set(entry.identifier)}
       onKeyDown={(event) => {

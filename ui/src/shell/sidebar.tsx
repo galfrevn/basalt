@@ -85,6 +85,7 @@ function SettingsRow() {
 function FilteredRow() {
   const host = useHost();
   const { filtered } = useFeed();
+  const isOpen = usePanel() === "filtered";
   const shortcut = useShortcut("panel.filtered");
   const count = filtered.length;
   return (
@@ -94,6 +95,7 @@ function FilteredRow() {
         label="Filtered"
         aria-label={filteredLabel(count)}
         aria-haspopup="dialog"
+        aria-expanded={isOpen}
         onClick={() => host.panels.toggle("filtered")}
         accessory={
           count > 0 && (

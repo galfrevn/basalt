@@ -14,7 +14,7 @@ import { Screen } from "@/shell/screen";
 import { iconSize, stroke } from "@/styles/icons";
 import { isActiveSurface } from "@/timeline/activity";
 import { Placeholder } from "@/timeline/placeholder";
-import { Photo } from "@/timeline/photo";
+import { openPhotoLabel, Photo } from "@/timeline/photo";
 import { Post } from "@/timeline/post";
 import { Empty } from "./empty";
 import { PersonRow } from "./person";
@@ -59,7 +59,14 @@ function renderPost(entry: Entry, row: FeedRow): ReactNode {
 }
 
 function renderPerson(entry: Entry, row: FeedRow): ReactNode {
-  return entry.kind === "person" ? <PersonRow entry={entry} isSelected={row.isSelected} /> : null;
+  return entry.kind === "person" ? (
+    <PersonRow
+      entry={entry}
+      position={row.position}
+      total={row.total}
+      isSelected={row.isSelected}
+    />
+  ) : null;
 }
 
 function gridRows(entries: Entry[]): PostItem[][] {
@@ -93,7 +100,7 @@ const GridCell = memo(function GridCell({
       className="relative aspect-square cursor-pointer overflow-hidden bg-surface-muted focus-visible:outline-2 [--focus-outline-offset:var(--focus-outline-inset)] focus-visible:outline-accent-strong"
       type="button"
       aria-label={
-        media.kind === "photo" ? "Open image" : `Open the post by ${post.post.author.name}`
+        media.kind === "photo" ? openPhotoLabel(media) : `Open the post by ${post.post.author.name}`
       }
       aria-current={isSelected || undefined}
       data-selected={isSelected || undefined}
@@ -191,7 +198,8 @@ function Results({ surface }: { surface: Search }) {
   const children = (
     <>
       {isLoading && (
-        <div role="status" aria-label="Loading results">
+        <div role="status">
+          <span className="sr-only">Loading results</span>
           {Array.from({ length: placeholders }, (_, position) => (
             <Placeholder key={position} position={position} />
           ))}
