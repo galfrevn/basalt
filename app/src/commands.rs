@@ -87,3 +87,21 @@ pub fn set_words(source: String, words: Vec<String>, engine: State<'_, Core>) {
 pub fn capture(address: String, body: String, engine: State<'_, Core>) {
     engine.capture(&address, &body);
 }
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn appearance_preferences_are_available_only_to_the_interface() {
+        let interface = include_str!("../capabilities/interface.json");
+        let site = include_str!("../capabilities/site.json");
+        for permission in [
+            "allow-set-accent",
+            "allow-set-font",
+            "allow-set-text-size",
+            "allow-set-disabled-plugins",
+        ] {
+            assert!(interface.contains(permission));
+            assert!(!site.contains(permission));
+        }
+    }
+}
