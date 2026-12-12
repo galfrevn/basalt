@@ -1,21 +1,19 @@
 use basalt_model::{Capture, Entry, EntryIdentifier, ListEntry, ListSection, Page, Surface};
 
 use crate::error::ContractError;
-use crate::lists::read_lists;
+use crate::lists::read_lists_with_cursors;
 use crate::request::Request;
 
 pub(crate) fn read(request: &Request, body: &str) -> Result<Option<Capture>, ContractError> {
-    let entries = read_lists(body)?
-        .sections
-        .into_iter()
-        .flat_map(entries_of)
-        .collect();
+    let (overview, top, bottom) = read_lists_with_cursors(body)?;
+    let entries = overview.sections.into_iter().flat_map(entries_of).collect();
     Ok(Some(Capture {
         surface: Surface::Lists,
         page: Page {
             entries,
             requested: request.cursor(),
-            ..Page::default()
+            top,
+            bottom,
         },
         header: None,
     }))

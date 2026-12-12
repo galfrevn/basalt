@@ -535,6 +535,22 @@ fn the_lists_overview_becomes_one_list_entry_per_list() {
 }
 
 #[test]
+fn a_lists_overview_carries_its_continuation_cursors() {
+    let body = r#"{"data":{"viewer_v2":{"list_management_timeline":{"timeline":{"instructions":[{"__typename":"TimelineAddEntries","entries":[{"entry_id":"cursor-top","content":{"__typename":"TimelineTimelineCursor","cursor_type":"Top","value":"top"}},{"entry_id":"cursor-bottom","content":{"__typename":"TimelineTimelineCursor","cursor_type":"Bottom","value":"next"}}]}]}}}}}"#;
+    let capture = Contract.read(LISTS_ADDRESS, body).unwrap().unwrap();
+    assert_eq!(capture.page.top.unwrap().0, "top");
+    assert_eq!(capture.page.bottom.unwrap().0, "next");
+    let continued = Contract
+        .read(
+            &format!("{LISTS_ADDRESS}?variables=%7B%22cursor%22%3A%22next%22%7D"),
+            body,
+        )
+        .unwrap()
+        .unwrap();
+    assert_eq!(continued.page.requested.unwrap().0, "next");
+}
+
+#[test]
 fn a_list_header_and_a_list_timeline_share_their_surface() {
     let header = Contract
         .read(LIST_HEADER_ADDRESS, &fixture_in("lists", "header"))
@@ -547,6 +563,7 @@ fn a_list_header_and_a_list_timeline_share_their_surface() {
         }
     );
     assert!(matches!(header.header, Some(Header::List(_))));
+    assert_eq!(header.page, Page::default());
 
     let page = Contract
         .read(LIST_TIMELINE_ADDRESS, &fixture_in("lists", "timeline"))
@@ -559,7 +576,13 @@ fn a_list_header_and_a_list_timeline_share_their_surface() {
 }
 
 #[test]
-fn a_list_timeline_that_also_carries_the_list_attaches_its_header() {
+fn a_list_timeline_that_also_carries_the_list_only_captures_the_page() {
+    let header = Contract
+        .read(LIST_HEADER_ADDRESS, &fixture_in("lists", "page"))
+        .expect("the header parses")
+        .expect("the operation is read");
+    assert!(matches!(header.header, Some(Header::List(_))));
+    assert_eq!(header.page, Page::default());
     let capture = Contract
         .read(LIST_TIMELINE_ADDRESS, &fixture_in("lists", "page"))
         .expect("the page parses")
@@ -570,7 +593,7 @@ fn a_list_timeline_that_also_carries_the_list_attaches_its_header() {
             identifier: String::from("1960000000000000004")
         }
     );
-    assert!(matches!(capture.header, Some(Header::List(_))));
+    assert!(capture.header.is_none());
     assert_eq!(capture.page.entries.len(), 3);
 }
 
