@@ -1,0 +1,18 @@
+{
+  "data": {
+    "list_by_rest_id_v2": {
+      "id": "TGlzdDoxOTYwMDAwMDAwMDAwMDAwMDA0",
+      "owner_results": {
+        "id": "VXNlcjo4200000001",
+        "result": {
+          "__typename": "User",
+          "core": {
+            "screen_name": "adaquill"
+          },
+          "id": "VXNlcjo4200000001",
+          "rest_id": "4200000001"
+        }
+      }
+    }
+  }
+}

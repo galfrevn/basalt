@@ -1,0 +1,36 @@
+{
+  "data": {
+    "bookmark_timeline_v2": {
+      "id": "Qm9va21hcmtUaW1lbGluZTo0MjAw",
+      "timeline": {
+        "id": "VGltZWxpbmU6Qm9va21hcmtz",
+        "instructions": [
+          {
+            "__typename": "TimelineAddEntries",
+            "entries": [
+              {
+                "content": {
+                  "__typename": "TimelineTimelineCursor",
+                  "cursor_type": "Top",
+                  "value": "HBbTopBookmarks0002"
+                },
+                "entry_id": "cursor-top-1950000000000000999",
+                "sort_index": "1950000000000000999"
+              },
+              {
+                "content": {
+                  "__typename": "TimelineTimelineCursor",
+                  "cursor_type": "Bottom",
+                  "value": "HBbBottomBookmarks0002",
+                  "stop_on_empty_response": true
+                },
+                "entry_id": "cursor-bottom-1950000000000000999",
+                "sort_index": "1950000000000000999"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}
