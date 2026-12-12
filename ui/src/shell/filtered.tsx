@@ -81,7 +81,7 @@ function HiddenPost({ filtered }: { filtered: FilteredPost }) {
         onClick={() => void host.feed.browse(post.identifier)}
       >
         <Avatar
-          className="size-avatar-preview! shrink-0"
+          className="size-avatar-preview! shrink-0 bg-placeholder!"
           name={post.author.name}
           aria-hidden="true"
           {...(post.author.avatar ? { src: post.author.avatar } : {})}

@@ -94,7 +94,7 @@ const ListRow = memo(function ListRow({
           {list.owner && (
             <div className="flex min-w-0 items-center gap-space-1 text-secondary">
               <Avatar
-                className="size-avatar-small! shrink-0"
+                className="size-avatar-small! shrink-0 bg-placeholder! text-2xs!"
                 name={list.owner.name}
                 aria-hidden="true"
                 {...(list.owner.avatar ? { src: list.owner.avatar } : {})}
