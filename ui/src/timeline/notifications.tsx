@@ -2,7 +2,13 @@ import { isSameSurface, type Entry, type Feed as SurfaceFeed, type Surface } fro
 import { memo, useRef, type ReactNode } from "react";
 import { Feed, type FeedRow } from "@/components/feed/feed";
 import { Spinner } from "@/components/spinner";
-import { useHost, useRoute, useSelection, useSnapshotValue, useSurfaceFeed } from "@/host/context";
+import {
+  useHost,
+  useRouteValue,
+  useSelection,
+  useSnapshotValue,
+  useSurfaceFeed,
+} from "@/host/context";
 import { Screen } from "@/shell/screen";
 import { isActiveSurface } from "./activity";
 import { NotificationRow } from "./notification";
@@ -49,7 +55,7 @@ export const NotificationTimeline = memo(function NotificationTimeline({
   const host = useHost();
   const feed = useSurfaceFeed(surface) ?? loading;
   const isShown = useSnapshotValue((snapshot) => isSameSurface(surface, snapshot.surface));
-  const isActive = isActiveSurface(useRoute(), surface) && isShown;
+  const isActive = useRouteValue((route) => isActiveSurface(route, surface)) && isShown;
   const selection = useSelection(surface);
   const pending = useRef(false);
   function loadMore() {

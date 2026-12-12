@@ -3,7 +3,7 @@ import { useRef, type ReactNode, type UIEvent } from "react";
 import { ScrollArea } from "@/components/arc/scroll-area/scroll-area";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
 import { ScrollerContext } from "@/components/feed/scroller";
-import { useHost, useRoute } from "@/host/context";
+import { useHost, useRouteValue } from "@/host/context";
 import { iconSize, stroke } from "@/styles/icons";
 
 function Back({ onBack }: { onBack?: () => void }) {
@@ -43,7 +43,7 @@ export function Screen({
   onScroll?: (event: UIEvent<HTMLDivElement>) => void;
   children: ReactNode;
 }) {
-  const { stack } = useRoute();
+  const hasBack = useRouteValue((route) => route.stack.length > 0);
   const viewport = useRef<HTMLDivElement>(null);
   return (
     <ScrollArea
@@ -65,7 +65,7 @@ export function Screen({
             className="flex h-column-header items-center gap-space-4 px-space-4"
             data-tauri-drag-region
           >
-            {(stack.length > 0 || onBack) && <Back {...(onBack ? { onBack } : {})} />}
+            {(hasBack || onBack) && <Back {...(onBack ? { onBack } : {})} />}
             <h1 className="pointer-events-none min-w-0 truncate text-xl font-bold text-foreground">
               {title}
             </h1>

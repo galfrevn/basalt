@@ -2,11 +2,8 @@ import { useState, useSyncExternalStore } from "react";
 import { Alert } from "@/components/arc/alert/alert";
 import { Kbd } from "@/components/arc/kbd/kbd";
 import { useCopied, useFailure, useHost, useLayout, useSnapshotValue } from "@/host/context";
-import { Composer } from "./composer";
-import { Filtered } from "./filtered";
+import { Dialogs } from "./dialogs";
 import { Frame } from "./frame";
-import { Palette } from "./palette";
-import { Shortcuts } from "./shortcuts";
 import { Signin } from "./signin";
 import { Starting } from "./starting";
 import { Titlebar } from "./titlebar";
@@ -80,10 +77,7 @@ export function Shell() {
           </span>
         )}
       </div>
-      <Filtered />
-      <Shortcuts />
-      <Palette />
-      <Composer />
+      <Dialogs />
       <PendingKeys />
     </div>
   );

@@ -3,7 +3,13 @@ import { Images, Play, Search, Users } from "lucide-react";
 import { memo, useEffect, useRef, useState, type ReactNode } from "react";
 import { Feed, type FeedRow } from "@/components/feed/feed";
 import { Spinner } from "@/components/spinner";
-import { useHost, useRoute, useSelection, useSnapshotValue, useSurfaceFeed } from "@/host/context";
+import {
+  useHost,
+  useRouteValue,
+  useSelection,
+  useSnapshotValue,
+  useSurfaceFeed,
+} from "@/host/context";
 import { Screen } from "@/shell/screen";
 import { iconSize, stroke } from "@/styles/icons";
 import { isActiveSurface } from "@/timeline/activity";
@@ -156,7 +162,7 @@ function Results({ surface }: { surface: Search }) {
   const host = useHost();
   const feed = useSurfaceFeed(surface) ?? loading;
   const isShown = useSnapshotValue((snapshot) => isSameSurface(surface, snapshot.surface));
-  const isActive = isActiveSurface(useRoute(), surface) && isShown;
+  const isActive = useRouteValue((route) => isActiveSurface(route, surface)) && isShown;
   const selection = useSelection(surface);
   const [grid, setGrid] = useState<{
     entries: Entry[] | null;
@@ -313,7 +319,9 @@ function Header({ surface }: { surface: Search | null }) {
 }
 
 export const SearchScreen = memo(function SearchScreen({ surface }: { surface: Search | null }) {
-  const route = useRoute();
+  const isTrendingActive = useRouteValue(
+    (route) => route.destination === "search" && route.stack.length === 0,
+  );
   return (
     <Screen title="Search" label="Search" tabs={<Header surface={surface} />}>
       {surface === null ? (
@@ -325,7 +333,7 @@ export const SearchScreen = memo(function SearchScreen({ surface }: { surface: S
           renderRow={renderPost}
           selected={null}
           isBusy={false}
-          isActive={route.destination === "search" && route.stack.length === 0}
+          isActive={isTrendingActive}
           isEndEnabled={false}
           onEndReached={() => {}}
           header={<Trends />}

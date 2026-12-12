@@ -30,36 +30,38 @@ function plain(fragments: Fragment[]): string {
     .join("");
 }
 
-function markedNames(value: string, people: Author[]): ReactNode[] {
+function namePattern(people: Author[]): RegExp | null {
   const names = people
     .map((person) => person.name)
     .filter((name) => name.trim().length > 0)
     .toSorted((left, right) => right.length - left.length)
-    .map((name) => ({
-      name,
-      pattern: new RegExp(
-        `(?<![\\p{L}\\p{N}\\p{M}_])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}\\p{M}_])`,
-        "u",
-      ),
-    }));
+    .map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (names.length === 0) return null;
+  return new RegExp(
+    `(?<![\\p{L}\\p{N}\\p{M}_])(?:${names.join("|")})(?![\\p{L}\\p{N}\\p{M}_])`,
+    "u",
+  );
+}
+
+function markedNames(value: string, people: Author[]): ReactNode[] {
+  const pattern = namePattern(people);
   const parts: ReactNode[] = [];
   let rest = value;
   while (rest.length > 0) {
-    const found = names
-      .map(({ name, pattern }) => ({ name, at: rest.search(pattern) }))
-      .filter((candidate) => candidate.at >= 0)
-      .toSorted((left, right) => left.at - right.at || right.name.length - left.name.length)[0];
-    if (found === undefined) {
+    const found = pattern === null ? null : rest.match(pattern);
+    if (found === null) {
       parts.push(rest);
       break;
     }
-    if (found.at > 0) parts.push(rest.slice(0, found.at));
+    const [name] = found;
+    const at = found.index ?? 0;
+    if (at > 0) parts.push(rest.slice(0, at));
     parts.push(
       <strong key={parts.length} className="font-bold text-foreground">
-        {found.name}
+        {name}
       </strong>,
     );
-    rest = rest.slice(found.at + found.name.length);
+    rest = rest.slice(at + name.length);
   }
   return parts;
 }

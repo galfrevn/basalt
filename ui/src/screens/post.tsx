@@ -1,13 +1,13 @@
 import { isSameSurface, type Entry, type Feed as SurfaceFeed, type Surface } from "@basalt/sdk";
 import { MessageSquareText } from "lucide-react";
-import { useRef } from "react";
+import { lazy, Suspense, useRef } from "react";
+import { Button } from "@/components/arc/button/button";
 import { Feed, type FeedRow } from "@/components/feed/feed";
 import { Spinner } from "@/components/spinner";
-import { Button } from "@/components/arc/button/button";
 import {
   useHost,
   useReader,
-  useRoute,
+  useRouteValue,
   useSelection,
   useSnapshotValue,
   useSurfaceFeed,
@@ -18,7 +18,8 @@ import { FocalPost } from "@/timeline/focal";
 import { Post } from "@/timeline/post";
 import { Placeholder } from "@/timeline/placeholder";
 import { Empty } from "./empty";
-import { Reader } from "./reader";
+
+const Reader = lazy(() => import("./reader").then((screen) => ({ default: screen.Reader })));
 
 const placeholders = 6;
 const estimatedHeight = {
@@ -78,7 +79,7 @@ export function PostScreen({ surface }: { surface: Extract<Surface, { kind: "pos
     (snapshot) => !snapshot.preferences.disabledPlugins.includes("reader"),
   );
   const isReading = useReader();
-  const isActive = isActiveSurface(useRoute(), surface) && isShown;
+  const isActive = useRouteValue((route) => isActiveSurface(route, surface)) && isShown;
   const selection = useSelection(surface);
   const pending = useRef(false);
   function loadMore() {
@@ -89,7 +90,12 @@ export function PostScreen({ surface }: { surface: Extract<Surface, { kind: "pos
     });
   }
   const isLoading = feed.status === "loading" && !feed.entries.length;
-  if (isReading && isActive && thread) return <Reader posts={thread} />;
+  if (isReading && isActive && thread)
+    return (
+      <Suspense fallback={null}>
+        <Reader posts={thread} />
+      </Suspense>
+    );
   return (
     <Screen
       title="Post"
