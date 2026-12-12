@@ -61,7 +61,7 @@ test("media selection moves by tile, marks it, and opens the selected post", asy
     </HostProvider>,
   );
   expect(html).toContain(
-    `aria-label="Open the post by ${second.post.author.name}" aria-current="true"`,
+    `aria-label="${second.post.media[0]?.kind === "photo" ? "Open image" : `Open the post by ${second.post.author.name}`}" aria-current="true"`,
   );
   await host.commands.run("post.open");
   expect(host.navigation.current.stack.at(-1)).toEqual({

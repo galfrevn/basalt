@@ -8,6 +8,7 @@ import { installKeyboard } from "@/host/keyboard";
 import { createPreview } from "@/host/preview";
 import { tauri } from "@/host/tauri";
 import { Shell } from "@/shell/shell";
+import { MediaViewer } from "@/viewer/viewer";
 
 const requested = new URLSearchParams(window.location.search).get("session");
 if ("__TAURI_INTERNALS__" in window) document.documentElement.dataset.native = "";
@@ -34,5 +35,6 @@ if (!root) throw new Error("The application root is missing");
 createRoot(root).render(
   <HostProvider host={host}>
     <Shell />
+    <MediaViewer />
   </HostProvider>,
 );

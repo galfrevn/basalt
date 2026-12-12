@@ -1,4 +1,5 @@
 import type { Media } from "@basalt/sdk";
+import { useHost } from "@/host/context";
 import { classes } from "@/styles/classes";
 import { Photo } from "./photo";
 import { Video } from "./video";
@@ -16,6 +17,7 @@ function cellPlacement(count: number, position: number): string | false {
 }
 
 export function PostMedia({ media, className }: { media: Media[]; className?: string }) {
+  const host = useHost();
   const visible = media.slice(0, visibleLimit);
   const [first] = visible;
   if (!first) return null;
@@ -38,7 +40,22 @@ export function PostMedia({ media, className }: { media: Media[]; className?: st
             cellPlacement(visible.length, position),
           )}
         >
-          {item.kind === "photo" ? <Photo photo={item} /> : <Video video={item} />}
+          {item.kind === "photo" ? (
+            <button
+              type="button"
+              aria-label="Open image"
+              className="absolute inset-0 size-full cursor-pointer"
+              onClick={(event) => {
+                event.stopPropagation();
+                event.currentTarget.focus();
+                host.media.open(media, position);
+              }}
+            >
+              <Photo photo={item} />
+            </button>
+          ) : (
+            <Video video={item} />
+          )}
         </div>
       ))}
     </div>

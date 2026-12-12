@@ -16,6 +16,34 @@ function command(identifier: string, keys: readonly string[] = []) {
 }
 
 describe("host", () => {
+  test("the media command opens the selected post's media", async () => {
+    const connection = createTransport();
+    const host = createHost(connection);
+    host.activate(plugins);
+    await host.start();
+    const first = snapshot.feed.entries[0];
+    if (!first || first.kind !== "post") throw new Error("missing post");
+    const media = [
+      {
+        kind: "photo" as const,
+        source: "https://example.com/photo",
+        original: "https://example.com/original",
+        width: 100,
+        height: 50,
+        description: null,
+      },
+    ];
+    connection.emit({
+      ...snapshot,
+      feed: { ...snapshot.feed, entries: [{ ...first, post: { ...first.post, media } }] },
+    });
+    host.selection.set(first.identifier);
+    await host.commands.run("media.open");
+    expect(host.media.current).toEqual({ items: media, position: 0 });
+    host.media.close();
+    expect(host.media.current).toBeNull();
+  });
+
   test("requesting the top keeps unseen posts until the feed reaches it", async () => {
     const connection = createTransport();
     const host = createHost(connection);

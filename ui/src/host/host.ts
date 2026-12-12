@@ -3,6 +3,7 @@ import type {
   Disposable,
   EntryIdentifier,
   Listener,
+  Media,
   Panel,
   Plugin,
   Route,
@@ -41,6 +42,11 @@ export interface ApplicationHost {
     subscribe(listener: Listener<number>): Disposable;
   };
   readonly notice: Notices;
+  readonly media: Context["media"] & {
+    readonly current: { items: Media[]; position: number } | null;
+    subscribe(listener: Listener<{ items: Media[]; position: number } | null>): Disposable;
+    close(): void;
+  };
   readonly selection: Context["selection"] & {
     subscribe(listener: Listener<EntryIdentifier | null>): Disposable;
     forSurface(surface: Surface): EntryIdentifier | null;
@@ -88,6 +94,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
   const latest = createStore(0);
   const panel = createStore<Panel | null>(null);
   const failure = createStore<string | null>(null);
+  const media = createStore<{ items: Media[]; position: number } | null>(null);
   const navigation = createNavigation(() => snapshot.value.viewer);
   const commands = createCommands(report);
   const themes = createThemes(report);
@@ -201,6 +208,16 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       subscribe: latest.subscribe,
     },
     notice: notices,
+    media: {
+      get current() {
+        return media.value;
+      },
+      subscribe: media.subscribe,
+      open(items, position) {
+        if (position >= 0 && position < items.length) media.set({ items, position });
+      },
+      close: () => media.set(null),
+    },
     links: {
       open: (address) =>
         attempt(() => transport.openLink(address), "The link could not be opened."),

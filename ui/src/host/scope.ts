@@ -77,6 +77,7 @@ export function createScope(plugin: Plugin, services: Services): Scope {
       },
     },
     feed: host.feed,
+    media: { open: host.media.open },
     selection: {
       get current() {
         return host.selection.current;

@@ -1,6 +1,6 @@
 import type { Command } from "./command";
 import type { Disposable } from "./disposable";
-import type { EntryIdentifier, Layout, PostIdentifier, Snapshot, Surface } from "./model";
+import type { EntryIdentifier, Layout, Media, PostIdentifier, Snapshot, Surface } from "./model";
 import type { Panel } from "./panel";
 import type { Destination, Route } from "./route";
 import type { Theme } from "./theme";
@@ -30,6 +30,9 @@ export interface Context {
     readonly current: EntryIdentifier | null;
     move(offset: number): void;
     set(entry: EntryIdentifier | null): void;
+  };
+  readonly media: {
+    open(items: Media[], position: number): void;
   };
   readonly panels: {
     toggle(panel: Panel): void;

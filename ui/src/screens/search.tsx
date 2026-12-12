@@ -86,12 +86,17 @@ const GridCell = memo(function GridCell({
     <button
       className="relative aspect-square cursor-pointer overflow-hidden bg-surface-muted focus-visible:outline-2 [--focus-outline-offset:var(--focus-outline-inset)] focus-visible:outline-accent-strong"
       type="button"
-      aria-label={`Open the post by ${post.post.author.name}`}
+      aria-label={
+        media.kind === "photo" ? "Open image" : `Open the post by ${post.post.author.name}`
+      }
       aria-current={isSelected || undefined}
       data-selected={isSelected || undefined}
-      onClick={() => {
+      onClick={(event) => {
         host.selection.set(post.identifier);
-        host.navigation.open({ kind: "post", identifier: post.post.identifier });
+        if (media.kind === "photo") {
+          event.currentTarget.focus();
+          host.media.open(post.post.media, 0);
+        } else host.navigation.open({ kind: "post", identifier: post.post.identifier });
       }}
     >
       {media.kind === "photo" ? (
