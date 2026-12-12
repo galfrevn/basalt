@@ -12,7 +12,7 @@ import {
 } from "react";
 import { prefersReducedMotion } from "@/host/document";
 import { useHost, useLatest } from "@/host/context";
-import { createEndTracker, mountedSpan } from "./layout";
+import { createEndTracker, mountedSpan, type Reach } from "./layout";
 import { createReading } from "./reading";
 import {
   CoveredContext,
@@ -42,6 +42,7 @@ export interface FeedProps<Item> {
   identify: (item: Item) => string;
   estimate: (item: Item) => number;
   renderRow: (item: Item, row: FeedRow) => ReactNode;
+  images?: (item: Item) => readonly string[];
   selected: string | null;
   selectionIndex?: (items: readonly Item[], selected: string) => number;
   entryCount?: number;
@@ -78,6 +79,7 @@ export function Feed<Item>({
   identify,
   estimate,
   renderRow,
+  images,
   selected,
   selectionIndex,
   entryCount = items.length,
@@ -132,6 +134,24 @@ export function Feed<Item>({
 
   useLayoutEffect(() => virtualizer.place());
 
+  const imagesAhead = useEffectEvent((reach: Reach | null) =>
+    reach === null || images === undefined
+      ? []
+      : items.slice(reach.first, reach.last + 1).flatMap(images),
+  );
+  const isWarming = images !== undefined;
+  useEffect(() => {
+    if (!isWarming) return;
+    let release = () => {};
+    const unsubscribe = virtualizer.subscribeAhead((reach) => {
+      release = host.prefetch.ahead(imagesAhead(reach));
+    });
+    return () => {
+      unsubscribe();
+      release();
+    };
+  }, [virtualizer, host, isWarming]);
+
   useReadingPosition(virtualizer, scroller, items, identify, isActive);
 
   const selectedIndex =
@@ -161,7 +181,7 @@ export function Feed<Item>({
 
   const reachEnd = useEffectEvent(() => onEndReached());
   useEffect(() => {
-    if (!isBusy && isEndEnabled && endReached(isNearEnd, entryCount)) reachEnd();
+    if (!isBusy && isEndEnabled && endReached(isNearEnd, entryCount, performance.now())) reachEnd();
   });
 
   useEffect(() => {

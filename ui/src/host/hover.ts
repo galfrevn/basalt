@@ -62,7 +62,7 @@ type Phase =
 
 export const hoverLayerIdentifier = "hovercard";
 
-const handleAttribute = "data-hover-handle";
+export const handleAttribute = "data-hover-handle";
 const linkAttribute = "data-hover-link";
 const cardAttribute = "data-hover-card";
 const regions = `[${handleAttribute}], [${linkAttribute}], [${cardAttribute}]`;

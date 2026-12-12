@@ -1,5 +1,5 @@
 import { feedOf, type Entry, type Feed as SurfaceFeed, type Surface } from "@basalt/sdk";
-import { memo, useRef, type ReactNode } from "react";
+import { memo, useState, type ReactNode } from "react";
 import { Feed, type FeedRow } from "@/components/feed/feed";
 import { Spinner } from "@/components/spinner";
 import {
@@ -15,6 +15,7 @@ import { NotificationRow } from "./notification";
 import { Placeholder } from "./placeholder";
 import { PositionContext, useSurfacePosition } from "./position";
 import { Post } from "./post";
+import { createPager } from "@/host/pager";
 
 const placeholders = 8;
 const estimatedHeight = { base: 124, preview: 44, post: 180 };
@@ -59,13 +60,9 @@ export const NotificationTimeline = memo(function NotificationTimeline({
   const isActive = useRouteValue((route) => isActiveSurface(route, surface)) && isAvailable;
   const selection = useSelection(surface);
   const readingPosition = useSurfacePosition(surface);
-  const pending = useRef(false);
+  const [requestPage] = useState(() => createPager(() => host.feed.loadMore()));
   function loadMore() {
-    if (!isActive || feed.status !== "ready" || pending.current) return;
-    pending.current = true;
-    void host.feed.loadMore().finally(() => {
-      pending.current = false;
-    });
+    if (isActive && feed.status === "ready") requestPage(feed.entries.length);
   }
   const isLoading = feed.status === "loading" && !feed.entries.length;
   return (

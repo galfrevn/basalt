@@ -1,5 +1,5 @@
 import type { Entry, Feed as SurfaceFeed, Surface } from "@basalt/sdk";
-import { memo, useEffect, useEffectEvent, useMemo, useRef, type ReactNode } from "react";
+import { memo, useEffect, useEffectEvent, useMemo, useState, type ReactNode } from "react";
 import { Feed, type FeedAnchor, type FeedRow } from "@/components/feed/feed";
 import { Spinner } from "@/components/spinner";
 import {
@@ -10,13 +10,16 @@ import {
   useSurfaceFeed,
   useUnseen,
 } from "@/host/context";
+import { createPager } from "@/host/pager";
 import { isFirstPostReported, reportFirstPost } from "@/host/startup";
 import { Screen } from "@/shell/screen";
+import { columnWidth } from "@/styles/images";
 import { isActiveSurface } from "./activity";
 import { CatchingUp, Notice } from "./notice";
 import { Placeholder } from "./placeholder";
 import { Post } from "./post";
 import { PositionContext, useSurfacePosition } from "./position";
+import { postSources } from "./sources";
 import { previewHeight } from "./preview";
 
 const placeholders = 8;
@@ -94,7 +97,24 @@ export const Timeline = memo(function Timeline({
   const host = useHost();
   const feed = useSurfaceFeed(surface) ?? loading;
   const density = useSnapshotValue((snapshot) => snapshot.preferences.layout.density);
-  const isCompact = density === "compact" && renderRow === renderPost;
+  const isPostRow = renderRow === renderPost;
+  const isCompact = density === "compact" && isPostRow;
+  const width = useSnapshotValue((snapshot) => columnWidth[snapshot.preferences.layout.width]);
+  const images = useMemo(
+    () =>
+      isPostRow
+        ? (entry: Entry) =>
+            entry.kind === "post"
+              ? postSources(
+                  entry.post,
+                  width,
+                  isCompact && !host.selection.isExpanded(entry.identifier),
+                  host.transport.image,
+                )
+              : []
+        : null,
+    [isPostRow, isCompact, width, host],
+  );
   const estimateRow = useMemo(
     () =>
       isCompact
@@ -109,13 +129,9 @@ export const Timeline = memo(function Timeline({
   const selection = useSelection(surface);
   const unseen = useUnseen();
   const readingPosition = useSurfacePosition(surface);
-  const pending = useRef(false);
+  const [requestPage] = useState(() => createPager(() => host.feed.loadMore()));
   function loadMore() {
-    if (!isActive || feed.status !== "ready" || pending.current) return;
-    pending.current = true;
-    void host.feed.loadMore().finally(() => {
-      pending.current = false;
-    });
+    if (isActive && feed.status === "ready") requestPage(feed.entries.length);
   }
   const reportAnchor = useEffectEvent((anchor: FeedAnchor) => {
     host.notice.report({ surface, ...anchor });
@@ -160,6 +176,7 @@ export const Timeline = memo(function Timeline({
           identify={identify}
           estimate={estimateRow}
           renderRow={isCompact ? renderCompactPost : renderRow}
+          {...(images ? { images } : {})}
           selected={selection}
           isBusy={feed.status !== "ready"}
           isActive={isActive}

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- resting on a post with `j` and `k` or the pointer downloads its first photo at full size, and
+  resting on an author downloads their profile picture, so opening either rarely waits on the network
+- a fast scroll asks for the next page earlier, about two seconds ahead of where you will be, so
+  a quick reader rarely meets the loading spinner at the bottom
+- while you scroll, the photos, avatars and link card pictures of the next screen of posts in that
+  direction download quietly in the background, so a fast scroll or a jump finds them ready
 - the sidebar keeps its width and sits right against the content, which takes the rest of the
   window; a wider window widens the rows, header and banners while text stays at the reading width
 - the title bar strip, the sidebar and the window are solid in the theme color, with no
