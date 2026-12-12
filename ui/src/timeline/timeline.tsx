@@ -1,21 +1,14 @@
-import { isSameSurface, type Entry, type Feed as SurfaceFeed, type Surface } from "@basalt/sdk";
-import { memo, useEffect, useEffectEvent, useMemo, useRef, type ReactNode } from "react";
+import type { Entry, Feed as SurfaceFeed, Surface } from "@basalt/sdk";
+import { memo, useEffect, useEffectEvent, useRef, type ReactNode } from "react";
 import { Feed, type FeedAnchor, type FeedRow } from "@/components/feed/feed";
 import { Spinner } from "@/components/spinner";
-import {
-  useHost,
-  useSelection,
-  useRouteValue,
-  useSnapshotValue,
-  useSurfaceFeed,
-  useUnseen,
-} from "@/host/context";
+import { useHost, useSelection, useRouteValue, useSurfaceFeed, useUnseen } from "@/host/context";
 import { Screen } from "@/shell/screen";
 import { isActiveSurface } from "./activity";
 import { Notice } from "./notice";
 import { Placeholder } from "./placeholder";
 import { Post } from "./post";
-import { PositionContext } from "./position";
+import { PositionContext, useSurfacePosition } from "./position";
 
 const placeholders = 8;
 const estimatedHeight = { base: 100, line: 20, charactersPerLine: 60, media: 300, quote: 110 };
@@ -75,27 +68,7 @@ export const Timeline = memo(function Timeline({
   const isActive = useRouteValue((route) => isActiveSurface(route, surface));
   const selection = useSelection(surface);
   const unseen = useUnseen();
-  const restore = useSnapshotValue((snapshot) =>
-    isSameSurface(snapshot.surface, surface) ? snapshot.restorePosition : null,
-  );
-  const readingPosition = useMemo(
-    () =>
-      surface.kind === "home"
-        ? {
-            restore: restore ? { key: restore.identifier, offset: restore.offset } : null,
-            report: (rows: readonly { key: string; offset: number }[]) => {
-              void host.transport.rememberPosition(
-                surface,
-                rows.map(({ key, offset }) => ({ identifier: key, offset })),
-              );
-            },
-            acknowledge: () => {
-              void host.transport.acknowledgeRestore(surface);
-            },
-          }
-        : null,
-    [surface, restore, host],
-  );
+  const readingPosition = useSurfacePosition(surface);
   const pending = useRef(false);
   function loadMore() {
     if (!isActive || feed.status !== "ready" || pending.current) return;

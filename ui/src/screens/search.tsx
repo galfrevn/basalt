@@ -15,6 +15,7 @@ import { iconSize, stroke } from "@/styles/icons";
 import { isActiveSurface } from "@/timeline/activity";
 import { Placeholder } from "@/timeline/placeholder";
 import { openPhotoLabel, Photo } from "@/timeline/photo";
+import { PositionContext, useSurfacePosition } from "@/timeline/position";
 import { Post } from "@/timeline/post";
 import { Empty } from "./empty";
 import { PersonRow } from "./person";
@@ -190,6 +191,7 @@ function Results({ surface }: { surface: Search }) {
   }
   const rows = grid.rows;
   const items = surface.tab === "media" ? rows : feed.entries;
+  const readingPosition = useSurfacePosition(surface);
   function loadMore() {
     if (!isActive || feed.status !== "ready") return;
     void host.feed.loadMore();
@@ -236,24 +238,26 @@ function Results({ surface }: { surface: Search }) {
         {...shared}
       />
     );
-  if (surface.tab === "people")
-    return (
-      <Feed
-        items={feed.entries}
-        identify={entryIdentifier}
-        estimate={() => personRowHeight}
-        renderRow={renderPerson}
-        {...shared}
-      />
-    );
   return (
-    <Feed
-      items={feed.entries}
-      identify={entryIdentifier}
-      estimate={postEstimate}
-      renderRow={renderPost}
-      {...shared}
-    />
+    <PositionContext value={readingPosition}>
+      {surface.tab === "people" ? (
+        <Feed
+          items={feed.entries}
+          identify={entryIdentifier}
+          estimate={() => personRowHeight}
+          renderRow={renderPerson}
+          {...shared}
+        />
+      ) : (
+        <Feed
+          items={feed.entries}
+          identify={entryIdentifier}
+          estimate={postEstimate}
+          renderRow={renderPost}
+          {...shared}
+        />
+      )}
+    </PositionContext>
   );
 }
 

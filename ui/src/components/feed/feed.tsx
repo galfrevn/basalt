@@ -125,7 +125,7 @@ export function Feed<Item>({
 
   useLayoutEffect(() => virtualizer.place());
 
-  useReadingPosition(virtualizer, scroller, headerElement, stickyHeader, items, identify, isActive);
+  useReadingPosition(virtualizer, scroller, items, identify, isActive);
 
   const selectedIndex =
     selected === null
