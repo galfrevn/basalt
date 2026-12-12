@@ -260,14 +260,14 @@ impl<S: Site, R: Runtime> Engine<S, R> {
         Ok(self.shared.update(|state| state.set_layout(layout))?)
     }
 
-    pub fn remember_position(&self, surface: Surface, position: Position) {
+    pub fn remember_position(&self, surface: Surface, positions: Vec<Position>) {
         let mut deadline = self
             .shared
             .position_deadline
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
         let mut state = self.shared.state();
-        let Some(is_seen_changed) = state.remember_position(&surface, position) else {
+        let Some(is_seen_changed) = state.remember_position(&surface, positions) else {
             return;
         };
         if is_seen_changed {

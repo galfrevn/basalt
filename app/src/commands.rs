@@ -132,8 +132,8 @@ pub fn set_layout(layout: Layout, engine: State<'_, Arc<Core>>) -> Outcome {
 }
 
 #[tauri::command]
-pub fn remember_position(surface: Surface, position: Position, engine: State<'_, Arc<Core>>) {
-    engine.remember_position(surface, position);
+pub fn remember_position(surface: Surface, positions: Vec<Position>, engine: State<'_, Arc<Core>>) {
+    engine.remember_position(surface, positions);
 }
 
 #[tauri::command]
@@ -187,7 +187,7 @@ mod tests {
         let _: fn(bool, State<'_, Mutex<Bridge>>) -> Outcome = set_bridge_enabled;
         let _: fn(State<'_, Mutex<Bridge>>) -> Outcome = regenerate_bridge_token;
         let _: fn(Layout, State<'_, Arc<Core>>) -> Outcome = set_layout;
-        let _: fn(Surface, Position, State<'_, Arc<Core>>) = remember_position;
+        let _: fn(Surface, Vec<Position>, State<'_, Arc<Core>>) = remember_position;
         let _: fn(Surface, State<'_, Arc<Core>>) = acknowledge_restore;
         let _: fn(String, Vec<String>, State<'_, Arc<Core>>) = set_words;
         let _: fn(String, bool, State<'_, Arc<Core>>) -> Outcome = set_hidden;

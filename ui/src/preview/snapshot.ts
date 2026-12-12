@@ -1309,10 +1309,8 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
       disabledPlugins: ["bridge", "inspector"],
       hiddenPosts: [],
       mutedHandles: [],
-      forYouPosition: null,
-      followingPosition: null,
-      forYouSeen: null,
-      followingSeen: null,
+      forYouReading: { positions: [], seen: null },
+      followingReading: { positions: [], seen: null },
       layout: {
         isSidebarCollapsed: false,
         width: "comfortable",

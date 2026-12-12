@@ -11,9 +11,11 @@ without loading older pages automatically or moving every row when newer posts a
 
 ## Decision
 
-- The engine keeps the top visible post and its offset separately for each Home tab. Position
-  updates are saved after one second without a change, alongside the other preferences.
-- The first non-placeholder page may request a restore if it contains the saved, visible post.
+- The engine keeps the first three rows from the top of the reading area, each with its offset,
+  separately for each Home tab. Position updates are saved after one second without a change,
+  alongside the other preferences.
+- The first non-placeholder page may request a restore to the first saved row that it contains
+  and that is visible. When none is present, the feed stays at the top.
   The interface acknowledges the request after positioning the virtualized feed. A missing or
   filtered post does not trigger later pagination or a delayed restore.
 - The engine also keeps the newest visible post seen on each tab. If visible posts precede it, the

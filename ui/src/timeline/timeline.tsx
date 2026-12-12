@@ -78,31 +78,25 @@ export const Timeline = memo(function Timeline({
   const restore = useSnapshotValue((snapshot) =>
     isSameSurface(snapshot.surface, surface) ? snapshot.restorePosition : null,
   );
-  const restoreEntry =
-    restore &&
-    feed.entries.find((entry) => entry.kind === "post" && entry.identifier === restore.identifier);
   const readingPosition = useMemo(
     () =>
       surface.kind === "home"
         ? {
-            restore:
-              restore && restoreEntry
-                ? { key: restoreEntry.identifier, offset: restore.offset, scope: surface.tab }
-                : null,
-            report: (key: string, offset: number) => {
-              const entry = feed.entries.find((candidate) => candidate.identifier === key);
-              if (entry?.kind === "post")
-                void host.transport.rememberPosition(surface, {
-                  identifier: entry.identifier,
-                  offset,
-                });
+            restore: restore
+              ? { key: restore.identifier, offset: restore.offset, scope: surface.tab }
+              : null,
+            report: (rows: readonly { key: string; offset: number }[]) => {
+              void host.transport.rememberPosition(
+                surface,
+                rows.map(({ key, offset }) => ({ identifier: key, offset })),
+              );
             },
             acknowledge: () => {
               void host.transport.acknowledgeRestore(surface);
             },
           }
         : null,
-    [surface, restore, restoreEntry, feed.entries, host],
+    [surface, restore, host],
   );
   const pending = useRef(false);
   function loadMore() {

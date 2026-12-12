@@ -34,7 +34,7 @@ export interface Transport {
   setBridgeEnabled(isEnabled: boolean): Promise<void>;
   regenerateBridgeToken(): Promise<void>;
   setLayout(layout: Layout): Promise<void>;
-  rememberPosition(surface: Surface, position: Position): Promise<void>;
+  rememberPosition(surface: Surface, positions: readonly Position[]): Promise<void>;
   acknowledgeRestore(surface: Surface): Promise<void>;
   setWords(source: string, words: readonly string[]): Promise<void>;
   setHidden(post: PostIdentifier, isHidden: boolean): Promise<void>;

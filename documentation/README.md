@@ -14,8 +14,9 @@ pill at the top of the column says how many, and clicking it or pressing `.` tak
 them. Names, avatars and mentions open the profile, and a post opens with its replies, inside the
 app; going back is instant.
 
-Each Home tab remembers the post at the top of the reading area and its offset. On reopening,
-Basalt returns to it when that post is present in the first page. Settings → Layout can turn this
+Each Home tab remembers the first few rows at the top of the reading area and their offsets. On
+reopening, Basalt returns to the first of them present in the first page, and stays at the top
+when none is. Settings → Layout can turn this
 off; it is on by default. A “You left off here” divider marks the newest post you had seen when
 newer posts appear above it. This marker is remembered separately for each tab, even when position
 restoration is off.

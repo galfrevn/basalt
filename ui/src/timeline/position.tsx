@@ -3,7 +3,7 @@ import type { Virtualizer } from "@/components/feed/virtualizer";
 
 export interface ReadingPosition {
   restore: { key: string; offset: number; scope: string } | null;
-  report(key: string, offset: number): void;
+  report(rows: readonly { key: string; offset: number }[]): void;
   acknowledge(): void;
 }
 
@@ -112,13 +112,15 @@ export function useReadingPosition<Item>(
     let timer: ReturnType<typeof setTimeout> | undefined;
     const report = () => {
       if (position.restore) return;
-      const item = items[virtualizer.span.anchor];
-      if (item === undefined) return;
-      const key = identify(item);
-      position.report(
-        key,
-        positionOffset(element.scrollTop, feedTop.current, virtualizer.positionOf(key)),
-      );
+      const { anchor, last } = virtualizer.span;
+      const rows = items.slice(anchor, last + 1).map((item) => {
+        const key = identify(item);
+        return {
+          key,
+          offset: positionOffset(element.scrollTop, feedTop.current, virtualizer.positionOf(key)),
+        };
+      });
+      if (rows.length > 0) position.report(rows);
     };
     const schedule = () => {
       clearTimeout(timer);

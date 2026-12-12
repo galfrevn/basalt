@@ -18,10 +18,8 @@ export const snapshot: Snapshot = {
     disabledPlugins: [],
     hiddenPosts: [],
     mutedHandles: [],
-    forYouPosition: null,
-    followingPosition: null,
-    forYouSeen: null,
-    followingSeen: null,
+    forYouReading: { positions: [], seen: null },
+    followingReading: { positions: [], seen: null },
     layout: {
       isSidebarCollapsed: false,
       width: "comfortable",
