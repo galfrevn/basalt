@@ -49,7 +49,7 @@ pub(crate) fn author_of(tweet: &WireTweet) -> Option<Author> {
     build_author(user)
 }
 
-fn build_author(user: &WireUser) -> Option<Author> {
+pub(crate) fn build_author(user: &WireUser) -> Option<Author> {
     let core = user.core.as_ref()?;
     let handle = core.screen_name.clone()?;
     Some(Author {
