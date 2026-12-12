@@ -1,14 +1,39 @@
-import { isSameSurface, type Feed, type Surface } from "@basalt/sdk";
-import { memo, useRef, type ReactNode, type UIEvent } from "react";
+import { isSameSurface, type Entry, type Feed as SurfaceFeed, type Surface } from "@basalt/sdk";
+import { memo, useRef, type ReactNode } from "react";
+import { Feed, type FeedRow } from "@/components/feed/feed";
 import { Spinner } from "@/components/spinner";
-import { useHost, useSurfaceFeed } from "@/host/context";
+import { useHost, useSelection, useSnapshotValue, useSurfaceFeed } from "@/host/context";
 import { Screen } from "@/shell/screen";
 import { Placeholder } from "./placeholder";
 import { Post } from "./post";
 
 const placeholders = 8;
+const estimatedHeight = { base: 100, line: 20, charactersPerLine: 60, media: 300, quote: 110 };
 
-const loading: Feed = { status: "loading", entries: [], filtered: [] };
+const loading: SurfaceFeed = { status: "loading", entries: [], filtered: [] };
+
+function identify(entry: Entry): string {
+  return entry.identifier;
+}
+
+function estimate({ post, repostedBy }: Entry): number {
+  const characters = post.text.reduce(
+    (total, fragment) =>
+      total + (fragment.kind === "text" ? fragment.text.length : fragment.target.length),
+    0,
+  );
+  return (
+    estimatedHeight.base +
+    (repostedBy ? estimatedHeight.line : 0) +
+    Math.ceil(characters / estimatedHeight.charactersPerLine) * estimatedHeight.line +
+    (post.media.length ? estimatedHeight.media : 0) +
+    (post.quote ? estimatedHeight.quote : 0)
+  );
+}
+
+function renderPost(entry: Entry, { position, total, isSelected }: FeedRow) {
+  return <Post entry={entry} position={position} total={total} isSelected={isSelected} />;
+}
 
 export const Timeline = memo(function Timeline({
   surface,
@@ -23,16 +48,11 @@ export const Timeline = memo(function Timeline({
 }) {
   const host = useHost();
   const feed = useSurfaceFeed(surface) ?? loading;
+  const isActive = useSnapshotValue((snapshot) => isSameSurface(surface, snapshot.surface));
+  const selection = useSelection();
   const pending = useRef(false);
-  function scroll(event: UIEvent<HTMLDivElement>) {
-    const viewport = event.currentTarget;
-    if (
-      !isSameSurface(surface, host.snapshot.surface) ||
-      feed.status !== "ready" ||
-      pending.current ||
-      viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight > 1200
-    )
-      return;
+  function loadMore() {
+    if (!isActive || feed.status !== "ready" || pending.current) return;
     pending.current = true;
     void host.feed.loadMore().finally(() => {
       pending.current = false;
@@ -40,23 +60,23 @@ export const Timeline = memo(function Timeline({
   }
   const isLoading = feed.status === "loading" && !feed.entries.length;
   return (
-    <Screen title={title} label={title} tabs={tabs} onScroll={scroll}>
-      <div className="flex-1" role="feed" aria-label={title} aria-busy={feed.status !== "ready"}>
-        {isLoading ? (
+    <Screen title={title} label={title} tabs={tabs}>
+      <Feed
+        label={title}
+        items={feed.entries}
+        identify={identify}
+        estimate={estimate}
+        renderRow={renderPost}
+        selected={isActive ? selection : null}
+        isBusy={feed.status !== "ready"}
+        onEndReached={loadMore}
+      >
+        {isLoading && (
           <div role="status" aria-label="Loading posts">
             {Array.from({ length: placeholders }, (_, position) => (
               <Placeholder key={position} position={position} />
             ))}
           </div>
-        ) : (
-          feed.entries.map((entry, position) => (
-            <Post
-              key={entry.identifier}
-              entry={entry}
-              position={position + 1}
-              total={feed.entries.length}
-            />
-          ))
         )}
         {feed.status === "ready" && !feed.entries.length && empty}
         {feed.status === "loadingMore" && (
@@ -64,7 +84,7 @@ export const Timeline = memo(function Timeline({
             <Spinner label="Loading more posts" />
           </div>
         )}
-      </div>
+      </Feed>
     </Screen>
   );
 });

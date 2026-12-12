@@ -5,7 +5,7 @@ import { Kbd } from "@/components/arc/kbd/kbd";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/arc/popover/popover";
 import SegmentedControl from "@/components/arc/segmented-control/segmented-control";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
-import { useHost, useLayout, usePanel, useSnapshot } from "@/host/context";
+import { useHost, useLayout, usePanel, useSnapshotValue } from "@/host/context";
 import { Hint, Row } from "./row";
 
 const widths: readonly { value: Width; label: string }[] = [
@@ -56,7 +56,7 @@ function Setting({
 function Choices() {
   const host = useHost();
   const layout = useLayout();
-  const { preferences } = useSnapshot();
+  const preferences = useSnapshotValue((snapshot) => snapshot.preferences);
   const update = (change: Partial<Layout>) => void host.layout.update(change);
   return (
     <div className="flex flex-col gap-space-1">

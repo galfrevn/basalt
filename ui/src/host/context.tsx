@@ -39,9 +39,9 @@ function useObserved<Value>(
   );
 }
 
-export function useSnapshot(): Snapshot {
+export function useSnapshotValue<Value>(select: (snapshot: Snapshot) => Value): Value {
   const host = useHost();
-  return useObserved(host.subscribe, () => host.snapshot);
+  return useObserved(host.subscribe, () => select(host.snapshot));
 }
 
 export function useFeed(): Feed {

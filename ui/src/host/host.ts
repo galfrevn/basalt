@@ -13,7 +13,7 @@ import type {
 import { isSameSurface, shownSurface } from "@basalt/sdk";
 
 import { createCommands, type ListedCommand } from "./commands";
-import { applyTheme, revealEntry } from "./document";
+import { applyTheme } from "./document";
 import { createNavigation } from "./navigation";
 import { reconcile } from "./reconcile";
 import type { Report } from "./report";
@@ -185,7 +185,6 @@ export function createHost(transport: Transport, report: Report = () => {}): App
         const target = entries[clamp((current < 0 ? origin : current) + offset, entries.length)];
         if (!target) return;
         selection.set(target.identifier);
-        revealEntry(target.identifier);
       },
     },
     panels: {

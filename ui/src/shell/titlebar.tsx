@@ -1,6 +1,6 @@
 import { LockKeyhole } from "lucide-react";
 import { Button } from "@/components/arc/button/button";
-import { useHost, useSnapshot } from "@/host/context";
+import { useHost, useSnapshotValue } from "@/host/context";
 import { iconSize, stroke } from "@/styles/icons";
 
 function SigningIn() {
@@ -40,7 +40,7 @@ function SigningIn() {
 }
 
 export function Titlebar() {
-  const { session } = useSnapshot();
+  const session = useSnapshotValue((snapshot) => snapshot.session);
   if (session !== "signingIn") return null;
   return (
     <header

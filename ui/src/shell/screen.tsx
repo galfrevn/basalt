@@ -1,7 +1,8 @@
 import { ArrowLeft } from "lucide-react";
-import type { ReactNode, UIEvent } from "react";
+import { useRef, type ReactNode, type UIEvent } from "react";
 import { ScrollArea } from "@/components/arc/scroll-area/scroll-area";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
+import { ScrollerContext } from "@/components/feed/scroller";
 import { useHost, useRoute } from "@/host/context";
 import { iconSize, stroke } from "@/styles/icons";
 
@@ -35,10 +36,12 @@ export function Screen({
   children: ReactNode;
 }) {
   const { stack } = useRoute();
+  const viewport = useRef<HTMLDivElement>(null);
   return (
     <ScrollArea
       className="absolute! inset-0"
-      viewportClassName="h-full"
+      viewportClassName="h-full [overflow-anchor:none]"
+      viewportRef={viewport}
       label={label}
       fade={0}
       {...(onScroll ? { onScroll } : {})}
@@ -59,7 +62,7 @@ export function Screen({
           </div>
           {tabs}
         </header>
-        {children}
+        <ScrollerContext value={viewport}>{children}</ScrollerContext>
       </div>
     </ScrollArea>
   );

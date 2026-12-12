@@ -13,7 +13,7 @@ import { Avatar } from "@/components/arc/avatar/avatar";
 import { Badge } from "@/components/arc/badge/badge";
 import { Drawer, DrawerContent } from "@/components/arc/drawer/drawer";
 import { EmptyState } from "@/components/arc/empty-state/empty-state";
-import { useHost, usePanel, useSnapshot } from "@/host/context";
+import { useHost, usePanel, useSnapshotValue } from "@/host/context";
 import { iconSize, stroke } from "@/styles/icons";
 import { relativeTime } from "@/timeline/time";
 import { useReturnFocus } from "./focus";
@@ -150,8 +150,8 @@ export function Filtered() {
   const host = useHost();
   const focus = useReturnFocus();
   const panel = usePanel();
-  const { feed } = useSnapshot();
-  const count = feed.filtered.length;
+  const filtered = useSnapshotValue((snapshot) => snapshot.feed.filtered);
+  const count = filtered.length;
   return (
     <Drawer
       open={panel === "filtered"}
@@ -168,7 +168,7 @@ export function Filtered() {
         {count ? (
           <div className="flex flex-col gap-space-6">
             {sections.map((section) => {
-              const posts = feed.filtered.filter(({ reason }) => reason.kind === section.kind);
+              const posts = filtered.filter(({ reason }) => reason.kind === section.kind);
               return posts.length ? (
                 <ReasonSection
                   key={section.kind}

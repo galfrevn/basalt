@@ -1,0 +1,168 @@
+export interface Span {
+  first: number;
+  last: number;
+  isNearEnd: boolean;
+}
+
+const empty: Span = { first: 0, last: -1, isNearEnd: false };
+const negligible = 0.01;
+
+export function startsOf(
+  keys: readonly string[],
+  measured: ReadonlyMap<string, number>,
+  estimates: readonly number[],
+): number[] {
+  const starts = [0];
+  let offset = 0;
+  keys.forEach((key, index) => {
+    offset += measured.get(key) ?? estimates[index] ?? 0;
+    starts.push(offset);
+  });
+  return starts;
+}
+
+export function indexAt(starts: readonly number[], offset: number): number {
+  let low = 0;
+  let high = starts.length - 2;
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2);
+    if ((starts[middle] ?? 0) <= offset) low = middle;
+    else high = middle - 1;
+  }
+  return Math.max(0, low);
+}
+
+export function spanOf(
+  starts: readonly number[],
+  top: number,
+  height: number,
+  overscan: number,
+): Span {
+  if (starts.length < 2) return empty;
+  const bottom = top + height + overscan;
+  return {
+    first: indexAt(starts, top - overscan),
+    last: indexAt(starts, bottom),
+    isNearEnd: bottom >= (starts.at(-1) ?? 0),
+  };
+}
+
+export function revealedTop(
+  starts: readonly number[],
+  index: number,
+  top: number,
+  height: number,
+): number {
+  const start = starts[index] ?? 0;
+  const end = starts[index + 1] ?? start;
+  if (start < top || end - start > height) return start;
+  if (end > top + height) return end - height;
+  return top;
+}
+
+export interface Layout {
+  readonly span: Span;
+  readonly starts: readonly number[];
+  readonly top: number;
+  readonly height: number;
+  startOf(key: string): number | undefined;
+  setItems(keys: readonly string[], estimates: readonly number[]): void;
+  scrolled(top: number): void;
+  resized(height: number): void;
+  measured(sizes: readonly { key: string; size: number }[]): void;
+  takeCorrectedTop(): number | null;
+}
+
+export function createLayout(initialHeight: number, overscanRatio: number): Layout {
+  let keys: readonly string[] = [];
+  let estimates: readonly number[] = [];
+  let indexes = new Map<string, number>();
+  let starts = [0];
+  let top = 0;
+  let height = initialHeight;
+  let span = empty;
+  let correctedTop: number | null = null;
+  const measured = new Map<string, number>();
+
+  const refresh = () => {
+    const next = spanOf(starts, top, height, height * overscanRatio);
+    if (next.first !== span.first || next.last !== span.last || next.isNearEnd !== span.isNearEnd)
+      span = next;
+  };
+
+  return {
+    get span() {
+      return span;
+    },
+    get starts() {
+      return starts;
+    },
+    get top() {
+      return top;
+    },
+    get height() {
+      return height;
+    },
+    startOf(key) {
+      const index = indexes.get(key);
+      return index === undefined ? undefined : starts[index];
+    },
+    takeCorrectedTop() {
+      const taken = correctedTop;
+      correctedTop = null;
+      return taken;
+    },
+    setItems(nextKeys, nextEstimates) {
+      if (
+        nextKeys.length === keys.length &&
+        nextKeys.every(
+          (key, index) => key === keys[index] && nextEstimates[index] === estimates[index],
+        )
+      )
+        return;
+      const anchor = keys.length ? indexAt(starts, top) : -1;
+      const anchorKey = keys[anchor];
+      const anchorOffset = top - (starts[anchor] ?? 0);
+      keys = nextKeys;
+      estimates = nextEstimates;
+      indexes = new Map(keys.map((key, index) => [key, index]));
+      starts = startsOf(keys, measured, estimates);
+      const moved = anchorKey === undefined ? undefined : indexes.get(anchorKey);
+      const anchoredTop = moved === undefined ? top : (starts[moved] ?? 0) + anchorOffset;
+      if (Math.abs(anchoredTop - top) > negligible) correctedTop = anchoredTop;
+      top = anchoredTop;
+      refresh();
+    },
+    scrolled(nextTop) {
+      top = nextTop;
+      refresh();
+    },
+    resized(nextHeight) {
+      height = nextHeight;
+      refresh();
+    },
+    measured(sizes) {
+      let adjustment = 0;
+      let isChanged = false;
+      for (const { key, size } of sizes) {
+        const index = indexes.get(key);
+        if (index === undefined) continue;
+        const known = measured.get(key);
+        const previous = known ?? estimates[index] ?? 0;
+        if (known !== undefined && Math.abs(size - previous) < negligible) continue;
+        measured.set(key, size);
+        isChanged = true;
+        const start = starts[index] ?? 0;
+        const isAbove = known === undefined ? start < top : start + previous <= top;
+        if (isAbove) adjustment += size - previous;
+      }
+      if (!isChanged) return;
+      starts = startsOf(keys, measured, estimates);
+      if (Math.abs(adjustment) > negligible) {
+        top += adjustment;
+        correctedTop = top;
+      }
+      refresh();
+    },
+  };
+}
