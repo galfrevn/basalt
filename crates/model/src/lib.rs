@@ -1,6 +1,7 @@
 #![deny(unused, dead_code)]
 
 mod author;
+mod capture;
 mod counts;
 mod density;
 mod entry;
@@ -10,6 +11,7 @@ mod fragment;
 mod layout;
 mod location;
 mod media;
+mod navigation;
 mod page;
 mod photo;
 mod post;
@@ -18,10 +20,12 @@ mod reason;
 mod session;
 mod site;
 mod snapshot;
+mod surface;
 mod video;
 mod width;
 
 pub use author::{Author, AuthorIdentifier};
+pub use capture::Capture;
 pub use counts::Counts;
 pub use density::Density;
 pub use entry::{Entry, EntryIdentifier};
@@ -31,6 +35,7 @@ pub use fragment::Fragment;
 pub use layout::Layout;
 pub use location::Location;
 pub use media::Media;
+pub use navigation::Navigation;
 pub use page::{Cursor, Page};
 pub use photo::Photo;
 pub use post::{Post, PostIdentifier};
@@ -39,5 +44,6 @@ pub use reason::Reason;
 pub use session::Session;
 pub use site::Site;
 pub use snapshot::Snapshot;
+pub use surface::{HomeTab, NotificationsTab, ProfileTab, SearchTab, Surface};
 pub use video::Video;
 pub use width::Width;
