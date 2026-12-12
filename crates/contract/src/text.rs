@@ -113,6 +113,34 @@ fn push_text(fragments: &mut Vec<Fragment>, text: &str) {
     }
 }
 
+fn code_text(characters: &[char], entities: &[Span], start: usize, end: usize) -> String {
+    let mut links: Vec<_> = entities
+        .iter()
+        .filter(|span| span.start >= start && span.end <= end)
+        .filter_map(|span| match &span.fragment {
+            Some(Fragment::Link { target, .. }) => Some((span, target)),
+            _ => None,
+        })
+        .collect();
+    links.sort_by_key(|(span, _)| span.start);
+    let mut text = String::new();
+    let mut position = start;
+    for (span, target) in links {
+        if span.start < position {
+            continue;
+        }
+        text.push_str(&decode(
+            &characters[position..span.start].iter().collect::<String>(),
+        ));
+        text.push_str(target);
+        position = span.end;
+    }
+    text.push_str(&decode(
+        &characters[position..end].iter().collect::<String>(),
+    ));
+    text
+}
+
 fn code_spans(characters: &[char], entities: &[Span], start: usize, end: usize) -> Vec<Span> {
     let mut protected = vec![false; characters.len()];
     for entity in entities {
@@ -137,29 +165,38 @@ fn code_spans(characters: &[char], entities: &[Span], start: usize, end: usize) 
             else {
                 break;
             };
-            let Some(close) = (line_end + 1..end).find(|&index| is_fence(index)) else {
+            let Some(close) = (line_end + 1..end).find(|&index| {
+                (index == line_end + 1 || characters[index - 1] == '\n')
+                    && is_fence(index)
+                    && (index + 3..end)
+                        .take_while(|&next| characters[next] != '\n')
+                        .all(|next| characters[next] == ' ')
+            }) else {
                 break;
             };
             let language = characters[position + 3..line_end]
                 .iter()
                 .collect::<String>();
-            let text = decode(&characters[line_end + 1..close].iter().collect::<String>());
+            let text = code_text(characters, entities, line_end + 1, close);
+            let close_end = (close + 3..end)
+                .find(|&index| characters[index] != ' ')
+                .unwrap_or(end);
             result.push(Span {
                 start: position,
-                end: close + 3,
+                end: close_end,
                 fragment: Some(Fragment::CodeBlock {
                     language: (!language.trim().is_empty()).then(|| language.trim().to_string()),
                     text,
                 }),
             });
-            position = close + 3;
+            position = close_end;
         } else {
             let Some(close) =
                 (position + 1..end).find(|&index| characters[index] == '`' && !protected[index])
             else {
                 break;
             };
-            let text = decode(&characters[position + 1..close].iter().collect::<String>());
+            let text = code_text(characters, entities, position + 1, close);
             result.push(Span {
                 start: position,
                 end: close + 1,
@@ -397,8 +434,40 @@ mod tests {
         assert_eq!(
             serde_json::to_value(fragments(text, &entities, None)).unwrap(),
             serde_json::json!([
-                {"kind": "codeBlock", "language": null, "text": "visit https://example.test/`part` & more\n"}
+                {"kind": "codeBlock", "language": null, "text": "visit https://example.test & more\n"}
             ])
+        );
+    }
+
+    #[test]
+    fn a_closing_fence_must_occupy_a_whole_line() {
+        let text = "```rust\nlet x = ```;\n```suffix\n```   \nafter";
+        assert_eq!(
+            serde_json::to_value(fragments(text, &Entities::default(), None)).unwrap(),
+            serde_json::json!([
+                {"kind": "codeBlock", "language": "rust", "text": "let x = ```;\n```suffix\n"},
+                {"kind": "text", "text": "\nafter"}
+            ])
+        );
+    }
+
+    #[test]
+    fn inline_code_expands_shortened_link_entities() {
+        let text = "try `https://t.co/abc` now";
+        let links = [link(text, "https://t.co/abc", "example.com/full")];
+        let entities = Entities {
+            links: &links,
+            ..Entities::default()
+        };
+        assert_eq!(
+            fragments(text, &entities, None),
+            vec![
+                plain("try "),
+                Fragment::Code {
+                    text: "https://example.com/full".into()
+                },
+                plain(" now")
+            ]
         );
     }
 }
