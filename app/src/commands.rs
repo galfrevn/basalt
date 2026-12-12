@@ -1,5 +1,5 @@
 use basalt_engine::ExportFormat;
-use basalt_model::{Action, Layout, Position, PostIdentifier, Snapshot, Surface};
+use basalt_model::{Action, Layout, Position, PostIdentifier, Published, Surface};
 use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, State};
 use tauri_plugin_opener::OpenerExt;
@@ -14,7 +14,7 @@ fn describe(error: impl ToString) -> String {
 }
 
 #[tauri::command]
-pub fn snapshot(engine: State<'_, Arc<Core>>) -> Snapshot {
+pub fn snapshot(engine: State<'_, Arc<Core>>) -> Published {
     engine.snapshot()
 }
 
@@ -170,7 +170,7 @@ mod tests {
 
     #[test]
     fn every_command_accepts_its_managed_state() {
-        let _: fn(State<'_, Arc<Core>>) -> Snapshot = snapshot;
+        let _: fn(State<'_, Arc<Core>>) -> Published = snapshot;
         let _: fn(State<'_, Arc<Core>>) -> Outcome = sign_in;
         let _: fn(State<'_, Arc<Core>>) -> Outcome = cancel_sign_in;
         let _: fn(State<'_, Arc<Core>>) = load_more;
