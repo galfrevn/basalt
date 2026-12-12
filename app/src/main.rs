@@ -20,7 +20,7 @@ use tauri::{
 };
 
 type Core = Engine<Contract>;
-type Images = ImageCache<network::Network>;
+type Images = ImageCache<network::Session>;
 type Helper = Assistant<Network>;
 
 const WIDTH: f64 = 1100.0;
@@ -48,7 +48,7 @@ fn open(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         app.path().app_cache_dir()?.join("images"),
         IMAGE_BUDGET,
         |address, pixels| Contract.image(address, pixels),
-        network::Network::new(),
+        network::Session::new(),
     );
     app.manage(engine);
     app.manage(Mutex::new(bridge));

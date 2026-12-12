@@ -11,11 +11,11 @@ use objc2_foundation::{
 const SUCCESS: isize = 200;
 const TIMEOUT_SECONDS: f64 = 30.0;
 
-pub struct Network {
+pub struct Session {
     session: Retained<NSURLSession>,
 }
 
-impl Network {
+impl Session {
     pub fn new() -> Self {
         let configuration = NSURLSessionConfiguration::ephemeralSessionConfiguration();
         configuration.setURLCache(None);
@@ -27,7 +27,7 @@ impl Network {
     }
 }
 
-impl Fetch for Network {
+impl Fetch for Session {
     fn fetch(&self, address: &str) -> Option<Vec<u8>> {
         let location = NSURL::URLWithString(&NSString::from_str(address))?;
         let (sender, receiver) = mpsc::channel();
