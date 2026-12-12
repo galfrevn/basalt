@@ -1,4 +1,5 @@
 use basalt_model::{Media, Photo, Video};
+use url::Url;
 
 use crate::wire::media::WireMedia;
 
@@ -41,6 +42,7 @@ fn parse_one_media(entity: &WireMedia) -> Option<Media> {
     let picture = entity.media_url_https.clone()?;
     match entity.kind.as_str() {
         "photo" => Some(Media::Photo(Photo {
+            original: original_photo_address(&picture),
             source: picture,
             width,
             height,
@@ -66,9 +68,42 @@ fn parse_one_media(entity: &WireMedia) -> Option<Media> {
     }
 }
 
+fn original_photo_address(address: &str) -> String {
+    let Ok(mut parsed) = Url::parse(address) else {
+        return address.to_owned();
+    };
+    let parameters: Vec<(String, String)> = parsed
+        .query_pairs()
+        .filter(|(name, _)| name != "name")
+        .map(|(name, value)| (name.into_owned(), value.into_owned()))
+        .collect();
+    parsed.set_query(None);
+    parsed
+        .query_pairs_mut()
+        .extend_pairs(parameters)
+        .append_pair("name", "orig");
+    parsed.into()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_original_photo_address_replaces_the_size_and_keeps_other_parameters() {
+        assert_eq!(
+            original_photo_address("https://media.example.com/photo?format=jpg&name=small#view"),
+            "https://media.example.com/photo?format=jpg&name=orig#view"
+        );
+    }
+
+    #[test]
+    fn an_original_photo_address_adds_the_size_when_absent() {
+        assert_eq!(
+            original_photo_address("https://media.example.com/photo.jpg"),
+            "https://media.example.com/photo.jpg?name=orig"
+        );
+    }
 
     fn photo(address: &str) -> WireMedia {
         serde_json::from_value(serde_json::json!({ "type": "photo", "media_url_https": address }))

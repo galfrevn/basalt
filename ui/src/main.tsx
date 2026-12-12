@@ -8,6 +8,7 @@ import { installKeyboard } from "@/host/keyboard";
 import { createPreview } from "@/host/preview";
 import { tauri } from "@/host/tauri";
 import { Shell } from "@/shell/shell";
+import { MediaViewer } from "@/viewer/viewer";
 
 if (import.meta.env.DEV && !("__TAURI_INTERNALS__" in window)) {
   performance.mark("preview-start", { startTime: 0 });
@@ -35,5 +36,6 @@ if (!root) throw new Error("The application root is missing");
 createRoot(root).render(
   <HostProvider host={host}>
     <Shell />
+    <MediaViewer />
   </HostProvider>,
 );

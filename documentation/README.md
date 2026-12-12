@@ -13,6 +13,11 @@ pill at the top of the column says how many, and clicking it or pressing `.` tak
 them. Names, avatars and mentions open the profile, and a post opens with its replies, inside the
 app; going back is instant.
 
+Open a photo or press `v` on a selected post to view its media at full size. Use the arrows to
+move between items, `z` or a double click to zoom, and drag, scroll or use the arrows to pan;
+`0` returns to fit. The viewer offers
+image and link copying, the original address, dimensions and expandable alternative text.
+
 Long posts can be expanded in place with Show more. Feed images use variants sized for their
 display, and other screens are prepared after Home appears.
 
@@ -38,6 +43,7 @@ and switches themes. Recent commands appear first during the current session.
 | `j` / `k`                       | Next and previous post                 |
 | `Enter`                         | Open the selected post                 |
 | `o`                             | Open the selected post in the browser  |
+| `v`                             | Open the selected post's media         |
 | `l`                             | Like or unlike the selected post       |
 | `r`                             | Reply to the selected post             |
 | `Shift R`                       | Repost or undo the repost              |

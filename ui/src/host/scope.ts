@@ -120,6 +120,11 @@ export function createScope(plugin: Plugin, services: Services): Scope {
         if (!isStopped) host.feed.toTop();
       },
     },
+    media: {
+      open: (...request) => {
+        if (!isStopped) host.media.open(...request);
+      },
+    },
     selection: {
       get current() {
         return host.selection.current;

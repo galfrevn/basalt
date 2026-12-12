@@ -81,6 +81,7 @@ function photo(
   return {
     kind: "photo",
     source: `https://picsum.photos/seed/${seed}/${width}/${height}`,
+    original: `https://picsum.photos/seed/${seed}/${width}/${height}`,
     width,
     height,
     description,

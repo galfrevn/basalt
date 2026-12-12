@@ -16,6 +16,66 @@ function command(identifier: string, keys: readonly string[] = []) {
 }
 
 describe("host", () => {
+  test("opening media clamps the requested position to the new list", () => {
+    const host = createHost(createTransport());
+    const items = [
+      {
+        kind: "photo" as const,
+        source: "a",
+        original: "a",
+        width: 1,
+        height: 1,
+        description: null,
+      },
+    ];
+    host.media.open(items, 3);
+    expect(host.media.current?.position).toBe(0);
+  });
+
+  test("opening a different media set creates a fresh viewer request at its requested item", () => {
+    const host = createHost(createTransport());
+    const photo = {
+      kind: "photo" as const,
+      source: "a",
+      original: "a",
+      width: 1,
+      height: 1,
+      description: null,
+    };
+    host.media.open([photo], 0);
+    const previous = host.media.current;
+    host.media.open([photo, { ...photo, source: "b" }], 1);
+    expect(host.media.current?.position).toBe(1);
+    expect(host.media.current?.revision).not.toBe(previous?.revision);
+  });
+  test("the media command opens the selected post's media", async () => {
+    const connection = createTransport();
+    const host = createHost(connection);
+    host.activate(plugins);
+    await host.start();
+    const first = snapshot.feed.entries[0];
+    if (!first || first.kind !== "post") throw new Error("missing post");
+    const media = [
+      {
+        kind: "photo" as const,
+        source: "https://example.com/photo",
+        original: "https://example.com/original",
+        width: 100,
+        height: 50,
+        description: null,
+      },
+    ];
+    connection.emit({
+      ...snapshot,
+      feed: { ...snapshot.feed, entries: [{ ...first, post: { ...first.post, media } }] },
+    });
+    host.selection.set(first.identifier);
+    await host.commands.run("media.open");
+    expect(host.media.current).toEqual({ items: media, position: 0, revision: 1 });
+    host.media.close();
+    expect(host.media.current).toBeNull();
+  });
+
   test("the five most recent commands are kept in most recent order", async () => {
     const host = createHost(createTransport());
     host.activate(plugins);
