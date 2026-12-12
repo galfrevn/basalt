@@ -150,10 +150,16 @@ export function createPreview(
       : null;
   };
   let current = { ...sampleSnapshot(), session };
+  try {
+    if (storage?.getItem("basalt-remember-position") === "false") {
+      current.preferences.layout.isReadingPositionRemembered = false;
+    }
+  } catch {}
   const restore = (surface: Surface, feed: Feed): Position | null => {
     if (surface.kind !== "home") return null;
     const position = candidates[surface.tab];
     candidates[surface.tab] = null;
+    if (!current.preferences.layout.isReadingPositionRemembered) return null;
     return position &&
       feed.entries.some(
         (entry) => entry.kind === "post" && entry.post.identifier === position.identifier,
@@ -335,8 +341,16 @@ export function createPreview(
     regenerateBridgeToken: async () => {
       bridgeToken += 1;
     },
-    setLayout: async (layout) =>
-      update({ ...current, preferences: { ...current.preferences, layout } }),
+    setLayout: async (layout) => {
+      try {
+        storage?.setItem("basalt-remember-position", String(layout.isReadingPositionRemembered));
+      } catch {}
+      update({
+        ...current,
+        preferences: { ...current.preferences, layout },
+        restorePosition: layout.isReadingPositionRemembered ? current.restorePosition : null,
+      });
+    },
     rememberPosition: async (surface, position) => {
       if (surface.kind !== "home") return;
       const feed = feeds.get(surfaceKey(surface));

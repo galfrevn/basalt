@@ -29,6 +29,23 @@ test("preview restores a saved home position after reopening", async () => {
   expect((await reopened.snapshot()).restorePosition).toBeNull();
 });
 
+test("preview keeps position restoration disabled after reopening", async () => {
+  const values = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      values.set(key, value);
+    },
+  } as Storage;
+  const preview = createPreview("signedIn", storage);
+  const layout = (await preview.snapshot()).preferences.layout;
+  await preview.setLayout({ ...layout, isReadingPositionRemembered: false });
+  expect(
+    (await createPreview("signedIn", storage).snapshot()).preferences.layout
+      .isReadingPositionRemembered,
+  ).toBe(false);
+});
+
 test("preview hiding and muting can be undone", async () => {
   const preview = createPreview();
   const before = await preview.snapshot();
