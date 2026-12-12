@@ -82,6 +82,15 @@ Shortcuts do not run while the reader types in a field.
 - Start actions from commands, which run on a key the reader pressed. A snapshot listener should
   only read.
 
+## The assistant
+
+The built-in Assistant plugin is off by default. Once a reader turns it on and chooses a provider
+in Settings, any plugin can start one of its tasks from a command: `explain`, `summarize` and
+`translate` take a `post`, and `missed` takes a home `tab`. The answer streams into the context
+panel, where Escape stops it. The core decides which posts are sent and asks the reader once
+before anything goes to a remote provider; see
+[decisions/assistant.md](decisions/assistant.md).
+
 ## Reference
 
 | Member                                                                | What it does                                                                                                 |
@@ -104,6 +113,9 @@ Shortcuts do not run while the reader types in a field.
 | `context.reader.toggle()`                                             | opens or closes the article reader when the current post has an author thread                                |
 | `context.conversation.setCollapsed(post, isCollapsed)`                | folds or shows the replies under a reply in the open post                                                    |
 | `context.inspector.toggle()`                                          | opens or closes the inspector for the selected post when the plugin is enabled                               |
+| `context.links.toggle()`                                              | reads the selected post's web link inside the app, or closes the article when it is open                     |
+| `context.links.copy()`                                                | copies the open linked article as markdown with its source                                                   |
+| `context.assistant.run(task)`                                         | starts an assistant task, such as `{ kind: "missed", tab: "forYou" }`, when the Assistant plugin is enabled  |
 | `context.selection.current`                                           | the selected entry, or `null`                                                                                |
 | `context.selection.move(offset)`                                      | moves the selection by `offset` entries                                                                      |
 | `context.selection.set(entry)`                                        | selects an entry, or clears with `null`                                                                      |
@@ -114,6 +126,7 @@ Shortcuts do not run while the reader types in a field.
 | `context.navigation.select(surface)`                                  | replaces the surface shown, such as another tab, without a step                                              |
 | `context.navigation.back()`                                           | returns from the last stacked surface                                                                        |
 | `context.layout.update(change)`                                       | changes the sidebar, column width, density or context panel                                                  |
+| `context.hover.start()`                                               | shows cards for people and links under the pointer or keyboard focus until disposed                          |
 
 `register`, `contribute` and `subscribe` return a `Disposable`. The types live in `sdk/src`; the
 model types are generated from the Rust model by `bun run generate`.

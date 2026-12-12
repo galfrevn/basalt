@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { plugins } from "@basalt/plugins";
 import type { Snapshot } from "@basalt/sdk";
 import { createHost } from "./host";
-import { createPreview } from "./preview";
+import { createPreview, resumeDelay } from "./preview";
 
 test("preview retains a pending restore across tab switches until acknowledged", async () => {
   const values = new Map<string, string>();
@@ -434,4 +434,17 @@ test("a preview conversation opened after an action shows the post as acted on",
   await preview.open({ kind: "post", identifier: "just-now" });
   await new Promise((resolve) => setTimeout(resolve, 500));
   expect(postOf(await preview.snapshot(), "just-now").isLiked).toBe(true);
+});
+
+test("a resumed preview shows the cached home, then merges the live page above it", async () => {
+  const preview = createPreview("resuming");
+  const cached = await preview.snapshot();
+  expect(cached.session).toBe("resuming");
+  expect(cached.feed.status).toBe("cached");
+  await new Promise((resolve) => setTimeout(resolve, resumeDelay + 50));
+  const live = await preview.snapshot();
+  expect(live.session).toBe("signedIn");
+  expect(live.feed.status).toBe("ready");
+  expect(live.feed.entries.length).toBeGreaterThan(cached.feed.entries.length);
+  expect(live.feed.entries.slice(-cached.feed.entries.length)).toEqual(cached.feed.entries);
 });

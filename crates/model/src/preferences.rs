@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::{HomeTab, Layout, Reading};
+use crate::{AssistantSettings, HomeTab, Layout, Reading};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -26,6 +26,10 @@ pub struct Preferences {
     pub for_you_reading: Reading,
     #[serde(default)]
     pub following_reading: Reading,
+    #[serde(default)]
+    pub assistant: AssistantSettings,
+    #[serde(default)]
+    pub assistant_consent: Option<String>,
 }
 
 impl Default for Preferences {
@@ -41,6 +45,8 @@ impl Default for Preferences {
             layout: Layout::default(),
             for_you_reading: Reading::default(),
             following_reading: Reading::default(),
+            assistant: AssistantSettings::default(),
+            assistant_consent: None,
         }
     }
 }
@@ -62,7 +68,11 @@ impl Preferences {
 }
 
 fn default_disabled_plugins() -> Vec<String> {
-    vec![String::from("bridge"), String::from("inspector")]
+    vec![
+        String::from("bridge"),
+        String::from("inspector"),
+        String::from("assistant"),
+    ]
 }
 
 fn default_accent() -> String {
@@ -82,11 +92,14 @@ mod tests {
     use super::Preferences;
 
     #[test]
-    fn new_preferences_use_the_standard_appearance_and_disable_developer_plugins() {
+    fn new_preferences_use_the_standard_appearance_and_disable_optional_plugins() {
         let preferences = Preferences::default();
         assert_eq!(preferences.accent, "blue");
         assert_eq!(preferences.font, "system");
         assert_eq!(preferences.text_size, "medium");
-        assert_eq!(preferences.disabled_plugins, ["bridge", "inspector"]);
+        assert_eq!(
+            preferences.disabled_plugins,
+            ["bridge", "inspector", "assistant"]
+        );
     }
 }

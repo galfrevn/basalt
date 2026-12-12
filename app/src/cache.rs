@@ -42,6 +42,13 @@ impl basalt_bridge::Cache for Cached {
             .map_err(|_| SignedOut)
     }
 
+    fn thread(&self, identifier: &PostIdentifier) -> Result<Option<Response>, SignedOut> {
+        self.0
+            .cached_thread(identifier)
+            .map(|posts| posts.map(Response::Thread))
+            .map_err(|_| SignedOut)
+    }
+
     fn surfaces(&self) -> Result<Response, SignedOut> {
         let mut summaries = Vec::new();
         for name in [

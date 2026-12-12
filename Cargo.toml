@@ -1,6 +1,15 @@
 [workspace]
 resolver = "3"
-members = ["app", "crates/model", "crates/contract", "crates/engine", "crates/bridge"]
+members = [
+  "app",
+  "crates/model",
+  "crates/contract",
+  "crates/engine",
+  "crates/bridge",
+  "crates/article",
+  "crates/assistant",
+  "crates/mcp",
+]
 
 [workspace.package]
 version = "0.1.0"
@@ -13,9 +22,14 @@ basalt-model = { path = "crates/model" }
 basalt-contract = { path = "crates/contract" }
 basalt-engine = { path = "crates/engine" }
 basalt-bridge = { path = "crates/bridge" }
+basalt-article = { path = "crates/article" }
+basalt-assistant = { path = "crates/assistant" }
+dom_smoothie = "0.20"
 getrandom = "0.3"
 httparse = "1"
 log = "0.4"
+native-tls = "0.2"
+security-framework = "3"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tauri = { version = "2.13", features = ["unstable", "macos-private-api"] }
@@ -26,7 +40,14 @@ thiserror = "2"
 tempfile = "3"
 time = { version = "0.3", features = ["parsing", "formatting", "macros"] }
 ts-rs = "12"
+ureq = { version = "3.5", default-features = false, features = ["native-tls-no-default", "gzip"] }
 url = "2.5"
 
 [profile.dev.package."*"]
 opt-level = 2
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = true

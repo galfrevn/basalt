@@ -1,6 +1,14 @@
 import type { Command } from "./command";
 import type { Disposable } from "./disposable";
-import type { EntryIdentifier, Layout, Media, PostIdentifier, Snapshot, Surface } from "./model";
+import type {
+  AssistantTask,
+  EntryIdentifier,
+  Layout,
+  Media,
+  PostIdentifier,
+  Snapshot,
+  Surface,
+} from "./model";
 import type { Panel } from "./panel";
 import type { Destination, Route } from "./route";
 import type { Theme } from "./theme";
@@ -56,7 +64,17 @@ export interface Context {
   readonly inspector: {
     toggle(): void;
   };
+  readonly links: {
+    toggle(): void;
+    copy(): Promise<void>;
+  };
+  readonly assistant: {
+    run(task: AssistantTask): void;
+  };
   readonly bridge?: {
+    start(): Disposable;
+  };
+  readonly hover: {
     start(): Disposable;
   };
   readonly selection: {

@@ -19,13 +19,17 @@ import {
   sampleNextMentions,
   sampleNextNotifications,
   sampleNextPage,
+  samplePortrait,
   sampleReply,
   sampleSnapshot,
 } from "../preview/snapshot";
+import { isUnreadable, sampleArticle } from "../preview/article";
+import { createPreviewAssistant } from "../preview/assistant";
 import type { Transport } from "./transport";
 
 const arrival = 400;
 const refresh = 20_000;
+export const resumeDelay = 1500;
 const failingEvery = 7;
 
 type Kind = Action["kind"];
@@ -291,7 +295,28 @@ export function createPreview(
           current.feed.status === "loading" ? restore(surface, feed) : current.restorePosition,
       });
   };
+  const assistant = createPreviewAssistant(
+    () => current.preferences,
+    (preferences) => update({ ...current, preferences }),
+  );
+  if (session === "resuming") {
+    const home = current.surface;
+    const cached: Feed = { ...current.feed, status: "cached" };
+    feeds.set(surfaceKey(home), cached);
+    current = { ...current, feed: cached };
+    setTimeout(() => {
+      sequence += 1;
+      const shown = feeds.get(surfaceKey(home)) ?? cached;
+      settle(home, {
+        ...shown,
+        status: "ready",
+        entries: [...sampleArrivals(sequence), ...shown.entries],
+      });
+      update({ ...current, session: "signedIn" });
+    }, resumeDelay);
+  }
   return {
+    ...assistant,
     snapshot: async () => current,
     listen: async (listener) => {
       listeners.add(listener);
@@ -384,6 +409,7 @@ export function createPreview(
       if (entry?.kind === "post" && typeof window !== "undefined")
         window.open(entry.post.permalink, "_blank", "noopener,noreferrer");
     },
+    portrait: async (handle) => samplePortrait(handle),
     export: async (identifiers, format) => {
       if (format !== "json") return "Preview output";
       const posts = identifiers.map((identifier) => {
@@ -417,6 +443,12 @@ export function createPreview(
     openLink: async (address) => {
       window.open(address, "_blank", "noopener,noreferrer");
     },
+    readArticle: async (address) => {
+      await wait(arrival);
+      if (isUnreadable(address)) throw "The site could not be reached.";
+      return sampleArticle(address);
+    },
+    exportArticle: async () => "Preview output",
     setTheme: async (theme) =>
       update({ ...current, preferences: { ...current.preferences, theme } }),
     setAccent: async (accent) =>
@@ -431,7 +463,19 @@ export function createPreview(
       }),
     bridgeStatus: async () =>
       isBridgeRunning
-        ? { address: "http://127.0.0.1:4747", token: `preview-token-${bridgeToken}` }
+        ? {
+            address: "http://127.0.0.1:4747",
+            token: `preview-token-${bridgeToken}`,
+            mcpConfiguration: JSON.stringify(
+              {
+                mcpServers: {
+                  basalt: { command: "/Applications/Basalt.app/Contents/MacOS/basalt-mcp" },
+                },
+              },
+              null,
+              2,
+            ),
+          }
         : null,
     setBridgeEnabled: async (isEnabled) => {
       isBridgeRunning = isEnabled;
@@ -559,5 +603,6 @@ export function createPreview(
       const preferences = { ...current.preferences, mutedHandles };
       update({ ...current, preferences });
     },
+    painted: async () => {},
   };
 }

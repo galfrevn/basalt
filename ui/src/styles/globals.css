@@ -127,10 +127,12 @@
   --spacing-profile-placeholder-handle: 25%;
   --spacing-profile-placeholder-bio: 91.666667%;
   --spacing-avatar-small: 20px;
+  --spacing-avatar-hovercard: 56px;
   --spacing-repost-icon: 16px;
   --spacing-thread-line: 2px;
   --spacing-thread-indent: var(--thread-indent);
   --spacing-thread-fold: var(--thread-fold);
+  --spacing-quote-rule: 2px;
   --spacing-divider: 1px;
   --spacing-avatar-preview: 32px;
   --spacing-thumbnail: 48px;
@@ -139,6 +141,7 @@
   --spacing-icon-control: 44px;
   --spacing-control: 32px;
   --spacing-spinner: 26px;
+  --spacing-spinner-small: 20px;
   --spacing-line: calc(var(--text-base) * var(--leading-body));
   --spacing-primary-action: 300px;
   --blur-glass: 20px;
@@ -276,6 +279,9 @@ html[data-native] img[data-loading] {
 :root {
   --duration-sequence: 1s;
   --duration-focus-hint: 2s;
+  --duration-hover-open: 500ms;
+  --duration-hover-grace: 200ms;
+  --hovercard-width: 300px;
   --focus-header-height: 40px;
   --focus-header-opacity: 88%;
   --focus-actions-opacity: 0.3;
@@ -410,6 +416,24 @@ html[data-native] img[data-loading] {
   box-shadow: var(--shadow-floating);
   pointer-events: none;
   animation: focus-hint var(--duration-focus-hint) var(--ease-standard) forwards;
+}
+
+.hovercard {
+  --hover-left: clamp(
+    var(--space-2),
+    var(--hover-x),
+    calc(100vw - var(--hovercard-width) - var(--space-2))
+  );
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 70;
+  width: min(var(--hovercard-width), calc(100vw - 2 * var(--space-2)));
+  translate: var(--hover-left) calc(var(--hover-y) + var(--space-2));
+}
+
+.hovercard[data-side="above"] {
+  translate: var(--hover-left) calc(var(--hover-y) - 100% - var(--space-2));
 }
 
 @keyframes focus-hint {

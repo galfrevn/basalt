@@ -165,6 +165,25 @@ export function createScope(plugin: Plugin, services: Services): Scope {
           host.inspector.toggle();
       },
     },
+    links: {
+      toggle: () => {
+        if (!isStopped && !host.snapshot.preferences.disabledPlugins.includes("links"))
+          host.links.toggle();
+      },
+      copy: async () => {
+        if (!isStopped && !host.snapshot.preferences.disabledPlugins.includes("links"))
+          await host.links.copy();
+      },
+    },
+    assistant: {
+      run: (task) => {
+        if (!isStopped && !host.snapshot.preferences.disabledPlugins.includes("assistant"))
+          void host.assistant.run(task);
+      },
+    },
+    hover: {
+      start: () => (isStopped ? inactive() : track(host.hover.start())),
+    },
     ...(plugin.identifier === "bridge"
       ? { bridge: { start: () => (isStopped ? inactive() : track(host.bridge.start())) } }
       : {}),

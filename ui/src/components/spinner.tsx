@@ -1,14 +1,20 @@
 import { classes } from "@/styles/classes";
 import { stroke } from "@/styles/icons";
 
-export function Spinner({ label, className }: { label: string; className?: string }) {
+export function Spinner({
+  label,
+  className,
+  isSmall = false,
+}: {
+  label: string;
+  className?: string;
+  isSmall?: boolean;
+}) {
+  const size = isSmall ? "size-spinner-small" : "size-spinner";
   return (
-    <span
-      className={classes("inline-grid size-spinner place-items-center", className)}
-      role="status"
-    >
+    <span className={classes("inline-grid place-items-center", size, className)} role="status">
       <svg
-        className="size-spinner motion-safe:animate-spin"
+        className={classes(size, "motion-safe:animate-spin")}
         viewBox="0 0 26 26"
         fill="none"
         aria-hidden="true"

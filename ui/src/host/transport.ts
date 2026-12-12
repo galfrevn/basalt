@@ -1,7 +1,12 @@
 import type {
   Action,
+  Article,
+  AssistantEvent,
+  AssistantSettings,
+  AssistantTask,
   ExportFormat,
   Layout,
+  Portrait,
   Position,
   PostIdentifier,
   Snapshot,
@@ -11,6 +16,7 @@ import type {
 export interface BridgeStatus {
   address: string;
   token: string;
+  mcpConfiguration: string | null;
 }
 
 export interface Transport {
@@ -22,9 +28,12 @@ export interface Transport {
   open(surface: Surface): Promise<void>;
   act(action: Action): Promise<void>;
   browse(post: PostIdentifier): Promise<void>;
+  portrait(handle: string): Promise<Portrait | null>;
   export(identifiers: readonly PostIdentifier[], format: ExportFormat): Promise<string>;
   exportThread(): Promise<string>;
   openLink(address: string): Promise<void>;
+  readArticle(address: string): Promise<Article>;
+  exportArticle(address: string): Promise<string>;
   setTheme(theme: string): Promise<void>;
   setAccent(accent: string): Promise<void>;
   setFont(font: string): Promise<void>;
@@ -40,4 +49,12 @@ export interface Transport {
   setHidden(post: PostIdentifier, isHidden: boolean): Promise<void>;
   setMuted(handle: string, isMuted: boolean): Promise<void>;
   setCollapsed(post: PostIdentifier, isCollapsed: boolean): Promise<void>;
+  setAssistant(settings: AssistantSettings): Promise<void>;
+  consentAssistant(): Promise<void>;
+  assistantKey(): Promise<boolean>;
+  saveAssistantKey(key: string): Promise<void>;
+  deleteAssistantKey(): Promise<void>;
+  runAssistant(task: AssistantTask, listener: (event: AssistantEvent) => void): Promise<void>;
+  cancelAssistant(): Promise<void>;
+  painted(): Promise<void>;
 }

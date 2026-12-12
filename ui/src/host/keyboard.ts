@@ -1,5 +1,6 @@
 import type { Disposable } from "@basalt/sdk";
 
+import { tokenDuration } from "./document";
 import type { ApplicationHost } from "./host";
 import { chordOf } from "./keys";
 
@@ -15,12 +16,6 @@ function isTyping(event: KeyboardEvent): boolean {
       ) !== null ||
       ((event.key === "Enter" || event.key === " ") && focused.closest("button, a") !== null))
   );
-}
-
-function duration(): number {
-  if (typeof document === "undefined") return 1000;
-  const value = getComputedStyle(document.documentElement).getPropertyValue("--duration-sequence");
-  return Number.parseFloat(value) * 1000 || 1000;
 }
 
 export function installKeyboard(host: ApplicationHost, target: EventTarget = window): Disposable {
@@ -60,12 +55,34 @@ export function installKeyboard(host: ApplicationHost, target: EventTarget = win
     }
     if (
       event.key === "Escape" &&
+      host.assistant.current.phase !== "closed" &&
+      host.media.current === null &&
+      host.actions.composing === null
+    ) {
+      clear();
+      void host.assistant.dismiss();
+      event.preventDefault();
+      return;
+    }
+    if (
+      event.key === "Escape" &&
       host.inspector.isOpen &&
       host.media.current === null &&
       host.actions.composing === null
     ) {
       clear();
       host.inspector.close();
+      event.preventDefault();
+      return;
+    }
+    if (
+      event.key === "Escape" &&
+      host.links.current !== null &&
+      host.media.current === null &&
+      host.actions.composing === null
+    ) {
+      clear();
+      host.links.close();
       event.preventDefault();
       return;
     }
@@ -102,7 +119,7 @@ export function installKeyboard(host: ApplicationHost, target: EventTarget = win
     const command = match ?? (prefix ? undefined : direct);
     if (prefix) {
       host.pendingKeys.set(sequence);
-      timeout = setTimeout(clear, duration());
+      timeout = setTimeout(clear, tokenDuration("--duration-sequence", 1000));
       event.preventDefault();
       return;
     }
