@@ -110,6 +110,10 @@ export function createHost(transport: Transport, report: Report = () => {}): App
   }));
   const activePlugins = new Set<string>();
   const registeredPlugins = new Map<string, { plugin: Plugin; activation?: Disposable }>();
+  const pendingPlugins = new Map<string, { isEnabled: boolean; version: number }>();
+  let pluginWrites = Promise.resolve();
+  let pluginVersion = 0;
+  let writingPluginVersion = 0;
   let opened: Surface | null = null;
 
   const selected = () => selections.value.get(surfaceKey(snapshot.value.surface)) ?? null;
@@ -120,6 +124,14 @@ export function createHost(transport: Transport, report: Report = () => {}): App
   };
   const publish = (next: Snapshot) => {
     const previouslyDisabled = snapshot.value.preferences.disabledPlugins;
+    const disabledPlugins = new Set(next.preferences.disabledPlugins);
+    for (const [identifier, { isEnabled, version }] of pendingPlugins) {
+      if (version <= writingPluginVersion && disabledPlugins.has(identifier) !== isEnabled)
+        pendingPlugins.delete(identifier);
+      else if (isEnabled) disabledPlugins.delete(identifier);
+      else disabledPlugins.add(identifier);
+    }
+    next = { ...next, preferences: { ...next.preferences, disabledPlugins: [...disabledPlugins] } };
     if (typeof document !== "undefined") {
       document.documentElement.dataset.accent = next.preferences.accent;
       document.documentElement.dataset.font = next.preferences.font;
@@ -131,8 +143,10 @@ export function createHost(transport: Transport, report: Report = () => {}): App
         record.plugin.isRequired ||
         !next.preferences.disabledPlugins.includes(record.plugin.identifier);
       if (!isEnabled && record.activation) {
+        const currentTheme = themes.find(snapshot.value.preferences.theme);
         record.activation.dispose();
         delete record.activation;
+        if (currentTheme && !themes.find(currentTheme.identifier)) void host.themes.apply("dark");
       } else if (
         isEnabled &&
         !record.activation &&
@@ -219,10 +233,19 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       },
       list: themes.list,
       async apply(identifier) {
-        const theme = themes.find(identifier);
-        if (!theme) return;
+        const theme = themes.find(identifier) ??
+          themes.find("dark") ?? {
+            identifier: "dark",
+            title: "Dark",
+            appearance: "dark" as const,
+          };
+        const { preferences } = snapshot.value;
+        snapshot.set({
+          ...snapshot.value,
+          preferences: { ...preferences, theme: theme.identifier },
+        });
         applyTheme(theme);
-        await attempt(() => transport.setTheme(identifier), "The theme could not be saved.");
+        await attempt(() => transport.setTheme(theme.identifier), "The theme could not be saved.");
       },
     },
     feed: {
@@ -311,19 +334,30 @@ export function createHost(transport: Transport, report: Report = () => {}): App
         const { preferences } = snapshot.value;
         const disabledPlugins = preferences.disabledPlugins.filter((item) => item !== identifier);
         if (!isEnabled) disabledPlugins.push(identifier);
+        const version = ++pluginVersion;
+        pendingPlugins.set(identifier, { isEnabled, version });
         if (isEnabled && !record.activation) {
           const activation = start(record.plugin);
           if (activation) record.activation = activation;
         }
         if (!isEnabled) {
+          const currentTheme = themes.find(preferences.theme);
           record.activation?.dispose();
           delete record.activation;
+          if (currentTheme && !themes.find(currentTheme.identifier)) void host.themes.apply("dark");
         }
-        snapshot.set({ ...snapshot.value, preferences: { ...preferences, disabledPlugins } });
-        await attempt(
-          () => transport.setDisabledPlugins(disabledPlugins),
-          "The plugins could not be saved.",
-        );
+        snapshot.set({
+          ...snapshot.value,
+          preferences: { ...snapshot.value.preferences, disabledPlugins },
+        });
+        pluginWrites = pluginWrites.then(() => {
+          writingPluginVersion = version;
+          return attempt(
+            () => transport.setDisabledPlugins(disabledPlugins),
+            "The plugins could not be saved.",
+          );
+        });
+        await pluginWrites;
       },
     },
     activate(plugins) {

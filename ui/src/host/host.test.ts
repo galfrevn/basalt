@@ -16,6 +16,163 @@ function command(identifier: string, keys: readonly string[] = []) {
 }
 
 describe("host", () => {
+  test("an older snapshot cannot undo a pending plugin toggle", async () => {
+    const connection = createTransport();
+    const saved: string[][] = [];
+    connection.setDisabledPlugins = async (disabled) => {
+      saved.push([...disabled]);
+    };
+    const host = createHost(connection);
+    await host.start();
+    host.activate(
+      ["first", "second"].map((identifier) =>
+        definePlugin({
+          identifier,
+          title: identifier,
+          setup: (context) => void context.commands.register(command(identifier)),
+        }),
+      ),
+    );
+    await host.plugins.setEnabled("first", false);
+    connection.emit(snapshot);
+    await host.plugins.setEnabled("second", false);
+    expect(host.commands.list()).toHaveLength(0);
+    expect(saved.at(-1)).toEqual(["first", "second"]);
+    expect(host.snapshot.preferences.disabledPlugins).toEqual(["first", "second"]);
+  });
+
+  test("a snapshot before a queued reversal cannot acknowledge that reversal", async () => {
+    const connection = createTransport();
+    let finish!: () => void;
+    const waiting = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    let writes = 0;
+    connection.setDisabledPlugins = async () => {
+      writes += 1;
+      if (writes === 1) await waiting;
+    };
+    const host = createHost(connection);
+    await host.start();
+    host.activate([
+      definePlugin({
+        identifier: "first",
+        title: "First",
+        setup: (context) => void context.commands.register(command("first")),
+      }),
+    ]);
+    const disabling = host.plugins.setEnabled("first", false);
+    await Promise.resolve();
+    const enabling = host.plugins.setEnabled("first", true);
+    connection.emit(snapshot);
+    connection.emit({
+      ...snapshot,
+      preferences: { ...snapshot.preferences, disabledPlugins: ["first"] },
+    });
+    expect(host.commands.list()).toHaveLength(1);
+    expect(host.snapshot.preferences.disabledPlugins).toEqual([]);
+    finish();
+    await disabling;
+    await enabling;
+  });
+
+  test("an asynchronous plugin cannot act after it is disabled", async () => {
+    const connection = createTransport();
+    const actions: string[] = [];
+    connection.loadMore = async () => {
+      actions.push("load");
+    };
+    connection.browse = async () => {
+      actions.push("browse");
+    };
+    connection.setTheme = async () => {
+      actions.push("theme");
+    };
+    const host = createHost(connection);
+    await host.start();
+    let resume!: () => void;
+    const waiting = new Promise<void>((resolve) => {
+      resume = resolve;
+    });
+    host.activate([
+      definePlugin({
+        identifier: "later",
+        title: "Later",
+        async setup(context) {
+          await waiting;
+          context.subscribe(() => actions.push("snapshot"));
+          context.commands.register(command("late"));
+          context.themes.register({ identifier: "late", title: "Late", appearance: "dark" });
+          await context.themes.apply("light");
+          context.filter.contribute(["late"]);
+          await context.feed.loadMore();
+          await context.feed.browse("first");
+          context.feed.toTop();
+          context.selection.set("first");
+          context.selection.move(1);
+          context.panels.toggle("settings");
+          context.navigation.go("bookmarks");
+          context.navigation.open({ kind: "post", identifier: "first" });
+          context.navigation.select({ kind: "home", tab: "following" });
+          context.navigation.back();
+          await context.layout.update({ isSidebarCollapsed: true });
+        },
+      }),
+    ]);
+    await host.plugins.setEnabled("later", false);
+    resume();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    connection.emit(snapshot);
+    expect(actions).toEqual([]);
+    expect(host.commands.list()).toHaveLength(0);
+    expect(host.themes.list()).toHaveLength(0);
+    expect(connection.words.size).toBe(0);
+    expect(host.feed.request).toBe(0);
+    expect(host.selection.current).toBeNull();
+    expect(host.panels.open).toBeNull();
+    expect(host.navigation.current.destination).toBe("home");
+    expect(connection.layouts).toHaveLength(0);
+  });
+
+  test("disabling the active theme provider applies and saves dark", async () => {
+    const connection = createTransport();
+    const saved: string[] = [];
+    connection.setTheme = async (theme) => {
+      saved.push(theme);
+    };
+    const host = createHost(connection);
+    await host.start();
+    host.activate([
+      definePlugin({
+        identifier: "custom",
+        title: "Custom",
+        setup(context) {
+          context.themes.register({ identifier: "light", title: "Light", appearance: "light" });
+        },
+      }),
+    ]);
+    await host.plugins.setEnabled("custom", false);
+    expect(host.snapshot.preferences.theme).toBe("dark");
+    expect(saved).toEqual(["dark"]);
+  });
+
+  test("an unknown saved theme falls back to dark when applied at startup", async () => {
+    const connection = createTransport();
+    connection.snapshot = async () => ({
+      ...snapshot,
+      preferences: { ...snapshot.preferences, theme: "missing" },
+    });
+    const saved: string[] = [];
+    connection.setTheme = async (theme) => {
+      saved.push(theme);
+    };
+    const host = createHost(connection);
+    await host.start();
+    host.activate(plugins);
+    await host.themes.apply(host.snapshot.preferences.theme);
+    expect(host.snapshot.preferences.theme).toBe("dark");
+    expect(saved).toEqual(["dark"]);
+  });
   test("disabling a plugin disposes its commands and enabling restores them", async () => {
     const host = createHost(createTransport());
     await host.start();
