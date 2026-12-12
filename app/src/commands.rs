@@ -115,8 +115,8 @@ pub fn set_bridge_enabled(
             return Err(describe(failure));
         }
     } else {
-        engine.set_bridge_enabled(false).map_err(describe)?;
-        bridge.stop();
+        crate::bridge::disable(&mut bridge, || engine.set_bridge_enabled(false))
+            .map_err(describe)?;
     }
     Ok(())
 }

@@ -3,7 +3,7 @@
 mod server;
 mod token;
 
-pub use server::{Cache, Server};
+pub use server::{Cache, Server, SignedOut};
 pub use token::Token;
 
 #[cfg(test)]
@@ -43,19 +43,33 @@ mod tests {
         );
     }
 
+    #[test]
+    fn a_malformed_saved_token_is_replaced() {
+        let folder = tempfile::tempdir().unwrap();
+        std::fs::write(folder.path().join("bridge-token"), "invalid").unwrap();
+        let token = super::Token::open(folder.path()).unwrap();
+        assert_eq!(token.value().len(), 64);
+        assert_eq!(
+            std::fs::read_to_string(folder.path().join("bridge-token")).unwrap(),
+            token.value()
+        );
+    }
+
     struct Cache;
 
     impl super::Cache for Cache {
-        fn feed(&self, surface: &str) -> Option<String> {
-            (surface == "bookmarks").then(|| String::from("[{\"identifier\":\"42\"}]"))
+        fn feed(&self, surface: &str) -> Result<Option<String>, super::SignedOut> {
+            Ok((surface == "bookmarks").then(|| String::from("[{\"identifier\":\"42\"}]")))
         }
 
-        fn post(&self, identifier: &str) -> Option<String> {
-            (identifier == "42").then(|| String::from("{\"identifier\":\"42\"}"))
+        fn post(&self, identifier: &str) -> Result<Option<String>, super::SignedOut> {
+            Ok((identifier == "42").then(|| String::from("{\"identifier\":\"42\"}")))
         }
 
-        fn surfaces(&self) -> String {
-            String::from("[{\"surface\":\"bookmarks\",\"count\":1,\"updatedAt\":1}]")
+        fn surfaces(&self) -> Result<String, super::SignedOut> {
+            Ok(String::from(
+                "[{\"surface\":\"bookmarks\",\"count\":1,\"updatedAt\":1}]",
+            ))
         }
     }
 
@@ -184,13 +198,39 @@ mod tests {
             call("/v1/post/42"),
             (200, String::from("{\"identifier\":\"42\"}"))
         );
-        assert_eq!(call("/v1/surfaces"), (200, cache.surfaces()));
+        assert_eq!(call("/v1/surfaces"), (200, cache.surfaces().unwrap()));
         assert_eq!(call("/v1/feed?surface=unknown").0, 404);
         assert_eq!(call("/v1/post/missing").0, 404);
         assert_eq!(
             super::request("POST", "/v1/surfaces", &headers, 1234, "secret", &cache).0,
             405
         );
+    }
+
+    #[test]
+    fn signed_out_sessions_return_a_service_unavailable_error_for_every_read() {
+        struct SignedOut;
+        impl super::Cache for SignedOut {
+            fn feed(&self, _: &str) -> Result<Option<String>, super::SignedOut> {
+                Err(super::SignedOut)
+            }
+            fn post(&self, _: &str) -> Result<Option<String>, super::SignedOut> {
+                Err(super::SignedOut)
+            }
+            fn surfaces(&self) -> Result<String, super::SignedOut> {
+                Err(super::SignedOut)
+            }
+        }
+        let headers = [
+            ("Host", "localhost:1234"),
+            ("Authorization", "Bearer secret"),
+        ];
+        for path in ["/v1/surfaces", "/v1/feed?surface=bookmarks", "/v1/post/42"] {
+            let response = super::request("GET", path, &headers, 1234, "secret", &SignedOut);
+            assert_eq!(response.0, 503);
+            assert!(!response.1.contains("sensitive"));
+            assert!(response.1.contains("error"));
+        }
     }
 
     #[test]

@@ -32,34 +32,41 @@ fn surface(name: &str) -> Option<Surface> {
 }
 
 impl basalt_bridge::Cache for Cached {
-    fn feed(&self, name: &str) -> Option<String> {
-        self.0.cached_feed(&surface(name)?).ok().flatten()
+    fn feed(&self, name: &str) -> Result<Option<String>, basalt_bridge::SignedOut> {
+        let Some(surface) = surface(name) else {
+            return Ok(None);
+        };
+        self.0
+            .cached_feed(&surface)
+            .map_err(|_| basalt_bridge::SignedOut)
     }
 
-    fn post(&self, identifier: &str) -> Option<String> {
+    fn post(&self, identifier: &str) -> Result<Option<String>, basalt_bridge::SignedOut> {
         self.0
             .cached_post(&PostIdentifier(identifier.to_string()))
-            .ok()
-            .flatten()
+            .map_err(|_| basalt_bridge::SignedOut)
     }
 
-    fn surfaces(&self) -> String {
-        let summaries = [
+    fn surfaces(&self) -> Result<String, basalt_bridge::SignedOut> {
+        let mut summaries = Vec::new();
+        for name in [
             "home-for-you",
             "home-following",
             "bookmarks",
             "notifications",
-        ]
-        .into_iter()
-        .filter_map(|name| {
-            let metadata = self.0.cached_feed_metadata(&surface(name)?)?;
-            Some(Summary {
-                surface: name,
-                count: metadata.count,
-                updated_at: metadata.updated_at,
-            })
-        })
-        .collect::<Vec<_>>();
-        serde_json::to_string(&summaries).unwrap_or_else(|_| String::from("[]"))
+        ] {
+            let metadata = self
+                .0
+                .cached_feed_metadata(&surface(name).expect("known surface"))
+                .map_err(|_| basalt_bridge::SignedOut)?;
+            if let Some(metadata) = metadata {
+                summaries.push(Summary {
+                    surface: name,
+                    count: metadata.count,
+                    updated_at: metadata.updated_at,
+                });
+            }
+        }
+        Ok(serde_json::to_string(&summaries).unwrap_or_else(|_| String::from("[]")))
     }
 }

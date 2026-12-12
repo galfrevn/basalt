@@ -9,6 +9,7 @@ publish.workspace = true
 getrandom.workspace = true
 httparse.workspace = true
 log.workspace = true
+thiserror.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true

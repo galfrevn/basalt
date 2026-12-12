@@ -79,6 +79,9 @@ impl State {
 
     pub fn choose(&mut self, session: Session) {
         self.watch.restart();
+        if session == Session::SignedOut {
+            self.feeds = Cache::new(self.surface().clone());
+        }
         self.session = session;
     }
 
@@ -87,7 +90,7 @@ impl State {
         if next == self.session {
             return false;
         }
-        if next == Session::SignedOut && location == Location::SignIn {
+        if next == Session::SignedOut {
             self.feeds = Cache::new(self.surface().clone());
         }
         self.session = next;
@@ -1035,15 +1038,22 @@ mod tests {
     }
 
     #[test]
-    fn a_page_that_wanders_off_keeps_the_feed_for_when_it_returns() {
+    fn a_page_that_wanders_off_forgets_the_feed_when_signed_out() {
         let mut state = ready();
         for _ in 0..ABANDONED {
             state.observe(Location::Elsewhere);
         }
         let snapshot = state.snapshot();
         assert_eq!(snapshot.session, Session::SignedOut);
-        assert_eq!(snapshot.feed.status, FeedStatus::Ready);
-        assert_eq!(snapshot.feed.entries.len(), 1);
+        assert_eq!(snapshot.feed.status, FeedStatus::Loading);
+        assert!(snapshot.feed.entries.is_empty());
+    }
+
+    #[test]
+    fn choosing_signed_out_forgets_cached_feeds() {
+        let mut state = ready();
+        state.choose(Session::SignedOut);
+        assert!(state.snapshot().feed.entries.is_empty());
     }
 
     #[test]

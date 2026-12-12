@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- the local bridge refuses reads while signed out and clears cached feeds on sign-out
+- invalid bridge tokens recover automatically, and tokens can be regenerated while the bridge is off
 - an optional local bridge lets agents and scripts read cached posts with a private token
 - restore saved hidden posts and muted authors even when their posts are not loaded
 - quiet rules cover quoted posts and notification previews, and reading shortcuts follow focus across feeds

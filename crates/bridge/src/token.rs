@@ -24,10 +24,17 @@ impl Token {
             }
         }
         fs::set_permissions(&path, fs::Permissions::from_mode(0o600))?;
-        let value = fs::read_to_string(&path)?;
-        if value.len() != 64 || !value.bytes().all(|byte| byte.is_ascii_hexdigit()) {
-            return Err(io::Error::new(io::ErrorKind::InvalidData, "invalid token"));
+        let value = fs::read(&path)?;
+        if value.len() != 64 || !value.iter().all(u8::is_ascii_hexdigit) {
+            log::warn!("bridge token invalid");
+            let mut token = Self {
+                path,
+                value: String::new(),
+            };
+            token.regenerate()?;
+            return Ok(token);
         }
+        let value = String::from_utf8(value).map_err(|_| io::Error::other("invalid token"))?;
         Ok(Self { path, value })
     }
 

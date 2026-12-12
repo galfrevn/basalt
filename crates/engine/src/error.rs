@@ -2,6 +2,8 @@ use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum EngineError {
+    #[error("no signed-in session")]
+    SignedOut,
     #[error("the site webview is not attached yet")]
     Unattached,
     #[error("the site address is invalid")]

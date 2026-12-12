@@ -174,15 +174,30 @@ impl<S: Site, R: Runtime> Engine<S, R> {
     }
 
     pub fn cached_feed(&self, surface: &Surface) -> Result<Option<String>, EngineError> {
-        self.shared.state().cached_feed(surface)
+        let state = self.shared.state();
+        if state.session() != Session::SignedIn {
+            return Err(EngineError::SignedOut);
+        }
+        state.cached_feed(surface)
     }
 
     pub fn cached_post(&self, identifier: &PostIdentifier) -> Result<Option<String>, EngineError> {
-        self.shared.state().cached_post(identifier)
+        let state = self.shared.state();
+        if state.session() != Session::SignedIn {
+            return Err(EngineError::SignedOut);
+        }
+        state.cached_post(identifier)
     }
 
-    pub fn cached_feed_metadata(&self, surface: &Surface) -> Option<crate::FeedMetadata> {
-        self.shared.state().cached_feed_metadata(surface)
+    pub fn cached_feed_metadata(
+        &self,
+        surface: &Surface,
+    ) -> Result<Option<crate::FeedMetadata>, EngineError> {
+        let state = self.shared.state();
+        if state.session() != Session::SignedIn {
+            return Err(EngineError::SignedOut);
+        }
+        Ok(state.cached_feed_metadata(surface))
     }
 
     pub fn set_theme(&self, theme: String) -> Result<(), EngineError> {

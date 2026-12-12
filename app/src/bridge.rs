@@ -53,14 +53,22 @@ impl Bridge {
     }
 
     pub fn regenerate(&mut self) -> io::Result<()> {
-        let (server, token) = self
-            .running
-            .as_mut()
-            .ok_or_else(|| io::Error::other("bridge is off"))?;
-        token.regenerate()?;
-        server.set_token(token.value().to_string());
+        if let Some((server, token)) = self.running.as_mut() {
+            token.regenerate()?;
+            server.set_token(token.value().to_string());
+        } else {
+            Token::open(&self.folder)?.regenerate()?;
+        }
         Ok(())
     }
+}
+
+pub fn disable<Failure>(
+    bridge: &mut Bridge,
+    write: impl FnOnce() -> Result<(), Failure>,
+) -> Result<(), Failure> {
+    bridge.stop();
+    write()
 }
 
 #[cfg(test)]
@@ -72,14 +80,14 @@ mod tests {
     struct Empty;
 
     impl basalt_bridge::Cache for Empty {
-        fn feed(&self, _: &str) -> Option<String> {
-            None
+        fn feed(&self, _: &str) -> Result<Option<String>, basalt_bridge::SignedOut> {
+            Ok(None)
         }
-        fn post(&self, _: &str) -> Option<String> {
-            None
+        fn post(&self, _: &str) -> Result<Option<String>, basalt_bridge::SignedOut> {
+            Ok(None)
         }
-        fn surfaces(&self) -> String {
-            String::from("[]")
+        fn surfaces(&self) -> Result<String, basalt_bridge::SignedOut> {
+            Ok(String::from("[]"))
         }
     }
 
@@ -114,5 +122,30 @@ mod tests {
         assert!(bridge.status().is_none());
         bridge.start().unwrap();
         assert_eq!(bridge.status().unwrap().token, next.token);
+    }
+
+    #[test]
+    fn regenerating_while_stopped_changes_the_next_token() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut bridge = super::Bridge::new(folder.path().to_path_buf(), 0, Arc::new(Empty));
+        let previous = basalt_bridge::Token::open(folder.path())
+            .unwrap()
+            .value()
+            .to_string();
+        bridge.regenerate().unwrap();
+        bridge.start().unwrap();
+        assert_ne!(bridge.status().unwrap().token, previous);
+    }
+
+    #[test]
+    fn a_failed_disable_write_still_stops_the_listener() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut bridge = super::Bridge::new(folder.path().to_path_buf(), 0, Arc::new(Empty));
+        bridge.start().unwrap();
+        let address = bridge.status().unwrap().address;
+        let outcome = super::disable(&mut bridge, || Err::<(), _>("write failed"));
+        assert_eq!(outcome, Err("write failed"));
+        assert!(bridge.status().is_none());
+        assert!(TcpStream::connect(address.strip_prefix("http://").unwrap()).is_err());
     }
 }

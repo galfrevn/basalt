@@ -23,6 +23,7 @@ export default {
       "always",
       [
         "app",
+        "bridge",
         "ui",
         "engine",
         "contract",

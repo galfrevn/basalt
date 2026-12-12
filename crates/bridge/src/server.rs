@@ -5,10 +5,14 @@ use std::sync::{Arc, RwLock};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
+#[derive(Debug, thiserror::Error)]
+#[error("no signed-in session")]
+pub struct SignedOut;
+
 pub trait Cache: Send + Sync + 'static {
-    fn feed(&self, surface: &str) -> Option<String>;
-    fn post(&self, identifier: &str) -> Option<String>;
-    fn surfaces(&self) -> String;
+    fn feed(&self, surface: &str) -> Result<Option<String>, SignedOut>;
+    fn post(&self, identifier: &str) -> Result<Option<String>, SignedOut>;
+    fn surfaces(&self) -> Result<String, SignedOut>;
 }
 
 pub struct Server {
@@ -29,15 +33,15 @@ impl Server {
             let stopping = Arc::clone(&stopping);
             let token = Arc::clone(&token);
             thread::spawn(move || {
-                while !stopping.load(Ordering::Acquire) {
-                    match listener.accept() {
-                        Ok((stream, _)) => serve(stream, address.port(), &token, &*cache),
-                        Err(failure) if failure.kind() == io::ErrorKind::WouldBlock => {
-                            thread::sleep(Duration::from_millis(20));
-                        }
-                        Err(_) => break,
-                    }
-                }
+                accept_until_stopped(
+                    &stopping,
+                    || {
+                        let (stream, _) = listener.accept()?;
+                        serve(stream, address.port(), &token, &*cache);
+                        Ok(())
+                    },
+                    || thread::sleep(Duration::from_millis(20)),
+                );
             })
         };
         Ok(Self {
@@ -57,6 +61,21 @@ impl Server {
             .token
             .write()
             .unwrap_or_else(|failure| failure.into_inner()) = token;
+    }
+}
+
+fn accept_until_stopped(
+    stopping: &AtomicBool,
+    mut accept: impl FnMut() -> io::Result<()>,
+    mut backoff: impl FnMut(),
+) {
+    while !stopping.load(Ordering::Acquire) {
+        if let Err(failure) = accept() {
+            if failure.kind() != io::ErrorKind::WouldBlock {
+                log::warn!("bridge accept failed");
+            }
+            backoff();
+        }
     }
 }
 
@@ -135,6 +154,7 @@ fn serve(mut stream: TcpStream, port: u16, token: &RwLock<String>, cache: &dyn C
         401 => "Unauthorized",
         403 => "Forbidden",
         405 => "Method Not Allowed",
+        503 => "Service Unavailable",
         _ => "Not Found",
     };
     let response = format!(
@@ -187,29 +207,54 @@ pub(crate) fn request(
         return (405, String::new());
     }
     let body = if path == "/v1/surfaces" {
-        Some(cache.surfaces())
+        cache.surfaces().map(Some)
     } else if let Some(surface) = path.strip_prefix("/v1/feed?surface=") {
         match surface {
             "home-for-you" | "home-following" | "bookmarks" | "notifications" => {
                 cache.feed(surface)
             }
-            _ => None,
+            _ => Ok(None),
         }
     } else if let Some(identifier) = path.strip_prefix("/v1/post/") {
         if identifier.is_empty() || identifier.contains(['/', '?', '#']) {
-            None
+            Ok(None)
         } else {
             cache.post(identifier)
         }
     } else {
-        None
+        Ok(None)
     };
-    body.map_or_else(|| (404, String::new()), |body| (200, body))
+    match body {
+        Ok(Some(body)) => (200, body),
+        Ok(None) => (404, String::new()),
+        Err(SignedOut) => (503, String::from("{\"error\":\"not signed in\"}")),
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use std::io;
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    #[test]
+    fn an_accept_failure_is_followed_by_another_accept() {
+        let stopping = AtomicBool::new(false);
+        let mut attempts = 0;
+        super::accept_until_stopped(
+            &stopping,
+            || {
+                attempts += 1;
+                if attempts == 1 {
+                    Err(io::Error::from(io::ErrorKind::Other))
+                } else {
+                    stopping.store(true, Ordering::Release);
+                    Ok(())
+                }
+            },
+            || {},
+        );
+        assert_eq!(attempts, 2);
+    }
 
     #[test]
     fn a_busy_port_falls_back_to_the_next_available_port() {
