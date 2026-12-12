@@ -4,6 +4,10 @@
 
 - replies in an open post nest under the post they answer, with thread lines, folding with `h` and
   the arrows, `shift p` for the parent post and a header that shows which reply you are reading
+- returning to a feed keeps your place: home, its tabs, profiles, lists, bookmarks,
+  notifications and search go back to the row you left, and newer posts wait behind the pill
+- images download once at the smallest size that covers their place on screen and come from a
+  512 MB disk cache afterwards, and the media viewer frees full-size photos when it closes
 - read a post's linked article inside the app with `Shift O`, Read here on its link card, or
   Option-click on the link; it shows the title, author, date and reading time, copies as markdown,
   and offers the browser when the page cannot be read

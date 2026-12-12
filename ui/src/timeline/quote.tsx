@@ -1,6 +1,7 @@
 import type { Post } from "@basalt/sdk";
 import { useHost } from "@/host/context";
 import { classes } from "@/styles/classes";
+import { avatarSize } from "@/styles/images";
 import { AuthorAvatar, Byline } from "./author";
 import { PostMedia } from "./media";
 import { Fragments, hasText } from "./text";
@@ -30,6 +31,7 @@ export function Quote({ post }: { post: Post }) {
         <div className="flex min-w-0 items-center gap-space-1">
           <AuthorAvatar
             author={post.author}
+            size={avatarSize.small}
             className="size-avatar-small! text-2xs!"
             isBesideName
           />

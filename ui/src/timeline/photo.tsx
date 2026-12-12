@@ -1,21 +1,21 @@
 import type { Photo as PhotoMedia } from "@basalt/sdk";
+import { SizedImage } from "@/components/image";
 import { MediaBadge } from "./badge";
 
 export function openPhotoLabel(photo: PhotoMedia): string {
   return photo.description ? `Open image, ${photo.description}` : "Open image";
 }
 
-export function Photo({ photo }: { photo: PhotoMedia }) {
+export function Photo({ photo, size }: { photo: PhotoMedia; size: number }) {
   return (
     <>
-      <img
+      <SizedImage
         className="absolute inset-0 size-full object-cover"
-        src={photo.source}
+        address={photo.original}
+        size={size}
         width={photo.width}
         height={photo.height}
         alt={photo.description ?? "Image"}
-        decoding="async"
-        draggable={false}
       />
       {photo.description && <MediaBadge label="ALT" title={photo.description} />}
     </>

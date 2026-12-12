@@ -1,6 +1,6 @@
 use basalt_model::{
-    Entry, EntryIdentifier, FeedStatus, Header, Page, Post, PostEntry, PostIdentifier, Profile,
-    Surface,
+    Entry, EntryIdentifier, FeedStatus, Header, Page, Position, Post, PostEntry, PostIdentifier,
+    Profile, Surface,
 };
 use std::collections::HashSet;
 use std::time::SystemTime;
@@ -18,6 +18,8 @@ pub struct Slot {
     pub updated_at: Option<SystemTime>,
     pub has_conversation: bool,
     pub collapsed: HashSet<PostIdentifier>,
+    pub positions: Vec<Position>,
+    pub restore: Option<Position>,
 }
 
 impl Slot {
@@ -34,6 +36,8 @@ impl Slot {
             updated_at: None,
             has_conversation: false,
             collapsed: HashSet::new(),
+            positions: Vec::new(),
+            restore: None,
         }
     }
 
@@ -47,6 +51,9 @@ impl Slot {
         }
         if matches!(arrival, Arrival::Replace | Arrival::Merge | Arrival::Append) {
             self.status = FeedStatus::Ready;
+        }
+        if arrival == Arrival::Replace && !page.is_placeholder {
+            self.restore = None;
         }
         arrival
     }
@@ -75,6 +82,15 @@ impl Cache {
 
     pub fn get(&self, surface: &Surface) -> Option<&Slot> {
         self.slots.iter().find(|slot| &slot.surface == surface)
+    }
+
+    pub fn get_mut(&mut self, surface: &Surface) -> Option<&mut Slot> {
+        let surface = normalize(surface.clone());
+        self.slots.iter_mut().find(|slot| slot.surface == surface)
+    }
+
+    pub fn slots_mut(&mut self) -> impl Iterator<Item = &mut Slot> {
+        self.slots.iter_mut()
     }
 
     pub fn open(&mut self, surface: Surface) {
