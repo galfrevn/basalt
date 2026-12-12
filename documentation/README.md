@@ -26,6 +26,13 @@ When an open post has a connected thread by its author, choose Read as article o
 or `Command Shift C` copies the author thread, including links, code, media and quotes. Only
 posts already loaded and not filtered are included. The Reader plugin can be turned off in Settings.
 
+Rest the pointer on an author's name or avatar, or on a mention, for half a second to see a card
+with their avatar, name, handle, bio, counts and whether they follow you, as far as Basalt already
+knows them from what it has loaded; tabbing to a name or mention does the same. A link shows its
+domain and full address. Moving into the card keeps it open, and Escape, a click or scrolling closes
+it. Basalt never opens a page in the hidden site for a card. The Hover cards plugin can be turned off
+in Settings.
+
 Open a photo or press `v` on a selected post to view its media at full size. Use the arrows to
 move between items, `z` or a double click to zoom, and drag, scroll or use the arrows to pan;
 `0` returns to fit. A quiet backdrop and icon toolbar keep the photo in focus, with image and

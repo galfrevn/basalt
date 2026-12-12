@@ -14,6 +14,7 @@ import { isSameSurface } from "@basalt/sdk";
 import { createContext, useContext, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import type { ApplicationHost } from "./host";
+import type { Hovercard } from "./hover";
 import type { LinkedArticle } from "./linked";
 import type { Unseen } from "./notice";
 
@@ -153,4 +154,14 @@ export function useLinked(): LinkedArticle | null {
 export function useIsLinkShown(): boolean {
   const { links } = useHost();
   return useObserved(links.subscribe, () => links.current !== null);
+}
+
+export function useHovercard(): Hovercard | null {
+  const { hover } = useHost();
+  return useObserved(hover.subscribe, () => hover.current);
+}
+
+export function useIsHoverArmed(): boolean {
+  const { hover } = useHost();
+  return useObserved(hover.subscribeArmed, () => hover.isArmed);
 }

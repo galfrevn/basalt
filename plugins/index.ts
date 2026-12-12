@@ -5,6 +5,7 @@ import { appearance } from "./appearance";
 import { bridge } from "./bridge";
 import { destinations } from "./destinations";
 import { focus } from "./focus";
+import { hover } from "./hover";
 import { inspector } from "./inspector";
 import { layout } from "./layout";
 import { links } from "./links";
@@ -36,4 +37,5 @@ export const plugins: readonly Plugin[] = [
   quiet,
   reader,
   links,
+  hover,
 ];

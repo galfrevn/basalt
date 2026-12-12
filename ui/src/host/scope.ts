@@ -170,6 +170,9 @@ export function createScope(plugin: Plugin, services: Services): Scope {
           await host.links.copy();
       },
     },
+    hover: {
+      start: () => (isStopped ? inactive() : track(host.hover.start())),
+    },
     ...(plugin.identifier === "bridge"
       ? { bridge: { start: () => (isStopped ? inactive() : track(host.bridge.start())) } }
       : {}),
