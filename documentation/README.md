@@ -43,6 +43,14 @@ The browser preview uses invented sample data. Language is shown as unknown when
 The optional, off-by-default [local bridge](bridge.md) lets agents and scripts read already cached
 posts without navigating the site or performing actions.
 
+The optional, off-by-default Assistant explains the selected post with the post it replies to and
+its quote (`a e`), summarizes the open conversation (`a s`), translates a post into your language
+(`a t`) and sums up the home posts above the newest one you had seen (`a m`). Turn it on in
+Settings, then choose a model server on this Mac or a remote provider with its model and key; the
+key is kept only in the Keychain. Before the first remote request, the panel shows what will be
+sent and where. Answers stream into the context panel; Escape stops them and Copy copies them. See
+[decisions/assistant.md](decisions/assistant.md).
+
 Long posts can be expanded in place with Show more. Feed images use variants sized for their
 display, and other screens are prepared after Home appears.
 
@@ -76,6 +84,8 @@ Press `?` to open the shortcuts sheet and type immediately to filter its command
 | `o`                             | Open the selected post in the browser                      |
 | `v`                             | Open the selected post's media                             |
 | `i`                             | Toggle the developer inspector when enabled                |
+| `a e` / `a t`                   | Explain or translate the selected post with the assistant  |
+| `a s` / `a m`                   | Summarize the conversation or what you missed              |
 | `c`                             | Copy the selected post link                                |
 | `Shift c`                       | Copy the selected post as markdown                         |
 | `Command Shift c`               | Copy the selected post as json, or the article as markdown |
@@ -141,6 +151,7 @@ To check the contract against real recorded responses, point `BASALT_RECORDED` a
 - `crates/contract` the site's responses turned into the model
 - `crates/engine` the site webview, the feed, the filter and the session
 - `crates/bridge` the authenticated, read-only local listener
+- `crates/assistant` the assistant's providers, prompts, streaming client and Keychain item
 - `fixtures` synthetic responses for tests, in the site's real shape; real recordings stay in the
   git-ignored `fixtures/recorded`
 - `documentation` the guide, the changelog and the decisions

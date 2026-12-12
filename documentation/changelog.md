@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- an optional assistant, off by default, explains a post, summarizes a conversation, translates a
+  post and sums up what you missed, with a model on this mac or a remote provider whose key stays
+  in the keychain and which is shown what it will receive before the first request
 - voiceover announces the focus mode hint once and stops reading it after it fades
 - tab moves once per post author instead of stopping on both the avatar and the name
 - with reduce motion on, the command palette and delayed spinners appear and leave without fading
