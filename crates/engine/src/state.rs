@@ -9,12 +9,14 @@ use basalt_model::{
 };
 
 use crate::action::{Ledger, Step, apply, inverse, is_sendable};
+use crate::conversation::Outline;
 use crate::feed::{Arrival, Cache};
 use crate::filter::Rules;
 use crate::preferences::PreferencesFile;
 use crate::session::Watch;
 
 const RESTORE_CANDIDATES: usize = 3;
+const CONVERSATION_PLUGIN: &str = "conversation";
 
 fn home_index(tab: HomeTab) -> usize {
     match tab {
@@ -74,6 +76,18 @@ impl State {
             .set_hidden(self.preferences.current().hidden_posts.clone());
         self.prune_restores();
         Ok(())
+    }
+
+    pub fn set_collapsed(&mut self, post: PostIdentifier, is_collapsed: bool) {
+        let slot = self.feeds.current_mut();
+        if !matches!(slot.surface, Surface::Post { .. }) {
+            return;
+        }
+        if is_collapsed {
+            slot.collapsed.insert(post);
+        } else {
+            slot.collapsed.remove(&post);
+        }
     }
 
     pub fn set_layout(&mut self, layout: basalt_model::Layout) -> std::io::Result<()> {
@@ -358,6 +372,20 @@ impl State {
                 Some(hidden) => filtered.push(hidden),
                 None => entries.push(entry.clone()),
             }
+        }
+        if let Surface::Post { identifier } = &current.surface {
+            entries = Outline {
+                focal: identifier,
+                focal_position: current.store.focal_position(),
+                collapsed: &current.collapsed,
+                is_nested: !self
+                    .preferences
+                    .current()
+                    .disabled_plugins
+                    .iter()
+                    .any(|plugin| plugin == CONVERSATION_PLUGIN),
+            }
+            .arrange(current.store.entries(), entries);
         }
         let seen = match current.surface {
             Surface::Home { tab } => self.preferences.current().reading(tab).seen.as_ref(),
@@ -1335,6 +1363,73 @@ mod tests {
         );
     }
 
+    fn conversation_of(state: &mut State) -> Surface {
+        let surface = Surface::Post {
+            identifier: PostIdentifier("focal".into()),
+        };
+        let mut capture = captured(
+            surface.clone(),
+            &["focal", "first", "answer", "second"],
+            None,
+        );
+        for (position, parent) in [(1, "focal"), (2, "first"), (3, "focal")] {
+            if let Entry::Post(post) = &mut capture.page.entries[position] {
+                post.reply_to = Some(PostIdentifier(parent.into()));
+            }
+        }
+        state.open(surface.clone());
+        state.receive(&capture);
+        surface
+    }
+
+    fn shown(state: &State) -> Vec<String> {
+        state
+            .snapshot()
+            .feed
+            .entries
+            .iter()
+            .map(|entry| entry.identifier().0.clone())
+            .collect()
+    }
+
+    #[test]
+    fn folding_a_reply_hides_its_branch_only_in_the_open_conversation() {
+        let mut state = state();
+        conversation_of(&mut state);
+        state.set_collapsed(PostIdentifier("first".into()), true);
+        assert_eq!(shown(&state), ["focal", "first", "second"]);
+        state.open(Surface::default());
+        state.set_collapsed(PostIdentifier("second".into()), true);
+        conversation_of(&mut state);
+        assert_eq!(shown(&state), ["focal", "first", "second"]);
+        state.set_collapsed(PostIdentifier("first".into()), false);
+        assert_eq!(shown(&state), ["focal", "first", "answer", "second"]);
+    }
+
+    #[test]
+    fn turning_off_the_conversation_plugin_keeps_the_sites_order() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut state = State::new(folder.path().to_path_buf());
+        conversation_of(&mut state);
+        state
+            .preferences
+            .set_disabled_plugins(vec![String::from(CONVERSATION_PLUGIN)])
+            .unwrap();
+        state.set_collapsed(PostIdentifier("first".into()), true);
+        let snapshot = state.snapshot();
+        let levels: Vec<usize> = snapshot
+            .feed
+            .entries
+            .iter()
+            .filter_map(|entry| match entry {
+                Entry::Post(post) => post.line.as_ref().map(|line| line.rails.len()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(shown(&state), ["focal", "first", "answer", "second"]);
+        assert_eq!(levels, [0, 0, 0, 0]);
+    }
+
     #[test]
     fn a_visible_quoted_post_can_be_read_from_the_cache() {
         let mut state = state();
@@ -2107,7 +2202,19 @@ mod tests {
         };
         assert!(state.confirm(&confirmation));
         assert!(!state.confirm(&confirmation));
-        assert_eq!(identifiers(&state), ["1", "reply-answer", "2"]);
+        assert_eq!(identifiers(&state), ["1", "2", "reply-answer"]);
+        let parent = state
+            .snapshot()
+            .feed
+            .entries
+            .iter()
+            .find_map(|entry| match entry {
+                Entry::Post(post) if post.identifier.0 == "reply-answer" => {
+                    post.line.as_ref().and_then(|line| line.parent.clone())
+                }
+                _ => None,
+            });
+        assert_eq!(parent, Some(EntryIdentifier(String::from("1"))));
         assert_eq!(shown_post(&state, "1").counts.replies, 1);
         assert!(state.snapshot().pending.is_empty());
     }

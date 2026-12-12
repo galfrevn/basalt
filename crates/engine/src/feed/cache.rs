@@ -1,6 +1,7 @@
 use basalt_model::{
     Entry, EntryIdentifier, FeedStatus, Header, Page, Post, PostEntry, PostIdentifier, Surface,
 };
+use std::collections::HashSet;
 use std::time::SystemTime;
 
 use super::store::{Arrival, Store, is_empty};
@@ -15,6 +16,7 @@ pub struct Slot {
     pub header: Option<Header>,
     pub updated_at: Option<SystemTime>,
     pub has_conversation: bool,
+    pub collapsed: HashSet<PostIdentifier>,
 }
 
 impl Slot {
@@ -26,6 +28,7 @@ impl Slot {
             header: None,
             updated_at: None,
             has_conversation: false,
+            collapsed: HashSet::new(),
         }
     }
 

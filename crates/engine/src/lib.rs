@@ -1,6 +1,7 @@
 #![deny(unused, dead_code)]
 
 mod action;
+mod conversation;
 mod engine;
 mod error;
 mod export;
