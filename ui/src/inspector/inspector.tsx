@@ -1,18 +1,24 @@
 import { useEffect, useState } from "react";
-import type { Post } from "@basalt/sdk";
+import { isSameSurface, shownSurface, type Post } from "@basalt/sdk";
 import { Button } from "@/components/arc/button/button";
-import { useFeed, useHost, useSelection, useSnapshotValue } from "@/host/context";
+import { useFeed, useHost, useRoute, useSelection, useSnapshotValue } from "@/host/context";
 import { Facts } from "./facts";
 import { Tree } from "./tree";
 
 export function Inspector() {
   const host = useHost();
   const surface = useSnapshotValue((snapshot) => snapshot.surface);
+  const route = useRoute();
   const selection = useSelection(surface);
   const feed = useFeed();
-  const filtered = feed.filtered.find((item) => item.entry.identifier === selection);
+  const isCurrentSurface = isSameSurface(shownSurface(route), surface);
+  const filtered = isCurrentSurface
+    ? feed.filtered.find((item) => item.entry.identifier === selection)
+    : undefined;
   const entry =
-    feed.entries.find((candidate) => candidate.identifier === selection) ?? filtered?.entry;
+    (isCurrentSurface
+      ? feed.entries.find((candidate) => candidate.identifier === selection)
+      : undefined) ?? filtered?.entry;
   const post = entry?.kind === "post" ? entry.post : undefined;
   const reason = filtered?.reason ?? null;
   const [output, setOutput] = useState<{ post: Post; value: unknown; isFailed: boolean } | null>(
