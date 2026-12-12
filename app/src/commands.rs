@@ -1,5 +1,5 @@
 use basalt_engine::ExportFormat;
-use basalt_model::{Action, Layout, Position, PostIdentifier, Snapshot, Surface};
+use basalt_model::{Action, DigestRules, Layout, Position, PostIdentifier, Snapshot, Surface};
 use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, State};
 use tauri_plugin_opener::OpenerExt;
@@ -142,6 +142,26 @@ pub fn acknowledge_restore(surface: Surface, engine: State<'_, Arc<Core>>) {
 }
 
 #[tauri::command]
+pub fn open_digest(engine: State<'_, Arc<Core>>) {
+    engine.open_digest();
+}
+
+#[tauri::command]
+pub fn close_digest(engine: State<'_, Arc<Core>>) {
+    engine.close_digest();
+}
+
+#[tauri::command]
+pub fn set_digest_rules(rules: DigestRules, engine: State<'_, Arc<Core>>) -> Outcome {
+    engine.set_digest_rules(rules).map_err(describe)
+}
+
+#[tauri::command]
+pub fn mark_digest_seen(engine: State<'_, Arc<Core>>) -> Outcome {
+    engine.mark_digest_seen().map_err(describe)
+}
+
+#[tauri::command]
 pub fn set_words(source: String, words: Vec<String>, engine: State<'_, Arc<Core>>) {
     engine.set_words(source, words);
 }
@@ -189,6 +209,10 @@ mod tests {
         let _: fn(Layout, State<'_, Arc<Core>>) -> Outcome = set_layout;
         let _: fn(Surface, Vec<Position>, State<'_, Arc<Core>>) = remember_position;
         let _: fn(Surface, State<'_, Arc<Core>>) = acknowledge_restore;
+        let _: fn(State<'_, Arc<Core>>) = open_digest;
+        let _: fn(State<'_, Arc<Core>>) = close_digest;
+        let _: fn(DigestRules, State<'_, Arc<Core>>) -> Outcome = set_digest_rules;
+        let _: fn(State<'_, Arc<Core>>) -> Outcome = mark_digest_seen;
         let _: fn(String, Vec<String>, State<'_, Arc<Core>>) = set_words;
         let _: fn(String, bool, State<'_, Arc<Core>>) -> Outcome = set_hidden;
         let _: fn(String, bool, State<'_, Arc<Core>>) -> Outcome = set_muted;
@@ -208,6 +232,10 @@ mod tests {
             "allow-set-muted",
             "allow-remember-position",
             "allow-acknowledge-restore",
+            "allow-open-digest",
+            "allow-close-digest",
+            "allow-set-digest-rules",
+            "allow-mark-digest-seen",
         ] {
             assert!(interface.contains(permission));
             assert!(!site.contains(permission));
