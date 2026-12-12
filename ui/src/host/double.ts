@@ -70,6 +70,7 @@ export function createTransport(): TransportDouble {
       opened.push(surface);
     },
     browse: async () => {},
+    export: async () => "",
     openLink: async () => {},
     setTheme: async () => {},
     setLayout: async (layout) => {

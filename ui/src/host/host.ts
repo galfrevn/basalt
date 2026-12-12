@@ -53,6 +53,8 @@ export interface ApplicationHost {
     subscribe(listener: Listener<Route>): Disposable;
   };
   readonly layout: Context["layout"];
+  readonly share: Context["share"];
+  readonly copied: Store<boolean>;
   readonly links: { open(address: string): Promise<void> };
   readonly transport: Transport;
   readonly failure: Store<string | null>;
@@ -88,6 +90,8 @@ export function createHost(transport: Transport, report: Report = () => {}): App
   const latest = createStore(0);
   const panel = createStore<Panel | null>(null);
   const failure = createStore<string | null>(null);
+  const copied = createStore(false);
+  let copiedTimer: ReturnType<typeof setTimeout> | undefined;
   const navigation = createNavigation(() => snapshot.value.viewer);
   const commands = createCommands(report);
   const themes = createThemes(report);
@@ -159,6 +163,16 @@ export function createHost(transport: Transport, report: Report = () => {}): App
   const host: ApplicationHost = {
     transport,
     failure,
+    copied,
+    share: {
+      export: (identifiers, format) => transport.export(identifiers, format),
+      async copy(text) {
+        await navigator.clipboard.writeText(text);
+        copied.set(true);
+        clearTimeout(copiedTimer);
+        copiedTimer = setTimeout(() => copied.set(false), 2000);
+      },
+    },
     get snapshot() {
       return snapshot.value;
     },

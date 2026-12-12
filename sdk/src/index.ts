@@ -1,5 +1,5 @@
 export type { Command } from "./command";
-export type { Context, Listener } from "./context";
+export type { Context, ExportFormat, Listener } from "./context";
 export type { Disposable } from "./disposable";
 export type * from "./model";
 export type { Panel } from "./panel";

@@ -14,6 +14,9 @@ pill at the top of the column says how many, and clicking it or pressing `.` tak
 them. Names, avatars and mentions open the profile, and a post opens with its replies, inside the
 app; going back is instant.
 
+The command palette can copy the loaded conversation as markdown. The JSON fields are described in
+[export.md](export.md).
+
 The sidebar on the left leads to Home, Search, Notifications, Bookmarks, Lists and your Profile,
 and folds into a rail of icons. The reading column sits in the middle, and a context panel can
 open on the right. Settings, at the foot of the sidebar, choose the theme, whether the sidebar is
@@ -25,6 +28,9 @@ panel shows; Basalt remembers them between launches.
 | `j` / `k`          | Next and previous post                 |
 | `Enter`            | Open the selected post                 |
 | `o`                | Open the selected post in the browser  |
+| `c`                | Copy the selected post link            |
+| `Shift c`          | Copy the selected post as markdown     |
+| `Command Shift c`  | Copy the selected post as json         |
 | `.`                | Go to the newest posts                 |
 | `/`                | Search                                 |
 | `<` / `>`          | Previous and next tab                  |

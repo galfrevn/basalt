@@ -35,7 +35,9 @@ export function Fragments({ fragments }: { fragments: Fragment[] }) {
           className="block cursor-pointer text-xs text-secondary hover:text-foreground"
           onClick={(event) => {
             event.stopPropagation();
-            void navigator.clipboard.writeText(fragment.text);
+            void host.share
+              .copy(fragment.text)
+              .catch(() => host.failure.set("The code could not be copied."));
           }}
         >
           Copy

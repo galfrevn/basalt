@@ -1,3 +1,4 @@
+use basalt_engine::ExportFormat;
 use basalt_model::{Layout, PostIdentifier, Snapshot, Surface};
 use tauri::{AppHandle, State};
 use tauri_plugin_opener::OpenerExt;
@@ -44,6 +45,15 @@ pub fn browse(post: PostIdentifier, engine: State<'_, Core>, handle: AppHandle) 
         .opener()
         .open_url(permalink, None::<&str>)
         .map_err(describe)
+}
+
+#[tauri::command]
+pub fn export(
+    identifiers: Vec<PostIdentifier>,
+    format: ExportFormat,
+    engine: State<'_, Core>,
+) -> Result<String, String> {
+    engine.export(&identifiers, format)
 }
 
 #[tauri::command]

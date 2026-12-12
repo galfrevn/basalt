@@ -16,6 +16,52 @@ function command(identifier: string, keys: readonly string[] = []) {
 }
 
 describe("host", () => {
+  test("share commands copy the selected post and the conversation in reading order", async () => {
+    const previous = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+    const copied: string[] = [];
+    Object.defineProperty(globalThis, "navigator", {
+      configurable: true,
+      value: {
+        clipboard: {
+          writeText: async (text: string) => {
+            copied.push(text);
+          },
+        },
+      },
+    });
+    try {
+      const connection = createTransport();
+      const requests: { identifiers: readonly string[]; format: string }[] = [];
+      connection.export = async (identifiers, format) => {
+        requests.push({ identifiers, format });
+        return `exported ${format}`;
+      };
+      const host = createHost(connection);
+      host.activate(plugins);
+      await host.start();
+      host.selection.set("first");
+      await host.commands.run("share.link");
+      await host.commands.run("share.markdown");
+      await host.commands.run("share.json");
+      connection.emit({ ...snapshot, surface: { kind: "post", identifier: "first" } });
+      await host.commands.run("share.conversation");
+      expect(host.copied.value).toBe(true);
+      expect(copied).toEqual([
+        "https://example.com",
+        "exported markdown",
+        "exported json",
+        "exported markdown",
+      ]);
+      expect(requests).toEqual([
+        { identifiers: ["first"], format: "markdown" },
+        { identifiers: ["first"], format: "json" },
+        { identifiers: ["first", "second"], format: "markdown" },
+      ]);
+    } finally {
+      if (previous) Object.defineProperty(globalThis, "navigator", previous);
+      else Reflect.deleteProperty(globalThis, "navigator");
+    }
+  });
   test("requesting the top keeps unseen posts until the feed reaches it", async () => {
     const connection = createTransport();
     const host = createHost(connection);

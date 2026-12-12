@@ -107,3 +107,8 @@ export function useFailure(): string | null {
   const { failure } = useHost();
   return useObserved(failure.subscribe, () => failure.value);
 }
+
+export function useCopied(): boolean {
+  const { copied } = useHost();
+  return useObserved(copied.subscribe, () => copied.value);
+}

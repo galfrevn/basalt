@@ -12,6 +12,7 @@ export const tauri: Transport = {
   loadMore: () => invoke("load_more"),
   open: (surface) => invoke("open", { surface }),
   browse: (post) => invoke("browse", { post }),
+  export: (identifiers, format) => invoke("export", { identifiers, format }),
   openLink: (address) => openUrl(address),
   setTheme: (theme) => invoke("set_theme", { theme }),
   setLayout: (layout) => invoke("set_layout", { layout }),
