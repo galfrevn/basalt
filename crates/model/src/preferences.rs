@@ -44,3 +44,17 @@ fn default_font() -> String {
 fn default_text_size() -> String {
     String::from("medium")
 }
+
+#[cfg(test)]
+mod tests {
+    use super::Preferences;
+
+    #[test]
+    fn new_preferences_use_the_standard_appearance_and_enable_plugins() {
+        let preferences = Preferences::default();
+        assert_eq!(preferences.accent, "blue");
+        assert_eq!(preferences.font, "system");
+        assert_eq!(preferences.text_size, "medium");
+        assert!(preferences.disabled_plugins.is_empty());
+    }
+}

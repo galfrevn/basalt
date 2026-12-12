@@ -199,4 +199,25 @@ mod tests {
         assert_eq!(file.current().theme, "light");
         assert_eq!(file.current().layout, Layout::default());
     }
+
+    #[test]
+    fn an_older_file_keeps_its_layout_and_gets_new_defaults() {
+        let location = folder("older-appearance");
+        fs::create_dir_all(&location).expect("the folder is created");
+        fs::write(
+            location.join("preferences.json"),
+            r#"{"theme":"light","layout":{"isSidebarCollapsed":true,"width":"wide","density":"compact","isContextOpen":true}}"#,
+        )
+        .expect("the file is written");
+        let file = PreferencesFile::open(location);
+        assert_eq!(file.current().theme, "light");
+        assert_eq!(file.current().layout.width, Width::Wide);
+        assert!(file.current().layout.is_sidebar_collapsed);
+        assert_eq!(file.current().layout.density, Density::Compact);
+        assert!(file.current().layout.is_context_open);
+        assert_eq!(file.current().accent, "blue");
+        assert_eq!(file.current().font, "system");
+        assert_eq!(file.current().text_size, "medium");
+        assert!(file.current().disabled_plugins.is_empty());
+    }
 }
