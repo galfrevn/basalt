@@ -1,6 +1,7 @@
 #![deny(unused, dead_code)]
 
 mod action;
+mod arrangement;
 mod author;
 mod cached;
 mod capture;
@@ -13,6 +14,7 @@ mod feed;
 mod filtered;
 mod fragment;
 mod header;
+mod kept;
 mod layout;
 mod line;
 mod lists;
@@ -42,6 +44,7 @@ mod website;
 mod width;
 
 pub use action::{Action, ActionKind};
+pub use arrangement::Arrangement;
 pub use author::{Author, AuthorIdentifier};
 pub use cached::CachedPost;
 pub use capture::Capture;
@@ -54,6 +57,7 @@ pub use feed::{Feed, FeedStatus};
 pub use filtered::Filtered;
 pub use fragment::Fragment;
 pub use header::Header;
+pub use kept::KeptFeed;
 pub use layout::Layout;
 pub use line::Line;
 pub use lists::{List, ListIdentifier, ListSection, ListSectionKind, ListsOverview, Owner};
