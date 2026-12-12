@@ -3,8 +3,8 @@ use std::path::Path;
 
 use basalt_contract::Contract;
 use basalt_model::{
-    Fragment, HomeTab, Line, Location, Media, Page, Photo, PostEntry, PostIdentifier, Site,
-    Surface, Video,
+    Entry, Fragment, HomeTab, Line, Location, Media, NotificationsTab, Page, Photo, PostEntry,
+    PostIdentifier, Site, Surface, Video,
 };
 
 mod support;
@@ -15,6 +15,8 @@ const CURSOR_ADDRESS: &str = "https://api.x.com/graphql/hash/HomeTimeline?variab
 const DETAIL_ADDRESS: &str = "https://api.x.com/graphql/hash/TweetDetail?variables=%7B%22focalTweetId%22%3A%221910000000000000002%22%2C%22withFocalTweet%22%3Atrue%7D";
 const DETAIL_MORE_ADDRESS: &str = "https://api.x.com/graphql/hash/TweetDetail?variables=%7B%22focalTweetId%22%3A%221910000000000000002%22%2C%22cursor%22%3A%22DAACBottom0001%22%2C%22withFocalTweet%22%3Afalse%7D";
 const SINGLE_ADDRESS: &str = "https://api.x.com/graphql/hash/TweetResultByRestId?variables=%7B%22tweetId%22%3A%221910000000000000002%22%7D";
+const NOTIFICATIONS_ADDRESS: &str = "https://api.x.com/graphql/hash/NotificationsTimeline";
+const MENTIONS_ADDRESS: &str = "https://api.x.com/graphql/hash/NotificationsTimeline?variables=%7B%22timelineType%22%3A%22Mentions%22%7D";
 
 fn fixture(name: &str) -> String {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -34,6 +36,13 @@ fn post_surface(identifier: &str) -> Surface {
     Surface::Post {
         identifier: PostIdentifier(String::from(identifier)),
     }
+}
+
+fn notification_fixture(name: &str) -> String {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/notifications")
+        .join(format!("{name}.json"));
+    fs::read_to_string(path).expect("the fixture exists")
 }
 
 fn read(address: &str, name: &str) -> Page {
@@ -657,9 +666,109 @@ fn a_single_post_is_a_quick_first_paint_of_the_focal_post() {
 }
 
 #[test]
+fn the_notifications_operation_maps_the_timeline_type_to_its_tab() {
+    let all = Contract
+        .read(NOTIFICATIONS_ADDRESS, &notification_fixture("all"))
+        .expect("the page parses")
+        .expect("the operation is read");
+    assert_eq!(
+        all.surface,
+        Surface::Notifications {
+            tab: NotificationsTab::All
+        }
+    );
+    assert!(
+        all.page
+            .entries
+            .iter()
+            .any(|entry| matches!(entry, Entry::Notification(_)))
+    );
+    assert!(
+        all.page
+            .entries
+            .iter()
+            .any(|entry| matches!(entry, Entry::Post(_)))
+    );
+    let mentions = Contract
+        .read(MENTIONS_ADDRESS, &notification_fixture("mentions"))
+        .expect("the page parses")
+        .expect("the operation is read");
+    assert_eq!(
+        mentions.surface,
+        Surface::Notifications {
+            tab: NotificationsTab::Mentions
+        }
+    );
+}
+
+#[test]
+fn an_explicit_all_tab_is_captured_but_an_unknown_tab_is_not() {
+    let all = "https://api.x.com/graphql/hash/NotificationsTimeline?variables=%7B%22timelineType%22%3A%22All%22%7D";
+    let unknown = "https://api.x.com/graphql/hash/NotificationsTimeline?variables=%7B%22timelineType%22%3A%22Verified%22%7D";
+    let body = notification_fixture("all");
+    assert_eq!(
+        Contract.read(all, &body).unwrap().unwrap().surface,
+        Surface::Notifications {
+            tab: NotificationsTab::All
+        }
+    );
+    assert!(Contract.read(unknown, &body).unwrap().is_none());
+    for value in ["null", "42", "%22all%22"] {
+        let address =
+            format!("{NOTIFICATIONS_ADDRESS}?variables=%7B%22timelineType%22%3A{value}%7D");
+        assert!(Contract.read(&address, &body).unwrap().is_none(), "{value}");
+    }
+}
+
+#[test]
+fn quoted_mentions_are_posts_and_actual_quotes_are_rows_only_on_all() {
+    let body = notification_fixture("all");
+    let mentions = Contract.read(MENTIONS_ADDRESS, &body).unwrap().unwrap();
+    assert!(matches!(
+        mentions
+            .page
+            .entries
+            .iter()
+            .find(|entry| entry.identifier().0 == "notification-quote0001"),
+        Some(Entry::Post(_))
+    ));
+    let all = Contract
+        .read(NOTIFICATIONS_ADDRESS, &body)
+        .unwrap()
+        .unwrap();
+    assert!(matches!(
+        all.page
+            .entries
+            .iter()
+            .find(|entry| entry.identifier().0 == "notification-quote0001"),
+        Some(Entry::Post(_))
+    ));
+    let quote_body = body.replace("user_mentioned_you", "user_quoted_you");
+    let all = Contract
+        .read(NOTIFICATIONS_ADDRESS, &quote_body)
+        .unwrap()
+        .unwrap();
+    assert!(
+        matches!(all.page.entries.iter().find(|entry| entry.identifier().0 == "notification-quote0001"), Some(Entry::Notification(notification)) if notification.notification.kind == basalt_model::NotificationKind::Quoted)
+    );
+    let mentions = Contract
+        .read(MENTIONS_ADDRESS, &quote_body)
+        .unwrap()
+        .unwrap();
+    assert!(matches!(
+        mentions
+            .page
+            .entries
+            .iter()
+            .find(|entry| entry.identifier().0 == "notification-quote0001"),
+        Some(Entry::Post(_))
+    ));
+}
+
+#[test]
 fn the_hook_watches_every_read_operation() {
     let hook = Contract.hook().expect("the hook is built");
     assert!(hook.ends_with(
-        r#"(["HomeTimeline","HomeLatestTimeline","HomeLatestTimelineQuery","TweetDetail","TweetResultByRestId"]);"#
+        r#"(["HomeTimeline","HomeLatestTimeline","HomeLatestTimelineQuery","TweetDetail","TweetResultByRestId","NotificationsTimeline"]);"#
     ));
 }

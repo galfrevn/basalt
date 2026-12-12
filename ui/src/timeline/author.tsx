@@ -35,6 +35,7 @@ export function AuthorAvatar({ author, className }: { author: Author; className:
 
 export function Byline({ author, createdAt }: { author: Author; createdAt: string }) {
   const openProfile = useOpenProfile(author);
+  const created = relativeTime(createdAt);
   return (
     <div className="flex min-w-0 items-center gap-space-1 whitespace-nowrap text-base">
       <span className="flex min-w-0 items-center gap-badge-gap">
@@ -57,14 +58,22 @@ export function Byline({ author, createdAt }: { author: Author; createdAt: strin
         )}
       </span>
       <span className="max-w-1/2 shrink-0 truncate text-secondary">@{author.handle}</span>
-      <span className="shrink-0 text-secondary" aria-hidden="true">
-        ·
-      </span>
-      <Tooltip content={fullTime(createdAt)}>
-        <time className="shrink-0 cursor-default text-secondary" dateTime={createdAt} tabIndex={0}>
-          {relativeTime(createdAt)}
-        </time>
-      </Tooltip>
+      {created !== "" && (
+        <>
+          <span className="shrink-0 text-secondary" aria-hidden="true">
+            ·
+          </span>
+          <Tooltip content={fullTime(createdAt)}>
+            <time
+              className="shrink-0 cursor-default text-secondary"
+              dateTime={createdAt}
+              tabIndex={0}
+            >
+              {created}
+            </time>
+          </Tooltip>
+        </>
+      )}
     </div>
   );
 }

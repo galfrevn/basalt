@@ -30,3 +30,7 @@
   feeds are kept so going back is instant
 - a post opens with the conversation under it: the focal post larger with its full date and
   labelled counts, ancestors and replies joined by thread lines, and more replies at the end
+- notifications with all and mentions tabs: likes, reposts and new followers arrive as rows with
+  their people and the post they touched, mentions open as full posts, and the mentions tab keeps
+  its own empty state
+- notifications keep quoted mentions as full posts, and missing dates no longer interrupt reading
