@@ -24,7 +24,7 @@ export function LinkPreview({ preview, isReadable }: { preview: Preview; isReada
   const width = useSnapshotValue((snapshot) => columnWidth[snapshot.preferences.layout.width]);
   const { image } = preview;
   return (
-    <div className="relative mt-space-3 overflow-hidden rounded-media border border-border transition-colors ease-standard hover:bg-hover motion-reduce:transition-none">
+    <div className="relative mt-space-3 overflow-hidden rounded-media border border-border">
       <a
         href={preview.target}
         aria-label={previewLabel(preview)}
