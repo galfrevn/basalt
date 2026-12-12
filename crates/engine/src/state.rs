@@ -381,8 +381,14 @@ impl State {
         let surface = Surface::Post {
             identifier: identifier.clone(),
         };
-        if let Some(conversation) = self.cached_feed(&surface)? {
-            return Ok(Some(conversation));
+        if let Some(mut conversation) = self.cached_posts(&surface) {
+            if !conversation
+                .iter()
+                .any(|candidate| &candidate.identifier == identifier)
+            {
+                conversation.insert(0, post);
+            }
+            return Ok(Some(crate::export::json_array(&conversation)?));
         }
         Ok(Some(crate::export::render(
             &[post],
@@ -584,6 +590,22 @@ mod tests {
             .unwrap()
             .unwrap();
         assert!(output.contains("\"identifier\": \"quoted\""));
+    }
+
+    #[test]
+    fn a_conversation_without_its_focal_post_still_returns_the_requested_post() {
+        let mut state = state();
+        state.receive(&page(&["1"], None));
+        let conversation = Surface::Post {
+            identifier: PostIdentifier("1".into()),
+        };
+        state.receive(&captured(conversation, &["2"], None));
+        let output = state
+            .cached_post(&PostIdentifier("1".into()))
+            .unwrap()
+            .unwrap();
+        assert!(output.contains("\"identifier\": \"1\""));
+        assert!(output.contains("\"identifier\": \"2\""));
     }
 
     #[test]
