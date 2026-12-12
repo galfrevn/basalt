@@ -623,3 +623,46 @@ html[data-native] img[data-loading] {
   width: var(--preview-line-short);
   opacity: var(--preview-line-opacity);
 }
+
+@theme inline {
+  --spacing-tab: 48px;
+}
+
+:root {
+  --tab-indicator-width: 56px;
+  --tab-indicator-thickness: 3px;
+  --tab-indicator-radius: var(--radius-pill);
+}
+
+.tab-indicator {
+  --tab-from: var(--tab-position);
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  justify-content: center;
+  width: calc(100% / var(--tab-count));
+  transform: translateX(calc(var(--tab-position) * 100%));
+  animation: tab-slide var(--duration-standard) var(--ease-standard);
+  pointer-events: none;
+}
+
+.tab-indicator::after {
+  content: "";
+  width: var(--tab-indicator-width);
+  height: var(--tab-indicator-thickness);
+  border-radius: var(--tab-indicator-radius);
+  background: var(--accent);
+}
+
+@keyframes tab-slide {
+  from {
+    transform: translateX(calc(var(--tab-from) * 100%));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-indicator {
+    animation: none;
+  }
+}
