@@ -575,6 +575,7 @@ fn an_unavailable_requested_post_does_not_mark_an_ancestor_as_focal() {
         .read(address, &conversation_fixture("detail"))
         .unwrap()
         .unwrap();
+    assert_eq!(capture.page.focal_position, Some(2));
     assert!(capture.page.entries.iter().all(|entry| {
         !post_entry(entry)
             .line

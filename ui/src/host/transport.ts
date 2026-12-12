@@ -1,5 +1,10 @@
 import type { Action, ExportFormat, Layout, PostIdentifier, Snapshot, Surface } from "@basalt/sdk";
 
+export interface BridgeStatus {
+  address: string;
+  token: string;
+}
+
 export interface Transport {
   snapshot(): Promise<Snapshot>;
   listen(listener: (snapshot: Snapshot) => void): Promise<() => void>;
@@ -16,6 +21,11 @@ export interface Transport {
   setFont(font: string): Promise<void>;
   setTextSize(textSize: string): Promise<void>;
   setDisabledPlugins(disabledPlugins: readonly string[]): Promise<void>;
+  bridgeStatus(): Promise<BridgeStatus | null>;
+  setBridgeEnabled(isEnabled: boolean): Promise<void>;
+  regenerateBridgeToken(): Promise<void>;
   setLayout(layout: Layout): Promise<void>;
   setWords(source: string, words: readonly string[]): Promise<void>;
+  setHidden(post: PostIdentifier, isHidden: boolean): Promise<void>;
+  setMuted(handle: string, isMuted: boolean): Promise<void>;
 }

@@ -16,6 +16,50 @@ function command(identifier: string, keys: readonly string[] = []) {
 }
 
 describe("host", () => {
+  test("only the bridge plugin receives listener control", async () => {
+    const host = createHost(createTransport());
+    let hasBridge = true;
+    host.activate([
+      definePlugin({
+        identifier: "other",
+        title: "Other",
+        setup(context) {
+          hasBridge = "bridge" in context;
+        },
+      }),
+    ]);
+    expect(hasBridge).toBe(false);
+  });
+  test("quiet commands hide the selected post and mute its author", async () => {
+    const connection = createTransport();
+    const host = createHost(connection);
+    host.activate(plugins);
+    await host.start();
+    host.selection.set("first");
+    await host.commands.run("quiet.hide");
+    await host.commands.run("quiet.mute");
+    expect(connection.hidden).toEqual([["first", true]]);
+    expect(connection.muted).toEqual([["reader", true]]);
+  });
+
+  test("disabling the quiet plugin removes its keyboard commands", async () => {
+    const host = createHost(createTransport());
+    host.activate(plugins);
+    expect(host.commands.bound("x")?.identifier).toBe("quiet.hide");
+    await host.plugins.setEnabled("quiet", false);
+    expect(host.commands.bound("x")).toBeUndefined();
+    expect(host.commands.bound("m")).toBeUndefined();
+  });
+  test("reading commands request a page and the end of the feed", async () => {
+    const host = createHost(createTransport());
+    host.activate(plugins);
+    const requests: string[] = [];
+    host.feed.subscribeReading((request) => requests.push(request));
+    await host.commands.run("feed.pageDown");
+    await host.commands.run("feed.pageUp");
+    await host.commands.run("feed.toBottom");
+    expect(requests).toEqual(["down", "up", "bottom"]);
+  });
   test("opening media clamps the requested position to the new list", () => {
     const host = createHost(createTransport());
     const items = [
@@ -160,6 +204,39 @@ describe("host", () => {
     ]);
     expect(exports).toBe(0);
     expect(host.copied.value).toBe(false);
+  });
+
+  test("a stopped plugin cannot start the local bridge", async () => {
+    const connection = createTransport();
+    let starts = 0;
+    connection.setBridgeEnabled = async (isEnabled) => {
+      if (isEnabled) starts += 1;
+    };
+    let resume!: () => void;
+    let finish!: () => void;
+    const waiting = new Promise<void>((resolve) => {
+      resume = resolve;
+    });
+    const finished = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const host = createHost(connection);
+    host.activate([
+      definePlugin({
+        identifier: "later-bridge",
+        title: "Later bridge",
+        async setup(context) {
+          await waiting;
+          context.bridge?.start();
+          finish();
+        },
+      }),
+    ]);
+    await host.plugins.setEnabled("later-bridge", false);
+    resume();
+    await finished;
+    await host.bridge.settled();
+    expect(starts).toBe(0);
   });
   test("share commands copy the selected post and the conversation in reading order", async () => {
     const previous = Object.getOwnPropertyDescriptor(globalThis, "navigator");

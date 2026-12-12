@@ -12,8 +12,13 @@ const COMMANDS: &[&str] = &[
     "set_font",
     "set_text_size",
     "set_disabled_plugins",
+    "bridge_status",
+    "set_bridge_enabled",
+    "regenerate_bridge_token",
     "set_layout",
     "set_words",
+    "set_hidden",
+    "set_muted",
     "capture",
 ];
 

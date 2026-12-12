@@ -9,7 +9,9 @@ import {
   type ReactNode,
 } from "react";
 import { prefersReducedMotion } from "@/host/document";
+import { useHost, useLatest } from "@/host/context";
 import { createEndTracker } from "./layout";
+import { createReading } from "./reading";
 import { ScrollerContext } from "./scroller";
 import { createVirtualizer } from "./virtualizer";
 
@@ -41,7 +43,6 @@ export interface FeedProps<Item> {
   onEndReached: () => void;
   header?: ReactNode;
   isFocusRequired?: boolean;
-  revealTop?: number;
   onAnchorChange?: (anchor: FeedAnchor) => void;
   children?: ReactNode;
 }
@@ -78,7 +79,6 @@ export function Feed<Item>({
   onEndReached,
   header,
   isFocusRequired = false,
-  revealTop = 0,
   onAnchorChange,
   children,
 }: FeedProps<Item>) {
@@ -98,8 +98,11 @@ export function Feed<Item>({
   );
   const [focused, setFocused] = useState<string | null>(null);
   const clicked = useRef<string | null>(null);
-  const revealed = useRef(revealTop);
+  const keyboardFocus = useRef(false);
+  const revealTop = useLatest();
+  const [reading] = useState(() => createReading(revealTop));
   const scroller = useContext(ScrollerContext);
+  const host = useHost();
   const headerElement = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(
@@ -122,8 +125,9 @@ export function Feed<Item>({
     const wasClicked = clicked.current === rowKey;
     clicked.current = null;
     if (selectedIndex < 0 || wasClicked) return;
-    virtualizer.reveal(selectedIndex, prefersReducedMotion());
-    if (rowKey !== null) virtualizer.focusRow(rowKey, isFocusRequired);
+    if (!keyboardFocus.current) virtualizer.reveal(selectedIndex, prefersReducedMotion());
+    if (rowKey !== null) virtualizer.focusRow(rowKey, isFocusRequired || keyboardFocus.current);
+    keyboardFocus.current = false;
   });
   useLayoutEffect(() => {
     if (selected !== null) reveal();
@@ -141,11 +145,32 @@ export function Feed<Item>({
   }, [onAnchorChange, items, identify, anchor, isAtTop]);
 
   useEffect(() => {
-    if (revealTop === revealed.current) return;
-    revealed.current = revealTop;
+    reading.top(revealTop, isActive, () => virtualizer.reveal(0, prefersReducedMotion(), true));
+  }, [revealTop, isActive, virtualizer, reading]);
+
+  const readPage = useEffectEvent((request: "up" | "down" | "bottom") => {
     if (!isActive) return;
-    virtualizer.reveal(0, prefersReducedMotion(), true);
-  }, [revealTop, isActive, virtualizer]);
+    reading.page(request, {
+      page: (direction) => virtualizer.page(direction, prefersReducedMotion()),
+      bottom: () => virtualizer.bottom(prefersReducedMotion()),
+      select: (index, source) => {
+        const item = items[index];
+        if (item === undefined) return;
+        const key = identify(item);
+        clicked.current = null;
+        keyboardFocus.current = source === "keyboard";
+        if (selected === key) {
+          virtualizer.focusRow(key, true);
+          keyboardFocus.current = false;
+        } else host.selection.set(key);
+      },
+      reachEnd: onEndReached,
+    });
+  });
+  useEffect(() => {
+    const subscription = host.feed.subscribeReading((request) => readPage(request));
+    return () => subscription.dispose();
+  }, [host]);
 
   return (
     <div

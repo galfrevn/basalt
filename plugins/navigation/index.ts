@@ -48,10 +48,40 @@ export const navigation = definePlugin({
       },
     });
     context.commands.register({
+      identifier: "feed.pageDown",
+      title: "Page down",
+      keys: ["space"],
+      run: () => context.feed.page("down"),
+    });
+    context.commands.register({
+      identifier: "feed.pageUp",
+      title: "Page up",
+      keys: ["shift+space"],
+      run: () => context.feed.page("up"),
+    });
+    context.commands.register({
+      identifier: "feed.toBottom",
+      title: "Go to the end",
+      keys: ["shift+g"],
+      run: () => context.feed.toBottom(),
+    });
+    context.commands.register({
       identifier: "feed.toTop",
       title: "Go to the newest posts",
-      keys: ["."],
+      keys: [".", "g g"],
       run: () => context.feed.toTop(),
+    });
+    context.commands.register({
+      identifier: "feed.newest",
+      title: "Return to newest home posts",
+      keys: ["u"],
+      run: () => {
+        if (
+          context.navigation.current.destination === "home" &&
+          context.navigation.current.stack.length === 0
+        )
+          context.feed.toTop();
+      },
     });
   },
 });

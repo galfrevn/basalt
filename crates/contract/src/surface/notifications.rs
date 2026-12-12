@@ -52,6 +52,7 @@ fn tab_of(request: &Request) -> Option<NotificationsTab> {
 
 fn page_of(request: &Request, notification_page: NotificationPage, tab: NotificationsTab) -> Page {
     Page {
+        focal_position: None,
         entries: notification_page
             .notifications
             .into_iter()

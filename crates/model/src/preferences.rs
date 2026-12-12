@@ -14,8 +14,12 @@ pub struct Preferences {
     pub font: String,
     #[serde(default = "default_text_size")]
     pub text_size: String,
-    #[serde(default)]
+    #[serde(default = "default_disabled_plugins")]
     pub disabled_plugins: Vec<String>,
+    #[serde(default)]
+    pub hidden_posts: Vec<String>,
+    #[serde(default)]
+    pub muted_handles: Vec<String>,
     #[serde(default)]
     pub layout: Layout,
 }
@@ -27,10 +31,16 @@ impl Default for Preferences {
             accent: default_accent(),
             font: default_font(),
             text_size: default_text_size(),
-            disabled_plugins: Vec::new(),
+            disabled_plugins: default_disabled_plugins(),
+            hidden_posts: Vec::new(),
+            muted_handles: Vec::new(),
             layout: Layout::default(),
         }
     }
+}
+
+fn default_disabled_plugins() -> Vec<String> {
+    vec![String::from("bridge")]
 }
 
 fn default_accent() -> String {
@@ -50,11 +60,11 @@ mod tests {
     use super::Preferences;
 
     #[test]
-    fn new_preferences_use_the_standard_appearance_and_enable_plugins() {
+    fn new_preferences_use_the_standard_appearance_and_disable_the_bridge() {
         let preferences = Preferences::default();
         assert_eq!(preferences.accent, "blue");
         assert_eq!(preferences.font, "system");
         assert_eq!(preferences.text_size, "medium");
-        assert!(preferences.disabled_plugins.is_empty());
+        assert_eq!(preferences.disabled_plugins, ["bridge"]);
     }
 }

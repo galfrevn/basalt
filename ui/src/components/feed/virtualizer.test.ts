@@ -9,14 +9,27 @@ test("a selected list row can take focus from outside the scroller", () => {
     dataset = { row: "list" };
     firstElementChild: ElementDouble | null = null;
     isFocused = false;
-    contains() {
-      return false;
+    focusOptions: FocusOptions | undefined;
+    attributes = new Set<string>();
+    onBlur: (() => void) | undefined;
+    setAttribute(name: string) {
+      this.attributes.add(name);
+    }
+    removeAttribute(name: string) {
+      this.attributes.delete(name);
+    }
+    addEventListener(name: string, listener: () => void) {
+      if (name === "blur") this.onBlur = listener;
+    }
+    contains(element: unknown) {
+      return element === this;
     }
     querySelector() {
       return null;
     }
-    focus() {
+    focus(options?: FocusOptions) {
       this.isFocused = true;
+      this.focusOptions = options;
     }
   }
   Object.defineProperty(globalThis, "HTMLElement", { configurable: true, value: ElementDouble });
@@ -35,6 +48,16 @@ test("a selected list row can take focus from outside the scroller", () => {
     expect(row.isFocused).toBe(false);
     virtualizer.focusRow("list", true);
     expect(row.isFocused).toBe(true);
+    expect(row.focusOptions).toEqual({ preventScroll: true });
+    expect(row.attributes.has("data-shortcut-focus")).toBe(true);
+    row.onBlur?.();
+    expect(row.attributes.has("data-shortcut-focus")).toBe(false);
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: { activeElement: row },
+    });
+    virtualizer.focusRow("list", false);
+    expect(row.attributes.has("data-shortcut-focus")).toBe(true);
   } finally {
     for (const [key, descriptor] of [
       ["HTMLElement", previousElement],
@@ -48,6 +71,37 @@ test("a selected list row can take focus from outside the scroller", () => {
 });
 
 function nothing() {}
+
+test("paging scrolls a viewport and selects the first fully visible row", () => {
+  const previous = globalThis.ResizeObserver;
+  globalThis.ResizeObserver = class {
+    observe() {}
+    disconnect() {}
+    unobserve() {}
+  } as unknown as typeof ResizeObserver;
+  try {
+    let request: ScrollToOptions | undefined;
+    const scroller = {
+      scrollTop: 50,
+      clientHeight: 200,
+      scrollHeight: 500,
+      addEventListener: nothing,
+      removeEventListener: nothing,
+      scrollTo: (options: ScrollToOptions) => {
+        request = options;
+      },
+    };
+    const virtualizer = createVirtualizer(200, 0);
+    virtualizer.setItems(["a", "b", "c", "d", "e"], [100, 100, 100, 100, 100]);
+    virtualizer.attachScroller(scroller as unknown as HTMLElement, null);
+    expect(virtualizer.page(1, false)).toBe(3);
+    expect(request).toEqual({ top: 250, behavior: "smooth" });
+    expect(virtualizer.page(-1, true)).toBe(0);
+    expect(request).toEqual({ top: 0, behavior: "instant" });
+  } finally {
+    globalThis.ResizeObserver = previous;
+  }
+});
 
 test("the newest posts request scrolls smoothly from far away", () => {
   const previous = globalThis.ResizeObserver;

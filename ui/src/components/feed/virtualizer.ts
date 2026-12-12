@@ -1,4 +1,11 @@
-import { createLayout, feedTop, revealedTop, scrollerTop, type Span } from "./layout";
+import {
+  createLayout,
+  feedTop,
+  firstFullyVisible,
+  revealedTop,
+  scrollerTop,
+  type Span,
+} from "./layout";
 
 const smoothDistanceRatio = 2;
 
@@ -22,6 +29,8 @@ export interface Virtualizer {
   attachRow(element: HTMLElement | null): (() => void) | undefined;
   place(): void;
   reveal(index: number, isMotionReduced: boolean, isTopRequest?: boolean): void;
+  page(direction: number, isMotionReduced: boolean): number;
+  bottom(isMotionReduced: boolean): number;
   focusRow(key: string, isFocusRequired: boolean): void;
 }
 
@@ -125,6 +134,24 @@ export function createVirtualizer(initialHeight: number, overscanRatio: number):
         behavior: (isNear || isTopRequest) && !isMotionReduced ? "smooth" : "instant",
       });
     },
+    page(direction, isMotionReduced) {
+      if (!scroller) return -1;
+      const target = Math.max(
+        0,
+        Math.min(
+          scroller.scrollHeight - layout.height,
+          scroller.scrollTop + direction * layout.height,
+        ),
+      );
+      scroller.scrollTo({ top: target, behavior: isMotionReduced ? "instant" : "smooth" });
+      return firstFullyVisible(layout.starts, feedTop(target, offset), layout.height);
+    },
+    bottom(isMotionReduced) {
+      if (!scroller) return -1;
+      const target = Math.max(0, scroller.scrollHeight - layout.height);
+      scroller.scrollTo({ top: target, behavior: isMotionReduced ? "instant" : "smooth" });
+      return firstFullyVisible(layout.starts, feedTop(target, offset), layout.height);
+    },
     focusRow(key, isFocusRequired) {
       const rowContainer = rows.get(key);
       const row =
@@ -132,11 +159,16 @@ export function createVirtualizer(initialHeight: number, overscanRatio: number):
         rowContainer?.firstElementChild;
       const focused = document.activeElement;
       if (
-        (isFocusRequired || scroller?.contains(focused)) &&
+        (isFocusRequired || scroller?.contains(focused) || row === focused) &&
         row instanceof HTMLElement &&
-        !row.contains(focused)
-      )
-        row.focus({ preventScroll: true });
+        (!row.contains(focused) || row === focused)
+      ) {
+        row.setAttribute("data-shortcut-focus", "");
+        row.addEventListener("blur", () => row.removeAttribute("data-shortcut-focus"), {
+          once: true,
+        });
+        if (row !== focused) row.focus({ preventScroll: true });
+      }
     },
   };
 }

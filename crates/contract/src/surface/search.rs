@@ -60,6 +60,7 @@ pub(crate) fn read(request: &Request, body: &str) -> Result<Option<Capture>, Con
 fn people(request: &Request, body: &str) -> Result<Page, ContractError> {
     let people = read_search_people(body)?;
     Ok(Page {
+        focal_position: None,
         entries: people
             .people
             .into_iter()

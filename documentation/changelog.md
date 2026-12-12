@@ -4,6 +4,18 @@
 
 - the app starts with less code: dialogs load the first time they open, and switching screens
   no longer redraws the hidden home timelines
+- the local bridge follows its plugin switch, including when plugins are disabled
+- the local bridge refuses reads while signed out and clears cached feeds on sign-out
+- invalid bridge tokens recover automatically, and tokens can be regenerated while the bridge is off
+- an optional local bridge lets agents and scripts read cached posts with a private token
+- the shortcuts sheet is wider, wraps long titles and focuses its filter when opened
+- the filtered count aligns with its label, and shortcut selection avoids an extra focus ring
+- restore saved hidden posts and muted authors even when their posts are not loaded
+- quiet rules cover quoted posts and notification previews, and reading shortcuts follow focus across feeds
+- hide selected posts and mute authors locally, with undo in the filtered panel
+- page through the reading column with space and shift space, or reach the end with shift g
+- two-key destination shortcuts show a waiting hint and the shortcuts sheet can be searched
+- use `g g` for the feed top, `u` for new home posts, `n` and `p` for tabs, and escape to clear selection
 - photos remain visible without cross-origin access, and the viewer has a quieter backdrop and icon controls
 - media viewer copying, zoomed panning, keyboard controls and reduced-motion playback are more reliable
 - a full-window media viewer with navigation, zoom, panning, alternative text and copy controls

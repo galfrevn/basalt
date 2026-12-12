@@ -1,6 +1,7 @@
 use basalt_model::{
     Entry, EntryIdentifier, FeedStatus, Header, Page, Post, PostEntry, PostIdentifier, Surface,
 };
+use std::time::SystemTime;
 
 use super::store::{Arrival, Store, is_empty};
 use crate::action::each_post;
@@ -12,6 +13,8 @@ pub struct Slot {
     pub status: FeedStatus,
     pub store: Store,
     pub header: Option<Header>,
+    pub updated_at: Option<SystemTime>,
+    pub has_conversation: bool,
 }
 
 impl Slot {
@@ -21,11 +24,19 @@ impl Slot {
             status: FeedStatus::Loading,
             store: Store::new(),
             header: None,
+            updated_at: None,
+            has_conversation: false,
         }
     }
 
     fn receive(&mut self, page: &Page) -> Arrival {
         let arrival = self.store.receive(page);
+        if !matches!(arrival, Arrival::Ignored) {
+            self.updated_at = Some(SystemTime::now());
+            if !page.is_placeholder && matches!(self.surface, Surface::Post { .. }) {
+                self.has_conversation = true;
+            }
+        }
         if matches!(arrival, Arrival::Replace | Arrival::Append) {
             self.status = FeedStatus::Ready;
         }
@@ -52,6 +63,10 @@ impl Cache {
 
     pub fn current_mut(&mut self) -> &mut Slot {
         &mut self.slots[0]
+    }
+
+    pub fn get(&self, surface: &Surface) -> Option<&Slot> {
+        self.slots.iter().find(|slot| &slot.surface == surface)
     }
 
     pub fn open(&mut self, surface: Surface) {
@@ -213,6 +228,7 @@ mod tests {
 
     fn page(identifier: &str) -> Page {
         Page {
+            focal_position: None,
             entries: vec![make_entry(identifier)],
             is_placeholder: false,
             requested: None,
@@ -369,6 +385,7 @@ mod tests {
             is_following_reader: None,
         });
         let ignored_page = Page {
+            focal_position: None,
             entries: vec![],
             is_placeholder: false,
             requested: Some(Cursor("unknown".to_string())),

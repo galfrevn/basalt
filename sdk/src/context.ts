@@ -25,6 +25,8 @@ export interface Context {
   };
   readonly filter: {
     contribute(words: readonly string[]): Disposable;
+    setHidden(post: PostIdentifier, isHidden: boolean): Promise<void>;
+    setMuted(handle: string, isMuted: boolean): Promise<void>;
   };
   readonly actions: {
     like(post: PostIdentifier): Promise<void>;
@@ -37,10 +39,15 @@ export interface Context {
     loadMore(): Promise<void>;
     browse(post: PostIdentifier): Promise<void>;
     toTop(): void;
+    page(direction: "up" | "down"): void;
+    toBottom(): void;
   };
   readonly share: {
     export(identifiers: readonly PostIdentifier[], format: ExportFormat): Promise<string>;
     copy(text: string | Promise<string>): Promise<void>;
+  };
+  readonly bridge?: {
+    start(): Disposable;
   };
   readonly selection: {
     readonly current: EntryIdentifier | null;

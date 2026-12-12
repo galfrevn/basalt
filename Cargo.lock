@@ -234,14 +234,32 @@ checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
 name = "basalt-app"
 version = "0.1.0"
 dependencies = [
+ "basalt-bridge",
  "basalt-contract",
  "basalt-engine",
  "basalt-model",
  "log",
+ "serde",
  "tauri",
  "tauri-build",
  "tauri-plugin-log",
  "tauri-plugin-opener",
+ "tempfile",
+]
+
+[[package]]
+name = "basalt-bridge"
+version = "0.1.0"
+dependencies = [
+ "basalt-engine",
+ "basalt-model",
+ "getrandom 0.3.4",
+ "httparse",
+ "log",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -265,6 +283,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tauri",
+ "tempfile",
  "thiserror 2.0.21",
  "url",
 ]

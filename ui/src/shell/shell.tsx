@@ -1,11 +1,34 @@
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Alert } from "@/components/arc/alert/alert";
+import { Kbd } from "@/components/arc/kbd/kbd";
 import { useCopied, useFailure, useHost, useLayout, useSnapshotValue } from "@/host/context";
 import { Dialogs } from "./dialogs";
 import { Frame } from "./frame";
 import { Signin } from "./signin";
 import { Starting } from "./starting";
 import { Titlebar } from "./titlebar";
+
+export function PendingKeys() {
+  const { pendingKeys } = useHost();
+  const pending = useSyncExternalStore(
+    (notify) => {
+      const subscription = pendingKeys.subscribe(notify);
+      return () => subscription.dispose();
+    },
+    () => pendingKeys.value,
+    () => pendingKeys.value,
+  );
+  return (
+    <div className="pointer-events-none absolute bottom-space-6 right-space-6 z-50" role="status">
+      {pending !== null && (
+        <span className="flex items-center gap-space-2 rounded-pill border border-border bg-surface-raised px-space-3 py-space-2 text-secondary shadow-raised">
+          <Kbd keys={pending} size="sm" />
+          <span>Waiting for the next key</span>
+        </span>
+      )}
+    </div>
+  );
+}
 
 export function Shell() {
   const host = useHost();
@@ -55,6 +78,7 @@ export function Shell() {
         )}
       </div>
       <Dialogs />
+      <PendingKeys />
     </div>
   );
 }

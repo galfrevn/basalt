@@ -10,6 +10,7 @@ pub(crate) fn read(request: &Request, body: &str) -> Result<Option<Capture>, Con
     Ok(Some(Capture {
         surface: Surface::Lists,
         page: Page {
+            focal_position: None,
             entries,
             is_placeholder: false,
             requested: request.cursor(),

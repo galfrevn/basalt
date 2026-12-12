@@ -1,5 +1,5 @@
 import type { Density, Layout, Width } from "@basalt/sdk";
-import type { CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { Dialog, DialogContent } from "@/components/arc/dialog/dialog";
 import { Kbd } from "@/components/arc/kbd/kbd";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/arc/popover/popover";
@@ -8,6 +8,7 @@ import { Switch } from "@/components/arc/switch/switch";
 import { useHost, useLayout, usePanel, useSnapshotValue } from "@/host/context";
 import { classes } from "@/styles/classes";
 import { useReturnFocus } from "./focus";
+import type { BridgeStatus } from "@/host/transport";
 
 const widths: readonly { value: Width; label: string }[] = [
   { value: "comfortable", label: "Comfortable" },
@@ -73,6 +74,77 @@ function Toggle({
     <div className="flex min-h-row items-center justify-between gap-space-4">
       <span className="text-sm text-secondary">{label}</span>
       <Switch aria-label={label} checked={isOn} onCheckedChange={onChange} />
+    </div>
+  );
+}
+
+function BridgeRow({ isEnabled }: { isEnabled: boolean }) {
+  const host = useHost();
+  const [status, setStatus] = useState<BridgeStatus | null>(null);
+  const [isBusy, setBusy] = useState(false);
+  useEffect(() => {
+    let isCurrent = true;
+    if (!isEnabled) {
+      return;
+    }
+    void host.bridge
+      .settled()
+      .then(() => host.transport.bridgeStatus())
+      .then(
+        (next) => {
+          if (isCurrent) setStatus(next);
+        },
+        () => host.failure.set("The local bridge status could not be read."),
+      );
+    return () => {
+      isCurrent = false;
+    };
+  }, [host, isEnabled]);
+  const regenerate = async () => {
+    setBusy(true);
+    try {
+      await host.transport.regenerateBridgeToken();
+      setStatus(await host.transport.bridgeStatus());
+    } catch {
+      host.failure.set("The local bridge token could not be regenerated.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="flex flex-col gap-space-2">
+      {isEnabled && status && (
+        <div className="flex flex-col gap-space-2 text-xs text-secondary">
+          <span>Address: {status.address}</span>
+          <span className="break-all">Token: {status.token}</span>
+          <div className="flex gap-space-4">
+            <button
+              type="button"
+              className="text-link"
+              onClick={() =>
+                void host.share
+                  .copy(status.token)
+                  .catch(() => host.failure.set("The token could not be copied."))
+              }
+            >
+              Copy token
+            </button>
+          </div>
+        </div>
+      )}
+      <button
+        type="button"
+        className="self-start text-xs text-link"
+        disabled={isBusy}
+        onClick={() => void regenerate()}
+      >
+        Regenerate
+      </button>
+      {isEnabled && !status && (
+        <span className="text-xs text-secondary">
+          Bridge unavailable. Turn it off and on to retry.
+        </span>
+      )}
     </div>
   );
 }
@@ -195,32 +267,34 @@ export function Choices() {
           Plugins
         </h3>
         {host.plugins.list().map((plugin) => (
-          <div
-            key={plugin.identifier}
-            className="flex min-h-row items-center justify-between gap-space-4"
-          >
-            <div className="flex flex-col">
-              <span className="text-sm text-foreground">{plugin.title}</span>
-              <span className="text-xs text-secondary">{plugin.description}</span>
-              {plugin.isRequired && (
-                <Popover>
-                  <PopoverTrigger className="self-start text-xs text-link">
-                    Why required?
-                  </PopoverTrigger>
-                  <PopoverContent>Required plugins provide essential navigation.</PopoverContent>
-                </Popover>
-              )}
+          <div key={plugin.identifier} className="flex flex-col gap-space-2">
+            <div className="flex min-h-row items-center justify-between gap-space-4">
+              <div className="flex flex-col">
+                <span className="text-sm text-foreground">{plugin.title}</span>
+                <span className="text-xs text-secondary">{plugin.description}</span>
+                {plugin.isRequired && (
+                  <Popover>
+                    <PopoverTrigger className="self-start text-xs text-link">
+                      Why required?
+                    </PopoverTrigger>
+                    <PopoverContent>Required plugins provide essential navigation.</PopoverContent>
+                  </Popover>
+                )}
+              </div>
+              <Switch
+                aria-label={plugin.title}
+                checked={
+                  plugin.isRequired || !preferences.disabledPlugins.includes(plugin.identifier)
+                }
+                disabled={plugin.isRequired}
+                onCheckedChange={(isEnabled) =>
+                  void host.plugins.setEnabled(plugin.identifier, isEnabled)
+                }
+              />
             </div>
-            <Switch
-              aria-label={plugin.title}
-              checked={
-                plugin.isRequired || !preferences.disabledPlugins.includes(plugin.identifier)
-              }
-              disabled={plugin.isRequired}
-              onCheckedChange={(isEnabled) =>
-                void host.plugins.setEnabled(plugin.identifier, isEnabled)
-              }
-            />
+            {plugin.identifier === "bridge" && (
+              <BridgeRow isEnabled={!preferences.disabledPlugins.includes(plugin.identifier)} />
+            )}
           </div>
         ))}
       </section>
