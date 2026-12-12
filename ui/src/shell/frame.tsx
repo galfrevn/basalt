@@ -1,10 +1,20 @@
 import { PanelRight } from "lucide-react";
 import { motion } from "motion/react";
-import { useState } from "react";
+import { lazy, Suspense, useState, type ReactNode } from "react";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
 import { shownSurface } from "@basalt/sdk";
+import { CoveredContext } from "@/components/feed/scroller";
+import { Spinner } from "@/components/spinner";
 import { columnOf, splitOf } from "@/host/arrangement";
-import { useHost, useInspector, useLayout, useRoute } from "@/host/context";
+import {
+  useAssistant,
+  useHost,
+  useInspector,
+  useIsLinkShown,
+  useLayout,
+  useRoute,
+} from "@/host/context";
+import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
 import { Aside } from "./aside";
 import { Deck } from "./deck";
@@ -31,6 +41,7 @@ function ContextToggle({ isOpen }: { isOpen: boolean }) {
           aria-controls="context"
           onClick={() => {
             if (host.inspector.isOpen) host.inspector.close();
+            if (host.assistant.current.phase !== "closed") void host.assistant.close();
             if (host.snapshot.preferences.layout.isContextOpen || !isOpen)
               void host.layout.update({ isContextOpen: !isOpen });
           }}
@@ -72,10 +83,42 @@ function Arranged() {
   return <Screens surface={shown} depth={route.stack.length} />;
 }
 
+const LinkedScreen = lazy(() =>
+  import("@/screens/linked").then((screen) => ({ default: screen.LinkedScreen })),
+);
+
+function Covered({ children }: { children: ReactNode }) {
+  const isCovered = useIsLinkShown();
+  return (
+    <>
+      <CoveredContext value={isCovered}>
+        <div
+          className={classes("absolute inset-0", isCovered && "[content-visibility:hidden]")}
+          inert={isCovered}
+        >
+          {children}
+        </div>
+      </CoveredContext>
+      {isCovered && (
+        <Suspense
+          fallback={
+            <div className="flex justify-center pt-space-16">
+              <Spinner className="animate-appear" label="Loading article" />
+            </div>
+          }
+        >
+          <LinkedScreen />
+        </Suspense>
+      )}
+    </>
+  );
+}
+
 export function Frame() {
   const { isContextOpen, isFocusMode } = useLayout();
   const isInspecting = useInspector();
-  const isAsideOpen = (isContextOpen || isInspecting) && !isFocusMode;
+  const isAssisting = useAssistant().phase !== "closed";
+  const isAsideOpen = ((isContextOpen || isInspecting) && !isFocusMode) || isAssisting;
   const { region, offset } = useGlide();
   return (
     <div className="relative flex h-full min-h-0">
@@ -87,9 +130,11 @@ export function Frame() {
         ref={region}
         style={{ x: offset }}
       >
-        <ScreensProvider>
-          <Arranged />
-        </ScreensProvider>
+        <Covered>
+          <ScreensProvider>
+            <Arranged />
+          </ScreensProvider>
+        </Covered>
         <Toast />
         <FocusHint isFocusMode={isFocusMode} />
       </motion.div>

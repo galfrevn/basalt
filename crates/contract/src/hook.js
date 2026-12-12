@@ -11,9 +11,17 @@
     }
   };
 
+  const unread = new Set();
+
   const isWatched = (address) => {
     const name = address?.pathname.match(operation)?.[1];
-    return name !== undefined && operations.includes(name);
+    if (name === undefined) return false;
+    if (operations.includes(name)) return true;
+    if (!unread.has(name)) {
+      unread.add(name);
+      deliver(new URL(`/i/basalt/unread/${encodeURIComponent(name)}`, location.href), "");
+    }
+    return false;
   };
 
   const parse = (text) => {

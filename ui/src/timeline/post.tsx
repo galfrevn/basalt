@@ -7,6 +7,7 @@ import { stroke } from "@/styles/icons";
 import { AuthorAvatar, Byline } from "./author";
 import { BesidePaneContext } from "./pane";
 import { PostActions } from "./counts";
+import { PostLink } from "./link";
 import { PostMedia } from "./media";
 import { Quote } from "./quote";
 import { PostText } from "./text";
@@ -44,6 +45,7 @@ const PostBody = memo(function PostBody({ entry }: { entry: PostEntry }) {
         >
           <Byline author={post.author} createdAt={post.createdAt} />
           <PostText identifier={post.identifier} fragments={post.text} />
+          <PostLink post={post} />
           <PostMedia media={post.media} />
           {post.quote && <Quote post={post.quote} />}
           <PostActions post={post} />

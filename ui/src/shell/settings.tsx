@@ -1,5 +1,5 @@
 import type { Arrangement, Density, Layout, Width } from "@basalt/sdk";
-import { useEffect, useState, type CSSProperties } from "react";
+import { lazy, Suspense, useEffect, useState, type CSSProperties } from "react";
 import { Dialog, DialogContent } from "@/components/arc/dialog/dialog";
 import { Kbd } from "@/components/arc/kbd/kbd";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/arc/popover/popover";
@@ -9,6 +9,10 @@ import { useHost, useLayout, usePanel, useSnapshotValue } from "@/host/context";
 import { classes } from "@/styles/classes";
 import { useReturnFocus } from "./focus";
 import type { BridgeStatus } from "@/host/transport";
+
+const AssistantChoices = lazy(() =>
+  import("@/assistant/settings").then((settings) => ({ default: settings.AssistantChoices })),
+);
 
 const widths: readonly { value: Width; label: string }[] = [
   { value: "comfortable", label: "Comfortable" },
@@ -326,6 +330,12 @@ export function Choices() {
             {plugin.identifier === "bridge" && (
               <BridgeRow isEnabled={!preferences.disabledPlugins.includes(plugin.identifier)} />
             )}
+            {plugin.identifier === "assistant" &&
+              !preferences.disabledPlugins.includes(plugin.identifier) && (
+                <Suspense fallback={null}>
+                  <AssistantChoices />
+                </Suspense>
+              )}
           </div>
         ))}
       </section>

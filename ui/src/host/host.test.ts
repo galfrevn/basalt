@@ -31,6 +31,50 @@ describe("host", () => {
     await host.plugins.setEnabled("focus", false);
     expect(host.commands.bound("z")).toBeUndefined();
   });
+  test("hover cards start with their plugin, on by default, and stop when it is turned off", async () => {
+    const host = createHost(createTransport());
+    let listening = 0;
+    host.hover.start = () => {
+      listening += 1;
+      return { dispose: () => void (listening -= 1) };
+    };
+    await host.start();
+    host.activate(plugins);
+    expect(listening).toBe(1);
+    await host.plugins.setEnabled("hover", false);
+    expect(listening).toBe(0);
+    await host.plugins.setEnabled("hover", true);
+    expect(listening).toBe(1);
+  });
+
+  test("a plugin that stopped before it asked for hover cards does not start them", async () => {
+    const host = createHost(createTransport());
+    let starts = 0;
+    host.hover.start = () => {
+      starts += 1;
+      return { dispose: () => {} };
+    };
+    let resume!: () => void;
+    const waiting = new Promise<void>((resolve) => (resume = resolve));
+    let finish!: () => void;
+    const finished = new Promise<void>((resolve) => (finish = resolve));
+    host.activate([
+      definePlugin({
+        identifier: "later-hover",
+        title: "Later hover",
+        async setup(context) {
+          await waiting;
+          context.hover.start();
+          finish();
+        },
+      }),
+    ]);
+    await host.plugins.setEnabled("later-hover", false);
+    resume();
+    await finished;
+    expect(starts).toBe(0);
+  });
+
   test("the inspector command toggles only for a selected post and stops when disabled", async () => {
     const host = createHost(createTransport());
     host.activate(plugins);
@@ -278,6 +322,7 @@ describe("host", () => {
       exports[0]!("post text");
       await post;
       expect(await (await writes[0]!).text()).toBe("post text");
+      host.navigation.open({ kind: "post", identifier: "first" });
       connection.emit({ ...snapshot, surface: { kind: "post", identifier: "first" } });
       const conversation = host.commands.run("share.conversation");
       expect(writes).toHaveLength(2);
@@ -388,6 +433,7 @@ describe("host", () => {
       await host.commands.run("share.link");
       await host.commands.run("share.markdown");
       await host.commands.run("share.json");
+      host.navigation.open({ kind: "post", identifier: "first" });
       connection.emit({ ...snapshot, surface: { kind: "post", identifier: "first" } });
       await host.commands.run("share.conversation");
       expect(host.copied.value).toBe(true);

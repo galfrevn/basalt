@@ -10,10 +10,12 @@ name = "basalt"
 path = "src/main.rs"
 
 [dependencies]
+basalt-article.workspace = true
 basalt-model.workspace = true
 basalt-contract.workspace = true
 basalt-engine.workspace = true
 basalt-bridge.workspace = true
+basalt-assistant.workspace = true
 log.workspace = true
 serde.workspace = true
 tauri.workspace = true
