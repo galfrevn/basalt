@@ -4,6 +4,7 @@ const COMMANDS: &[&str] = &[
     "cancel_sign_in",
     "load_more",
     "open",
+    "keep",
     "act",
     "browse",
     "export",

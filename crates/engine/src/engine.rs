@@ -109,6 +109,10 @@ impl<S: Site, R: Runtime> Engine<S, R> {
         self.shared.navigate()
     }
 
+    pub fn keep(&self, surfaces: Vec<Surface>) {
+        self.shared.update(|state| state.keep(surfaces));
+    }
+
     pub fn act(&self, action: Action) {
         if !self.shared.update(|state| state.act(action)) {
             log::info!("action ignored");

@@ -4,6 +4,8 @@ use std::path::{Path, PathBuf};
 
 use basalt_model::{EntryIdentifier, HomeTab, Layout, Position, Preferences};
 
+use crate::columns;
+
 pub struct PreferencesFile {
     path: PathBuf,
     preferences: Preferences,
@@ -45,9 +47,11 @@ impl PreferencesFile {
         self.update(|preferences| preferences.disabled_plugins = disabled_plugins)
     }
 
-    pub fn set_layout(&mut self, layout: Layout) -> io::Result<()> {
+    pub fn set_layout(&mut self, mut layout: Layout) -> io::Result<()> {
+        layout.columns = columns::choose(layout.columns);
+        let is_remembered = layout.is_reading_position_remembered;
         self.update(|preferences| preferences.layout = layout)?;
-        if !layout.is_reading_position_remembered {
+        if !is_remembered {
             for tab in [HomeTab::ForYou, HomeTab::Following] {
                 self.preferences.reading_mut(tab).positions =
                     self.persisted.reading(tab).positions.clone();
@@ -108,6 +112,7 @@ fn read(path: &Path) -> Option<Preferences> {
     let content = fs::read_to_string(path).ok()?;
     let stored: StoredPreferences = serde_json::from_str(&content).ok()?;
     let mut preferences = stored.preferences;
+    preferences.layout.columns = columns::choose(preferences.layout.columns);
     if stored.bridge_plugin_version.is_none() {
         preferences
             .disabled_plugins
@@ -156,7 +161,7 @@ fn write(path: &Path, preferences: &Preferences) -> io::Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use basalt_model::{Density, Width};
+    use basalt_model::{Arrangement, Density, SearchTab, Surface, Width};
 
     use super::*;
 
@@ -335,7 +340,7 @@ mod tests {
         PreferencesFile::open(location.clone())
             .set_layout(layout)
             .expect("the layout is saved");
-        let saved = serde_json::to_value(PreferencesFile::open(location).current().layout)
+        let saved = serde_json::to_value(&PreferencesFile::open(location).current().layout)
             .expect("the layout is serializable");
         assert_eq!(saved["isFocusMode"], true);
     }
@@ -523,9 +528,20 @@ mod tests {
             is_context_open: true,
             is_focus_mode: true,
             is_reading_position_remembered: false,
+            arrangement: Arrangement::Columns,
+            columns: vec![
+                Surface::Bookmarks,
+                Surface::List {
+                    identifier: String::from("42"),
+                },
+                Surface::Search {
+                    query: String::from("rust"),
+                    tab: SearchTab::Latest,
+                },
+            ],
         };
         PreferencesFile::open(location.clone())
-            .set_layout(layout)
+            .set_layout(layout.clone())
             .expect("the layout is saved");
         assert_eq!(PreferencesFile::open(location).current().layout, layout);
     }
@@ -560,5 +576,42 @@ mod tests {
         assert_eq!(file.current().font, "system");
         assert_eq!(file.current().text_size, "medium");
         assert_eq!(file.current().disabled_plugins, ["inspector", "bridge"]);
+        assert_eq!(file.current().layout.arrangement, Arrangement::Single);
+        assert_eq!(file.current().layout.columns, Layout::default().columns);
+    }
+
+    #[test]
+    fn a_saved_column_set_is_cleaned_before_it_is_kept() {
+        let location = tempfile::tempdir().unwrap();
+        let mut file = PreferencesFile::open(location.path().to_path_buf());
+        file.set_layout(Layout {
+            arrangement: Arrangement::Columns,
+            columns: vec![Surface::Lists, Surface::Bookmarks, Surface::Bookmarks],
+            ..Layout::default()
+        })
+        .unwrap();
+        let expected = vec![Surface::Bookmarks, Layout::default().columns[0].clone()];
+        assert_eq!(file.current().layout.columns, expected);
+        assert_eq!(
+            PreferencesFile::open(location.path().to_path_buf())
+                .current()
+                .layout
+                .columns,
+            expected
+        );
+    }
+
+    #[test]
+    fn a_hand_edited_file_with_one_column_opens_with_two() {
+        let location = tempfile::tempdir().unwrap();
+        fs::write(
+            location.path().join("preferences.json"),
+            r#"{"theme":"dark","layout":{"arrangement":"columns","columns":[{"kind":"bookmarks"}]}}"#,
+        )
+        .unwrap();
+        let file = PreferencesFile::open(location.path().to_path_buf());
+        assert_eq!(file.current().layout.arrangement, Arrangement::Columns);
+        assert_eq!(file.current().layout.columns.len(), 2);
+        assert_eq!(file.current().layout.columns[0], Surface::Bookmarks);
     }
 }

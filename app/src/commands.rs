@@ -39,6 +39,11 @@ pub fn open(surface: Surface, engine: State<'_, Arc<Core>>) -> Outcome {
 }
 
 #[tauri::command]
+pub fn keep(surfaces: Vec<Surface>, engine: State<'_, Arc<Core>>) {
+    engine.keep(surfaces);
+}
+
+#[tauri::command]
 pub fn act(action: Action, engine: State<'_, Arc<Core>>) {
     engine.act(action);
 }
@@ -175,6 +180,7 @@ mod tests {
         let _: fn(State<'_, Arc<Core>>) -> Outcome = cancel_sign_in;
         let _: fn(State<'_, Arc<Core>>) = load_more;
         let _: fn(Surface, State<'_, Arc<Core>>) -> Outcome = open;
+        let _: fn(Vec<Surface>, State<'_, Arc<Core>>) = keep;
         let _: fn(Action, State<'_, Arc<Core>>) = act;
         let _: fn(PostIdentifier, State<'_, Arc<Core>>, AppHandle) -> Outcome = browse;
         let _: ExportCommand = export;
@@ -208,6 +214,7 @@ mod tests {
             "allow-set-muted",
             "allow-remember-position",
             "allow-acknowledge-restore",
+            "allow-keep",
         ] {
             assert!(interface.contains(permission));
             assert!(!site.contains(permission));

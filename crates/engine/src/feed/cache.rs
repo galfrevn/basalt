@@ -7,6 +7,7 @@ use super::store::{Arrival, Store, is_empty};
 use crate::action::each_post;
 
 pub const CAPACITY: usize = 8;
+const KEPT: usize = 4;
 
 pub struct Slot {
     pub surface: Surface,
@@ -47,6 +48,7 @@ impl Slot {
 pub struct Cache {
     slots: Vec<Slot>,
     profiles: Vec<(String, Header)>,
+    kept: Vec<Surface>,
 }
 
 impl Cache {
@@ -54,7 +56,32 @@ impl Cache {
         Self {
             slots: vec![Slot::new(normalize(current))],
             profiles: Vec::new(),
+            kept: Vec::new(),
         }
+    }
+
+    pub fn emptied(&self) -> Self {
+        Self {
+            kept: self.kept.clone(),
+            ..Self::new(self.current().surface.clone())
+        }
+    }
+
+    pub fn keep(&mut self, surfaces: Vec<Surface>) {
+        self.kept.clear();
+        for surface in surfaces.into_iter().map(normalize) {
+            if self.kept.len() < KEPT && !self.kept.contains(&surface) {
+                self.kept.push(surface);
+            }
+        }
+    }
+
+    pub fn kept(&self) -> impl Iterator<Item = &Slot> {
+        self.kept.iter().filter_map(|surface| {
+            let position = self.position(surface)?;
+            let slot = &self.slots[position];
+            (position > 0 && slot.updated_at.is_some()).then_some(slot)
+        })
     }
 
     pub fn current(&self) -> &Slot {
@@ -81,7 +108,7 @@ impl Cache {
                 other.status = FeedStatus::Ready;
             }
         }
-        self.slots.truncate(CAPACITY);
+        self.trim();
     }
 
     pub fn receive(&mut self, surface: Surface, page: &Page, header: Option<&Header>) -> Arrival {
@@ -89,9 +116,9 @@ impl Cache {
         let position = match self.position(&surface) {
             Some(position) => position,
             None => {
-                self.slots.insert(1, Slot::new(surface));
-                self.slots.truncate(CAPACITY);
-                1
+                self.slots.insert(1, Slot::new(surface.clone()));
+                self.trim();
+                self.position(&surface).unwrap_or(1)
             }
         };
         let slot = &mut self.slots[position];
@@ -173,6 +200,18 @@ impl Cache {
 
     fn position(&self, surface: &Surface) -> Option<usize> {
         self.slots.iter().position(|slot| &slot.surface == surface)
+    }
+
+    fn trim(&mut self) {
+        while self.slots.len() > CAPACITY {
+            let evicted = self
+                .slots
+                .iter()
+                .rposition(|slot| !self.kept.contains(&slot.surface))
+                .filter(|position| *position > 0)
+                .unwrap_or(self.slots.len() - 1);
+            self.slots.remove(evicted);
+        }
     }
 }
 
@@ -297,6 +336,51 @@ mod tests {
         assert_eq!(kept.len(), CAPACITY);
         assert_eq!(kept[0], post(&CAPACITY.to_string()));
         assert!(!kept.contains(&post("0")));
+    }
+
+    #[test]
+    fn a_kept_surface_outlives_more_recent_surfaces() {
+        let mut cache = Cache::new(Surface::Bookmarks);
+        cache.receive(Surface::Bookmarks, &page("saved"), None);
+        cache.keep(vec![Surface::Bookmarks]);
+        for identifier in 1..=CAPACITY {
+            cache.open(post(&identifier.to_string()));
+        }
+        let kept = surfaces(&cache);
+        assert_eq!(kept.len(), CAPACITY);
+        assert!(kept.contains(&Surface::Bookmarks));
+        assert!(!kept.contains(&post("1")));
+    }
+
+    #[test]
+    fn only_kept_surfaces_with_a_page_that_are_not_current_are_offered() {
+        let mut cache = Cache::new(Surface::Bookmarks);
+        cache.receive(Surface::Bookmarks, &page("saved"), None);
+        cache.open(post("1"));
+        cache.open(post("2"));
+        cache.keep(vec![
+            Surface::Bookmarks,
+            post("1"),
+            post("2"),
+            Surface::Bookmarks,
+        ]);
+        let offered = cache
+            .kept()
+            .map(|slot| slot.surface.clone())
+            .collect::<Vec<_>>();
+        assert_eq!(offered, [Surface::Bookmarks]);
+    }
+
+    #[test]
+    fn a_signed_out_cache_forgets_its_pages_but_not_what_is_kept_on_screen() {
+        let mut cache = Cache::new(Surface::Bookmarks);
+        cache.receive(Surface::Bookmarks, &page("saved"), None);
+        cache.open(post("1"));
+        cache.keep(vec![Surface::Bookmarks]);
+        let mut emptied = cache.emptied();
+        assert_eq!(emptied.kept().count(), 0);
+        emptied.receive(Surface::Bookmarks, &page("again"), None);
+        assert_eq!(emptied.kept().count(), 1);
     }
 
     #[test]
