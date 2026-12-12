@@ -81,6 +81,11 @@ export interface ApplicationHost {
   readonly layout: Context["layout"];
   readonly filter: Pick<Context["filter"], "setHidden" | "setMuted">;
   readonly share: Context["share"];
+  readonly reader: Context["reader"] & {
+    readonly isOpen: boolean;
+    close(): void;
+    subscribe(listener: Listener<boolean>): Disposable;
+  };
   readonly bridge: NonNullable<Context["bridge"]> & { settled(): Promise<void> };
   readonly copied: Store<boolean>;
   readonly appearance: {
@@ -146,6 +151,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
   const reading = new Set<Listener<"up" | "down" | "bottom">>();
   const panel = createStore<Panel | null>(null);
   const palette = createStore(false);
+  const reader = createStore(false);
   const failure = createStore<string | null>(null);
   const pendingKeys = createStore<string | null>(null);
   const media = createStore<{ items: Media[]; position: number; revision: number } | null>(null);
@@ -186,6 +192,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       else disabledPlugins.add(identifier);
     }
     next = { ...next, preferences: { ...next.preferences, disabledPlugins: [...disabledPlugins] } };
+    if (!next.thread || disabledPlugins.has("reader")) reader.set(false);
     if (typeof document !== "undefined") {
       document.documentElement.dataset.accent = next.preferences.accent;
       document.documentElement.dataset.font = next.preferences.font;
@@ -244,6 +251,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
     void attempt(() => transport.open(surface), "That page could not be opened.");
   };
   navigation.route.subscribe(openShown);
+  navigation.route.subscribe(() => reader.set(false));
   snapshot.subscribe(() => navigation.viewerArrived());
 
   const start = (plugin: Plugin): Disposable | undefined => {
@@ -284,6 +292,18 @@ export function createHost(transport: Transport, report: Report = () => {}): App
     failure,
     pendingKeys,
     copied,
+    reader: {
+      get isOpen() {
+        return reader.value;
+      },
+      subscribe: reader.subscribe,
+      close: () => reader.set(false),
+      toggle: () => {
+        const surface = shownSurface(navigation.route.value);
+        if (snapshot.value.thread && isSameSurface(surface, snapshot.value.surface))
+          reader.set(!reader.value);
+      },
+    },
     bridge: {
       start() {
         bridgeTransition = bridgeTransition
@@ -524,6 +544,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
           if (activation) record.activation = activation;
         }
         if (!isEnabled) {
+          if (identifier === "reader") reader.set(false);
           const currentTheme = themes.find(preferences.theme);
           record.activation?.dispose();
           delete record.activation;

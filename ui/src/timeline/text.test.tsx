@@ -3,7 +3,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { HostProvider } from "../host/context";
 import { createHost } from "../host/host";
 import { createPreview } from "../host/preview";
-import { isOverflowing, isHiddenLink, measureText, PostText, restorePostPosition } from "./text";
+import {
+  Fragments,
+  isOverflowing,
+  isHiddenLink,
+  measureText,
+  PostText,
+  restorePostPosition,
+} from "./text";
 
 function renderText(text: string): string {
   const host = createHost(createPreview());
@@ -13,6 +20,20 @@ function renderText(text: string): string {
     </HostProvider>,
   );
 }
+
+test("article links show their expanded destination", () => {
+  const host = createHost(createPreview());
+  const html = renderToStaticMarkup(
+    <HostProvider host={host}>
+      <Fragments
+        isLinkExpanded
+        fragments={[{ kind: "link", label: "short…", target: "https://example.test/full" }]}
+      />
+    </HostProvider>,
+  );
+  expect(html).toContain(">https://example.test/full</a>");
+  expect(html).not.toContain("short…");
+});
 
 test("short post text does not show an expansion button", () => {
   expect(renderText("A short post")).not.toContain("Show more");

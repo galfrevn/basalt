@@ -4,7 +4,7 @@ import { destinations } from "../../../plugins/destinations";
 import { navigation } from "../../../plugins/navigation";
 import { tabs } from "../../../plugins/tabs";
 
-import { createTransport } from "./double";
+import { createTransport, snapshot } from "./double";
 import { createHost } from "./host";
 import { installKeyboard } from "./keyboard";
 
@@ -55,6 +55,24 @@ function recording() {
 }
 
 describe("keyboard", () => {
+  test("escape returns from the article without leaving its post", async () => {
+    const connection = createTransport();
+    const host = createHost(connection);
+    await host.start();
+    host.navigation.open({ kind: "post", identifier: "first" });
+    const thread = snapshot.feed.entries.flatMap((entry) =>
+      entry.kind === "post" ? [entry.post] : [],
+    );
+    connection.emit({ ...snapshot, surface: { kind: "post", identifier: "first" }, thread });
+    host.reader.toggle();
+    const target = new EventTarget();
+    const keyboard = installKeyboard(host, target);
+    expect(host.reader.isOpen).toBe(true);
+    expect(press(target, { key: "Escape" }).defaultPrevented).toBe(true);
+    expect(host.reader.isOpen).toBe(false);
+    expect(host.navigation.current.stack).toHaveLength(1);
+    keyboard.dispose();
+  });
   test("repeated keydowns neither run shortcuts nor complete a sequence", () => {
     const { host, runs, target, keyboard } = recording();
     host.activate([navigation]);

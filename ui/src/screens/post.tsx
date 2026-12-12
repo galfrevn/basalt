@@ -3,13 +3,22 @@ import { MessageSquareText } from "lucide-react";
 import { useRef } from "react";
 import { Feed, type FeedRow } from "@/components/feed/feed";
 import { Spinner } from "@/components/spinner";
-import { useHost, useRoute, useSelection, useSnapshotValue, useSurfaceFeed } from "@/host/context";
+import { Button } from "@/components/arc/button/button";
+import {
+  useHost,
+  useReader,
+  useRoute,
+  useSelection,
+  useSnapshotValue,
+  useSurfaceFeed,
+} from "@/host/context";
 import { Screen } from "@/shell/screen";
 import { isActiveSurface } from "@/timeline/activity";
 import { FocalPost } from "@/timeline/focal";
 import { Post } from "@/timeline/post";
 import { Placeholder } from "@/timeline/placeholder";
 import { Empty } from "./empty";
+import { Reader } from "./reader";
 
 const placeholders = 6;
 const estimatedHeight = {
@@ -64,6 +73,11 @@ export function PostScreen({ surface }: { surface: Extract<Surface, { kind: "pos
   const host = useHost();
   const feed = useSurfaceFeed(surface) ?? loading;
   const isShown = useSnapshotValue((snapshot) => isSameSurface(surface, snapshot.surface));
+  const thread = useSnapshotValue((snapshot) => snapshot.thread);
+  const isReaderEnabled = useSnapshotValue(
+    (snapshot) => !snapshot.preferences.disabledPlugins.includes("reader"),
+  );
+  const isReading = useReader();
   const isActive = isActiveSurface(useRoute(), surface) && isShown;
   const selection = useSelection(surface);
   const pending = useRef(false);
@@ -75,8 +89,19 @@ export function PostScreen({ surface }: { surface: Extract<Surface, { kind: "pos
     });
   }
   const isLoading = feed.status === "loading" && !feed.entries.length;
+  if (isReading && isActive && thread) return <Reader posts={thread} />;
   return (
-    <Screen title="Post" label="Post">
+    <Screen
+      title="Post"
+      label="Post"
+      actions={
+        isActive && thread && isReaderEnabled ? (
+          <Button variant="ghost" size="sm" onClick={host.reader.toggle}>
+            Read as article
+          </Button>
+        ) : null
+      }
+    >
       <Feed
         label="Post"
         items={feed.entries}

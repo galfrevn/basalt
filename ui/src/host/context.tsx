@@ -118,3 +118,8 @@ export function useCopied(): boolean {
   const { copied } = useHost();
   return useObserved(copied.subscribe, () => copied.value);
 }
+
+export function useReader(): boolean {
+  const { reader } = useHost();
+  return useObserved(reader.subscribe, () => reader.isOpen);
+}

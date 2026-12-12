@@ -16,6 +16,30 @@ function command(identifier: string, keys: readonly string[] = []) {
 }
 
 describe("host", () => {
+  test("the reader command opens only an available thread and can be disabled", async () => {
+    const connection = createTransport();
+    const host = createHost(connection);
+    host.activate(plugins);
+    await host.start();
+    expect(host.commands.bound("shift+u")?.identifier).toBe("reader.toggle");
+    await host.commands.run("reader.toggle");
+    expect(host.reader.isOpen).toBe(false);
+    const posts = snapshot.feed.entries.flatMap((entry) =>
+      entry.kind === "post" ? [entry.post] : [],
+    );
+    host.navigation.open({ kind: "post", identifier: "first" });
+    connection.emit({ ...snapshot, surface: { kind: "post", identifier: "first" }, thread: posts });
+    await host.commands.run("reader.toggle");
+    expect(host.reader.isOpen).toBe(true);
+    connection.emit({ ...snapshot, surface: { kind: "post", identifier: "first" }, thread: null });
+    expect(host.reader.isOpen).toBe(false);
+    connection.emit({ ...snapshot, surface: { kind: "post", identifier: "first" }, thread: posts });
+    await host.commands.run("reader.toggle");
+    host.navigation.back();
+    expect(host.reader.isOpen).toBe(false);
+    await host.plugins.setEnabled("reader", false);
+    expect(host.commands.bound("shift+u")).toBeUndefined();
+  });
   test("only the bridge plugin receives listener control", async () => {
     const host = createHost(createTransport());
     let hasBridge = true;
