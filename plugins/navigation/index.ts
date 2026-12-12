@@ -41,8 +41,20 @@ export const navigation = definePlugin({
     context.commands.register({
       identifier: "feed.toTop",
       title: "Go to the newest posts",
-      keys: ["."],
+      keys: [".", "g g"],
       run: () => context.feed.toTop(),
+    });
+    context.commands.register({
+      identifier: "feed.newest",
+      title: "Return to newest home posts",
+      keys: ["u"],
+      run: () => {
+        if (
+          context.navigation.current.destination === "home" &&
+          context.navigation.current.stack.length === 0
+        )
+          context.feed.toTop();
+      },
     });
   },
 });

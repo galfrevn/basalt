@@ -14,7 +14,18 @@ function isTyping(event: KeyboardEvent): boolean {
   );
 }
 
+function duration(): number {
+  if (typeof document === "undefined") return 1000;
+  const value = getComputedStyle(document.documentElement).getPropertyValue("--duration-sequence");
+  return Number.parseFloat(value) * 1000 || 1000;
+}
+
 export function installKeyboard(host: ApplicationHost, target: EventTarget = window): Disposable {
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  const clear = () => {
+    clearTimeout(timeout);
+    host.pendingKeys.set(null);
+  };
   const togglePalette = (input: Event) => {
     const event = input as KeyboardEvent;
     if (!host.palette.isOpen || event.defaultPrevented) return;
@@ -26,18 +37,39 @@ export function installKeyboard(host: ApplicationHost, target: EventTarget = win
   };
   const listener = (input: Event) => {
     const event = input as KeyboardEvent;
-    if (host.palette.isOpen) return;
+    if (host.palette.isOpen) {
+      clear();
+      return;
+    }
     if (event.defaultPrevented) return;
     const chord = chordOf(event);
-    const command = chord === undefined ? undefined : host.commands.bound(chord);
-    if (isTyping(event) && command?.identifier !== "palette.toggle") return;
+    const direct = chord === undefined ? undefined : host.commands.bound(chord);
+    if (isTyping(event) && direct?.identifier !== "palette.toggle") {
+      clear();
+      return;
+    }
     if (event.key === "Escape" && host.panels.open) {
+      clear();
       host.panels.toggle(host.panels.open);
       event.preventDefault();
       return;
     }
-    if (host.actions.composing !== null) return;
-    if (host.panels.open && host.panels.open !== "shortcuts") return;
+    if (host.actions.composing !== null || (host.panels.open && host.panels.open !== "shortcuts")) {
+      clear();
+      return;
+    }
+    if (chord === undefined) return;
+    const sequence = host.pendingKeys.value === null ? chord : `${host.pendingKeys.value} ${chord}`;
+    const match = host.commands.bound(sequence);
+    const prefix = host.commands.hasPrefix(sequence);
+    clear();
+    const command = match ?? (prefix ? undefined : direct);
+    if (prefix) {
+      host.pendingKeys.set(sequence);
+      timeout = setTimeout(clear, duration());
+      event.preventDefault();
+      return;
+    }
     if (!command) return;
     event.preventDefault();
     void host.commands.run(command.identifier);
@@ -46,6 +78,7 @@ export function installKeyboard(host: ApplicationHost, target: EventTarget = win
   target.addEventListener("keydown", listener);
   return {
     dispose: () => {
+      clear();
       target.removeEventListener("keydown", togglePalette, true);
       target.removeEventListener("keydown", listener);
     },

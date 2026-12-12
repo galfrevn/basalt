@@ -204,6 +204,7 @@ html[data-native] img[data-loading] {
 }
 
 :root {
+  --duration-sequence: 1s;
   --font-body:
     -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-display: var(--font-body);

@@ -41,17 +41,20 @@ and switches themes. Recent commands appear first during the current session.
 | `r`                             | Reply to the selected post             |
 | `Shift R`                       | Repost or undo the repost              |
 | `b`                             | Bookmark or remove the bookmark        |
-| `.`                             | Go to the newest posts                 |
+| `.` / `g g`                     | Go to the top of the current feed      |
+| `u`                             | Go to the newest posts on Home         |
 | `/`                             | Search                                 |
 | `Command K` / `Command Shift P` | Open the command palette               |
-| `<` / `>`                       | Previous and next tab                  |
+| `<` / `>` or `p` / `n`          | Previous and next tab                  |
 | `1` to `6`                      | Go to Home, Search, Notifications, ... |
-| `Command [` or Esc              | Go back from a profile or a post       |
+| `g h` / `g s` / `g n`           | Go to Home, Search or Notifications    |
+| `g b` / `g l` / `g p`           | Go to Bookmarks, Lists or Profile      |
+| `Command [` or Esc              | Go back; Esc also clears selection     |
 | `[` / `]`                       | Collapse the sidebar, show the context |
 | `Command ,`                     | Open the settings                      |
 | `t`                             | Switch between light and dark          |
 | `f`                             | Show what was filtered and why         |
-| `?`                             | Show the shortcuts                     |
+| `?`                             | Show and search the shortcuts          |
 
 Ads, engagement bait and a short word list are filtered before they reach the screen. Plugins
 can add their own words; see [plugins.md](plugins.md).

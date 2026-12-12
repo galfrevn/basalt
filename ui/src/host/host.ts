@@ -35,6 +35,7 @@ export interface ApplicationHost {
     readonly recent: readonly string[];
     list(): readonly ListedCommand[];
     bound(chord: string): ListedCommand | undefined;
+    hasPrefix(prefix: string): boolean;
     run(identifier: string): Promise<void>;
   };
   readonly themes: {
@@ -72,6 +73,7 @@ export interface ApplicationHost {
   readonly links: { open(address: string): Promise<void> };
   readonly transport: Transport;
   readonly failure: Store<string | null>;
+  readonly pendingKeys: Store<string | null>;
   start(): Promise<void>;
   activate(plugins: readonly Plugin[]): Disposable;
 }
@@ -115,6 +117,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
   const panel = createStore<Panel | null>(null);
   const palette = createStore(false);
   const failure = createStore<string | null>(null);
+  const pendingKeys = createStore<string | null>(null);
   const composing = createStore<PostIdentifier | null>(null);
   const navigation = createNavigation(() => snapshot.value.viewer);
   const commands = createCommands(report);
@@ -201,6 +204,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
   const host: ApplicationHost = {
     transport,
     failure,
+    pendingKeys,
     get snapshot() {
       return snapshot.value;
     },
@@ -211,6 +215,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       },
       list: commands.list,
       bound: commands.bound,
+      hasPrefix: commands.hasPrefix,
       async run(identifier) {
         const command = commands.find(identifier);
         if (!command) return;
