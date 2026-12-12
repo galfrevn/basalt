@@ -5,6 +5,7 @@ import type { Transport } from "./transport";
 export const snapshot: Snapshot = {
   session: "signedIn",
   surface: { kind: "home", tab: "forYou" },
+  header: null,
   preferences: {
     theme: "light",
     layout: {
@@ -17,9 +18,11 @@ export const snapshot: Snapshot = {
   feed: {
     status: "ready",
     entries: ["first", "second"].map((identifier) => ({
+      kind: "post",
       identifier,
       isPromoted: false,
       repostedBy: null,
+      line: null,
       post: {
         identifier,
         author: { identifier, name: "Reader", handle: "reader", avatar: null, isVerified: false },

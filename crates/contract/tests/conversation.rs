@@ -4,6 +4,9 @@ use std::path::{Path, PathBuf};
 use basalt_contract::conversation::{read_conversation, read_post};
 use basalt_model::{Conversation, Cursor, Entry, Fragment, Post, Thread};
 
+mod support;
+use support::post_entry;
+
 const FOLDER_VARIABLE: &str = "BASALT_RECORDED";
 
 fn fixture(name: &str) -> String {
@@ -20,7 +23,7 @@ fn read(name: &str) -> Conversation {
 fn identifiers(entries: &[Entry]) -> Vec<&str> {
     entries
         .iter()
-        .map(|entry| entry.post.identifier.0.as_str())
+        .map(|entry| post_entry(entry).post.identifier.0.as_str())
         .collect()
 }
 
@@ -44,6 +47,7 @@ fn the_ancestors_come_in_order_above_the_focal_post() {
         vec!["1910000000000000001"]
     );
     let focal = conversation.focal.expect("the first page has a focal post");
+    let focal = post_entry(&focal);
     assert_eq!(focal.post.identifier.0, "1910000000000000002");
     assert_eq!(focal.post.author.handle, "brookfern");
     assert_eq!(focal.post.counts.replies, 6);
@@ -93,9 +97,11 @@ fn a_thread_with_more_replies_keeps_its_show_more_cursor() {
 #[test]
 fn a_promoted_reply_is_marked_promoted() {
     let conversation = read("detail");
-    let promoted = &thread(&conversation, "conversationthread-1910000000000000020").entries[0];
+    let promoted =
+        post_entry(&thread(&conversation, "conversationthread-1910000000000000020").entries[0]);
     assert!(promoted.is_promoted);
-    let reply = &thread(&conversation, "conversationthread-1910000000000000030").entries[0];
+    let reply =
+        post_entry(&thread(&conversation, "conversationthread-1910000000000000030").entries[0]);
     assert!(!reply.is_promoted);
 }
 
@@ -180,7 +186,7 @@ fn the_single_post_reads_like_the_focal_post_of_its_conversation() {
         .expect("the post parses")
         .expect("the post is available");
     let focal = read("detail").focal.expect("a focal post");
-    assert_eq!(post, focal.post);
+    assert_eq!(post, post_entry(&focal).post);
     assert_eq!(
         post.text,
         vec![Fragment::Text {
@@ -291,17 +297,19 @@ fn every_recorded_conversation_yields_a_readable_structure() {
             conversation
                 .focal
                 .as_ref()
-                .map(|focal| focal.post.identifier.0.clone()),
+                .map(|focal| post_entry(focal).post.identifier.0.clone()),
             requested_focal(&address),
             "the focal post differs from the requested one in {response}"
         );
         assert!(!conversation.threads.is_empty(), "no threads in {response}");
         for entry in conversation.ancestors.iter().chain(&conversation.focal) {
+            let entry = post_entry(entry);
             assert_readable(&entry.post, &response);
         }
         for thread in &conversation.threads {
             assert!(!thread.entries.is_empty(), "an empty thread in {response}");
             for entry in &thread.entries {
+                let entry = post_entry(entry);
                 assert_readable(&entry.post, &response);
                 totals.replies += 1;
                 totals.promoted += usize::from(entry.is_promoted);

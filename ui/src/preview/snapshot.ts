@@ -127,10 +127,12 @@ function compose(draft: Draft, now: number): Post {
 
 function entry(post: Post, repostedBy: Author | null = null, isPromoted = false): Entry {
   return {
+    kind: "post",
     identifier: repostedBy ? `${post.identifier}-by-${repostedBy.handle}` : post.identifier,
     post,
     repostedBy,
     isPromoted,
+    line: null,
   };
 }
 
@@ -616,6 +618,7 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
   return {
     session: "signedIn",
     surface: { kind: "home", tab: "forYou" },
+    header: null,
     preferences: {
       theme: "light",
       layout: {

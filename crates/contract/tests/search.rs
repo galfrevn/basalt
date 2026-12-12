@@ -5,6 +5,9 @@ use basalt_contract::explore::read_trends;
 use basalt_contract::search::{read_search_people, read_search_posts};
 use basalt_model::{Cursor, Fragment, Page, People, Person, Trend};
 
+mod support;
+use support::post_entry;
+
 fn fixture(folder: &str, name: &str) -> String {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures")
@@ -32,7 +35,7 @@ fn person<'a>(people: &'a People, handle: &str) -> &'a Person {
 fn identifiers(page: &Page) -> Vec<&str> {
     page.entries
         .iter()
-        .map(|entry| entry.identifier.0.as_str())
+        .map(|entry| entry.identifier().0.as_str())
         .collect()
 }
 
@@ -61,17 +64,17 @@ fn top_results_keep_every_post_in_order_and_skip_the_relevance_prompt() {
 #[test]
 fn a_promoted_result_with_limited_visibility_is_marked_promoted() {
     let page = posts("top");
-    let promoted = &page.entries[0];
+    let promoted = post_entry(&page.entries[0]);
     assert!(promoted.is_promoted);
     assert_eq!(promoted.post.identifier.0, "2100000000000000001");
-    assert!(!page.entries[2].is_promoted);
+    assert!(!post_entry(&page.entries[2]).is_promoted);
 }
 
 #[test]
 fn results_read_reposts_and_media_like_the_timeline() {
     let page = posts("top");
-    assert!(page.entries[1].reposted_by.is_some());
-    assert_eq!(page.entries[2].post.media.len(), 1);
+    assert!(post_entry(&page.entries[1]).reposted_by.is_some());
+    assert_eq!(post_entry(&page.entries[2]).post.media.len(), 1);
 }
 
 #[test]
@@ -86,7 +89,7 @@ fn cursors_among_the_first_entries_are_read() {
 fn a_next_page_reads_its_cursors_from_replace_instructions() {
     let page = posts("more");
     assert_eq!(identifiers(&page), vec!["tweet-2100000000000000004"]);
-    assert!(page.entries[0].post.quote.is_some());
+    assert!(post_entry(&page.entries[0]).post.quote.is_some());
     assert_eq!(page.top, cursor("DAACCgACSearchTop0002"));
     assert_eq!(page.bottom, cursor("DAACCgACSearchBottom0002"));
 }
@@ -101,8 +104,8 @@ fn media_results_unfold_the_grid_into_one_entry_per_post() {
             "search-grid-0-tweet-2100000000000000012",
         ]
     );
-    assert_eq!(page.entries[0].post.media.len(), 1);
-    assert_eq!(page.entries[1].post.media.len(), 4);
+    assert_eq!(post_entry(&page.entries[0]).post.media.len(), 1);
+    assert_eq!(post_entry(&page.entries[1]).post.media.len(), 4);
     assert_eq!(page.bottom, cursor("DAACCgACMediaBottom0001"));
 }
 
@@ -335,6 +338,7 @@ fn every_recorded_search_and_trend_response_is_read() {
                 "a search response without a bottom cursor"
             );
             for entry in &page.entries {
+                let entry = post_entry(entry);
                 assert!(!entry.post.author.handle.is_empty());
                 totals.promoted += usize::from(entry.is_promoted);
                 totals.media += entry.post.media.len();

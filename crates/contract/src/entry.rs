@@ -1,4 +1,4 @@
-use basalt_model::{Entry, EntryIdentifier};
+use basalt_model::{Entry, EntryIdentifier, PostEntry};
 
 use crate::post::{author_of, build_post};
 use crate::wire::timeline::{WireEntry, WireEntryContent, WireItemContent};
@@ -47,10 +47,11 @@ pub(crate) fn build_tweet_entry(
         Some(original) => (build_post(original, true)?, author_of(tweet)),
         None => (build_post(tweet, true)?, None),
     };
-    Some(Entry {
+    Some(Entry::Post(PostEntry {
         identifier: EntryIdentifier(identifier.to_string()),
         post,
         reposted_by,
         is_promoted: identifier.starts_with(PROMOTED_PREFIX) || has_promoted_metadata,
-    })
+        line: None,
+    }))
 }

@@ -33,6 +33,7 @@ export function createPreview(session: Session = "signedIn"): Transport {
       update({
         ...current,
         surface,
+        header: null,
         feed: cached ?? { status: "loading", entries: [], filtered: [] },
       });
       if (cached) return;
@@ -55,8 +56,10 @@ export function createPreview(session: Session = "signedIn"): Transport {
       });
     },
     browse: async (post) => {
-      const entry = current.feed.entries.find((item) => item.post.identifier === post);
-      if (entry && typeof window !== "undefined")
+      const entry = current.feed.entries.find(
+        (item) => item.kind === "post" && item.post.identifier === post,
+      );
+      if (entry?.kind === "post" && typeof window !== "undefined")
         window.open(entry.post.permalink, "_blank", "noopener,noreferrer");
     },
     openLink: async (address) => {

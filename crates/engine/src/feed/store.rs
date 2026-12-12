@@ -68,7 +68,7 @@ impl Store {
     fn fresh(&mut self, page: &Page) -> Vec<Entry> {
         page.entries
             .iter()
-            .filter(|entry| self.known.insert(entry.identifier.clone()))
+            .filter(|entry| self.known.insert(entry.identifier().clone()))
             .cloned()
             .collect()
     }
@@ -81,10 +81,12 @@ fn is_empty(page: &Page) -> bool {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use basalt_model::{Author, AuthorIdentifier, Counts, Fragment, Post, PostIdentifier};
+    use basalt_model::{
+        Author, AuthorIdentifier, Counts, Fragment, Post, PostEntry, PostIdentifier,
+    };
 
     pub(crate) fn make_entry(identifier: &str) -> Entry {
-        Entry {
+        Entry::Post(PostEntry {
             identifier: EntryIdentifier(identifier.to_string()),
             post: Post {
                 identifier: PostIdentifier(identifier.to_string()),
@@ -106,7 +108,8 @@ pub(crate) mod tests {
             },
             reposted_by: None,
             is_promoted: false,
-        }
+            line: None,
+        })
     }
 
     fn make_page(
@@ -127,7 +130,7 @@ pub(crate) mod tests {
         store
             .entries()
             .iter()
-            .map(|entry| entry.identifier.0.as_str())
+            .map(|entry| entry.identifier().0.as_str())
             .collect()
     }
 

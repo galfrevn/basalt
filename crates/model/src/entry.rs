@@ -1,18 +1,37 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::{Author, Post};
+mod list;
+mod notification;
+mod person;
+mod post;
+
+pub use list::ListEntry;
+pub use notification::NotificationEntry;
+pub use person::PersonEntry;
+pub use post::PostEntry;
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct EntryIdentifier(pub String);
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
+#[serde(tag = "kind", rename_all = "camelCase")]
 #[ts(export)]
-pub struct Entry {
-    pub identifier: EntryIdentifier,
-    pub post: Post,
-    pub reposted_by: Option<Author>,
-    pub is_promoted: bool,
+pub enum Entry {
+    Post(PostEntry),
+    Person(PersonEntry),
+    Notification(NotificationEntry),
+    List(ListEntry),
+}
+
+impl Entry {
+    pub fn identifier(&self) -> &EntryIdentifier {
+        match self {
+            Self::Post(entry) => &entry.identifier,
+            Self::Person(entry) => &entry.identifier,
+            Self::Notification(entry) => &entry.identifier,
+            Self::List(entry) => &entry.identifier,
+        }
+    }
 }

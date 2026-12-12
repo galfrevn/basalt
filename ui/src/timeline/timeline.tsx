@@ -16,7 +16,9 @@ function identify(entry: Entry): string {
   return entry.identifier;
 }
 
-function estimate({ post, repostedBy }: Entry): number {
+function estimate(entry: Entry): number {
+  if (entry.kind !== "post") return 0;
+  const { post, repostedBy } = entry;
   const characters = post.text.reduce(
     (total, fragment) =>
       total + (fragment.kind === "text" ? fragment.text.length : fragment.target.length),
@@ -32,7 +34,9 @@ function estimate({ post, repostedBy }: Entry): number {
 }
 
 function renderPost(entry: Entry, { position, total, isSelected }: FeedRow) {
-  return <Post entry={entry} position={position} total={total} isSelected={isSelected} />;
+  return entry.kind === "post" ? (
+    <Post entry={entry} position={position} total={total} isSelected={isSelected} />
+  ) : null;
 }
 
 export const Timeline = memo(function Timeline({

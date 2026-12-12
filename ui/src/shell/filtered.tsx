@@ -1,4 +1,4 @@
-import type { Entry, Filtered as FilteredPost, Fragment, Reason } from "@basalt/sdk";
+import type { PostEntry, Filtered as FilteredPost, Fragment, Reason } from "@basalt/sdk";
 import {
   ArrowUpRight,
   Megaphone,
@@ -45,7 +45,7 @@ function ReasonDetail({ reason }: { reason: Reason }) {
   );
 }
 
-function Thumbnail({ entry }: { entry: Entry }) {
+function Thumbnail({ entry }: { entry: PostEntry }) {
   const media = entry.post.media[0];
   if (!media) return null;
   return (
@@ -72,6 +72,7 @@ function Thumbnail({ entry }: { entry: Entry }) {
 
 function HiddenPost({ filtered }: { filtered: FilteredPost }) {
   const host = useHost();
+  if (filtered.entry.kind !== "post") return null;
   const { post } = filtered.entry;
   return (
     <li>

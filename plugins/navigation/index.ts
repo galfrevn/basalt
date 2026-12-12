@@ -1,9 +1,10 @@
 import { definePlugin, type Context, type Post } from "@basalt/sdk";
 
 function selectedPost(context: Context): Post | undefined {
-  return context.snapshot.feed.entries.find(
-    (entry) => entry.identifier === context.selection.current,
-  )?.post;
+  const entry = context.snapshot.feed.entries.find(
+    (candidate) => candidate.identifier === context.selection.current,
+  );
+  return entry?.kind === "post" ? entry.post : undefined;
 }
 
 export const navigation = definePlugin({

@@ -4,6 +4,9 @@ use std::path::{Path, PathBuf};
 use basalt_contract::bookmarks::read_bookmarks;
 use basalt_model::Cursor;
 
+mod support;
+use support::post_entry;
+
 const FOLDER_VARIABLE: &str = "BASALT_RECORDED";
 
 fn fixture(name: &str) -> String {
@@ -19,10 +22,10 @@ fn a_bookmarks_page_yields_its_posts_in_order() {
     let identifiers = page
         .entries
         .iter()
-        .map(|entry| entry.post.identifier.0.as_str())
+        .map(|entry| post_entry(entry).post.identifier.0.as_str())
         .collect::<Vec<_>>();
     assert_eq!(identifiers, ["1950000000000000001", "1950000000000000002"]);
-    let first = &page.entries[0];
+    let first = post_entry(&page.entries[0]);
     assert_eq!(first.identifier.0, "tweet-1950000000000000001");
     assert_eq!(first.post.author.handle, "adaquill");
     assert_eq!(first.post.counts.bookmarks, 9);
@@ -46,7 +49,7 @@ fn an_entry_without_a_post_or_with_a_broken_shape_is_skipped() {
     assert!(
         page.entries
             .iter()
-            .all(|entry| entry.identifier.0 != "tweet-1950000000000000003")
+            .all(|entry| entry.identifier().0 != "tweet-1950000000000000003")
     );
 }
 
@@ -100,6 +103,7 @@ fn every_recorded_bookmarks_response_yields_readable_posts() {
         let page = read_bookmarks(&body).expect("the response parses");
         assert!(page.bottom.is_some(), "no bottom cursor in {response}");
         for entry in &page.entries {
+            let entry = post_entry(entry);
             assert!(
                 !entry.post.author.handle.is_empty(),
                 "a post without an author in {response}"

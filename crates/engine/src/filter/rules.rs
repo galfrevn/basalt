@@ -1,11 +1,11 @@
 use std::collections::BTreeMap;
 
-use basalt_model::{Entry, Filtered, Reason};
+use basalt_model::{Entry, Filtered, PostEntry, Reason};
 
 use super::phrases::{BAIT, BUILT_IN, WORDS};
 use super::text::Words;
 
-type Rule = fn(&Rules, &Entry, &Words) -> Option<Reason>;
+type Rule = fn(&Rules, &PostEntry, &Words) -> Option<Reason>;
 
 const ORDER: &[Rule] = &[promoted, bait, words];
 
@@ -28,8 +28,11 @@ impl Rules {
     }
 
     pub fn apply(&self, entry: &Entry) -> Option<Filtered> {
-        let text = Words::of(entry);
-        let reason = ORDER.iter().find_map(|rule| rule(self, entry, &text))?;
+        let Entry::Post(post) = entry else {
+            return None;
+        };
+        let text = Words::of(post);
+        let reason = ORDER.iter().find_map(|rule| rule(self, post, &text))?;
         Some(Filtered {
             entry: entry.clone(),
             reason,
@@ -47,11 +50,11 @@ impl Rules {
     }
 }
 
-fn promoted(_: &Rules, entry: &Entry, _: &Words) -> Option<Reason> {
+fn promoted(_: &Rules, entry: &PostEntry, _: &Words) -> Option<Reason> {
     entry.is_promoted.then_some(Reason::Promoted)
 }
 
-fn bait(_: &Rules, _: &Entry, text: &Words) -> Option<Reason> {
+fn bait(_: &Rules, _: &PostEntry, text: &Words) -> Option<Reason> {
     BAIT.iter()
         .find(|phrase| text.contains(phrase))
         .map(|phrase| Reason::Bait {
@@ -59,7 +62,7 @@ fn bait(_: &Rules, _: &Entry, text: &Words) -> Option<Reason> {
         })
 }
 
-fn words(rules: &Rules, _: &Entry, text: &Words) -> Option<Reason> {
+fn words(rules: &Rules, _: &PostEntry, text: &Words) -> Option<Reason> {
     rules
         .vocabulary()
         .find(|(_, word)| text.contains(word))
@@ -78,7 +81,7 @@ mod tests {
     use super::*;
 
     fn entry(text: &str, is_promoted: bool) -> Entry {
-        Entry {
+        Entry::Post(PostEntry {
             identifier: EntryIdentifier(String::from("entry")),
             post: Post {
                 identifier: PostIdentifier(String::from("post")),
@@ -100,13 +103,35 @@ mod tests {
             },
             reposted_by: None,
             is_promoted,
-        }
+            line: None,
+        })
     }
 
     fn reason(rules: &Rules, text: &str) -> Option<Reason> {
         rules
             .apply(&entry(text, false))
             .map(|filtered| filtered.reason)
+    }
+
+    #[test]
+    fn a_person_entry_is_not_filtered_even_when_its_bio_matches() {
+        let person = basalt_model::Person {
+            identifier: basalt_model::AuthorIdentifier(String::from("person")),
+            name: String::from("Person"),
+            handle: String::from("person"),
+            avatar: None,
+            bio: vec![Fragment::Text {
+                text: String::from("giveaway"),
+            }],
+            is_verified: false,
+            followers: None,
+            is_followed: false,
+        };
+        let entry = Entry::Person(basalt_model::PersonEntry {
+            identifier: EntryIdentifier(String::from("person")),
+            person,
+        });
+        assert_eq!(Rules::new().apply(&entry), None);
     }
 
     #[test]

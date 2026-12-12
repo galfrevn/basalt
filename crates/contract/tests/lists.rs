@@ -1,5 +1,8 @@
 use std::fs;
+
+mod support;
 use std::path::{Path, PathBuf};
+use support::post_entry;
 
 use basalt_contract::lists::{read_list, read_list_timeline, read_lists};
 use basalt_model::{Cursor, List, ListSectionKind, ListsOverview, Owner};
@@ -150,7 +153,7 @@ fn a_list_timeline_yields_its_posts_and_flattens_conversations() {
     let identifiers = page
         .entries
         .iter()
-        .map(|entry| entry.post.identifier.0.as_str())
+        .map(|entry| post_entry(entry).post.identifier.0.as_str())
         .collect::<Vec<_>>();
     assert_eq!(
         identifiers,

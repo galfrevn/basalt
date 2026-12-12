@@ -1,9 +1,9 @@
-use basalt_model::{Entry, Fragment};
+use basalt_model::{Fragment, PostEntry};
 
 pub struct Words(String);
 
 impl Words {
-    pub fn of(entry: &Entry) -> Self {
+    pub fn of(entry: &PostEntry) -> Self {
         let joined = entry
             .post
             .text
