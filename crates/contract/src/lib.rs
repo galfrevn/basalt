@@ -12,6 +12,7 @@ pub mod explore;
 mod instructions;
 pub mod lists;
 mod media;
+mod mutation;
 mod navigation;
 pub mod notifications;
 mod operation;

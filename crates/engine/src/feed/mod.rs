@@ -3,3 +3,6 @@ mod store;
 
 pub use cache::Cache;
 pub use store::Arrival;
+
+#[cfg(test)]
+pub(crate) use store::tests;

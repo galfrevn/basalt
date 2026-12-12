@@ -3,6 +3,7 @@ import { definePlugin } from "@basalt/sdk";
 export const search = definePlugin({
   identifier: "search",
   title: "Search",
+  description: "Open and focus search.",
   setup(context) {
     context.commands.register({
       identifier: "search.focus",

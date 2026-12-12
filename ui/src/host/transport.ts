@@ -1,4 +1,4 @@
-import type { ExportFormat, Layout, PostIdentifier, Snapshot, Surface } from "@basalt/sdk";
+import type { Action, ExportFormat, Layout, PostIdentifier, Snapshot, Surface } from "@basalt/sdk";
 
 export interface Transport {
   snapshot(): Promise<Snapshot>;
@@ -7,10 +7,15 @@ export interface Transport {
   cancelSignIn(): Promise<void>;
   loadMore(): Promise<void>;
   open(surface: Surface): Promise<void>;
+  act(action: Action): Promise<void>;
   browse(post: PostIdentifier): Promise<void>;
   export(identifiers: readonly PostIdentifier[], format: ExportFormat): Promise<string>;
   openLink(address: string): Promise<void>;
   setTheme(theme: string): Promise<void>;
+  setAccent(accent: string): Promise<void>;
+  setFont(font: string): Promise<void>;
+  setTextSize(textSize: string): Promise<void>;
+  setDisabledPlugins(disabledPlugins: readonly string[]): Promise<void>;
   setLayout(layout: Layout): Promise<void>;
   setWords(source: string, words: readonly string[]): Promise<void>;
 }

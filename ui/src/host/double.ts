@@ -1,4 +1,4 @@
-import type { Layout, Snapshot, Surface } from "@basalt/sdk";
+import type { Action, Layout, Snapshot, Surface } from "@basalt/sdk";
 
 import type { Transport } from "./transport";
 
@@ -9,6 +9,10 @@ export const snapshot: Snapshot = {
   viewer: null,
   preferences: {
     theme: "light",
+    accent: "blue",
+    font: "system",
+    textSize: "medium",
+    disabledPlugins: [],
     layout: {
       isSidebarCollapsed: false,
       width: "comfortable",
@@ -34,17 +38,23 @@ export const snapshot: Snapshot = {
         counts: { replies: 0, reposts: 0, quotes: 0, likes: 0, bookmarks: 0, views: null },
         quote: null,
         permalink: "https://example.com",
+        isLiked: false,
+        isReposted: false,
+        isBookmarked: false,
       },
     })),
     filtered: [],
   },
   trends: [],
+  pending: [],
+  notice: null,
 };
 
 export interface TransportDouble extends Transport {
   readonly opened: Surface[];
   readonly words: Map<string, readonly string[]>;
   readonly layouts: Layout[];
+  readonly acted: Action[];
   emit(next: Snapshot): void;
 }
 
@@ -52,11 +62,13 @@ export function createTransport(): TransportDouble {
   const words = new Map<string, readonly string[]>();
   const layouts: Layout[] = [];
   const opened: Surface[] = [];
+  const acted: Action[] = [];
   const listeners = new Set<(next: Snapshot) => void>();
   return {
     words,
     layouts,
     opened,
+    acted,
     emit: (next) => listeners.forEach((listener) => listener(next)),
     snapshot: async () => snapshot,
     listen: async (listener) => {
@@ -69,10 +81,17 @@ export function createTransport(): TransportDouble {
     open: async (surface) => {
       opened.push(surface);
     },
+    act: async (action) => {
+      acted.push(action);
+    },
     browse: async () => {},
     export: async () => "",
     openLink: async () => {},
     setTheme: async () => {},
+    setAccent: async () => {},
+    setFont: async () => {},
+    setTextSize: async () => {},
+    setDisabledPlugins: async () => {},
     setLayout: async (layout) => {
       layouts.push(layout);
     },

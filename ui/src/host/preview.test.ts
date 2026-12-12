@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { plugins } from "@basalt/plugins";
+import type { Snapshot } from "@basalt/sdk";
 import { createHost } from "./host";
 import { createPreview } from "./preview";
 import { sampleEntries, sampleMoreReplies } from "../preview/snapshot";
@@ -208,4 +209,60 @@ test("returning while another tab is still loading more shows a ready feed", asy
   await preview.open(all);
   expect((await preview.snapshot()).feed.status).toBe("ready");
   await loading;
+});
+
+function postOf(snapshot: Snapshot, identifier: string) {
+  for (const entry of snapshot.feed.entries)
+    if (entry.kind === "post" && entry.post.identifier === identifier) return entry.post;
+  throw new Error(`missing ${identifier}`);
+}
+
+test("preview actions change the post at once and settle after a moment", async () => {
+  const preview = createPreview("signedIn");
+  const before = postOf(await preview.snapshot(), "just-now");
+  const acting = preview.act({ kind: "like", identifier: "just-now" });
+  const pending = await preview.snapshot();
+  expect(pending.pending).toEqual(["just-now"]);
+  expect(postOf(pending, "just-now").isLiked).toBe(true);
+  expect(postOf(pending, "just-now").counts.likes).toBe(before.counts.likes + 1);
+  await acting;
+  const settled = await preview.snapshot();
+  expect(settled.pending).toEqual([]);
+  expect(postOf(settled, "just-now").isLiked).toBe(true);
+  expect(settled.notice).toBeNull();
+});
+
+test("every seventh preview action fails, reverts and leaves a notice", async () => {
+  const preview = createPreview("signedIn");
+  const kinds = ["like", "unlike"] as const;
+  for (let count = 0; count < 6; count += 1)
+    await preview.act({ kind: kinds[count % 2] ?? "like", identifier: "just-now" });
+  const before = postOf(await preview.snapshot(), "just-now");
+  await preview.act({ kind: "bookmark", identifier: "just-now" });
+  const failed = await preview.snapshot();
+  expect(postOf(failed, "just-now")).toEqual(before);
+  expect(failed.notice?.text).toBe("Could not bookmark this post");
+});
+
+test("a preview reply appears under its parent in the conversation", async () => {
+  const preview = createPreview("signedIn");
+  const surface = { kind: "post", identifier: "just-now" } as const;
+  await preview.open(surface);
+  const replies = postOf(await preview.snapshot(), "just-now").counts.replies;
+  await preview.act({ kind: "reply", identifier: "just-now", text: "Mine too" });
+  const shown = await preview.snapshot();
+  const position = shown.feed.entries.findIndex(
+    (entry) => entry.kind === "post" && entry.post.identifier === "just-now",
+  );
+  const reply = shown.feed.entries[position + 1];
+  expect(reply?.kind === "post" && reply.post.text).toEqual([{ kind: "text", text: "Mine too" }]);
+  expect(postOf(shown, "just-now").counts.replies).toBe(replies + 1);
+});
+
+test("a preview conversation opened after an action shows the post as acted on", async () => {
+  const preview = createPreview("signedIn");
+  await preview.act({ kind: "like", identifier: "just-now" });
+  await preview.open({ kind: "post", identifier: "just-now" });
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  expect(postOf(await preview.snapshot(), "just-now").isLiked).toBe(true);
 });

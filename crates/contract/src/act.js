@@ -1,0 +1,87 @@
+(action) => {
+  const attempts = 50;
+  const interval = 100;
+  const dialogAttempts = 20;
+  const controls = {
+    like: ["like"],
+    unlike: ["unlike"],
+    repost: ["retweet", "retweetConfirm"],
+    undoRepost: ["unretweet", "unretweetConfirm"],
+    bookmark: ["bookmark"],
+    removeBookmark: ["removeBookmark"],
+  };
+  const path = `/i/web/status/${action.identifier}`;
+  const visit = () => {
+    if (location.pathname === path) return;
+    history.pushState({}, "", path);
+    dispatchEvent(new PopStateEvent("popstate", { state: {} }));
+  };
+  const wait = (find, limit = attempts) =>
+    new Promise((resolve) => {
+      let remaining = limit;
+      const look = () => {
+        const found = find();
+        if (found) {
+          resolve(found);
+          return;
+        }
+        remaining -= 1;
+        if (remaining <= 0) {
+          resolve(null);
+          return;
+        }
+        setTimeout(look, interval);
+      };
+      look();
+    });
+  const isOwnLink = (link) => {
+    const parts = (link.getAttribute("href") ?? "").split("/");
+    return parts[parts.length - 2] === "status" && parts[parts.length - 1] === action.identifier;
+  };
+  const article = () =>
+    [...document.querySelectorAll("article")].find((candidate) =>
+      [...candidate.querySelectorAll("a[href*='/status/'] time")].some((time) =>
+        isOwnLink(time.closest("a")),
+      ),
+    );
+  const control = (scope, name) => scope.querySelector(`[data-testid="${name}"]`);
+  const isEnabled = (button) =>
+    button.getAttribute("aria-disabled") !== "true" && !button.hasAttribute("disabled");
+  const press = async (scope, name) => {
+    const button = await wait(() => control(scope, name));
+    if (!button) return false;
+    button.click();
+    return true;
+  };
+  const dialogEditor = () =>
+    document.querySelector('[role="dialog"] [data-testid="tweetTextarea_0"]');
+  const sendButton = (scope) =>
+    [control(scope, "tweetButton"), control(scope, "tweetButtonInline")].find(
+      (button) => button && isEnabled(button),
+    );
+  const reply = async (post) => {
+    if (!(await press(post, "reply"))) return;
+    const editor =
+      (await wait(dialogEditor, dialogAttempts)) ??
+      (await wait(() => control(document, "tweetTextarea_0")));
+    if (!editor) return;
+    const scope = editor.closest('[role="dialog"]') ?? document;
+    editor.focus();
+    document.execCommand("insertText", false, action.text);
+    const send = await wait(() => sendButton(scope));
+    if (send) send.click();
+  };
+  const perform = async () => {
+    visit();
+    const post = await wait(article);
+    if (!post) return;
+    if (action.kind === "reply") {
+      await reply(post);
+      return;
+    }
+    const [first, confirm] = controls[action.kind] ?? [];
+    if (!first || !(await press(post, first))) return;
+    if (confirm) await press(document, confirm);
+  };
+  perform().catch(() => {});
+};

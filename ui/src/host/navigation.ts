@@ -10,7 +10,7 @@ import { createStore, type Store } from "./store";
 
 export interface Navigation {
   readonly route: Store<Route>;
-  go(destination: Destination): void;
+  go(destination: Destination, surface?: Surface): void;
   open(surface: Surface): void;
   select(surface: Surface): void;
   back(): void;
@@ -45,9 +45,10 @@ export function createNavigation(viewer: () => string | null = () => null): Navi
   });
   return {
     route,
-    go(destination) {
-      let surface = remembered.get(destination) ?? starting(destination, viewer());
-      if (destination === "profile") {
+    go(destination, selected) {
+      let surface = selected ?? remembered.get(destination) ?? starting(destination, viewer());
+      if (selected) remembered.set(destination, selected);
+      if (destination === "profile" && !selected) {
         const own = starting(destination, viewer());
         surface =
           own?.kind === "profile" &&

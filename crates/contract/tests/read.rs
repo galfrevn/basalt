@@ -192,7 +192,7 @@ fn the_author_comes_from_the_user_core_avatar_and_verification() {
     assert!(author.is_verified);
     assert_eq!(
         author.avatar.as_deref(),
-        Some("https://media.example.com/profile/adaquill_bigger.jpg")
+        Some("https://media.example.com/profile/adaquill_200x200.jpg")
     );
     let unverified = &entry(&page, "tweet-1900000000000000003").post.author;
     assert!(!unverified.is_verified);
@@ -227,7 +227,7 @@ fn a_photo_keeps_its_size_and_alt_text_and_its_address_leaves_the_text() {
     assert_eq!(
         photo(entry, 0),
         &Photo {
-            source: String::from("https://media.example.com/media/harbor.jpg"),
+            source: String::from("https://media.example.com/media/harbor.jpg?name=large"),
             width: 2048,
             height: 1365,
             description: Some(String::from("Fishing boats at dawn")),
@@ -246,10 +246,10 @@ fn four_photos_are_kept_in_order_and_a_media_only_post_has_no_text() {
     assert_eq!(
         sources,
         vec![
-            "https://media.example.com/media/garden-one.jpg",
-            "https://media.example.com/media/garden-two.jpg",
-            "https://media.example.com/media/garden-three.jpg",
-            "https://media.example.com/media/garden-four.jpg",
+            "https://media.example.com/media/garden-one.jpg?name=medium",
+            "https://media.example.com/media/garden-two.jpg?name=medium",
+            "https://media.example.com/media/garden-three.jpg?name=medium",
+            "https://media.example.com/media/garden-four.jpg?name=medium",
         ]
     );
     assert_eq!(photo(entry, 0).description, None);
@@ -271,7 +271,7 @@ fn a_video_plays_its_best_mp4_variant_with_its_poster() {
         video(entry),
         &Video {
             source: String::from("https://video.example.com/storm/1280x720.mp4"),
-            poster: String::from("https://media.example.com/thumb/storm.jpg"),
+            poster: String::from("https://media.example.com/thumb/storm.jpg?name=large"),
             width: 1280,
             height: 720,
             is_looping: false,
@@ -288,7 +288,7 @@ fn a_gif_becomes_a_looping_video() {
         video(entry),
         &Video {
             source: String::from("https://video.example.com/celebration.mp4"),
-            poster: String::from("https://media.example.com/thumb/celebration.jpg"),
+            poster: String::from("https://media.example.com/thumb/celebration.jpg?name=large"),
             width: 498,
             height: 280,
             is_looping: true,
@@ -329,7 +329,7 @@ fn a_quote_with_media_is_attached_and_its_address_leaves_the_text() {
     assert_eq!(quote.counts.likes, 88);
     assert!(matches!(
         &quote.media[..],
-        [Media::Photo(Photo { source, .. })] if source == "https://media.example.com/media/loaf.jpg"
+        [Media::Photo(Photo { source, .. })] if source == "https://media.example.com/media/loaf.jpg?name=large"
     ));
     assert!(quote.quote.is_none());
 }
@@ -918,10 +918,10 @@ fn a_search_page_carries_the_cursor_it_asked_for() {
 }
 
 #[test]
-fn the_hook_watches_every_read_operation() {
+fn the_hook_watches_every_read_operation_and_then_every_mutation() {
     let hook = Contract.hook().expect("the hook is built");
     assert!(hook.ends_with(
-        r#"(["HomeTimeline","HomeLatestTimeline","HomeLatestTimelineQuery","BookmarkTimeline","listsManagementQuery","ListByIdQuery","ListTimeline","SearchByRawQuery","ExploreSidebar","ExplorePage","exploreSidebarQuery","explorePageQuery","UserByScreenName","UserOriginalsTimeline","UserRepliesTimeline","UserVideoTimeline","TweetDetail","TweetResultByRestId","NotificationsTimeline"]);"#
+        r#"(["HomeTimeline","HomeLatestTimeline","HomeLatestTimelineQuery","BookmarkTimeline","listsManagementQuery","ListByIdQuery","ListTimeline","SearchByRawQuery","ExploreSidebar","ExplorePage","exploreSidebarQuery","explorePageQuery","UserByScreenName","UserOriginalsTimeline","UserRepliesTimeline","UserVideoTimeline","TweetDetail","TweetResultByRestId","NotificationsTimeline","FavoriteTweet","UnfavoriteTweet","CreateRetweet","DeleteRetweet","CreateBookmark","DeleteBookmark","CreateTweet"]);"#
     ));
 }
 
@@ -931,6 +931,7 @@ fn the_page_scripts_are_called_as_single_function_expressions() {
     assert!(hook.starts_with("((operations) =>"));
     assert!(hook.contains("})([\""));
     assert!(Contract.navigator().ends_with('}'));
+    assert!(Contract.actor().ends_with('}'));
 }
 
 #[test]

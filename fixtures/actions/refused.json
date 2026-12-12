@@ -1,0 +1,10 @@
+{
+  "errors": [
+    {
+      "message": "The request could not be completed.",
+      "code": 139,
+      "kind": "Permissions"
+    }
+  ],
+  "data": {}
+}

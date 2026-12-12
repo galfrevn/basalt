@@ -4,6 +4,7 @@ import type {
   Feed,
   Layout,
   Panel,
+  PostIdentifier,
   Profile,
   Route,
   Snapshot,
@@ -101,6 +102,11 @@ export function useLatest(): number {
 export function usePanel(): Panel | null {
   const host = useHost();
   return useObserved(host.panels.subscribe, () => host.panels.open);
+}
+
+export function useComposing(): PostIdentifier | null {
+  const { actions } = useHost();
+  return useObserved(actions.subscribe, () => actions.composing);
 }
 
 export function useFailure(): string | null {

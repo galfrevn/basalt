@@ -6,5 +6,6 @@ export type { Panel } from "./panel";
 export { definePlugin } from "./plugin";
 export type { Plugin } from "./plugin";
 export type { Destination, Route } from "./route";
+export { selectedPost } from "./selection";
 export { isSameSurface, shownSurface, surfaceKey, surfaceTabs } from "./surface";
 export type { Appearance, Theme, Token } from "./theme";

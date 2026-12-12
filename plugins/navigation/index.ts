@@ -1,16 +1,18 @@
-import { definePlugin, type Context, type Post } from "@basalt/sdk";
-
-function selectedPost(context: Context): Post | undefined {
-  const entry = context.snapshot.feed.entries.find(
-    (candidate) => candidate.identifier === context.selection.current,
-  );
-  return entry?.kind === "post" ? entry.post : undefined;
-}
+import { definePlugin, selectedPost } from "@basalt/sdk";
 
 export const navigation = definePlugin({
   identifier: "navigation",
   title: "Navigation",
+  description: "Move through posts and open them.",
+  isRequired: true,
   setup(context) {
+    context.commands.register({
+      identifier: "panel.settings",
+      title: "Show settings",
+      group: "View",
+      keys: ["mod+,"],
+      run: () => context.panels.toggle("settings"),
+    });
     context.commands.register({
       identifier: "selection.next",
       title: "Next post",

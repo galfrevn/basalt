@@ -11,9 +11,14 @@
     "allow-cancel-sign-in",
     "allow-load-more",
     "allow-open",
+    "allow-act",
     "allow-browse",
     "allow-export",
     "allow-set-theme",
+    "allow-set-accent",
+    "allow-set-font",
+    "allow-set-text-size",
+    "allow-set-disabled-plugins",
     "allow-set-layout",
     "allow-set-words"
   ]

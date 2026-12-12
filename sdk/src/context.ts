@@ -14,6 +14,10 @@ export interface Context {
   readonly commands: {
     register(command: Command): Disposable;
   };
+  readonly palette: {
+    close(): void;
+    toggle(): void;
+  };
   readonly themes: {
     readonly current: Theme | undefined;
     register(theme: Theme): Disposable;
@@ -21,6 +25,13 @@ export interface Context {
   };
   readonly filter: {
     contribute(words: readonly string[]): Disposable;
+  };
+  readonly actions: {
+    like(post: PostIdentifier): Promise<void>;
+    repost(post: PostIdentifier): Promise<void>;
+    bookmark(post: PostIdentifier): Promise<void>;
+    reply(post: PostIdentifier, text: string): Promise<void>;
+    compose(post: PostIdentifier): void;
   };
   readonly feed: {
     loadMore(): Promise<void>;

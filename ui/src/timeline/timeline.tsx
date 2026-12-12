@@ -1,5 +1,5 @@
 import type { Entry, Feed as SurfaceFeed, Surface } from "@basalt/sdk";
-import { memo, useEffectEvent, useRef, type ReactNode } from "react";
+import { memo, useEffect, useEffectEvent, useRef, type ReactNode } from "react";
 import { Feed, type FeedAnchor, type FeedRow } from "@/components/feed/feed";
 import { Spinner } from "@/components/spinner";
 import {
@@ -87,6 +87,28 @@ export const Timeline = memo(function Timeline({
     host.notice.report({ surface, ...anchor });
   });
   const isLoading = feed.status === "loading" && !feed.entries.length;
+  useEffect(() => {
+    if (
+      !import.meta.env.DEV ||
+      !isActive ||
+      !feed.entries.some((entry) => entry.kind === "post") ||
+      performance.getEntriesByName("preview-start").length === 0 ||
+      performance.getEntriesByName("preview-first-post").length > 0
+    )
+      return;
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => {
+        if (performance.getEntriesByName("preview-first-post").length > 0) return;
+        performance.mark("preview-first-post");
+        performance.measure("preview-startup", "preview-start", "preview-first-post");
+      });
+    });
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(second);
+    };
+  }, [feed.entries, isActive]);
   return (
     <Screen
       title={title}

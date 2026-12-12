@@ -62,6 +62,389 @@ describe("host", () => {
       else Reflect.deleteProperty(globalThis, "navigator");
     }
   });
+  test("the five most recent commands are kept in most recent order", async () => {
+    const host = createHost(createTransport());
+    host.activate(plugins);
+    for (const identifier of [
+      "go.home",
+      "go.lists",
+      "go.bookmarks",
+      "go.notifications",
+      "go.search",
+      "go.profile",
+      "go.lists",
+    ]) {
+      await host.commands.run(identifier);
+    }
+    expect(host.commands.recent).toEqual([
+      "go.lists",
+      "go.profile",
+      "go.search",
+      "go.notifications",
+      "go.bookmarks",
+    ]);
+  });
+  test("the palette command opens and toggles the palette", async () => {
+    const host = createHost(createTransport());
+    host.activate(plugins);
+    await host.commands.run("palette.toggle");
+    expect(host.palette.isOpen).toBe(true);
+    await host.commands.run("palette.toggle");
+    expect(host.palette.isOpen).toBe(false);
+  });
+
+  test("an older snapshot cannot undo a pending plugin toggle", async () => {
+    const connection = createTransport();
+    const saved: string[][] = [];
+    connection.setDisabledPlugins = async (disabled) => {
+      saved.push([...disabled]);
+    };
+    const host = createHost(connection);
+    await host.start();
+    host.activate(
+      ["first", "second"].map((identifier) =>
+        definePlugin({
+          identifier,
+          title: identifier,
+          setup: (context) => void context.commands.register(command(identifier)),
+        }),
+      ),
+    );
+    await host.plugins.setEnabled("first", false);
+    connection.emit(snapshot);
+    await host.plugins.setEnabled("second", false);
+    expect(host.commands.list()).toHaveLength(0);
+    expect(saved.at(-1)).toEqual(["first", "second"]);
+    expect(host.snapshot.preferences.disabledPlugins).toEqual(["first", "second"]);
+  });
+
+  test("a snapshot before a queued reversal cannot acknowledge that reversal", async () => {
+    const connection = createTransport();
+    let finish!: () => void;
+    const waiting = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    let writes = 0;
+    connection.setDisabledPlugins = async () => {
+      writes += 1;
+      if (writes === 1) await waiting;
+    };
+    const host = createHost(connection);
+    await host.start();
+    host.activate([
+      definePlugin({
+        identifier: "first",
+        title: "First",
+        setup: (context) => void context.commands.register(command("first")),
+      }),
+    ]);
+    const disabling = host.plugins.setEnabled("first", false);
+    await Promise.resolve();
+    const enabling = host.plugins.setEnabled("first", true);
+    connection.emit(snapshot);
+    connection.emit({
+      ...snapshot,
+      preferences: { ...snapshot.preferences, disabledPlugins: ["first"] },
+    });
+    expect(host.commands.list()).toHaveLength(1);
+    expect(host.snapshot.preferences.disabledPlugins).toEqual([]);
+    finish();
+    await disabling;
+    await enabling;
+  });
+
+  test("an asynchronous plugin cannot act after it is disabled", async () => {
+    const connection = createTransport();
+    const actions: string[] = [];
+    connection.loadMore = async () => {
+      actions.push("load");
+    };
+    connection.browse = async () => {
+      actions.push("browse");
+    };
+    connection.setTheme = async () => {
+      actions.push("theme");
+    };
+    const host = createHost(connection);
+    await host.start();
+    let resume!: () => void;
+    const waiting = new Promise<void>((resolve) => {
+      resume = resolve;
+    });
+    host.activate([
+      definePlugin({
+        identifier: "later",
+        title: "Later",
+        async setup(context) {
+          await waiting;
+          context.subscribe(() => actions.push("snapshot"));
+          context.commands.register(command("late"));
+          context.themes.register({ identifier: "late", title: "Late", appearance: "dark" });
+          await context.themes.apply("light");
+          context.filter.contribute(["late"]);
+          await context.feed.loadMore();
+          await context.feed.browse("first");
+          context.feed.toTop();
+          context.selection.set("first");
+          context.selection.move(1);
+          context.panels.toggle("settings");
+          context.navigation.go("bookmarks");
+          context.navigation.open({ kind: "post", identifier: "first" });
+          context.navigation.select({ kind: "home", tab: "following" });
+          context.navigation.back();
+          await context.layout.update({ isSidebarCollapsed: true });
+        },
+      }),
+    ]);
+    await host.plugins.setEnabled("later", false);
+    resume();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    connection.emit(snapshot);
+    expect(actions).toEqual([]);
+    expect(host.commands.list()).toHaveLength(0);
+    expect(host.themes.list()).toHaveLength(0);
+    expect(connection.words.size).toBe(0);
+    expect(host.feed.request).toBe(0);
+    expect(host.selection.current).toBeNull();
+    expect(host.panels.open).toBeNull();
+    expect(host.navigation.current.destination).toBe("home");
+    expect(connection.layouts).toHaveLength(0);
+  });
+
+  test("disabling the active theme provider applies and saves dark", async () => {
+    const connection = createTransport();
+    const saved: string[] = [];
+    connection.setTheme = async (theme) => {
+      saved.push(theme);
+    };
+    const host = createHost(connection);
+    await host.start();
+    host.activate([
+      definePlugin({
+        identifier: "custom",
+        title: "Custom",
+        setup(context) {
+          context.themes.register({ identifier: "light", title: "Light", appearance: "light" });
+        },
+      }),
+    ]);
+    await host.plugins.setEnabled("custom", false);
+    expect(host.snapshot.preferences.theme).toBe("dark");
+    expect(saved).toEqual(["dark"]);
+  });
+
+  test("an unknown saved theme falls back to dark when applied at startup", async () => {
+    const connection = createTransport();
+    connection.snapshot = async () => ({
+      ...snapshot,
+      preferences: { ...snapshot.preferences, theme: "missing" },
+    });
+    const saved: string[] = [];
+    connection.setTheme = async (theme) => {
+      saved.push(theme);
+    };
+    const host = createHost(connection);
+    await host.start();
+    host.activate(plugins);
+    await host.themes.apply(host.snapshot.preferences.theme);
+    expect(host.snapshot.preferences.theme).toBe("dark");
+    expect(saved).toEqual(["dark"]);
+  });
+  test("disabling a plugin disposes its commands and enabling restores them", async () => {
+    const host = createHost(createTransport());
+    await host.start();
+    host.activate([
+      definePlugin({
+        identifier: "optional",
+        title: "Optional",
+        description: "An optional plugin",
+        setup: (context) => {
+          context.commands.register(command("optional.command"));
+        },
+      }),
+    ]);
+    expect(host.commands.list().some((item) => item.identifier === "optional.command")).toBe(true);
+    await host.plugins.setEnabled("optional", false);
+    expect(host.commands.list().some((item) => item.identifier === "optional.command")).toBe(false);
+    await host.plugins.setEnabled("optional", true);
+    expect(host.commands.list().some((item) => item.identifier === "optional.command")).toBe(true);
+  });
+
+  test("a required plugin cannot be disabled", async () => {
+    const host = createHost(createTransport());
+    await host.start();
+    host.activate([
+      definePlugin({
+        identifier: "required",
+        title: "Required",
+        isRequired: true,
+        setup: (context) => {
+          context.commands.register(command("required.command"));
+        },
+      }),
+    ]);
+    await host.plugins.setEnabled("required", false);
+    expect(host.commands.list().some((item) => item.identifier === "required.command")).toBe(true);
+    expect(host.snapshot.preferences.disabledPlugins).not.toContain("required");
+  });
+
+  test("settings keep their keyboard command when optional panels are disabled", async () => {
+    const host = createHost(createTransport());
+    await host.start();
+    host.activate(plugins);
+    await host.plugins.setEnabled("panels", false);
+    expect(host.commands.bound("mod+,")?.identifier).toBe("panel.settings");
+    await host.commands.run("panel.settings");
+    expect(host.panels.open).toBe("settings");
+  });
+
+  test("a saved disabled plugin does not start", async () => {
+    const connection = createTransport();
+    connection.snapshot = async () => ({
+      ...snapshot,
+      preferences: { ...snapshot.preferences, disabledPlugins: ["optional"] },
+    });
+    const host = createHost(connection);
+    await host.start();
+    host.activate([
+      definePlugin({
+        identifier: "optional",
+        title: "Optional",
+        setup: (context) => {
+          context.commands.register(command("optional.command"));
+        },
+      }),
+    ]);
+    expect(host.commands.list().some((item) => item.identifier === "optional.command")).toBe(false);
+  });
+
+  test("a plugin activated before saved preferences arrives is stopped when disabled", async () => {
+    const connection = createTransport();
+    connection.snapshot = async () => ({
+      ...snapshot,
+      preferences: { ...snapshot.preferences, disabledPlugins: ["optional"] },
+    });
+    const host = createHost(connection);
+    host.activate([
+      definePlugin({
+        identifier: "optional",
+        title: "Optional",
+        setup: (context) => {
+          context.commands.register(command("optional.command"));
+        },
+      }),
+    ]);
+    await host.start();
+    expect(host.commands.list().some((item) => item.identifier === "optional.command")).toBe(false);
+  });
+
+  test("a failed plugin is not restarted by unrelated snapshots", async () => {
+    const connection = createTransport();
+    const host = createHost(connection);
+    let attempts = 0;
+    host.activate([
+      definePlugin({
+        identifier: "broken",
+        title: "Broken",
+        setup: () => {
+          attempts += 1;
+          throw new Error("failed");
+        },
+      }),
+    ]);
+    await host.start();
+    connection.emit(snapshot);
+    expect(attempts).toBe(1);
+  });
+  test("changing text size applies it and sends it to the core", async () => {
+    const previous = globalThis.document;
+    const root = { dataset: {} as Record<string, string> };
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: { documentElement: root },
+    });
+    try {
+      const connection = createTransport();
+      let saved = "";
+      connection.setTextSize = async (textSize) => {
+        saved = textSize;
+      };
+      const host = createHost(connection);
+      await host.start();
+      await host.appearance.setTextSize("large");
+      expect(root.dataset.textSize).toBe("large");
+      expect(saved).toBe("large");
+    } finally {
+      Object.defineProperty(globalThis, "document", { configurable: true, value: previous });
+    }
+  });
+  test("changing the font applies it and sends it to the core", async () => {
+    const previous = globalThis.document;
+    const root = { dataset: {} as Record<string, string> };
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: { documentElement: root },
+    });
+    try {
+      const connection = createTransport();
+      let saved = "";
+      connection.setFont = async (font) => {
+        saved = font;
+      };
+      const host = createHost(connection);
+      await host.start();
+      await host.appearance.setFont("serif");
+      expect(root.dataset.font).toBe("serif");
+      expect(saved).toBe("serif");
+    } finally {
+      Object.defineProperty(globalThis, "document", { configurable: true, value: previous });
+    }
+  });
+  test("changing the accent applies it and sends it to the core", async () => {
+    const previous = globalThis.document;
+    const root = { dataset: {} as Record<string, string> };
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: { documentElement: root },
+    });
+    try {
+      const connection = createTransport();
+      let saved = "";
+      connection.setAccent = async (accent) => {
+        saved = accent;
+      };
+      const host = createHost(connection);
+      await host.start();
+      await host.appearance.setAccent("violet");
+      expect(root.dataset.accent).toBe("violet");
+      expect(saved).toBe("violet");
+    } finally {
+      Object.defineProperty(globalThis, "document", { configurable: true, value: previous });
+    }
+  });
+  test("the built in themes can be selected with their own color palettes", async () => {
+    const previous = globalThis.document;
+    const root = {
+      dataset: {} as Record<string, string>,
+      style: { setProperty() {}, removeProperty() {} },
+    };
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: { documentElement: root },
+    });
+    try {
+      const host = createHost(createTransport());
+      host.activate(plugins);
+      for (const identifier of ["light", "dark", "dim", "midnight", "paper", "slate"]) {
+        expect(host.themes.list().some((theme) => theme.identifier === identifier)).toBe(true);
+        await host.themes.apply(identifier);
+        expect(root.dataset.theme).toBe(identifier);
+      }
+    } finally {
+      Object.defineProperty(globalThis, "document", { configurable: true, value: previous });
+    }
+  });
+
   test("requesting the top keeps unseen posts until the feed reaches it", async () => {
     const connection = createTransport();
     const host = createHost(connection);

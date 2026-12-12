@@ -3,11 +3,12 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use basalt_model::{Layout, Location, PostIdentifier, Session, Site, Snapshot, Surface};
+use basalt_model::{Action, Layout, Location, PostIdentifier, Session, Site, Snapshot, Surface};
 use tauri::utils::config::BackgroundThrottlingPolicy;
 use tauri::webview::WebviewBuilder;
 use tauri::{AppHandle, Emitter, LogicalSize, Manager, Runtime, Url, Webview, WebviewUrl, Window};
 
+use crate::action::Step;
 use crate::error::EngineError;
 use crate::placement::Placement;
 use crate::pursuit::{self, Pursuit};
@@ -35,6 +36,7 @@ const WATCH_INTERVAL: Duration = Duration::from_millis(500);
 const LOAD_MORE_PATIENCE: Duration = Duration::from_secs(4);
 const OPEN_PATIENCE: Duration = Duration::from_secs(8);
 const REFRESH_INTERVAL: Duration = Duration::from_secs(20);
+const ACTION_PATIENCE: Duration = Duration::from_secs(20);
 
 struct Shared<S: Site, R: Runtime> {
     site: S,
@@ -102,10 +104,26 @@ impl<S: Site, R: Runtime> Engine<S, R> {
         self.shared.navigate()
     }
 
+    pub fn act(&self, action: Action) {
+        if !self.shared.update(|state| state.act(action)) {
+            log::info!("action ignored");
+            return;
+        }
+        self.shared.advance();
+    }
+
     pub fn capture(&self, address: &str, body: &str) {
         if let Some(viewer) = self.shared.site.viewer(address, body) {
             self.shared.update(|state| state.set_viewer(viewer.clone()));
             log::info!("viewer captured");
+            return;
+        }
+        if let Some(confirmation) = self.shared.site.confirm(address, body) {
+            let is_settled = self.shared.update(|state| state.confirm(&confirmation));
+            log::info!("action confirmation captured is_settled={is_settled}");
+            if is_settled {
+                self.shared.advance();
+            }
             return;
         }
         let started = Instant::now();
@@ -159,6 +177,30 @@ impl<S: Site, R: Runtime> Engine<S, R> {
         Ok(self
             .shared
             .update(|state| state.preferences.set_theme(theme))?)
+    }
+
+    pub fn set_accent(&self, accent: String) -> Result<(), EngineError> {
+        Ok(self
+            .shared
+            .update(|state| state.preferences.set_accent(accent))?)
+    }
+
+    pub fn set_font(&self, font: String) -> Result<(), EngineError> {
+        Ok(self
+            .shared
+            .update(|state| state.preferences.set_font(font))?)
+    }
+
+    pub fn set_text_size(&self, text_size: String) -> Result<(), EngineError> {
+        Ok(self
+            .shared
+            .update(|state| state.preferences.set_text_size(text_size))?)
+    }
+
+    pub fn set_disabled_plugins(&self, disabled_plugins: Vec<String>) -> Result<(), EngineError> {
+        Ok(self
+            .shared
+            .update(|state| state.preferences.set_disabled_plugins(disabled_plugins))?)
     }
 
     pub fn set_layout(&self, layout: Layout) -> Result<(), EngineError> {
@@ -281,6 +323,54 @@ impl<S: Site, R: Runtime> Shared<S, R> {
             }
         });
         Ok(())
+    }
+
+    fn advance(self: &Arc<Self>) {
+        let step = self.state().next_action();
+        match step {
+            Step::Busy => {}
+            Step::Idle => {
+                if self.navigate().is_err() {
+                    log::warn!("navigation failed after the last action");
+                }
+            }
+            Step::Run { token, action } => {
+                if self.perform(&action).is_err() {
+                    log::warn!("action script failed");
+                    self.update(|state| state.abandon(token));
+                    self.advance();
+                    return;
+                }
+                log::info!("action started");
+                self.wait_for_confirmation(token);
+            }
+        }
+    }
+
+    fn perform(&self, action: &Action) -> Result<(), EngineError> {
+        let script = format!(
+            "({})({});",
+            self.site.actor(),
+            serde_json::to_string(action)?
+        );
+        Ok(self.webview()?.eval(script)?)
+    }
+
+    fn wait_for_confirmation(self: &Arc<Self>, token: u64) {
+        let shared = Arc::downgrade(self);
+        let started = Instant::now();
+        thread::spawn(move || {
+            thread::sleep(ACTION_PATIENCE);
+            if let Some(shared) = shared.upgrade()
+                && shared.update(|state| state.abandon(token))
+            {
+                log::info!(
+                    "action ended without a confirmation elapsed_ms={}",
+                    started.elapsed().as_millis()
+                );
+                shared.advance();
+            }
+        });
     }
 
     fn scroll_to_end(&self) -> Result<(), EngineError> {

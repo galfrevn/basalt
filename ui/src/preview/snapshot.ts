@@ -117,6 +117,9 @@ type Draft = {
   media?: Media[];
   counts?: Counts;
   quote?: Post;
+  isLiked?: boolean;
+  isReposted?: boolean;
+  isBookmarked?: boolean;
 };
 
 function compose(draft: Draft, now: number): Post {
@@ -129,6 +132,9 @@ function compose(draft: Draft, now: number): Post {
     counts: draft.counts ?? counts(0, 0, 0, 0),
     quote: draft.quote ?? null,
     permalink: `${site}/${draft.author.handle}/status/${draft.identifier}`,
+    isLiked: draft.isLiked ?? false,
+    isReposted: draft.isReposted ?? false,
+    isBookmarked: draft.isBookmarked ?? false,
   };
 }
 
@@ -491,6 +497,8 @@ function timeline(now: number): Entry[] {
         age: 4 * minute,
         text: [text(fullLength)],
         counts: counts(12, 48, 999, 15400, 3, 61),
+        isLiked: true,
+        isBookmarked: true,
       }),
     ),
     entry(
@@ -501,6 +509,7 @@ function timeline(now: number): Entry[] {
         text: [text("Cypress road on the way back from the coast. Worth the detour.")],
         media: [photo("valley", 1600, 900, "A farmhouse on a hill lined with cypress trees")],
         counts: counts(3, 11, 240, 4100),
+        isReposted: true,
       }),
     ),
     entry(
@@ -938,6 +947,21 @@ const arrivalTexts = [
 
 const arrivalAuthors = [people.mara, people.rowan, people.sage];
 
+export function sampleReply(body: string, sequence: number, now = Date.now()): Entry {
+  return entry(
+    compose(
+      {
+        identifier: `reply-${sequence}`,
+        author: people.mara,
+        age: 0,
+        text: [text(body)],
+        counts: counts(0, 0, 0, 0),
+      },
+      now,
+    ),
+  );
+}
+
 export function sampleArrivals(sequence: number, now = Date.now()): Entry[] {
   return arrivalTexts.map((value, position) =>
     entry(
@@ -1244,6 +1268,10 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
     viewer: "maravale",
     preferences: {
       theme: "light",
+      accent: "blue",
+      font: "system",
+      textSize: "medium",
+      disabledPlugins: [],
       layout: {
         isSidebarCollapsed: false,
         width: "comfortable",
@@ -1253,5 +1281,7 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
     },
     feed: { status: "ready", entries: timeline(now), filtered: filtered(now) },
     trends: sampleTrends,
+    pending: [],
+    notice: null,
   };
 }

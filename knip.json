@@ -4,7 +4,8 @@
       "entry": [
         ".claude/hooks/*.ts",
         "crates/contract/src/hook.js",
-        "crates/contract/src/navigate.js"
+        "crates/contract/src/navigate.js",
+        "crates/contract/src/act.js"
       ]
     },
     "ui": {},

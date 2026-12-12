@@ -21,13 +21,35 @@ impl PreferencesFile {
     }
 
     pub fn set_theme(&mut self, theme: String) -> io::Result<()> {
-        self.preferences.theme = theme;
-        write(&self.path, &self.preferences)
+        self.update(|preferences| preferences.theme = theme)
+    }
+
+    pub fn set_accent(&mut self, accent: String) -> io::Result<()> {
+        self.update(|preferences| preferences.accent = accent)
+    }
+
+    pub fn set_font(&mut self, font: String) -> io::Result<()> {
+        self.update(|preferences| preferences.font = font)
+    }
+
+    pub fn set_text_size(&mut self, text_size: String) -> io::Result<()> {
+        self.update(|preferences| preferences.text_size = text_size)
+    }
+
+    pub fn set_disabled_plugins(&mut self, disabled_plugins: Vec<String>) -> io::Result<()> {
+        self.update(|preferences| preferences.disabled_plugins = disabled_plugins)
     }
 
     pub fn set_layout(&mut self, layout: Layout) -> io::Result<()> {
-        self.preferences.layout = layout;
-        write(&self.path, &self.preferences)
+        self.update(|preferences| preferences.layout = layout)
+    }
+
+    fn update(&mut self, change: impl FnOnce(&mut Preferences)) -> io::Result<()> {
+        let mut next = self.preferences.clone();
+        change(&mut next);
+        write(&self.path, &next)?;
+        self.preferences = next;
+        Ok(())
     }
 }
 
@@ -57,9 +79,119 @@ mod tests {
     }
 
     #[test]
+    fn failed_writes_leave_every_preference_unchanged() {
+        let location = folder("failed-write");
+        fs::create_dir_all(location.join("preferences.json"))
+            .expect("the failing store is created");
+        let mut file = PreferencesFile::open(location);
+        let original = file.current().clone();
+        assert!(file.set_theme("light".into()).is_err());
+        assert_eq!(file.current(), &original);
+        assert!(file.set_accent("violet".into()).is_err());
+        assert_eq!(file.current(), &original);
+        assert!(file.set_font("serif".into()).is_err());
+        assert_eq!(file.current(), &original);
+        assert!(file.set_text_size("large".into()).is_err());
+        assert_eq!(file.current(), &original);
+        assert!(file.set_disabled_plugins(vec!["example".into()]).is_err());
+        assert_eq!(file.current(), &original);
+        assert!(
+            file.set_layout(Layout {
+                width: Width::Wide,
+                ..Layout::default()
+            })
+            .is_err()
+        );
+        assert_eq!(file.current(), &original);
+    }
+
+    #[test]
     fn a_missing_file_gives_the_defaults() {
         let file = PreferencesFile::open(folder("missing"));
         assert_eq!(file.current(), &Preferences::default());
+    }
+
+    #[test]
+    fn an_accent_is_saved_and_restored() {
+        let location = folder("accent");
+        PreferencesFile::open(location.clone())
+            .set_accent(String::from("violet"))
+            .expect("the accent is saved");
+        assert_eq!(PreferencesFile::open(location).current().accent, "violet");
+    }
+
+    #[test]
+    fn an_older_file_gets_the_default_accent() {
+        let location = folder("older-accent");
+        fs::create_dir_all(&location).expect("the folder is created");
+        fs::write(location.join("preferences.json"), r#"{ "theme": "light" }"#)
+            .expect("the file is written");
+        assert_eq!(PreferencesFile::open(location).current().accent, "blue");
+    }
+
+    #[test]
+    fn a_font_is_saved_and_restored() {
+        let location = folder("font");
+        PreferencesFile::open(location.clone())
+            .set_font(String::from("serif"))
+            .expect("the font is saved");
+        assert_eq!(PreferencesFile::open(location).current().font, "serif");
+    }
+
+    #[test]
+    fn an_older_file_gets_the_default_font() {
+        let location = folder("older-font");
+        fs::create_dir_all(&location).expect("the folder is created");
+        fs::write(location.join("preferences.json"), r#"{ "theme": "light" }"#)
+            .expect("the file is written");
+        assert_eq!(PreferencesFile::open(location).current().font, "system");
+    }
+
+    #[test]
+    fn a_text_size_is_saved_and_restored() {
+        let location = folder("text-size");
+        PreferencesFile::open(location.clone())
+            .set_text_size(String::from("large"))
+            .expect("the text size is saved");
+        assert_eq!(PreferencesFile::open(location).current().text_size, "large");
+    }
+
+    #[test]
+    fn an_older_file_gets_the_default_text_size() {
+        let location = folder("older-text-size");
+        fs::create_dir_all(&location).expect("the folder is created");
+        fs::write(location.join("preferences.json"), r#"{ "theme": "light" }"#)
+            .expect("the file is written");
+        assert_eq!(
+            PreferencesFile::open(location).current().text_size,
+            "medium"
+        );
+    }
+
+    #[test]
+    fn disabled_plugins_are_saved_and_restored() {
+        let location = folder("plugins");
+        PreferencesFile::open(location.clone())
+            .set_disabled_plugins(vec![String::from("example")])
+            .expect("the plugins are saved");
+        assert_eq!(
+            PreferencesFile::open(location).current().disabled_plugins,
+            vec!["example"]
+        );
+    }
+
+    #[test]
+    fn an_older_file_has_no_disabled_plugins() {
+        let location = folder("older-plugins");
+        fs::create_dir_all(&location).expect("the folder is created");
+        fs::write(location.join("preferences.json"), r#"{ "theme": "light" }"#)
+            .expect("the file is written");
+        assert!(
+            PreferencesFile::open(location)
+                .current()
+                .disabled_plugins
+                .is_empty()
+        );
     }
 
     #[test]
@@ -95,5 +227,26 @@ mod tests {
         let file = PreferencesFile::open(location);
         assert_eq!(file.current().theme, "light");
         assert_eq!(file.current().layout, Layout::default());
+    }
+
+    #[test]
+    fn an_older_file_keeps_its_layout_and_gets_new_defaults() {
+        let location = folder("older-appearance");
+        fs::create_dir_all(&location).expect("the folder is created");
+        fs::write(
+            location.join("preferences.json"),
+            r#"{"theme":"light","layout":{"isSidebarCollapsed":true,"width":"wide","density":"compact","isContextOpen":true}}"#,
+        )
+        .expect("the file is written");
+        let file = PreferencesFile::open(location);
+        assert_eq!(file.current().theme, "light");
+        assert_eq!(file.current().layout.width, Width::Wide);
+        assert!(file.current().layout.is_sidebar_collapsed);
+        assert_eq!(file.current().layout.density, Density::Compact);
+        assert!(file.current().layout.is_context_open);
+        assert_eq!(file.current().accent, "blue");
+        assert_eq!(file.current().font, "system");
+        assert_eq!(file.current().text_size, "medium");
+        assert!(file.current().disabled_plugins.is_empty());
     }
 }

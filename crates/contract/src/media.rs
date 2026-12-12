@@ -5,7 +5,32 @@ use crate::wire::media::WireMedia;
 const MP4: &str = "video/mp4";
 
 pub(crate) fn parse_media(entities: &[WireMedia]) -> Vec<Media> {
-    entities.iter().filter_map(parse_one_media).collect()
+    let mut media: Vec<Media> = entities.iter().filter_map(parse_one_media).collect();
+    let size = if media.len() == 1 { "large" } else { "medium" };
+    for item in &mut media {
+        match item {
+            Media::Photo(photo) => photo.source = sized_address(&photo.source, size),
+            Media::Video(video) => video.poster = sized_address(&video.poster, size),
+        }
+    }
+    media
+}
+
+fn sized_address(address: &str, size: &str) -> String {
+    let Ok(mut address) = url::Url::parse(address) else {
+        return address.to_owned();
+    };
+    let parameters: Vec<(String, String)> = address
+        .query_pairs()
+        .filter(|(name, _)| name != "name")
+        .map(|(name, value)| (name.into_owned(), value.into_owned()))
+        .collect();
+    address
+        .query_pairs_mut()
+        .clear()
+        .extend_pairs(parameters)
+        .append_pair("name", size);
+    address.into()
 }
 
 fn parse_one_media(entity: &WireMedia) -> Option<Media> {
@@ -38,5 +63,44 @@ fn parse_one_media(entity: &WireMedia) -> Option<Media> {
             }))
         }
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn photo(address: &str) -> WireMedia {
+        serde_json::from_value(serde_json::json!({ "type": "photo", "media_url_https": address }))
+            .unwrap()
+    }
+
+    #[test]
+    fn a_single_photo_requests_a_large_variant() {
+        let media = parse_media(&[photo(
+            "https://media.example.org/photo.jpg?format=jpg&name=orig",
+        )]);
+        let Media::Photo(photo) = &media[0] else {
+            panic!("expected a photo")
+        };
+        assert_eq!(
+            photo.source,
+            "https://media.example.org/photo.jpg?format=jpg&name=large"
+        );
+    }
+
+    #[test]
+    fn a_grid_requests_medium_variants_for_each_photo() {
+        let media = parse_media(&[
+            photo("https://media.example.org/one.jpg"),
+            photo("https://media.example.org/two.jpg"),
+        ]);
+        let Media::Photo(photo) = &media[0] else {
+            panic!("expected a photo")
+        };
+        assert_eq!(
+            photo.source,
+            "https://media.example.org/one.jpg?name=medium"
+        );
     }
 }
