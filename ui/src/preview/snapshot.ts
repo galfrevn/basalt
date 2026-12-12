@@ -860,6 +860,79 @@ function filtered(now: number): Filtered[] {
   ];
 }
 
+type Branch = { post: Post; replies: Branch[] };
+
+const deepestLevel = 4;
+
+function branch(post: Post, ...replies: Branch[]): Branch {
+  return { post, replies };
+}
+
+function threaded(chain: readonly Post[], branches: readonly Branch[]): Entry[] {
+  const focal = chain.at(-1);
+  if (!focal) return [];
+  type Row = {
+    post: Post;
+    parent: string | null;
+    rails: boolean[];
+    replies: number;
+    hasMore: boolean;
+  };
+  const rows: Row[] = chain.map((post, position) => ({
+    post,
+    parent: chain[position - 1]?.identifier ?? null,
+    rails: [],
+    replies: 0,
+    hasMore: false,
+  }));
+  const focalRow = rows[rows.length - 1];
+  const place = (reply: Branch, parent: string, rails: boolean[]): number => {
+    const isCut = reply.replies.length > 1 && rails.length >= deepestLevel;
+    const row: Row = {
+      post: reply.post,
+      parent,
+      rails,
+      replies: 0,
+      hasMore: isCut || reply.post.counts.replies > reply.replies.length,
+    };
+    rows.push(row);
+    if (!isCut)
+      reply.replies.forEach((child, position) => {
+        const below =
+          reply.replies.length > 1 ? [...rails, position < reply.replies.length - 1] : rails;
+        row.replies += place(child, reply.post.identifier, below);
+      });
+    return row.replies + 1;
+  };
+  const total = branches.reduce((sum, reply) => sum + place(reply, focal.identifier, []), 0);
+  if (focalRow) focalRow.replies = total;
+  return rows.map((row, position) => {
+    const above = rows[position - 1];
+    const isFocal = row === focalRow;
+    return entry(row.post, null, false, {
+      hasLineAbove:
+        above !== undefined &&
+        above !== focalRow &&
+        above.post.identifier === row.parent &&
+        above.rails.length === row.rails.length,
+      hasLineBelow: !isFocal && rows[position + 1]?.parent === row.post.identifier,
+      isFocal,
+      rails: row.rails,
+      parent: row.parent,
+      ordinal: position + 1,
+      replies: row.replies,
+      isCollapsed: false,
+      hasMore: row.hasMore,
+    });
+  });
+}
+
+function without(branches: readonly Branch[], identifier: string): Branch[] {
+  return branches
+    .filter((candidate) => candidate.post.identifier !== identifier)
+    .map((candidate) => ({ ...candidate, replies: without(candidate.replies, identifier) }));
+}
+
 function conversation(identifier: string, now: number): Entry[] {
   const at = (draft: Draft) => compose(draft, now);
   if (identifier === "just-now") {
@@ -871,63 +944,35 @@ function conversation(identifier: string, now: number): Entry[] {
       "A notebook helps. Not a list of things to finish, just somewhere to put the small details before they disappear.",
       "There is no trick to it. Make room, pay attention, and let the quiet be enough.",
     ];
-    const posts = [
-      focal.post,
-      ...passages.map((passage, position) =>
-        at({
-          identifier: `article-${position + 2}`,
-          author: focal.post.author,
-          age: 11 * second - position * second,
-          text: [text(passage)],
-          ...(position === 1
-            ? { media: [photo("reading", 1200, 800, "A quiet reading space")] }
-            : {}),
-          ...(position === 2 ? { quote: quotedPosts(now).plain } : {}),
-        }),
-      ),
-    ];
-    return posts.map((post, position) =>
-      entry(post, null, false, {
-        hasLineAbove: position > 0,
-        hasLineBelow: position < posts.length - 1,
-        isFocal: position === 0,
+    const chapters = passages.map((passage, position) =>
+      at({
+        identifier: `article-${position + 2}`,
+        author: focal.post.author,
+        age: 11 * second - position * second,
+        text: [text(passage)],
+        counts: counts(position < passages.length - 1 ? 1 : 0, 0, 0, 0),
+        ...(position === 1
+          ? { media: [photo("reading", 1200, 800, "A quiet reading space")] }
+          : {}),
+        ...(position === 2 ? { quote: quotedPosts(now).plain } : {}),
       }),
     );
+    const chain = chapters.reduceRight<Branch[]>(
+      (replies, chapter) => [branch(chapter, ...replies)],
+      [],
+    );
+    return threaded([focal.post], chain);
   }
   const ancestor = at({
     identifier: "post-ancestor",
     author: people.ellis,
-    age: 3 * hour,
-    text: [text("Which field guide do you keep in your bag?")],
+    age: 3 * day,
+    text: [text("What is one small thing that made your week better? Pictures welcome.")],
     counts: counts(1, 1, 12, 340),
-  });
-  const firstReply = at({
-    identifier: "post-reply-1",
-    author: people.noa,
-    age: 90 * minute,
-    text: [text("Mosses are underrated.")],
-    counts: counts(3, 1, 12, 340),
-  });
-  const secondReply = at({
-    identifier: "post-reply-2",
-    author: people.kit,
-    age: 80 * minute,
-    text: [text("They really are. The section on lichens too.")],
-    counts: counts(1, 1, 12, 340),
-  });
-  const thirdReply = at({
-    identifier: "post-reply-3",
-    author: people.sage,
-    age: 40 * minute,
-    text: [text("Adding it to my list.")],
-    counts: counts(0, 1, 12, 340),
   });
   const candidates = [
     ...timeline(now),
     entry(ancestor),
-    entry(firstReply),
-    entry(secondReply),
-    entry(thirdReply),
     ...sampleMoreReplies(1, now),
     ...sampleMoreReplies(2, now),
   ];
@@ -938,27 +983,62 @@ function conversation(identifier: string, now: number): Entry[] {
         : [],
     )
     .find((post) => post.identifier === identifier);
+  const span = focal ? Math.max(now - Date.parse(focal.createdAt), minute) : 3 * day;
+  let sequence = 0;
+  const reply = (author: Author, value: string, replies = 0) => {
+    sequence += 1;
+    return at({
+      identifier: `post-reply-${sequence}`,
+      author,
+      age: Math.round(span * (1 - sequence / 18)),
+      text: [text(value)],
+      counts: counts(replies, sequence % 3, 4 + sequence * 3, 200 + sequence * 40),
+    });
+  };
+  const author = focal?.author ?? people.ellis;
+  const branches = [
+    branch(
+      reply(author, "A few people asked, so here are the details in one place.", 1),
+      branch(
+        reply(
+          author,
+          "Short version: start early, go slowly, and stop whenever something looks interesting.",
+        ),
+      ),
+    ),
+    branch(
+      reply(people.noa, "This is exactly the kind of thing I come here for.", 2),
+      branch(reply(people.kit, "Same. A nice break from everything else today.")),
+      branch(
+        reply(people.sage, "Agreed, though I would love to know how long it took.", 2),
+        branch(reply(author, "Most of a day, with plenty of breaks.")),
+        branch(
+          reply(people.tess, "Worth it either way. The small details are what make it.", 2),
+          branch(
+            reply(people.jules, "The details are always the best part.", 1),
+            branch(reply(people.mara, "Every single time.")),
+          ),
+          branch(
+            reply(people.ari, "Counting the hours misses the point a little.", 2),
+            branch(
+              reply(people.remy, "Fair, but some of us plan whole weekends around these.", 2),
+              branch(reply(people.zoe, "Guilty. The list is already long.")),
+              branch(reply(people.rowan, "Mine too, and it only grows.")),
+            ),
+            branch(reply(people.ottoline, "Taking notes for the next free weekend.")),
+          ),
+        ),
+      ),
+    ),
+    branch(reply(people.ines, "Saving this for later. The comments are half the fun.", 6)),
+    branch(
+      reply(people.rowan, "Does this still work once the weather turns?", 1),
+      branch(reply(people.ellis, "It does, just bring a warmer coat and a thermos.")),
+    ),
+  ];
   if (!focal) return [];
-  return [
-    ...(ancestor.identifier === identifier
-      ? []
-      : [
-          entry(ancestor, null, false, { hasLineAbove: false, hasLineBelow: true, isFocal: false }),
-        ]),
-    entry(focal, null, false, {
-      hasLineAbove: ancestor.identifier !== identifier,
-      hasLineBelow: false,
-      isFocal: true,
-    }),
-    entry(firstReply, null, false, { hasLineAbove: false, hasLineBelow: true, isFocal: false }),
-    entry(secondReply, null, false, { hasLineAbove: true, hasLineBelow: false, isFocal: false }),
-    entry(thirdReply, null, false, null),
-  ].filter(
-    (candidate) =>
-      candidate.kind !== "post" ||
-      candidate.line?.isFocal ||
-      candidate.post.identifier !== identifier,
-  );
+  const chain = ancestor.identifier === identifier ? [ancestor] : [ancestor, focal];
+  return threaded(chain, without(branches, identifier));
 }
 
 const pageTexts = [
@@ -1278,17 +1358,12 @@ export function sampleMoreReplies(page: number, now = Date.now()): Entry[] {
         {
           identifier: `post-more-${page}-${position}`,
           author: replyAuthors[start + position] ?? people.rowan,
-          age: (100 + page * 10 + position * 4) * minute,
+          age: (page * 6 + position * 2) * minute,
           text: [text(value)],
-          counts: counts(position, position * 2, 20 + position * 9, 500 + position * 120),
+          counts: counts(0, position * 2, 20 + position * 9, 500 + position * 120),
         },
         now,
       ),
-      null,
-      false,
-      position === 0
-        ? { hasLineAbove: false, hasLineBelow: true, isFocal: false }
-        : { hasLineAbove: true, hasLineBelow: false, isFocal: false },
     ),
   );
 }

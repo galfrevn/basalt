@@ -190,6 +190,30 @@ test("preview post routes use the requested timeline post as focal", () => {
   }
 });
 
+test("preview folds a branch of a conversation and shows the same rows again", async () => {
+  const preview = createPreview("signedIn");
+  await preview.open({ kind: "post", identifier: "three-photos" });
+  const open = (await preview.snapshot()).feed.entries;
+  const branch = open.find(
+    (entry) =>
+      entry.kind === "post" && entry.line !== null && !entry.line.isFocal && entry.line.replies > 2,
+  );
+  if (branch?.kind !== "post" || !branch.line) throw new Error("the sample has a branch");
+  expect(open.some((entry) => entry.kind === "post" && entry.line?.rails.length === 4)).toBe(true);
+  await preview.setCollapsed(branch.post.identifier, true);
+  const folded = (await preview.snapshot()).feed.entries;
+  expect(folded).toHaveLength(open.length - branch.line.replies);
+  expect(folded.find((entry) => entry.identifier === branch.identifier)).toMatchObject({
+    line: { isCollapsed: true, hasLineBelow: false },
+  });
+  await preview.setCollapsed(branch.post.identifier, false);
+  const shown = (await preview.snapshot()).feed.entries;
+  expect(shown).toEqual(open);
+  expect(
+    shown.filter((entry, position) => entry !== open[position]).map((entry) => entry.identifier),
+  ).toEqual([branch.identifier]);
+});
+
 test("preview reply pages advance through the remaining samples and stop", () => {
   const first = sampleMoreReplies(1, 0);
   const second = sampleMoreReplies(2, 0);
