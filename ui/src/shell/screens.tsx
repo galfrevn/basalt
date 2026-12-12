@@ -5,7 +5,7 @@ import {
   type Destination,
   type Surface,
 } from "@basalt/sdk";
-import { memo, useState } from "react";
+import { memo } from "react";
 import { useRoute } from "@/host/context";
 import { BookmarksScreen } from "@/screens/bookmarks";
 import { HomeScreen } from "@/screens/home";
@@ -18,6 +18,11 @@ import { SearchScreen } from "@/screens/search";
 import { classes } from "@/styles/classes";
 
 type Home = Extract<Surface, { kind: "home" }>;
+
+const homeTabs: readonly Home[] = [
+  { kind: "home", tab: "forYou" },
+  { kind: "home", tab: "following" },
+];
 
 function Unhomed({ surface, destination }: { surface: Surface | null; destination: Destination }) {
   if (surface === null)
@@ -49,17 +54,21 @@ function Unhomed({ surface, destination }: { surface: Surface | null; destinatio
 export const Screens = memo(function Screens() {
   const route = useRoute();
   const surface = shownSurface(route);
-  const [home, setHome] = useState<Home>({ kind: "home", tab: "forYou" });
-  if (surface?.kind === "home" && !isSameSurface(surface, home)) setHome(surface);
   const isHomeShown = surface?.kind === "home";
   return (
     <>
-      <div
-        className={classes("absolute inset-0", !isHomeShown && "[content-visibility:hidden]")}
-        inert={!isHomeShown}
-      >
-        <HomeScreen surface={home} key={surfaceKey(home)} />
-      </div>
+      {homeTabs.map((tab) => {
+        const isShown = isHomeShown && isSameSurface(surface, tab);
+        return (
+          <div
+            key={surfaceKey(tab)}
+            className={classes("absolute inset-0", !isShown && "[content-visibility:hidden]")}
+            inert={!isShown}
+          >
+            <HomeScreen surface={tab} />
+          </div>
+        );
+      })}
       {!isHomeShown && (
         <Unhomed
           surface={surface}

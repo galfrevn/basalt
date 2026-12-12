@@ -28,6 +28,13 @@
 - home has for you and following tabs, switched from the app with `<` and `>`; names, avatars,
   mentions and posts open inside the app, the browser stays one `o` away, and the last eight
   feeds are kept so going back is instant
+- home tells you when newer posts have arrived while you read further down: a floating
+  `N new posts` pill with their avatars waits at the top of the column, and clicking it or
+  pressing `.` returns you to the top without losing your place
+- each home tab keeps its own scroll position and selection, and the hidden site is asked for
+  newer posts while home is on screen so the pill stays current
+- the new posts notice survives filtering and stays visible until the reader reaches the top;
+  background refresh no longer interrupts loading more posts
 - search has a field reached from anywhere with `/`, top, latest, people and media tabs, a
   trending list before a query, person rows that open the profile and a three-column media grid
 - search media results support keyboard selection and continue loading across partial grid rows

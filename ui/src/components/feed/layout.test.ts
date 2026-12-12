@@ -31,9 +31,35 @@ describe("layout", () => {
 
   test("the span covers the viewport and the overscan on both sides", () => {
     const starts = startsOf(keys, new Map(), estimates);
-    expect(spanOf(starts, 200, 100, 0)).toEqual({ first: 2, last: 3, isNearEnd: false });
-    expect(spanOf(starts, 200, 100, 100)).toEqual({ first: 1, last: 4, isNearEnd: false });
-    expect(spanOf([0], 0, 100, 100)).toEqual({ first: 0, last: -1, isNearEnd: false });
+    expect(spanOf(starts, 200, 100, 0)).toEqual({
+      first: 2,
+      last: 3,
+      isNearEnd: false,
+      anchor: 2,
+      isAtTop: false,
+    });
+    expect(spanOf(starts, 200, 100, 100)).toEqual({
+      first: 1,
+      last: 4,
+      isNearEnd: false,
+      anchor: 2,
+      isAtTop: false,
+    });
+    expect(spanOf([0], 0, 100, 100)).toEqual({
+      first: 0,
+      last: -1,
+      isNearEnd: false,
+      anchor: 0,
+      isAtTop: true,
+    });
+  });
+
+  test("the anchor is the row under the viewport top and the top is the very start", () => {
+    const starts = startsOf(keys, new Map(), estimates);
+    expect(spanOf(starts, 0, 100, 0).anchor).toBe(0);
+    expect(spanOf(starts, 0, 100, 0).isAtTop).toBe(true);
+    expect(spanOf(starts, 1, 100, 0).isAtTop).toBe(false);
+    expect(spanOf(starts, 350, 100, 0).anchor).toBe(3);
   });
 
   test("the end is near once the overscan reaches past the last row", () => {
@@ -60,6 +86,14 @@ describe("layout", () => {
     layout.setItems(["new", ...keys], [80, ...estimates]);
     expect(layout.top).toBe(310);
     expect(layout.takeCorrectedTop()).toBe(310);
+    expect(layout.takeCorrectedTop()).toBeNull();
+  });
+
+  test("prepended rows appear immediately when the reader is at the top", () => {
+    const layout = createLayout(100, 0);
+    layout.setItems(keys, estimates);
+    layout.setItems(["new", ...keys], [80, ...estimates]);
+    expect(layout.top).toBe(0);
     expect(layout.takeCorrectedTop()).toBeNull();
   });
 
@@ -97,11 +131,18 @@ describe("layout", () => {
   test("the span changes identity only when its rows change", () => {
     const layout = createLayout(100, 0);
     layout.setItems(keys, estimates);
-    const before = layout.span;
-    layout.scrolled(10);
-    expect(layout.span).toBe(before);
     layout.scrolled(260);
+    const before = layout.span;
+    layout.scrolled(270);
+    expect(layout.span).toBe(before);
+    layout.scrolled(360);
     expect(layout.span).not.toBe(before);
-    expect(layout.span).toEqual({ first: 2, last: 3, isNearEnd: false });
+    expect(layout.span).toEqual({
+      first: 3,
+      last: 4,
+      isNearEnd: false,
+      anchor: 3,
+      isAtTop: false,
+    });
   });
 });

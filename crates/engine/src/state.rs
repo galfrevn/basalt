@@ -1,5 +1,7 @@
+use std::collections::HashSet;
 use std::iter;
 use std::path::PathBuf;
+use std::time::{Duration, Instant};
 
 use basalt_model::{
     Capture, Entry, Feed, FeedStatus, Location, Page, PostIdentifier, Session, Snapshot, Surface,
@@ -17,6 +19,9 @@ pub struct State {
     trends: Vec<Trend>,
     watch: Watch,
     generation: u64,
+    refresh_generation: u64,
+    pursuits: HashSet<u64>,
+    refresh_after: Option<Instant>,
     viewer: Option<String>,
     pub rules: Rules,
     pub preferences: PreferencesFile,
@@ -30,6 +35,9 @@ impl State {
             trends: Vec::new(),
             watch: Watch::default(),
             generation: 0,
+            refresh_generation: 0,
+            pursuits: HashSet::new(),
+            refresh_after: None,
             viewer: None,
             rules: Rules::new(),
             preferences: PreferencesFile::open(storage),
@@ -66,11 +74,13 @@ impl State {
     }
 
     pub fn open(&mut self, surface: Surface) {
+        if self.surface() != &surface {
+            self.refresh_generation += 1;
+        }
         self.feeds.open(surface);
     }
 
     pub fn receive(&mut self, capture: &Capture) -> Arrival {
-        self.session = Session::SignedIn;
         if !capture.trends.is_empty() {
             self.trends = capture.trends.clone();
             if capture.page == Page::default() {
@@ -112,7 +122,26 @@ impl State {
         }
         current.status = FeedStatus::LoadingMore;
         self.generation += 1;
+        self.pursuits.insert(self.generation);
         Some(self.generation)
+    }
+
+    pub fn refresh_generation(&self) -> u64 {
+        self.refresh_generation
+    }
+
+    pub fn can_refresh(&self, generation: u64, now: Instant) -> bool {
+        self.refresh_generation == generation
+            && self.session == Session::SignedIn
+            && matches!(self.surface(), Surface::Home { .. })
+            && self.pursuits.is_empty()
+            && self.refresh_after.is_none_or(|after| now >= after)
+    }
+
+    pub fn finish_pursuit(&mut self, generation: u64, now: Instant) {
+        if self.pursuits.remove(&generation) {
+            self.refresh_after = Some(now + Duration::from_secs(2));
+        }
     }
 
     pub fn is_loading_more(&self, generation: u64) -> bool {
@@ -167,7 +196,10 @@ impl State {
 
 #[cfg(test)]
 mod tests {
+    use std::cell::{Cell, RefCell};
+
     use super::*;
+    use crate::refresh::{self, Refresh};
     use crate::session::{ABANDONED, STEADY};
     use basalt_model::{
         Author, AuthorIdentifier, Counts, Cursor, Entry, EntryIdentifier, Fragment, Header,
@@ -272,12 +304,76 @@ mod tests {
 
     fn ready() -> State {
         let mut state = state();
+        for _ in 0..STEADY {
+            state.observe(Location::Timeline);
+        }
         state.receive(&page(&["1"], None));
         state
     }
 
     fn status(state: &State) -> FeedStatus {
         state.snapshot().feed.status
+    }
+
+    struct RefreshDouble {
+        state: RefCell<State>,
+        generation: u64,
+        scrolls: Cell<u32>,
+    }
+
+    impl Refresh for RefreshDouble {
+        fn is_signed_in(&self) -> bool {
+            self.state.borrow().session() == Session::SignedIn
+        }
+
+        fn is_home(&self) -> bool {
+            self.state
+                .borrow()
+                .can_refresh(self.generation, Instant::now())
+        }
+
+        fn is_visible(&self) -> bool {
+            true
+        }
+
+        fn scroll_to_top(&self) -> bool {
+            self.scrolls.set(self.scrolls.get() + 1);
+            true
+        }
+    }
+
+    #[test]
+    fn an_arrival_does_not_scroll_and_a_tick_during_pursuit_does_nothing() {
+        let mut state = ready();
+        let generation = state.refresh_generation();
+        state.begin_load_more().expect("a request");
+        let double = RefreshDouble {
+            state: RefCell::new(state),
+            generation,
+            scrolls: Cell::new(0),
+        };
+        assert!(!refresh::refresh(&double));
+        double
+            .state
+            .borrow_mut()
+            .receive(&page(&["2"], Some("bottom-after-1")));
+        assert_eq!(double.scrolls.get(), 0);
+        assert!(!refresh::refresh(&double));
+        assert_eq!(double.scrolls.get(), 0);
+    }
+
+    #[test]
+    fn a_tick_for_the_old_tab_does_not_scroll_after_a_switch() {
+        let state = ready();
+        let generation = state.refresh_generation();
+        let double = RefreshDouble {
+            state: RefCell::new(state),
+            generation,
+            scrolls: Cell::new(0),
+        };
+        double.state.borrow_mut().open(following());
+        assert!(!refresh::refresh(&double));
+        assert_eq!(double.scrolls.get(), 0);
     }
 
     #[test]
@@ -410,13 +506,38 @@ mod tests {
     }
 
     #[test]
-    fn the_first_page_makes_the_feed_ready_and_the_session_signed_in() {
+    fn the_first_page_makes_the_feed_ready_without_changing_the_session() {
         let mut state = state();
         state.receive(&page(&["1"], None));
         let snapshot = state.snapshot();
-        assert_eq!(snapshot.session, Session::SignedIn);
+        assert_eq!(snapshot.session, Session::Starting);
         assert_eq!(snapshot.feed.status, FeedStatus::Ready);
         assert_eq!(snapshot.feed.entries.len(), 1);
+    }
+
+    #[test]
+    fn refresh_waits_for_the_pursuit_and_its_settle_time() {
+        let mut state = ready();
+        let now = std::time::Instant::now();
+        let tick = state.refresh_generation();
+        let pursuit = state.begin_load_more().expect("a request");
+        assert!(!state.can_refresh(tick, now));
+        state.receive(&page(&["2"], Some("bottom-after-1")));
+        assert!(!state.can_refresh(tick, now));
+        state.finish_pursuit(pursuit, now);
+        assert!(!state.can_refresh(tick, now + std::time::Duration::from_secs(1)));
+        assert!(state.can_refresh(tick, now + std::time::Duration::from_secs(2)));
+    }
+
+    #[test]
+    fn switching_tabs_cancels_an_old_refresh_even_after_returning() {
+        let mut state = ready();
+        let tick = state.refresh_generation();
+        state.open(following());
+        assert!(!state.can_refresh(tick, std::time::Instant::now()));
+        state.open(Surface::default());
+        assert!(!state.can_refresh(tick, std::time::Instant::now()));
+        assert!(state.can_refresh(state.refresh_generation(), std::time::Instant::now()));
     }
 
     #[test]

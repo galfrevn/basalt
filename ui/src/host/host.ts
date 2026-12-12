@@ -10,11 +10,12 @@ import type {
   Surface,
   Theme,
 } from "@basalt/sdk";
-import { isSameSurface, shownSurface } from "@basalt/sdk";
+import { isSameSurface, shownSurface, surfaceKey } from "@basalt/sdk";
 
 import { createCommands, type ListedCommand } from "./commands";
 import { applyTheme } from "./document";
 import { createNavigation } from "./navigation";
+import { createNotices, type Notices } from "./notice";
 import { reconcile } from "./reconcile";
 import type { Report } from "./report";
 import { createScope } from "./scope";
@@ -35,9 +36,14 @@ export interface ApplicationHost {
     list(): readonly Theme[];
     apply(identifier: string): Promise<void>;
   };
-  readonly feed: Context["feed"];
+  readonly feed: Context["feed"] & {
+    readonly request: number;
+    subscribe(listener: Listener<number>): Disposable;
+  };
+  readonly notice: Notices;
   readonly selection: Context["selection"] & {
     subscribe(listener: Listener<EntryIdentifier | null>): Disposable;
+    forSurface(surface: Surface): EntryIdentifier | null;
   };
   readonly panels: Context["panels"] & {
     readonly open: Panel | null;
@@ -78,14 +84,30 @@ function clamp(position: number, length: number): number {
 
 export function createHost(transport: Transport, report: Report = () => {}): ApplicationHost {
   const snapshot = createStore<Snapshot>(initial);
-  const selection = createStore<EntryIdentifier | null>(null);
+  const selections = createStore<ReadonlyMap<string, EntryIdentifier | null>>(new Map());
+  const latest = createStore(0);
   const panel = createStore<Panel | null>(null);
   const failure = createStore<string | null>(null);
   const navigation = createNavigation(() => snapshot.value.viewer);
   const commands = createCommands(report);
   const themes = createThemes(report);
+  const notices = createNotices(() => ({
+    surface: snapshot.value.surface,
+    entries: snapshot.value.feed.entries,
+  }));
   const activePlugins = new Set<string>();
   let opened: Surface | null = null;
+
+  const selected = () => selections.value.get(surfaceKey(snapshot.value.surface)) ?? null;
+  const chooseSelection = (value: EntryIdentifier | null) => {
+    const next = new Map(selections.value);
+    next.set(surfaceKey(snapshot.value.surface), value);
+    selections.set(next);
+  };
+  const publish = (next: Snapshot) => {
+    snapshot.set(reconcile(snapshot.value, next));
+    notices.sync();
+  };
 
   const attempt = async (action: () => Promise<void>, message: string) => {
     try {
@@ -170,25 +192,34 @@ export function createHost(transport: Transport, report: Report = () => {}): App
     feed: {
       loadMore: () => attempt(() => transport.loadMore(), "More posts could not be loaded."),
       browse: (post) => attempt(() => transport.browse(post), "The post could not be opened."),
+      toTop() {
+        latest.set(latest.value + 1);
+      },
+      get request() {
+        return latest.value;
+      },
+      subscribe: latest.subscribe,
     },
+    notice: notices,
     links: {
       open: (address) =>
         attempt(() => transport.openLink(address), "The link could not be opened."),
     },
     selection: {
       get current() {
-        return selection.value;
+        return selected();
       },
-      set: selection.set,
-      subscribe: selection.subscribe,
+      set: chooseSelection,
+      subscribe: (listener) => selections.subscribe(() => listener(selected())),
+      forSurface: (surface) => selections.value.get(surfaceKey(surface)) ?? null,
       move(offset) {
         const entries = snapshot.value.feed.entries;
         if (entries.length === 0) return;
-        const current = entries.findIndex((entry) => entry.identifier === selection.value);
+        const current = entries.findIndex((entry) => entry.identifier === selected());
         const origin = offset < 0 ? entries.length : -1;
         const target = entries[clamp((current < 0 ? origin : current) + offset, entries.length)];
         if (!target) return;
-        selection.set(target.identifier);
+        chooseSelection(target.identifier);
       },
     },
     panels: {
@@ -225,10 +256,10 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       await attempt(async () => {
         await transport.listen((next) => {
           received = true;
-          snapshot.set(reconcile(snapshot.value, next));
+          publish(next);
         });
         const first = await transport.snapshot();
-        if (!received) snapshot.set(reconcile(snapshot.value, first));
+        if (!received) publish(first);
       }, "Basalt could not reach its core. Restart the app.");
       openShown();
     },
