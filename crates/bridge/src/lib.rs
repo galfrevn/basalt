@@ -128,6 +128,13 @@ mod tests {
             Ok((identifier.0 == "42").then(|| super::Response::Post(Box::new(post()))))
         }
 
+        fn thread(
+            &self,
+            identifier: &basalt_model::PostIdentifier,
+        ) -> Result<Option<super::Response>, super::SignedOut> {
+            Ok((identifier.0 == "42").then(|| super::Response::Thread(vec![post(), post()])))
+        }
+
         fn surfaces(&self) -> Result<super::Response, super::SignedOut> {
             Ok(super::Response::Surfaces(vec![super::Summary {
                 surface: super::Surface::Bookmarks,
@@ -269,8 +276,14 @@ mod tests {
                 String::from("[{\"surface\":\"bookmarks\",\"count\":1,\"updatedAt\":1}]")
             )
         );
+        let thread = call("/v1/thread/42");
+        assert_eq!(thread.0, 200);
+        assert!(thread.1.starts_with("[{\"identifier\":\"42\""));
+        assert_eq!(thread.1.matches("\"identifier\":\"42\"").count(), 2);
         assert_eq!(call("/v1/feed?surface=unknown").0, 404);
         assert_eq!(call("/v1/post/missing").0, 404);
+        assert_eq!(call("/v1/thread/missing").0, 404);
+        assert_eq!(call("/v1/thread/").0, 404);
         assert_eq!(
             super::request("POST", "/v1/surfaces", &headers, 1234, "secret", &cache).0,
             405
@@ -290,6 +303,12 @@ mod tests {
             ) -> Result<Option<super::Response>, super::SignedOut> {
                 Err(super::SignedOut)
             }
+            fn thread(
+                &self,
+                _: &basalt_model::PostIdentifier,
+            ) -> Result<Option<super::Response>, super::SignedOut> {
+                Err(super::SignedOut)
+            }
             fn surfaces(&self) -> Result<super::Response, super::SignedOut> {
                 Err(super::SignedOut)
             }
@@ -298,7 +317,12 @@ mod tests {
             ("Host", "localhost:1234"),
             ("Authorization", "Bearer secret"),
         ];
-        for path in ["/v1/surfaces", "/v1/feed?surface=bookmarks", "/v1/post/42"] {
+        for path in [
+            "/v1/surfaces",
+            "/v1/feed?surface=bookmarks",
+            "/v1/post/42",
+            "/v1/thread/42",
+        ] {
             let response = super::request("GET", path, &headers, 1234, "secret", &SignedOut);
             assert_eq!(response.0, 503);
             assert!(!response.1.contains("sensitive"));

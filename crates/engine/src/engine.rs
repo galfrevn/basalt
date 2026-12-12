@@ -215,6 +215,17 @@ impl<S: Site, R: Runtime> Engine<S, R> {
         Ok(state.cached_post(identifier))
     }
 
+    pub fn cached_thread(
+        &self,
+        identifier: &PostIdentifier,
+    ) -> Result<Option<Vec<basalt_model::Post>>, EngineError> {
+        let state = self.shared.state();
+        if state.session() != Session::SignedIn {
+            return Err(EngineError::SignedOut);
+        }
+        Ok(state.cached_thread(identifier))
+    }
+
     pub fn cached_feed_metadata(
         &self,
         surface: &Surface,

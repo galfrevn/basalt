@@ -84,6 +84,12 @@ mod tests {
         ) -> Result<Option<basalt_bridge::Response>, basalt_bridge::SignedOut> {
             Ok(None)
         }
+        fn thread(
+            &self,
+            _: &basalt_model::PostIdentifier,
+        ) -> Result<Option<basalt_bridge::Response>, basalt_bridge::SignedOut> {
+            Ok(None)
+        }
         fn surfaces(&self) -> Result<basalt_bridge::Response, basalt_bridge::SignedOut> {
             Ok(basalt_bridge::Response::Surfaces(vec![]))
         }

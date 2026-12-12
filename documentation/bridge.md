@@ -14,11 +14,15 @@ Set `BRIDGE_TOKEN` in your shell to the token copied from Settings before runnin
 curl -H "Authorization: Bearer $BRIDGE_TOKEN" 'http://127.0.0.1:4747/v1/surfaces'
 curl -H "Authorization: Bearer $BRIDGE_TOKEN" 'http://127.0.0.1:4747/v1/feed?surface=home-for-you'
 curl -H "Authorization: Bearer $BRIDGE_TOKEN" 'http://127.0.0.1:4747/v1/post/42'
+curl -H "Authorization: Bearer $BRIDGE_TOKEN" 'http://127.0.0.1:4747/v1/thread/42'
 ```
 
 Feeds are `home-for-you`, `home-following`, `bookmarks` and `notifications`. An uncached feed or
 post returns 404. A cached feed is a JSON array; a post is an object, or an array in reading order
-when its conversation is cached: ancestors first, then the requested post, then replies.
+when its conversation is cached: ancestors first, then the requested post, then replies. A thread
+is an array of the posts that the author wrote around the requested post, in reading order. It
+needs at least two connected posts by the author in a cached conversation, and returns 404
+otherwise.
 Post fields follow [export.md](export.md). Filtered posts are
 excluded. Surfaces reports the count of visible cached posts and `updatedAt`, in seconds since the
 unix epoch. Cached data is transient and can disappear when a surface is evicted or a session ends.
