@@ -9,7 +9,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useState } from "react";
-import { Tooltip } from "@/components/arc/tooltip/tooltip";
+import { LazyTooltip } from "@/components/tooltip";
 import { useHost, useSnapshotValue } from "@/host/context";
 import { classes } from "@/styles/classes";
 import { stroke } from "@/styles/icons";
@@ -32,6 +32,7 @@ type Control = {
 };
 
 const iconClass = "size-icon-action";
+const wholeNumber = new Intl.NumberFormat("en-US");
 const transition = "transition-colors ease-standard motion-reduce:transition-none";
 
 function usePop(isActive: boolean): boolean {
@@ -41,7 +42,7 @@ function usePop(isActive: boolean): boolean {
 }
 
 function spoken(value: number, singular: string, plural: string): string {
-  return `${value.toLocaleString("en-US")} ${value === 1 ? singular : plural}`;
+  return `${wholeNumber.format(value)} ${value === 1 ? singular : plural}`;
 }
 
 function ActionButton({ control, isPending }: { control: Control; isPending: boolean }) {
@@ -181,7 +182,7 @@ export function PostActions({ post, hasCounts = true }: { post: Post; hasCounts?
           </span>
         )}
       </div>
-      <Tooltip content="Open in browser">
+      <LazyTooltip content="Open in browser">
         <button
           className={classes(
             "-mr-action-inset grid size-action shrink-0 cursor-pointer place-items-center rounded-pill text-secondary hover:bg-tone-sky-subtle hover:text-tone-sky",
@@ -196,7 +197,7 @@ export function PostActions({ post, hasCounts = true }: { post: Post; hasCounts?
         >
           <Share className={iconClass} strokeWidth={stroke.regular} aria-hidden="true" />
         </button>
-      </Tooltip>
+      </LazyTooltip>
     </div>
   );
 }

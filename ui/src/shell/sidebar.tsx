@@ -15,7 +15,7 @@ import {
 import { LayoutGroup } from "motion/react";
 import { SlotText } from "@/components/arc/slot-text/slot-text";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
-import { useFeed, useHost, useLayout, usePanel, useRoute } from "@/host/context";
+import { useHost, useLayout, usePanel, useRoute, useSnapshotValue } from "@/host/context";
 import { Hint, Row } from "./row";
 
 const places: readonly { destination: Destination; title: string; icon: LucideIcon }[] = [
@@ -84,10 +84,9 @@ function SettingsRow() {
 
 function FilteredRow() {
   const host = useHost();
-  const { filtered } = useFeed();
+  const count = useSnapshotValue((snapshot) => snapshot.feed.filtered.length);
   const isOpen = usePanel() === "filtered";
   const shortcut = useShortcut("panel.filtered");
-  const count = filtered.length;
   return (
     <Tooltip content={<Hint label="Filtered posts" shortcut={shortcut} />} side="right">
       <Row

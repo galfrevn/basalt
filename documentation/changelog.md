@@ -6,6 +6,8 @@
 - secondary and muted text reach a contrast of at least 4.5:1 on every surface of every theme
 - voiceover announces new home posts once, reads loading states, filtered counts and image
   descriptions, and tells whether the filtered panel is open
+- scrolling any feed drops fewer frames: rows further down mount between frames, tooltips in rows
+  load when first pointed at or focused, and tabs no longer redraw while a page loads
 - focus mode keeps post actions subtly visible without changing row height
 - focus mode centers reading and quiets navigation and post actions, with a shortcut and layout setting
 - restore the exact home feed row, including a repost of a post also shown separately

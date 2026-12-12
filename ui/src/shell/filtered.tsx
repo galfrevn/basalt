@@ -61,6 +61,8 @@ function Thumbnail({ entry }: { entry: PostEntry }) {
         className="size-full object-cover"
         src={media.kind === "photo" ? media.source : media.poster}
         alt=""
+        decoding="async"
+        loading="lazy"
       />
       {media.kind === "video" && (
         <span className="absolute inset-0 m-auto grid size-space-6 place-items-center rounded-pill bg-surface text-foreground">

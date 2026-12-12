@@ -10,7 +10,7 @@ import { Component, lazy, memo, Suspense, useEffect, useState, type ReactNode } 
 import { Button } from "@/components/arc/button/button";
 import { EmptyState } from "@/components/arc/empty-state/empty-state";
 import { Spinner } from "@/components/spinner";
-import { useFeed, useRoute, useSnapshotValue } from "@/host/context";
+import { useRoute, useSnapshotValue } from "@/host/context";
 import { HomeScreen } from "@/screens/home";
 import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
@@ -153,10 +153,13 @@ function Unhomed({
 export const Screens = memo(function Screens() {
   const route = useRoute();
   const surface = shownSurface(route);
-  const feed = useFeed();
-  const feedSurface = useSnapshotValue((snapshot) => snapshot.surface);
   const isHomeShown = surface?.kind === "home";
-  const isHomeReady = isHomeShown && isSameSurface(surface, feedSurface) && feed.status === "ready";
+  const isHomeReady = useSnapshotValue(
+    (snapshot) =>
+      surface?.kind === "home" &&
+      isSameSurface(surface, snapshot.surface) &&
+      snapshot.feed.status === "ready",
+  );
   const [screens, setScreens] = useState(createScreens);
   const [hasRenderedHome, setHasRenderedHome] = useState(false);
   useEffect(() => {

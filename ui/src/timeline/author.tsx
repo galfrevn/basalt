@@ -1,7 +1,7 @@
 import type { Author } from "@basalt/sdk";
 import { BadgeCheck } from "lucide-react";
 import { Avatar } from "@/components/arc/avatar/avatar";
-import { Tooltip } from "@/components/arc/tooltip/tooltip";
+import { LazyTooltip } from "@/components/tooltip";
 import { useHost } from "@/host/context";
 import { classes } from "@/styles/classes";
 import { stroke } from "@/styles/icons";
@@ -63,7 +63,7 @@ export function Byline({ author, createdAt }: { author: Author; createdAt: strin
           <span className="shrink-0 text-secondary" aria-hidden="true">
             ·
           </span>
-          <Tooltip content={fullTime(createdAt)}>
+          <LazyTooltip content={fullTime(createdAt)}>
             <time
               className="shrink-0 cursor-default text-secondary"
               dateTime={createdAt}
@@ -71,7 +71,7 @@ export function Byline({ author, createdAt }: { author: Author; createdAt: strin
             >
               {created}
             </time>
-          </Tooltip>
+          </LazyTooltip>
         </>
       )}
     </div>
