@@ -16,6 +16,7 @@ import { definePlugin, type Disposable } from "@basalt/sdk";
 export const spoilers = definePlugin({
   identifier: "spoilers",
   title: "Spoilers",
+  description: "Hide posts that mention spoilers.",
   setup(context) {
     let hidden: Disposable | null = null;
     context.commands.register({
@@ -43,7 +44,13 @@ export const plugins: readonly Plugin[] = [navigation, appearance, panels, spoil
 ```
 
 It runs at the next start, and its command appears in the shortcuts dialog (`?`) in the order of
-that list.
+that list. The title and short `description` appear in Settings under Plugins.
+
+Readers can turn optional plugins off and on in Settings. Turning one off immediately stops it
+and disposes its commands, themes, filter words and listeners; turning it back on runs `setup`
+again. Disabled identifiers are saved with the reader's preferences and are not started on the
+next launch. Set `isRequired: true` only for a plugin essential to the app: its switch is disabled
+and the host keeps it enabled, even if its identifier appears in saved disabled plugins.
 
 ## Keys
 
@@ -77,28 +84,28 @@ Shortcuts do not run while the reader types in a field.
 
 ## Reference
 
-| Member                                       | What it does                                                    |
-| -------------------------------------------- | --------------------------------------------------------------- |
-| `definePlugin({ identifier, title, setup })` | declares a plugin; `title` is the default group of its commands |
-| `context.snapshot`                           | the session, the feed with its filtered posts, the preferences  |
-| `context.subscribe(listener)`                | calls `listener` with every new snapshot                        |
-| `context.commands.register(command)`         | adds `{ identifier, title, group?, keys?, run }`                |
-| `context.themes.register(theme)`             | adds `{ identifier, title, appearance, tokens? }`               |
-| `context.themes.apply(identifier)`           | switches to a theme and saves the choice                        |
-| `context.themes.current`                     | the theme in use, when it is registered                         |
-| `context.filter.contribute(words)`           | hides posts with any of the words; the reason shows the word    |
-| `context.feed.loadMore()`                    | loads the next posts                                            |
-| `context.feed.browse(post)`                  | opens a post in the browser                                     |
-| `context.selection.current`                  | the selected entry, or `null`                                   |
-| `context.selection.move(offset)`             | moves the selection by `offset` entries                         |
-| `context.selection.set(entry)`               | selects an entry, or clears with `null`                         |
-| `context.panels.toggle(panel)`               | opens or closes `"filtered"`, `"shortcuts"` or `"settings"`     |
-| `context.navigation.current`                 | the destination, its surface and the surfaces stacked on it     |
-| `context.navigation.go(destination)`         | shows a destination, such as `"home"` or `"search"`             |
-| `context.navigation.open(surface)`           | stacks a surface, such as a profile or a post, on the current   |
-| `context.navigation.select(surface)`         | replaces the surface shown, such as another tab, without a step |
-| `context.navigation.back()`                  | returns from the last stacked surface                           |
-| `context.layout.update(change)`              | changes the sidebar, column width, density or context panel     |
+| Member                                                                | What it does                                                                                                 |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `definePlugin({ identifier, title, description, isRequired, setup })` | declares a plugin; `title` is the default group of its commands; `description` and `isRequired` are optional |
+| `context.snapshot`                                                    | the session, the feed with its filtered posts, the preferences                                               |
+| `context.subscribe(listener)`                                         | calls `listener` with every new snapshot                                                                     |
+| `context.commands.register(command)`                                  | adds `{ identifier, title, group?, keys?, run }`                                                             |
+| `context.themes.register(theme)`                                      | adds `{ identifier, title, appearance, tokens? }`                                                            |
+| `context.themes.apply(identifier)`                                    | switches to a theme and saves the choice                                                                     |
+| `context.themes.current`                                              | the theme in use, when it is registered                                                                      |
+| `context.filter.contribute(words)`                                    | hides posts with any of the words; the reason shows the word                                                 |
+| `context.feed.loadMore()`                                             | loads the next posts                                                                                         |
+| `context.feed.browse(post)`                                           | opens a post in the browser                                                                                  |
+| `context.selection.current`                                           | the selected entry, or `null`                                                                                |
+| `context.selection.move(offset)`                                      | moves the selection by `offset` entries                                                                      |
+| `context.selection.set(entry)`                                        | selects an entry, or clears with `null`                                                                      |
+| `context.panels.toggle(panel)`                                        | opens or closes `"filtered"`, `"shortcuts"` or `"settings"`                                                  |
+| `context.navigation.current`                                          | the destination, its surface and the surfaces stacked on it                                                  |
+| `context.navigation.go(destination)`                                  | shows a destination, such as `"home"` or `"search"`                                                          |
+| `context.navigation.open(surface)`                                    | stacks a surface, such as a profile or a post, on the current                                                |
+| `context.navigation.select(surface)`                                  | replaces the surface shown, such as another tab, without a step                                              |
+| `context.navigation.back()`                                           | returns from the last stacked surface                                                                        |
+| `context.layout.update(change)`                                       | changes the sidebar, column width, density or context panel                                                  |
 
 `register`, `contribute` and `subscribe` return a `Disposable`. The types live in `sdk/src`; the
 model types are generated from the Rust model by `bun run generate`.
