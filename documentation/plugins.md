@@ -82,6 +82,15 @@ Shortcuts do not run while the reader types in a field.
 - Start actions from commands, which run on a key the reader pressed. A snapshot listener should
   only read.
 
+## The assistant
+
+The built-in Assistant plugin is off by default. Once a reader turns it on and chooses a provider
+in Settings, any plugin can start one of its tasks from a command: `explain`, `summarize` and
+`translate` take a `post`, and `missed` takes a home `tab`. The answer streams into the context
+panel, where Escape stops it. The core decides which posts are sent and asks the reader once
+before anything goes to a remote provider; see
+[decisions/assistant.md](decisions/assistant.md).
+
 ## Reference
 
 | Member                                                                | What it does                                                                                                 |
@@ -105,6 +114,7 @@ Shortcuts do not run while the reader types in a field.
 | `context.inspector.toggle()`                                          | opens or closes the inspector for the selected post when the plugin is enabled                               |
 | `context.links.toggle()`                                              | reads the selected post's web link inside the app, or closes the article when it is open                     |
 | `context.links.copy()`                                                | copies the open linked article as markdown with its source                                                   |
+| `context.assistant.run(task)`                                         | starts an assistant task, such as `{ kind: "missed", tab: "forYou" }`, when the Assistant plugin is enabled  |
 | `context.selection.current`                                           | the selected entry, or `null`                                                                                |
 | `context.selection.move(offset)`                                      | moves the selection by `offset` entries                                                                      |
 | `context.selection.set(entry)`                                        | selects an entry, or clears with `null`                                                                      |

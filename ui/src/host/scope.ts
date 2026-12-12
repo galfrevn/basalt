@@ -170,6 +170,12 @@ export function createScope(plugin: Plugin, services: Services): Scope {
           await host.links.copy();
       },
     },
+    assistant: {
+      run: (task) => {
+        if (!isStopped && !host.snapshot.preferences.disabledPlugins.includes("assistant"))
+          void host.assistant.run(task);
+      },
+    },
     hover: {
       start: () => (isStopped ? inactive() : track(host.hover.start())),
     },

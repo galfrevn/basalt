@@ -36,6 +36,7 @@ export default {
         "documentation",
         "repo",
         "ci",
+        "assistant",
       ],
     ],
     "scope-empty": [2, "never"],

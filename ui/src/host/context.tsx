@@ -13,6 +13,7 @@ import type {
 import { isSameSurface } from "@basalt/sdk";
 import { createContext, useContext, useState, useSyncExternalStore, type ReactNode } from "react";
 
+import type { AssistantView } from "./assistant";
 import type { ApplicationHost } from "./host";
 import type { Hovercard } from "./hover";
 import type { LinkedArticle } from "./linked";
@@ -154,6 +155,11 @@ export function useLinked(): LinkedArticle | null {
 export function useIsLinkShown(): boolean {
   const { links } = useHost();
   return useObserved(links.subscribe, () => links.current !== null);
+}
+
+export function useAssistant(): AssistantView {
+  const { assistant } = useHost();
+  return useObserved(assistant.subscribe, () => assistant.current);
 }
 
 export function useHovercard(): Hovercard | null {

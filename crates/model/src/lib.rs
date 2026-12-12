@@ -2,6 +2,7 @@
 
 mod action;
 mod article;
+mod assistant;
 mod author;
 mod block;
 mod cached;
@@ -48,6 +49,7 @@ mod width;
 
 pub use action::{Action, ActionKind};
 pub use article::Article;
+pub use assistant::{AssistantEvent, AssistantFailure, AssistantSettings, AssistantTask, Provider};
 pub use author::{Author, AuthorIdentifier};
 pub use block::Block;
 pub use cached::CachedPost;

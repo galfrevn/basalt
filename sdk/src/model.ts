@@ -1,5 +1,9 @@
 export type { Action } from "./generated/Action";
 export type { Article } from "./generated/Article";
+export type { AssistantEvent } from "./generated/AssistantEvent";
+export type { AssistantFailure } from "./generated/AssistantFailure";
+export type { AssistantSettings } from "./generated/AssistantSettings";
+export type { AssistantTask } from "./generated/AssistantTask";
 export type { Author } from "./generated/Author";
 export type { AuthorIdentifier } from "./generated/AuthorIdentifier";
 export type { Block } from "./generated/Block";
@@ -41,6 +45,7 @@ export type { PostIdentifier } from "./generated/PostIdentifier";
 export type { Preferences } from "./generated/Preferences";
 export type { ProfileTab } from "./generated/ProfileTab";
 export type { Profile } from "./generated/Profile";
+export type { Provider } from "./generated/Provider";
 export type { Reason } from "./generated/Reason";
 export type { SearchTab } from "./generated/SearchTab";
 export type { Session } from "./generated/Session";

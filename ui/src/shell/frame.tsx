@@ -4,7 +4,7 @@ import { lazy, Suspense, useState, type ReactNode } from "react";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
 import { CoveredContext } from "@/components/feed/scroller";
 import { Spinner } from "@/components/spinner";
-import { useHost, useInspector, useIsLinkShown, useLayout } from "@/host/context";
+import { useAssistant, useHost, useInspector, useIsLinkShown, useLayout } from "@/host/context";
 import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
 import { Aside } from "./aside";
@@ -30,6 +30,7 @@ function ContextToggle({ isOpen }: { isOpen: boolean }) {
           aria-controls="context"
           onClick={() => {
             if (host.inspector.isOpen) host.inspector.close();
+            if (host.assistant.current.phase !== "closed") void host.assistant.close();
             if (host.snapshot.preferences.layout.isContextOpen || !isOpen)
               void host.layout.update({ isContextOpen: !isOpen });
           }}
@@ -93,7 +94,8 @@ function Covered({ children }: { children: ReactNode }) {
 export function Frame() {
   const { isContextOpen, isFocusMode } = useLayout();
   const isInspecting = useInspector();
-  const isAsideOpen = (isContextOpen || isInspecting) && !isFocusMode;
+  const isAssisting = useAssistant().phase !== "closed";
+  const isAsideOpen = ((isContextOpen || isInspecting) && !isFocusMode) || isAssisting;
   const { region, offset } = useGlide();
   return (
     <div className="relative flex h-full min-h-0">

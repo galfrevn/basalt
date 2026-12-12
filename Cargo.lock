@@ -235,6 +235,7 @@ name = "basalt-app"
 version = "0.1.0"
 dependencies = [
  "basalt-article",
+ "basalt-assistant",
  "basalt-bridge",
  "basalt-contract",
  "basalt-engine",
@@ -257,6 +258,21 @@ dependencies = [
  "thiserror 2.0.21",
  "time",
  "ureq",
+ "url",
+]
+
+[[package]]
+name = "basalt-assistant"
+version = "0.1.0"
+dependencies = [
+ "basalt-model",
+ "httparse",
+ "log",
+ "native-tls",
+ "security-framework",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
  "url",
 ]
 
