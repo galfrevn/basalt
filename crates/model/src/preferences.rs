@@ -52,7 +52,7 @@ impl Default for Preferences {
 }
 
 fn default_disabled_plugins() -> Vec<String> {
-    vec![String::from("bridge")]
+    vec![String::from("bridge"), String::from("inspector")]
 }
 
 fn default_accent() -> String {
@@ -72,11 +72,11 @@ mod tests {
     use super::Preferences;
 
     #[test]
-    fn new_preferences_use_the_standard_appearance_and_disable_the_bridge() {
+    fn new_preferences_use_the_standard_appearance_and_disable_developer_plugins() {
         let preferences = Preferences::default();
         assert_eq!(preferences.accent, "blue");
         assert_eq!(preferences.font, "system");
         assert_eq!(preferences.text_size, "medium");
-        assert_eq!(preferences.disabled_plugins, ["bridge"]);
+        assert_eq!(preferences.disabled_plugins, ["bridge", "inspector"]);
     }
 }

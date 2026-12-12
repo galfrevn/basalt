@@ -87,6 +87,11 @@ export interface ApplicationHost {
     copy(): Promise<void>;
     subscribe(listener: Listener<boolean>): Disposable;
   };
+  readonly inspector: Context["inspector"] & {
+    readonly isOpen: boolean;
+    close(): void;
+    subscribe(listener: Listener<boolean>): Disposable;
+  };
   readonly bridge: NonNullable<Context["bridge"]> & { settled(): Promise<void> };
   readonly copied: Store<boolean>;
   readonly appearance: {
@@ -123,7 +128,7 @@ const initial: Snapshot = {
     accent: "blue",
     font: "system",
     textSize: "medium",
-    disabledPlugins: ["bridge"],
+    disabledPlugins: ["bridge", "inspector"],
     hiddenPosts: [],
     mutedHandles: [],
     forYouPosition: null,
@@ -160,6 +165,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
   const panel = createStore<Panel | null>(null);
   const palette = createStore(false);
   const reader = createStore(false);
+  const inspector = createStore(false);
   const failure = createStore<string | null>(null);
   const pendingKeys = createStore<string | null>(null);
   const media = createStore<{ items: Media[]; position: number; revision: number } | null>(null);
@@ -201,6 +207,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
     }
     next = { ...next, preferences: { ...next.preferences, disabledPlugins: [...disabledPlugins] } };
     if (!next.thread || disabledPlugins.has("reader")) reader.set(false);
+    if (disabledPlugins.has("inspector")) inspector.set(false);
     if (typeof document !== "undefined") {
       document.documentElement.dataset.accent = next.preferences.accent;
       document.documentElement.dataset.font = next.preferences.font;
@@ -300,6 +307,22 @@ export function createHost(transport: Transport, report: Report = () => {}): App
     failure,
     pendingKeys,
     copied,
+    inspector: {
+      get isOpen() {
+        return inspector.value;
+      },
+      subscribe: inspector.subscribe,
+      close: () => inspector.set(false),
+      toggle: () => {
+        if (inspector.value) inspector.set(false);
+        else if (
+          snapshot.value.feed.entries.some(
+            (entry) => entry.identifier === selected() && entry.kind === "post",
+          )
+        )
+          inspector.set(true);
+      },
+    },
     reader: {
       get isOpen() {
         return reader.value;
@@ -575,6 +598,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
         }
         if (!isEnabled) {
           if (identifier === "reader") reader.set(false);
+          if (identifier === "inspector") inspector.set(false);
           const currentTheme = themes.find(preferences.theme);
           record.activation?.dispose();
           delete record.activation;

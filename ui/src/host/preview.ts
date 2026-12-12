@@ -340,7 +340,35 @@ export function createPreview(
       if (entry?.kind === "post" && typeof window !== "undefined")
         window.open(entry.post.permalink, "_blank", "noopener,noreferrer");
     },
-    export: async () => "Preview output",
+    export: async (identifiers, format) => {
+      if (format !== "json") return "Preview output";
+      const posts = identifiers.map((identifier) => {
+        const entry = [
+          ...current.feed.entries,
+          ...current.feed.filtered.map((item) => item.entry),
+        ].find((item) => item.kind === "post" && item.post.identifier === identifier);
+        if (!entry || entry.kind !== "post") throw new Error("Post unavailable");
+        const post = entry.post;
+        return {
+          identifier: post.identifier,
+          author: { name: post.author.name, handle: post.author.handle },
+          text: post.text
+            .map((fragment) => {
+              if (fragment.kind === "link") return fragment.label;
+              if (fragment.kind === "mention") return `@${fragment.handle.replace(/^@+/, "")}`;
+              if (fragment.kind === "tag") return `#${fragment.label.replace(/^#+/, "")}`;
+              return fragment.text;
+            })
+            .join(""),
+          createdAt: post.createdAt,
+          counts: post.counts,
+          mediaUrls: post.media.map((media) => media.source),
+          links: post.text.flatMap((fragment) => ("target" in fragment ? [fragment.target] : [])),
+          quotedIdentifier: post.quote?.identifier ?? null,
+        };
+      });
+      return JSON.stringify(posts.length === 1 ? posts[0] : posts, null, 2);
+    },
     exportThread: async () => "Preview output",
     openLink: async (address) => {
       window.open(address, "_blank", "noopener,noreferrer");

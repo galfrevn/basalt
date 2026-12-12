@@ -34,6 +34,11 @@ falls back to the link when the image host does not permit copying.
 The command palette can copy the loaded conversation as markdown. The JSON fields are described in
 [export.md](export.md).
 
+Developers can enable the Inspector plugin in Settings, then select a post and press `i` or choose
+Inspect post. The context panel shows the core's JSON export and post facts; its copy controls copy
+the export, identifiers or post address. The inspector follows selection and closes with `i` or Escape.
+The browser preview uses invented sample data. Language is shown as unknown when unavailable.
+
 The optional, off-by-default [local bridge](bridge.md) lets agents and scripts read already cached
 posts without navigating the site or performing actions.
 
@@ -65,6 +70,7 @@ Press `?` to open the shortcuts sheet and type immediately to filter its command
 | `Enter`                         | Open the selected post                                     |
 | `o`                             | Open the selected post in the browser                      |
 | `v`                             | Open the selected post's media                             |
+| `i`                             | Toggle the developer inspector when enabled                |
 | `c`                             | Copy the selected post link                                |
 | `Shift c`                       | Copy the selected post as markdown                         |
 | `Command Shift c`               | Copy the selected post as json, or the article as markdown |

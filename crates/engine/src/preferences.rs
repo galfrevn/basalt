@@ -122,6 +122,14 @@ fn read(path: &Path) -> Option<Preferences> {
             preferences.disabled_plugins.push(String::from("bridge"));
         }
     }
+    if stored.inspector_plugin_version.is_none()
+        && !preferences
+            .disabled_plugins
+            .iter()
+            .any(|identifier| identifier == "inspector")
+    {
+        preferences.disabled_plugins.push(String::from("inspector"));
+    }
     Some(preferences)
 }
 
@@ -134,6 +142,8 @@ struct StoredPreferences {
     is_bridge_enabled: Option<bool>,
     #[serde(default)]
     bridge_plugin_version: Option<u8>,
+    #[serde(default)]
+    inspector_plugin_version: Option<u8>,
 }
 
 fn write(path: &Path, preferences: &Preferences) -> io::Result<()> {
@@ -144,6 +154,7 @@ fn write(path: &Path, preferences: &Preferences) -> io::Result<()> {
         preferences: preferences.clone(),
         is_bridge_enabled: None,
         bridge_plugin_version: Some(1),
+        inspector_plugin_version: Some(1),
     })
     .map_err(io::Error::other)?;
     fs::write(path, content)
@@ -154,6 +165,29 @@ mod tests {
     use basalt_model::{Density, Width};
 
     use super::*;
+
+    #[test]
+    fn the_inspector_is_disabled_for_existing_preferences_until_enabled() {
+        let folder = tempfile::tempdir().unwrap();
+        fs::write(
+            folder.path().join("preferences.json"),
+            r#"{"theme":"dark","disabledPlugins":[],"bridgePluginVersion":1}"#,
+        )
+        .unwrap();
+        let mut file = PreferencesFile::open(folder.path().to_path_buf());
+        assert!(
+            file.current()
+                .disabled_plugins
+                .contains(&"inspector".into())
+        );
+        file.set_disabled_plugins(vec![]).unwrap();
+        assert!(
+            !PreferencesFile::open(folder.path().to_path_buf())
+                .current()
+                .disabled_plugins
+                .contains(&"inspector".into())
+        );
+    }
 
     fn folder(name: &str) -> PathBuf {
         let folder = std::env::temp_dir().join(format!("basalt-{name}-{}", std::process::id()));
@@ -398,14 +432,14 @@ mod tests {
     }
 
     #[test]
-    fn an_older_file_disables_only_the_bridge_plugin() {
+    fn an_older_file_disables_the_bridge_and_inspector_plugins() {
         let location = folder("older-plugins");
         fs::create_dir_all(&location).expect("the folder is created");
         fs::write(location.join("preferences.json"), r#"{ "theme": "light" }"#)
             .expect("the file is written");
         assert_eq!(
             PreferencesFile::open(location).current().disabled_plugins,
-            ["bridge"]
+            ["inspector", "bridge"]
         );
     }
 
@@ -415,7 +449,7 @@ mod tests {
         fs::create_dir_all(&location).unwrap();
         fs::write(location.join("preferences.json"), r#"{"theme":"light"}"#).unwrap();
         let mut file = PreferencesFile::open(location.clone());
-        assert_eq!(file.current().disabled_plugins, ["bridge"]);
+        assert_eq!(file.current().disabled_plugins, ["inspector", "bridge"]);
         file.set_disabled_plugins(vec![]).unwrap();
         assert!(
             PreferencesFile::open(location)
@@ -537,6 +571,6 @@ mod tests {
         assert_eq!(file.current().accent, "blue");
         assert_eq!(file.current().font, "system");
         assert_eq!(file.current().text_size, "medium");
-        assert_eq!(file.current().disabled_plugins, ["bridge"]);
+        assert_eq!(file.current().disabled_plugins, ["inspector", "bridge"]);
     }
 }

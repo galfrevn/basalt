@@ -6,6 +6,12 @@
 - restore the reading position separately for each home tab when its first page contains the post
 - mark where you left off when newer home posts arrive above the newest one you have seen
 - turn reading position restoration on or off in settings under layout
+- inspector controls retain keyboard focus without triggering reading shortcuts
+- inspector selection follows the current route instead of showing a previous feed
+- preview exports use the current feed's copy of a post
+- inspector json strings preserve repeated spaces
+- inspector facts omit unavailable language information
+- inspect a selected post's export and facts in an optional developer panel
 - article reading preserves conversation selection, follows the longest author thread, and uses the chosen column width
 - copy an article thread from the command palette or shortcut sheet, without acting on hidden conversation posts
 - read connected author threads as articles, with a keyboard shortcut and an optional reader plugin

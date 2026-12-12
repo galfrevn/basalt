@@ -1,7 +1,7 @@
 import { PanelRight } from "lucide-react";
 import { motion } from "motion/react";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
-import { useHost, useLayout } from "@/host/context";
+import { useHost, useInspector, useLayout } from "@/host/context";
 import { iconSize, stroke } from "@/styles/icons";
 import { Aside } from "./aside";
 import { useGlide } from "./glide";
@@ -24,7 +24,11 @@ function ContextToggle({ isOpen }: { isOpen: boolean }) {
           aria-label={label}
           aria-expanded={isOpen}
           aria-controls="context"
-          onClick={() => void host.layout.update({ isContextOpen: !isOpen })}
+          onClick={() => {
+            if (host.inspector.isOpen) host.inspector.close();
+            if (host.snapshot.preferences.layout.isContextOpen || !isOpen)
+              void host.layout.update({ isContextOpen: !isOpen });
+          }}
         >
           <PanelRight size={iconSize.small} strokeWidth={stroke.regular} aria-hidden="true" />
         </button>
@@ -35,6 +39,8 @@ function ContextToggle({ isOpen }: { isOpen: boolean }) {
 
 export function Frame() {
   const { isContextOpen } = useLayout();
+  const isInspecting = useInspector();
+  const isOpen = isContextOpen || isInspecting;
   const { region, offset } = useGlide();
   return (
     <div className="relative flex h-full min-h-0">
@@ -47,9 +53,9 @@ export function Frame() {
         <Screens />
         <Toast />
       </motion.div>
-      {isContextOpen && <div className="w-aside shrink-0" />}
-      <Aside isOpen={isContextOpen} />
-      <ContextToggle isOpen={isContextOpen} />
+      {isOpen && <div className="w-aside shrink-0" />}
+      <Aside isOpen={isOpen} />
+      <ContextToggle isOpen={isOpen} />
     </div>
   );
 }

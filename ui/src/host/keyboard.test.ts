@@ -56,6 +56,77 @@ function recording() {
 }
 
 describe("keyboard", () => {
+  test("inspector controls keep their keys instead of running global shortcuts", () => {
+    const previous = globalThis.HTMLElement;
+    class InspectorControl {
+      isContentEditable = false;
+      constructor(readonly kind: "summary" | "button") {}
+      closest(selector: string) {
+        return selector.includes("Post inspector") && selector.includes(this.kind) ? this : null;
+      }
+    }
+    Object.defineProperty(globalThis, "HTMLElement", {
+      configurable: true,
+      value: InspectorControl,
+    });
+    try {
+      const { host, runs, target, keyboard } = recording();
+      host.activate([
+        definePlugin({
+          identifier: "activation",
+          title: "Activation",
+          setup(context) {
+            context.commands.register({
+              identifier: "activation.enter",
+              title: "Enter",
+              keys: ["enter"],
+              run: () => void runs.push("enter"),
+            });
+            context.commands.register({
+              identifier: "activation.space",
+              title: "Space",
+              keys: ["space"],
+              run: () => void runs.push("space"),
+            });
+          },
+        }),
+      ]);
+      for (const kind of ["summary", "button"] as const) {
+        for (const key of ["Enter", " ", "j"]) {
+          const event = Object.assign(new Event("keydown", { cancelable: true }), {
+            key,
+            metaKey: false,
+            ctrlKey: false,
+            altKey: false,
+            shiftKey: false,
+          });
+          Object.defineProperty(event, "target", { value: new InspectorControl(kind) });
+          target.dispatchEvent(event);
+          expect(event.defaultPrevented).toBe(false);
+        }
+      }
+      expect(runs).toEqual([]);
+      keyboard.dispose();
+    } finally {
+      Object.defineProperty(globalThis, "HTMLElement", { configurable: true, value: previous });
+    }
+  });
+  test("the inspector follows keyboard selection and escape closes it", async () => {
+    const host = createHost(createTransport());
+    host.activate(plugins);
+    await host.start();
+    await host.plugins.setEnabled("inspector", true);
+    host.selection.set("first");
+    const target = new EventTarget();
+    const keyboard = installKeyboard(host, target);
+    press(target, { key: "i" });
+    expect(host.inspector.isOpen).toBe(true);
+    press(target, { key: "j" });
+    expect(host.selection.current).toBe("second");
+    press(target, { key: "Escape" });
+    expect(host.inspector.isOpen).toBe(false);
+    keyboard.dispose();
+  });
   test("the article copy shortcut uses the thread export instead of the selected post", async () => {
     const connection = createTransport();
     connection.exportThread = async () => "thread markdown";
