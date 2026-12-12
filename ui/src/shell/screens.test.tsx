@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { HostProvider } from "../host/context";
 import { createHost } from "../host/host";
 import { createPreview } from "../host/preview";
-import { prefetchScreens, Screens } from "./screens";
+import { prefetchChunks, Screens } from "./screens";
 
 test("a non home screen can show a loading state while its code arrives", async () => {
   const host = createHost(createPreview());
@@ -25,7 +25,7 @@ test("prefetch waits for idle and completes each import before scheduling anothe
   const first = new Promise<void>((resolve) => {
     finish = resolve;
   });
-  const cancel = prefetchScreens(
+  const cancel = prefetchChunks(
     [
       () => {
         started.push("first");

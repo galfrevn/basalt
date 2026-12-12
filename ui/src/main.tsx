@@ -5,10 +5,9 @@ import { createRoot } from "react-dom/client";
 import { HostProvider } from "@/host/context";
 import { createHost } from "@/host/host";
 import { installKeyboard } from "@/host/keyboard";
-import { createPreview } from "@/host/preview";
 import { tauri } from "@/host/tauri";
+import type { Transport } from "@/host/transport";
 import { Shell } from "@/shell/shell";
-import { MediaViewer } from "@/viewer/viewer";
 
 if (import.meta.env.DEV && !("__TAURI_INTERNALS__" in window)) {
   performance.mark("preview-start", { startTime: 0 });
@@ -22,20 +21,21 @@ const session: Session =
   requested === "signedOut" || requested === "starting" || requested === "signingIn"
     ? requested
     : "signedIn";
-const host = createHost(
-  "__TAURI_INTERNALS__" in window ? tauri : createPreview(session),
-  import.meta.env.DEV ? console.warn : undefined,
-);
-installKeyboard(host);
-void host.start().then(() => {
-  host.activate(plugins);
-  void host.themes.apply(host.snapshot.preferences.theme);
-});
-const root = document.getElementById("root");
-if (!root) throw new Error("The application root is missing");
-createRoot(root).render(
-  <HostProvider host={host}>
-    <Shell />
-    <MediaViewer />
-  </HostProvider>,
-);
+function start(transport: Transport) {
+  const host = createHost(transport, import.meta.env.DEV ? console.warn : undefined);
+  installKeyboard(host);
+  void host.start().then(() => {
+    host.activate(plugins);
+    void host.themes.apply(host.snapshot.preferences.theme);
+  });
+  const root = document.getElementById("root");
+  if (!root) throw new Error("The application root is missing");
+  createRoot(root).render(
+    <HostProvider host={host}>
+      <Shell />
+    </HostProvider>,
+  );
+}
+
+if ("__TAURI_INTERNALS__" in window) start(tauri);
+else void import("@/host/preview").then((preview) => start(preview.createPreview(session)));

@@ -104,6 +104,16 @@ export function usePanel(): Panel | null {
   return useObserved(host.panels.subscribe, () => host.panels.open);
 }
 
+export function useIsPaletteOpen(): boolean {
+  const { palette } = useHost();
+  return useObserved(palette.subscribe, () => palette.isOpen);
+}
+
+export function useMedia(): ApplicationHost["media"]["current"] {
+  const { media } = useHost();
+  return useObserved(media.subscribe, () => media.current);
+}
+
 export function useComposing(): PostIdentifier | null {
   const { actions } = useHost();
   return useObserved(actions.subscribe, () => actions.composing);

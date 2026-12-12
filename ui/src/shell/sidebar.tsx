@@ -8,15 +8,15 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Search,
+  Settings2,
   UserRound,
   type LucideIcon,
 } from "lucide-react";
 import { LayoutGroup } from "motion/react";
 import { SlotText } from "@/components/arc/slot-text/slot-text";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
-import { useFeed, useHost, useLayout, useRoute } from "@/host/context";
+import { useFeed, useHost, useLayout, usePanel, useRoute } from "@/host/context";
 import { Hint, Row } from "./row";
-import { Settings } from "./settings";
 
 const places: readonly { destination: Destination; title: string; icon: LucideIcon }[] = [
   { destination: "home", title: "Home", icon: House },
@@ -62,6 +62,23 @@ function Place({
         />
       </Tooltip>
     </li>
+  );
+}
+
+function SettingsRow() {
+  const host = useHost();
+  const isOpen = usePanel() === "settings";
+  const shortcut = useShortcut("panel.settings");
+  return (
+    <Tooltip content={<Hint label="Settings" shortcut={shortcut} />} side="right">
+      <Row
+        icon={Settings2}
+        label="Settings"
+        aria-haspopup="dialog"
+        aria-expanded={isOpen}
+        onClick={() => host.panels.toggle("settings")}
+      />
+    </Tooltip>
   );
 }
 
@@ -145,7 +162,7 @@ export function Sidebar() {
       <div className="min-h-space-6 flex-1" data-tauri-drag-region />
       <div className="flex flex-col gap-space-1 px-space-3 pb-space-4">
         <FilteredRow />
-        <Settings />
+        <SettingsRow />
         <Collapse isCollapsed={isSidebarCollapsed} />
       </div>
     </aside>

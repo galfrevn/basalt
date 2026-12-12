@@ -1,15 +1,12 @@
 import type { Density, Layout, Width } from "@basalt/sdk";
-import { Settings2 } from "lucide-react";
 import type { CSSProperties } from "react";
-import { Dialog, DialogContent, DialogTrigger } from "@/components/arc/dialog/dialog";
+import { Dialog, DialogContent } from "@/components/arc/dialog/dialog";
 import { Kbd } from "@/components/arc/kbd/kbd";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/arc/popover/popover";
 import SegmentedControl from "@/components/arc/segmented-control/segmented-control";
 import { Switch } from "@/components/arc/switch/switch";
-import { Tooltip } from "@/components/arc/tooltip/tooltip";
 import { useHost, useLayout, usePanel, useSnapshotValue } from "@/host/context";
 import { classes } from "@/styles/classes";
-import { Hint, Row } from "./row";
 import { useReturnFocus } from "./focus";
 
 const widths: readonly { value: Width; label: string }[] = [
@@ -235,8 +232,6 @@ export function Settings() {
   const host = useHost();
   const panel = usePanel();
   const focus = useReturnFocus();
-  const shortcut = host.commands.list().find((command) => command.identifier === "panel.settings")
-    ?.keys[0];
   const shortcuts = host.commands.list().find((command) => command.identifier === "panel.shortcuts")
     ?.keys[0];
   return (
@@ -246,11 +241,6 @@ export function Settings() {
         if (open !== (host.panels.open === "settings")) host.panels.toggle("settings");
       }}
     >
-      <Tooltip content={<Hint label="Settings" shortcut={shortcut} />} side="right">
-        <DialogTrigger asChild>
-          <Row icon={Settings2} label="Settings" />
-        </DialogTrigger>
-      </Tooltip>
       <DialogContent
         {...focus}
         title="Settings"

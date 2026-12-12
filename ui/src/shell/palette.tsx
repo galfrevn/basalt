@@ -1,8 +1,8 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useRef, useState } from "react";
 import { Kbd } from "@/components/arc/kbd/kbd";
 import { CommandPalette, type CommandItem } from "@/components/arc/palette/palette";
-import { useHost } from "@/host/context";
+import { useHost, useIsPaletteOpen } from "@/host/context";
 import { useReturnFocus } from "./focus";
 import { paletteResults, runPaletteResult } from "./results";
 
@@ -70,14 +70,7 @@ function PaletteContent({
 
 export function Palette() {
   const host = useHost();
-  const isOpen = useSyncExternalStore(
-    (notify) => {
-      const subscription = host.palette.subscribe(notify);
-      return () => subscription.dispose();
-    },
-    () => host.palette.isOpen,
-    () => false,
-  );
+  const isOpen = useIsPaletteOpen();
   const focus = useReturnFocus();
   const pending = useRef<{ identifier: string; query: string } | null>(null);
   const close = host.palette.close;

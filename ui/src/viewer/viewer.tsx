@@ -10,10 +10,10 @@ import {
   Minimize,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Dialog } from "@/components/arc/dialog/dialog";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
-import { useHost } from "@/host/context";
+import { useHost, useMedia } from "@/host/context";
 import { prefersReducedMotion } from "@/host/document";
 import { Hint } from "@/shell/row";
 import { iconSize, stroke } from "@/styles/icons";
@@ -27,14 +27,7 @@ const control =
 
 export function MediaViewer() {
   const host = useHost();
-  const current = useSyncExternalStore(
-    (notify) => {
-      const subscription = host.media.subscribe(notify);
-      return () => subscription.dispose();
-    },
-    () => host.media.current,
-    () => null,
-  );
+  const current = useMedia();
   return (
     <Dialog
       open={current !== null}
