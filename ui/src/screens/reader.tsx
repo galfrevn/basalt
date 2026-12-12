@@ -41,7 +41,6 @@ export function Reader({ posts }: { posts: Post[] }) {
     <Screen
       title="Article"
       label="Article"
-      isArticle
       onBack={host.reader.close}
       actions={
         <Button variant="ghost" size="sm" onClick={() => void host.reader.copy()}>

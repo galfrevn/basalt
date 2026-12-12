@@ -29,7 +29,6 @@ export function Screen({
   notice,
   actions,
   onBack,
-  isArticle = false,
   onScroll,
   children,
 }: {
@@ -39,7 +38,6 @@ export function Screen({
   notice?: ReactNode;
   actions?: ReactNode;
   onBack?: () => void;
-  isArticle?: boolean;
   onScroll?: (event: UIEvent<HTMLDivElement>) => void;
   children: ReactNode;
 }) {
@@ -57,9 +55,7 @@ export function Screen({
       <div className="pointer-events-none sticky top-0 z-10 h-0">
         <div className="pointer-events-auto h-titlebar" data-tauri-drag-region />
       </div>
-      <div
-        className={`mx-auto flex min-h-full w-full ${isArticle ? "max-w-article" : "max-w-column"} flex-col border-x border-border bg-background`}
-      >
+      <div className="mx-auto flex min-h-full w-full max-w-column flex-col border-x border-border bg-background">
         <header className="sticky top-0 z-20 shrink-0 border-b border-border bg-background">
           <div
             className="flex h-column-header items-center gap-space-4 px-space-4"
