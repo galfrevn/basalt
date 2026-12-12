@@ -4,6 +4,7 @@ mod bridge;
 mod cache;
 mod commands;
 
+use basalt_article::Articles;
 use basalt_contract::Contract;
 use basalt_engine::Engine;
 use std::sync::{Arc, Mutex};
@@ -38,6 +39,7 @@ fn open(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         Arc::new(cache::Cached(Arc::clone(&engine))),
     );
     app.manage(engine);
+    app.manage(Arc::new(Articles::default()));
     app.manage(Mutex::new(bridge));
     let window = WindowBuilder::new(app, "main")
         .title("Basalt")
@@ -79,6 +81,8 @@ fn main() {
             commands::browse,
             commands::export,
             commands::export_thread,
+            commands::read_article,
+            commands::export_article,
             commands::set_theme,
             commands::set_accent,
             commands::set_font,

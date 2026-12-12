@@ -1,6 +1,8 @@
+use basalt_article::Articles;
 use basalt_engine::ExportFormat;
-use basalt_model::{Action, Layout, Position, PostIdentifier, Snapshot, Surface};
+use basalt_model::{Action, Article, Layout, Position, PostIdentifier, Snapshot, Surface};
 use std::sync::{Arc, Mutex};
+use std::time::Instant;
 use tauri::{AppHandle, State};
 use tauri_plugin_opener::OpenerExt;
 
@@ -66,6 +68,44 @@ pub fn export(
 #[tauri::command]
 pub fn export_thread(engine: State<'_, Arc<Core>>) -> Result<String, String> {
     engine.export_thread().map_err(describe)
+}
+
+#[tauri::command]
+pub async fn read_article(
+    address: String,
+    articles: State<'_, Arc<Articles>>,
+) -> Result<Article, String> {
+    let articles = Arc::clone(&articles);
+    let started = Instant::now();
+    let outcome = tauri::async_runtime::spawn_blocking(move || articles.read(&address))
+        .await
+        .map_err(describe)?;
+    match outcome {
+        Ok(article) => {
+            log::info!(
+                "article read in {} ms with {} blocks",
+                started.elapsed().as_millis(),
+                article.blocks.len()
+            );
+            Ok(Article::clone(&article))
+        }
+        Err(failure) => {
+            log::warn!("article not read: {failure}");
+            Err(describe(failure))
+        }
+    }
+}
+
+#[tauri::command]
+pub async fn export_article(
+    address: String,
+    articles: State<'_, Arc<Articles>>,
+) -> Result<String, String> {
+    let articles = Arc::clone(&articles);
+    tauri::async_runtime::spawn_blocking(move || articles.markdown(&address))
+        .await
+        .map_err(describe)?
+        .map_err(describe)
 }
 
 #[tauri::command]
@@ -193,6 +233,16 @@ mod tests {
         let _: fn(String, bool, State<'_, Arc<Core>>) -> Outcome = set_hidden;
         let _: fn(String, bool, State<'_, Arc<Core>>) -> Outcome = set_muted;
         let _: fn(String, String, State<'_, Arc<Core>>) = capture;
+    }
+
+    #[test]
+    fn reading_linked_articles_is_available_only_to_the_interface() {
+        let interface = include_str!("../capabilities/interface.json");
+        let site = include_str!("../capabilities/site.json");
+        for permission in ["allow-read-article", "allow-export-article"] {
+            assert!(interface.contains(permission));
+            assert!(!site.contains(permission));
+        }
     }
 
     #[test]
