@@ -62,4 +62,5 @@ the scroll offset and the end of feed tracker of one tab into the next, which sk
 when both tabs are near their end with the same number of entries. The screen stays keyed by its
 tab. The first opening of the settings, palette and shortcut dialogs has one frame of 26 to 46 ms,
 from loading and mounting arc components. Tooltips in the sidebar, the title bar and the media
-viewer still use arc's tooltip directly.
+viewer still use arc's tooltip directly; since `chrome.md`, opening one no longer re-renders the
+others.
