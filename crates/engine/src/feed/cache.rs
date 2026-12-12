@@ -223,6 +223,7 @@ mod tests {
 
     fn page(identifier: &str) -> Page {
         Page {
+            focal_position: None,
             entries: vec![make_entry(identifier)],
             is_placeholder: false,
             requested: None,
@@ -379,6 +380,7 @@ mod tests {
             is_following_reader: None,
         });
         let ignored_page = Page {
+            focal_position: None,
             entries: vec![],
             is_placeholder: false,
             requested: Some(Cursor("unknown".to_string())),

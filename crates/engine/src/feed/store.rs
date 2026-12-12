@@ -5,6 +5,7 @@ use basalt_model::{Cursor, Entry, EntryIdentifier, Page, PostIdentifier};
 #[derive(Default)]
 pub struct Store {
     entries: Vec<Entry>,
+    focal_position: Option<usize>,
     known: HashSet<EntryIdentifier>,
     top: Option<Cursor>,
     bottom: Option<Cursor>,
@@ -29,6 +30,13 @@ impl Store {
             Arrival::Replace => {
                 self.known.clear();
                 self.entries = self.fresh(page);
+                self.focal_position = page.focal_position.map(|position| {
+                    page.entries[..position.min(page.entries.len())]
+                        .iter()
+                        .map(Entry::identifier)
+                        .collect::<HashSet<_>>()
+                        .len()
+                });
                 self.top = page.top.clone();
                 self.bottom = page.bottom.clone();
             }
@@ -44,6 +52,11 @@ impl Store {
                 let position = usize::from(
                     matches!(self.entries.first(), Some(Entry::Post(post)) if post.is_pinned),
                 );
+                if let Some(focal_position) = &mut self.focal_position {
+                    if position <= *focal_position {
+                        *focal_position += fresh.len();
+                    }
+                }
                 self.entries.splice(position..position, fresh);
                 if page.top.is_some() {
                     self.top = page.top.clone();
@@ -56,6 +69,10 @@ impl Store {
 
     pub fn entries(&self) -> &[Entry] {
         &self.entries
+    }
+
+    pub fn focal_position(&self) -> Option<usize> {
+        self.focal_position
     }
 
     pub fn entries_mut(&mut self) -> &mut [Entry] {
@@ -72,6 +89,11 @@ impl Store {
             return false;
         }
         self.entries.insert(position + 1, entry);
+        if let Some(focal_position) = &mut self.focal_position {
+            if position < *focal_position {
+                *focal_position += 1;
+            }
+        }
         true
     }
 
@@ -145,6 +167,7 @@ pub(crate) mod tests {
         bottom: Option<&str>,
     ) -> Page {
         Page {
+            focal_position: None,
             entries: identifiers.iter().map(|value| make_entry(value)).collect(),
             is_placeholder: false,
             requested: requested.map(|value| Cursor(value.to_string())),

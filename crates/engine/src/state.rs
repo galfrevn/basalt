@@ -407,7 +407,16 @@ impl State {
                 .iter()
                 .any(|candidate| &candidate.identifier == identifier)
             {
-                conversation.insert(0, post);
+                let slot = self.feeds.get(&surface).expect("cached conversation");
+                let position = slot.store.focal_position().unwrap_or(0);
+                let visible_ancestors = slot
+                    .store
+                    .entries()
+                    .iter()
+                    .take(position)
+                    .filter(|entry| self.visible_post(entry).is_some())
+                    .count();
+                conversation.insert(visible_ancestors, post);
             }
             return Ok(Some(crate::export::json_array(&conversation)?));
         }
@@ -503,6 +512,7 @@ mod tests {
             header: None,
             profile_identifier: None,
             page: Page {
+                focal_position: None,
                 entries: identifiers.iter().map(|value| entry(value)).collect(),
                 is_placeholder: false,
                 requested: requested.map(|value| Cursor(value.to_string())),
@@ -627,6 +637,34 @@ mod tests {
             .unwrap();
         assert!(output.contains("\"identifier\": \"1\""));
         assert!(output.contains("\"identifier\": \"2\""));
+    }
+
+    #[test]
+    fn a_missing_focal_post_follows_visible_ancestors_and_precedes_replies() {
+        let mut state = state();
+        state.receive(&page(&["focal"], None));
+        let surface = Surface::Post {
+            identifier: PostIdentifier("focal".into()),
+        };
+        let mut capture = captured(surface, &["ancestor", "hidden", "reply"], None);
+        capture.page.focal_position = Some(2);
+        if let Entry::Post(entry) = &mut capture.page.entries[1] {
+            entry.is_promoted = true;
+        }
+        state.receive(&capture);
+        let output = state
+            .cached_post(&PostIdentifier("focal".into()))
+            .unwrap()
+            .unwrap();
+        assert!(
+            output.find("\"identifier\": \"ancestor\"").unwrap()
+                < output.find("\"identifier\": \"focal\"").unwrap()
+        );
+        assert!(
+            output.find("\"identifier\": \"focal\"").unwrap()
+                < output.find("\"identifier\": \"reply\"").unwrap()
+        );
+        assert!(!output.contains("hidden"));
     }
 
     #[test]
