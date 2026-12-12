@@ -9,9 +9,24 @@ type Rule = fn(&Rules, &PostEntry, &Words) -> Option<Reason>;
 
 const ORDER: &[Rule] = &[promoted, bait, words];
 
-#[derive(Default)]
+struct Phrase {
+    text: String,
+    words: Words,
+}
+
+impl Phrase {
+    fn new(text: &str) -> Self {
+        Self {
+            text: String::from(text),
+            words: Words::normalize(text),
+        }
+    }
+}
+
 pub struct Rules {
-    contributed: BTreeMap<String, Vec<String>>,
+    bait: Vec<Phrase>,
+    built_in: Vec<Phrase>,
+    contributed: BTreeMap<String, Vec<Phrase>>,
     hidden: HashSet<String>,
     muted: HashSet<String>,
     #[cfg(test)]
@@ -20,14 +35,23 @@ pub struct Rules {
 
 impl Rules {
     pub fn new() -> Self {
-        Self::default()
+        Self {
+            bait: BAIT.iter().map(|phrase| Phrase::new(phrase)).collect(),
+            built_in: WORDS.iter().map(|word| Phrase::new(word)).collect(),
+            contributed: BTreeMap::new(),
+            hidden: HashSet::new(),
+            muted: HashSet::new(),
+            #[cfg(test)]
+            applications: std::cell::Cell::new(0),
+        }
     }
 
     pub fn set_words(&mut self, source: String, words: Vec<String>) {
         if words.is_empty() {
             self.contributed.remove(&source);
         } else {
-            self.contributed.insert(source, words);
+            self.contributed
+                .insert(source, words.iter().map(|word| Phrase::new(word)).collect());
         }
     }
 
@@ -79,13 +103,12 @@ impl Rules {
         })
     }
 
-    fn vocabulary(&self) -> impl Iterator<Item = (&str, &str)> {
-        let built_in = WORDS.iter().map(|word| (BUILT_IN, *word));
-        let contributed = self.contributed.iter().flat_map(|(source, words)| {
-            words
-                .iter()
-                .map(move |word| (source.as_str(), word.as_str()))
-        });
+    fn vocabulary(&self) -> impl Iterator<Item = (&str, &Phrase)> {
+        let built_in = self.built_in.iter().map(|word| (BUILT_IN, word));
+        let contributed = self
+            .contributed
+            .iter()
+            .flat_map(|(source, words)| words.iter().map(move |word| (source.as_str(), word)));
         built_in.chain(contributed)
     }
 }
@@ -102,20 +125,22 @@ fn promoted(_: &Rules, entry: &PostEntry, _: &Words) -> Option<Reason> {
     entry.is_promoted.then_some(Reason::Promoted)
 }
 
-fn bait(_: &Rules, _: &PostEntry, text: &Words) -> Option<Reason> {
-    BAIT.iter()
-        .find(|phrase| text.contains(phrase))
+fn bait(rules: &Rules, _: &PostEntry, text: &Words) -> Option<Reason> {
+    rules
+        .bait
+        .iter()
+        .find(|phrase| text.contains(&phrase.words))
         .map(|phrase| Reason::Bait {
-            phrase: String::from(*phrase),
+            phrase: phrase.text.clone(),
         })
 }
 
 fn words(rules: &Rules, _: &PostEntry, text: &Words) -> Option<Reason> {
     rules
         .vocabulary()
-        .find(|(_, word)| text.contains(word))
+        .find(|(_, word)| text.contains(&word.words))
         .map(|(source, word)| Reason::Word {
-            word: String::from(word),
+            word: word.text.clone(),
             source: String::from(source),
         })
 }

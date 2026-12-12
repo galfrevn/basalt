@@ -3,7 +3,7 @@ use std::path::Path;
 
 use basalt_contract::Contract;
 use basalt_model::{
-    Cursor, Entry, Fragment, Header, HomeTab, Line, Location, Media, NotificationsTab, Page, Photo,
+    Cursor, Entry, Fragment, Header, HomeTab, Location, Media, NotificationsTab, Page, Photo,
     PostEntry, PostIdentifier, ProfileTab, SearchTab, Site, Surface, Video,
 };
 
@@ -529,14 +529,6 @@ fn each_home_operation_maps_to_its_tab() {
     }
 }
 
-fn post<'a>(page: &'a Page, identifier: &str) -> &'a PostEntry {
-    page.entries
-        .iter()
-        .map(post_entry)
-        .find(|entry| entry.post.identifier.0 == identifier)
-        .unwrap_or_else(|| panic!("the post {identifier} is on the page"))
-}
-
 #[test]
 fn a_post_detail_maps_to_the_post_surface_in_reading_order() {
     let capture = Contract
@@ -569,42 +561,13 @@ fn a_post_detail_maps_to_the_post_surface_in_reading_order() {
 }
 
 #[test]
-fn an_unavailable_requested_post_does_not_mark_an_ancestor_as_focal() {
+fn an_unavailable_requested_post_keeps_its_place_after_the_ancestors() {
     let address = "https://api.x.com/graphql/hash/TweetDetail?variables=%7B%22focalTweetId%22%3A%22missing%22%7D";
     let capture = Contract
         .read(address, &conversation_fixture("detail"))
         .unwrap()
         .unwrap();
     assert_eq!(capture.page.focal_position, Some(2));
-    assert!(capture.page.entries.iter().all(|entry| {
-        !post_entry(entry)
-            .line
-            .as_ref()
-            .is_some_and(|line| line.is_focal)
-    }));
-}
-
-#[test]
-fn the_requested_post_is_focal_even_when_another_top_level_post_follows() {
-    let address = "https://api.x.com/graphql/hash/TweetDetail?variables=%7B%22focalTweetId%22%3A%221910000000000000001%22%7D";
-    let capture = Contract
-        .read(address, &conversation_fixture("detail"))
-        .unwrap()
-        .unwrap();
-    assert!(
-        post(&capture.page, "1910000000000000001")
-            .line
-            .as_ref()
-            .unwrap()
-            .is_focal
-    );
-    assert!(
-        !post(&capture.page, "1910000000000000002")
-            .line
-            .as_ref()
-            .unwrap()
-            .is_focal
-    );
 }
 
 #[test]
@@ -617,49 +580,6 @@ fn a_thread_cursor_is_the_bottom_cursor_when_the_page_has_none() {
         capture.page.bottom,
         Some(basalt_model::Cursor("DAACShowMoreThread0002".into()))
     );
-}
-
-#[test]
-fn ancestors_and_replies_carry_the_line_that_joins_them() {
-    let capture = Contract
-        .read(DETAIL_ADDRESS, &conversation_fixture("detail"))
-        .expect("the page parses")
-        .expect("the operation is read");
-    let line = |identifier: &str| post(&capture.page, identifier).line.clone();
-    assert_eq!(
-        line("1910000000000000001"),
-        Some(Line {
-            has_line_above: false,
-            has_line_below: true,
-            is_focal: false,
-        })
-    );
-    assert_eq!(
-        line("1910000000000000002"),
-        Some(Line {
-            has_line_above: true,
-            has_line_below: false,
-            is_focal: true,
-        })
-    );
-    assert_eq!(
-        line("1910000000000000010"),
-        Some(Line {
-            has_line_above: false,
-            has_line_below: true,
-            is_focal: false,
-        })
-    );
-    assert_eq!(
-        line("1910000000000000011"),
-        Some(Line {
-            has_line_above: true,
-            has_line_below: false,
-            is_focal: false,
-        })
-    );
-    assert_eq!(line("1910000000000000020"), None);
-    assert_eq!(line("1910000000000000030"), None);
 }
 
 #[test]
@@ -700,14 +620,6 @@ fn a_single_post_is_a_quick_first_paint_of_the_focal_post() {
     assert_eq!(capture.page.entries.len(), 1);
     let entry = post_entry(&capture.page.entries[0]);
     assert_eq!(entry.post.identifier.0, "1910000000000000002");
-    assert_eq!(
-        entry.line,
-        Some(Line {
-            has_line_above: false,
-            has_line_below: false,
-            is_focal: true,
-        })
-    );
     assert_eq!(capture.page.requested, None);
 }
 

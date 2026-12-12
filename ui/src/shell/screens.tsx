@@ -23,6 +23,7 @@ import { dialogLoaders } from "./dialogs";
 import { DepthContext } from "./screen";
 
 const loadBookmarks = () => import("@/screens/bookmarks");
+const loadDigest = () => import("@/digest/screen");
 const loadList = () => import("@/screens/list");
 const loadLists = () => import("@/screens/lists");
 const loadNotifications = () => import("@/screens/notifications");
@@ -34,6 +35,7 @@ function createScreens() {
     BookmarksScreen: lazy(() =>
       loadBookmarks().then((screen) => ({ default: screen.BookmarksScreen })),
     ),
+    DigestScreen: lazy(() => loadDigest().then((screen) => ({ default: screen.DigestScreen }))),
     ListScreen: lazy(() => loadList().then((screen) => ({ default: screen.ListScreen }))),
     ListsScreen: lazy(() => loadLists().then((screen) => ({ default: screen.ListsScreen }))),
     NotificationsScreen: lazy(() =>
@@ -140,13 +142,16 @@ function SurfaceScreen({
     BookmarksScreen,
     ListsScreen,
     ListScreen,
+    DigestScreen,
   } = useContext(ScreensContext).screens;
-  if (surface === null)
+  if (surface === null) {
+    if (destination === "digest") return <DigestScreen />;
     return destination === "search" ? (
       <SearchScreen surface={null} />
     ) : (
       <ProfileScreen surface={null} />
     );
+  }
   switch (surface.kind) {
     case "home":
       return <HomeScreen surface={surface} />;
@@ -231,6 +236,7 @@ export const Screens = memo(function Screens({
     return prefetchChunks(
       [
         loadBookmarks,
+        loadDigest,
         loadList,
         loadLists,
         loadNotifications,

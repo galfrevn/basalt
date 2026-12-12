@@ -12,6 +12,7 @@ import type {
   NotificationKind,
   Portrait,
   Post,
+  PostEntry,
   Profile,
   Snapshot,
   Surface,
@@ -55,6 +56,9 @@ const people = {
   quillmark: person("quillmarkpaper", "Quillmark Paper Co.", 8, true),
   drift: person("driftwoodgrowth", "Driftwood Growth", null),
   orbit: person("orbitdealsdaily", "Orbit Deals", 60),
+  wren: person("wrenholloway", "Wren Holloway", 9),
+  odile: person("odilemarchetti", "Odile Marchetti", 25, true),
+  pax: person("paxokafor", "Pax Okafor", 13),
 };
 
 function text(value: string): Fragment {
@@ -861,6 +865,79 @@ function filtered(now: number): Filtered[] {
   ];
 }
 
+type Branch = { post: Post; replies: Branch[] };
+
+const deepestLevel = 4;
+
+function branch(post: Post, ...replies: Branch[]): Branch {
+  return { post, replies };
+}
+
+function threaded(chain: readonly Post[], branches: readonly Branch[]): Entry[] {
+  const focal = chain.at(-1);
+  if (!focal) return [];
+  type Row = {
+    post: Post;
+    parent: string | null;
+    rails: boolean[];
+    replies: number;
+    hasMore: boolean;
+  };
+  const rows: Row[] = chain.map((post, position) => ({
+    post,
+    parent: chain[position - 1]?.identifier ?? null,
+    rails: [],
+    replies: 0,
+    hasMore: false,
+  }));
+  const focalRow = rows[rows.length - 1];
+  const place = (reply: Branch, parent: string, rails: boolean[]): number => {
+    const isCut = reply.replies.length > 1 && rails.length >= deepestLevel;
+    const row: Row = {
+      post: reply.post,
+      parent,
+      rails,
+      replies: 0,
+      hasMore: isCut || reply.post.counts.replies > reply.replies.length,
+    };
+    rows.push(row);
+    if (!isCut)
+      reply.replies.forEach((child, position) => {
+        const below =
+          reply.replies.length > 1 ? [...rails, position < reply.replies.length - 1] : rails;
+        row.replies += place(child, reply.post.identifier, below);
+      });
+    return row.replies + 1;
+  };
+  const total = branches.reduce((sum, reply) => sum + place(reply, focal.identifier, []), 0);
+  if (focalRow) focalRow.replies = total;
+  return rows.map((row, position) => {
+    const above = rows[position - 1];
+    const isFocal = row === focalRow;
+    return entry(row.post, null, false, {
+      hasLineAbove:
+        above !== undefined &&
+        above !== focalRow &&
+        above.post.identifier === row.parent &&
+        above.rails.length === row.rails.length,
+      hasLineBelow: !isFocal && rows[position + 1]?.parent === row.post.identifier,
+      isFocal,
+      rails: row.rails,
+      parent: row.parent,
+      ordinal: position + 1,
+      replies: row.replies,
+      isCollapsed: false,
+      hasMore: row.hasMore,
+    });
+  });
+}
+
+function without(branches: readonly Branch[], identifier: string): Branch[] {
+  return branches
+    .filter((candidate) => candidate.post.identifier !== identifier)
+    .map((candidate) => ({ ...candidate, replies: without(candidate.replies, identifier) }));
+}
+
 function conversation(identifier: string, now: number): Entry[] {
   const at = (draft: Draft) => compose(draft, now);
   if (identifier === "just-now") {
@@ -872,63 +949,35 @@ function conversation(identifier: string, now: number): Entry[] {
       "A notebook helps. Not a list of things to finish, just somewhere to put the small details before they disappear.",
       "There is no trick to it. Make room, pay attention, and let the quiet be enough.",
     ];
-    const posts = [
-      focal.post,
-      ...passages.map((passage, position) =>
-        at({
-          identifier: `article-${position + 2}`,
-          author: focal.post.author,
-          age: 11 * second - position * second,
-          text: [text(passage)],
-          ...(position === 1
-            ? { media: [photo("reading", 1200, 800, "A quiet reading space")] }
-            : {}),
-          ...(position === 2 ? { quote: quotedPosts(now).plain } : {}),
-        }),
-      ),
-    ];
-    return posts.map((post, position) =>
-      entry(post, null, false, {
-        hasLineAbove: position > 0,
-        hasLineBelow: position < posts.length - 1,
-        isFocal: position === 0,
+    const chapters = passages.map((passage, position) =>
+      at({
+        identifier: `article-${position + 2}`,
+        author: focal.post.author,
+        age: 11 * second - position * second,
+        text: [text(passage)],
+        counts: counts(position < passages.length - 1 ? 1 : 0, 0, 0, 0),
+        ...(position === 1
+          ? { media: [photo("reading", 1200, 800, "A quiet reading space")] }
+          : {}),
+        ...(position === 2 ? { quote: quotedPosts(now).plain } : {}),
       }),
     );
+    const chain = chapters.reduceRight<Branch[]>(
+      (replies, chapter) => [branch(chapter, ...replies)],
+      [],
+    );
+    return threaded([focal.post], chain);
   }
   const ancestor = at({
     identifier: "post-ancestor",
     author: people.ellis,
-    age: 3 * hour,
-    text: [text("Which field guide do you keep in your bag?")],
+    age: 3 * day,
+    text: [text("What is one small thing that made your week better? Pictures welcome.")],
     counts: counts(1, 1, 12, 340),
-  });
-  const firstReply = at({
-    identifier: "post-reply-1",
-    author: people.noa,
-    age: 90 * minute,
-    text: [text("Mosses are underrated.")],
-    counts: counts(3, 1, 12, 340),
-  });
-  const secondReply = at({
-    identifier: "post-reply-2",
-    author: people.kit,
-    age: 80 * minute,
-    text: [text("They really are. The section on lichens too.")],
-    counts: counts(1, 1, 12, 340),
-  });
-  const thirdReply = at({
-    identifier: "post-reply-3",
-    author: people.sage,
-    age: 40 * minute,
-    text: [text("Adding it to my list.")],
-    counts: counts(0, 1, 12, 340),
   });
   const candidates = [
     ...timeline(now),
     entry(ancestor),
-    entry(firstReply),
-    entry(secondReply),
-    entry(thirdReply),
     ...sampleMoreReplies(1, now),
     ...sampleMoreReplies(2, now),
   ];
@@ -939,27 +988,62 @@ function conversation(identifier: string, now: number): Entry[] {
         : [],
     )
     .find((post) => post.identifier === identifier);
+  const span = focal ? Math.max(now - Date.parse(focal.createdAt), minute) : 3 * day;
+  let sequence = 0;
+  const reply = (author: Author, value: string, replies = 0) => {
+    sequence += 1;
+    return at({
+      identifier: `post-reply-${sequence}`,
+      author,
+      age: Math.round(span * (1 - sequence / 18)),
+      text: [text(value)],
+      counts: counts(replies, sequence % 3, 4 + sequence * 3, 200 + sequence * 40),
+    });
+  };
+  const author = focal?.author ?? people.ellis;
+  const branches = [
+    branch(
+      reply(author, "A few people asked, so here are the details in one place.", 1),
+      branch(
+        reply(
+          author,
+          "Short version: start early, go slowly, and stop whenever something looks interesting.",
+        ),
+      ),
+    ),
+    branch(
+      reply(people.noa, "This is exactly the kind of thing I come here for.", 2),
+      branch(reply(people.kit, "Same. A nice break from everything else today.")),
+      branch(
+        reply(people.sage, "Agreed, though I would love to know how long it took.", 2),
+        branch(reply(author, "Most of a day, with plenty of breaks.")),
+        branch(
+          reply(people.tess, "Worth it either way. The small details are what make it.", 2),
+          branch(
+            reply(people.jules, "The details are always the best part.", 1),
+            branch(reply(people.mara, "Every single time.")),
+          ),
+          branch(
+            reply(people.ari, "Counting the hours misses the point a little.", 2),
+            branch(
+              reply(people.remy, "Fair, but some of us plan whole weekends around these.", 2),
+              branch(reply(people.zoe, "Guilty. The list is already long.")),
+              branch(reply(people.rowan, "Mine too, and it only grows.")),
+            ),
+            branch(reply(people.ottoline, "Taking notes for the next free weekend.")),
+          ),
+        ),
+      ),
+    ),
+    branch(reply(people.ines, "Saving this for later. The comments are half the fun.", 6)),
+    branch(
+      reply(people.rowan, "Does this still work once the weather turns?", 1),
+      branch(reply(people.ellis, "It does, just bring a warmer coat and a thermos.")),
+    ),
+  ];
   if (!focal) return [];
-  return [
-    ...(ancestor.identifier === identifier
-      ? []
-      : [
-          entry(ancestor, null, false, { hasLineAbove: false, hasLineBelow: true, isFocal: false }),
-        ]),
-    entry(focal, null, false, {
-      hasLineAbove: ancestor.identifier !== identifier,
-      hasLineBelow: false,
-      isFocal: true,
-    }),
-    entry(firstReply, null, false, { hasLineAbove: false, hasLineBelow: true, isFocal: false }),
-    entry(secondReply, null, false, { hasLineAbove: true, hasLineBelow: false, isFocal: false }),
-    entry(thirdReply, null, false, null),
-  ].filter(
-    (candidate) =>
-      candidate.kind !== "post" ||
-      candidate.line?.isFocal ||
-      candidate.post.identifier !== identifier,
-  );
+  const chain = ancestor.identifier === identifier ? [ancestor] : [ancestor, focal];
+  return threaded(chain, without(branches, identifier));
 }
 
 const pageTexts = [
@@ -1312,19 +1396,231 @@ export function sampleMoreReplies(page: number, now = Date.now()): Entry[] {
         {
           identifier: `post-more-${page}-${position}`,
           author: replyAuthors[start + position] ?? people.rowan,
-          age: (100 + page * 10 + position * 4) * minute,
+          age: (page * 6 + position * 2) * minute,
           text: [text(value)],
-          counts: counts(position, position * 2, 20 + position * 9, 500 + position * 120),
+          counts: counts(0, position * 2, 20 + position * 9, 500 + position * 120),
         },
         now,
       ),
-      null,
-      false,
-      position === 0
-        ? { hasLineAbove: false, hasLineBelow: true, isFocal: false }
-        : { hasLineAbove: true, hasLineBelow: false, isFocal: false },
     ),
   );
+}
+
+type MissedDraft = Draft & { repostedBy?: Author; replyTo?: string };
+
+function missedEntry(draft: MissedDraft, now: number): PostEntry {
+  const post = compose(draft, now);
+  return {
+    identifier: draft.repostedBy
+      ? `missed-${post.identifier}-by-${draft.repostedBy.handle}`
+      : `missed-${post.identifier}`,
+    post,
+    ...(draft.replyTo ? { replyTo: draft.replyTo } : {}),
+    repostedBy: draft.repostedBy ?? null,
+    isPromoted: false,
+    isPinned: false,
+    line: null,
+  };
+}
+
+export function sampleMissed(now = Date.now()): PostEntry[] {
+  const drafts: MissedDraft[] = [
+    {
+      identifier: "onboarding",
+      author: people.mara,
+      age: 2 * hour,
+      text: [text("Shipped the new onboarding today. Three weeks of small fixes, one big sigh.")],
+      counts: counts(48, 120, 2100, 51000, 9, 140),
+    },
+    {
+      identifier: "weekend-reading",
+      author: people.mara,
+      age: 3 * hour,
+      text: [text("Reading list for the weekend: "), link("example.org/reading", "reading")],
+      counts: counts(6, 30, 410, 9000, 2, 220),
+    },
+    {
+      identifier: "studio-light",
+      author: people.mara,
+      age: 5 * hour,
+      text: [text("Studio light at five in the afternoon.")],
+      media: [photo("studio", 1600, 1000, "Warm light across a wooden desk")],
+      counts: counts(4, 12, 380, 7000),
+    },
+    {
+      identifier: "bus-driver",
+      author: people.mara,
+      age: 7 * hour,
+      text: [text("Small thing: the bus driver waited for me today.")],
+      counts: counts(2, 0, 45, 900),
+    },
+    {
+      identifier: "single-number",
+      author: people.noa,
+      age: 90 * minute,
+      text: [text("Most dashboards should be a single number and one honest sentence.")],
+      counts: counts(310, 40, 900, 88000, 85, 60),
+    },
+    {
+      identifier: "faster-build",
+      author: people.noa,
+      age: 4 * hour,
+      text: [
+        text("How our build got three times faster, step by step: "),
+        link("example.org/build", "build"),
+      ],
+      counts: counts(22, 140, 1300, 41000, 18, 600),
+    },
+    {
+      identifier: "one-tool",
+      author: people.sage,
+      age: 2 * hour,
+      text: [text("Designers: if you could keep only one tool, which one would it be?")],
+      counts: counts(180, 9, 240, 30000, 14, 8),
+    },
+    {
+      identifier: "tomatoes",
+      author: people.sage,
+      age: 6 * hour,
+      text: [text("Garden update: the tomatoes survived the storm.")],
+      media: [photo("tomatoes", 1200, 1200, "Tomato plants tied to wooden stakes")],
+      counts: counts(8, 3, 160, 3000),
+    },
+    {
+      identifier: "harbor-fog",
+      author: people.kit,
+      age: 80 * minute,
+      text: [text("Fog rolling into the harbor, sped up a little.")],
+      media: [video("harbor", 1280, 720, true)],
+      counts: counts(14, 60, 820, 24000),
+    },
+    {
+      identifier: "release-notes",
+      author: people.remy,
+      repostedBy: people.kit,
+      age: 3 * hour,
+      text: [text("Release 2.5 notes are up: "), link("example.org/notes/2-5", "notes/2-5")],
+      counts: counts(30, 90, 700, 19000, 6, 120),
+    },
+    {
+      identifier: "tests-first",
+      author: people.ellis,
+      age: 100 * minute,
+      text: [text("Does writing tests first make your interfaces smaller, or is it just me?")],
+      counts: counts(95, 11, 300, 12000, 12, 20),
+    },
+    {
+      identifier: "pantry",
+      author: people.ellis,
+      age: 8 * hour,
+      text: [text("The cat learned to open the pantry. Please send help.")],
+      media: [photo("pantry", 1200, 900, "A cat sitting inside an open pantry")],
+      counts: counts(26, 40, 1900, 33000),
+    },
+    {
+      identifier: "slow-software",
+      author: people.ari,
+      age: 5 * hour,
+      text: [
+        text("New essay: slow software for fast people. "),
+        link("example.org/essays/slow", "essays/slow"),
+      ],
+      counts: counts(12, 70, 640, 15000, 9, 410),
+    },
+    {
+      identifier: "type-systems",
+      author: people.ari,
+      replyTo: "tests-first",
+      age: 95 * minute,
+      text: [text("Agreed, and the same goes for type systems.")],
+      counts: counts(3, 1, 60, 2000),
+    },
+    {
+      identifier: "mountain-pass",
+      author: people.rowan,
+      age: 3 * hour,
+      text: [text("Over the pass this morning. 1,400 meters of climbing, no regrets.")],
+      media: [photo("pass", 1600, 900, "A road winding over a mountain pass")],
+      counts: counts(18, 22, 1100, 21000),
+    },
+    {
+      identifier: "bakeries",
+      author: people.rowan,
+      age: 9 * hour,
+      text: [
+        text("A map of every bakery I tried this year: "),
+        link("example.org/bakeries", "bakeries"),
+      ],
+      counts: counts(9, 35, 520, 11000, 3, 300),
+    },
+    {
+      identifier: "cello",
+      author: people.tess,
+      age: 4 * hour,
+      text: [text("Started the cello at 38. Day twelve: the neighbors are being very kind.")],
+      counts: counts(40, 18, 1400, 26000, 4, 30),
+    },
+    {
+      identifier: "borrow-checker",
+      author: people.jules,
+      age: 70 * minute,
+      text: [
+        text("The new Rust release has the friendliest compiler messages yet "),
+        link("example.org/rust", "rust"),
+      ],
+      counts: counts(16, 50, 480, 14000, 5, 90),
+    },
+    {
+      identifier: "hiring",
+      author: people.jules,
+      age: 6 * hour,
+      text: [text("Hiring a frontend engineer who cares about smooth scrolling. Remote friendly.")],
+      counts: counts(7, 44, 210, 9000),
+    },
+    {
+      identifier: "olive-cake",
+      author: people.ines,
+      age: 5 * hour,
+      text: [text("Lemon and olive oil cake, no mixer needed. Recipe in the photo.")],
+      media: [photo("cake", 1200, 1500, "A lemon cake on a ceramic plate")],
+      counts: counts(21, 66, 1700, 30000, 2, 900),
+    },
+    {
+      identifier: "aurora",
+      author: people.zoe,
+      age: 10 * hour,
+      text: [text("The aurora was visible from the city last night.")],
+      media: [photo("aurora", 1600, 1000, "Green aurora over city rooftops")],
+      counts: counts(60, 400, 5200, 140000, 20, 800),
+    },
+    {
+      identifier: "written-standups",
+      author: people.wren,
+      age: 150 * minute,
+      text: [
+        text("We moved standups to writing only. Six months later: fewer meetings, better notes."),
+      ],
+      counts: counts(140, 60, 1200, 47000, 30, 400),
+    },
+    {
+      identifier: "type-conference",
+      author: people.odile,
+      age: 7 * hour,
+      text: [
+        text("My notes from the typography conference: "),
+        link("example.org/type-notes", "type-notes"),
+      ],
+      counts: counts(11, 48, 530, 12000, 4, 380),
+    },
+    {
+      identifier: "porting-game",
+      author: people.pax,
+      age: 4 * hour,
+      text: [text("Learning Rust by porting a small game. The compiler is a patient teacher.")],
+      counts: counts(19, 8, 260, 6000, 3, 40),
+    },
+  ];
+  return drafts.map((draft) => missedEntry(draft, now));
 }
 
 export function sampleSnapshot(now = Date.now()): Snapshot {
@@ -1335,6 +1631,8 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
     viewer: "maravale",
     restorePosition: null,
     leftOff: null,
+    missed: null,
+    digest: null,
     preferences: {
       theme: "light",
       accent: "blue",
@@ -1345,6 +1643,15 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
       mutedHandles: [],
       forYouReading: { positions: [], seen: null },
       followingReading: { positions: [], seen: null },
+      digest: {
+        accounts: ["maravale"],
+        keywords: ["rust"],
+        isEngagementWeighted: true,
+        areRepostsDemoted: false,
+        areRepliesDemoted: false,
+        authorLimit: 3,
+      },
+      caughtUpAt: null,
       layout: {
         isSidebarCollapsed: false,
         width: "comfortable",

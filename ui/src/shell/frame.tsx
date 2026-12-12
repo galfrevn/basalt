@@ -6,17 +6,10 @@ import { shownSurface } from "@basalt/sdk";
 import { CoveredContext } from "@/components/feed/scroller";
 import { Spinner } from "@/components/spinner";
 import { columnOf, splitOf } from "@/host/arrangement";
-import {
-  useAssistant,
-  useHost,
-  useInspector,
-  useIsLinkShown,
-  useLayout,
-  useRoute,
-} from "@/host/context";
+import { useHost, useIsLinkShown, useLayoutValue, useRoute } from "@/host/context";
 import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
-import { Aside } from "./aside";
+import { Aside, useIsAsideOpen } from "./aside";
 import { Deck } from "./deck";
 import { useGlide } from "./glide";
 import { Hint } from "./row";
@@ -25,8 +18,9 @@ import { Sidebar } from "./sidebar";
 import { Split } from "./split";
 import { Toast } from "./toast";
 
-function ContextToggle({ isOpen }: { isOpen: boolean }) {
+function ContextToggle() {
   const host = useHost();
+  const isOpen = useIsAsideOpen();
   const label = isOpen ? "Hide context panel" : "Show context panel";
   const shortcut = host.commands.list().find((command) => command.identifier === "layout.context")
     ?.keys[0];
@@ -73,7 +67,8 @@ function FocusHint({ isFocusMode }: { isFocusMode: boolean }) {
 
 function Arranged() {
   const route = useRoute();
-  const { arrangement, columns } = useLayout();
+  const arrangement = useLayoutValue((layout) => layout.arrangement);
+  const columns = useLayoutValue((layout) => layout.columns);
   const shown = shownSurface(route);
   const focused = arrangement === "columns" ? columnOf(route, columns) : -1;
   if (focused >= 0 && shown !== null)
@@ -115,18 +110,20 @@ function Covered({ children }: { children: ReactNode }) {
 }
 
 export function Frame() {
-  const { isContextOpen, isFocusMode } = useLayout();
-  const isInspecting = useInspector();
-  const isAssisting = useAssistant().phase !== "closed";
-  const isAsideOpen = ((isContextOpen || isInspecting) && !isFocusMode) || isAssisting;
+  const isFocusMode = useLayoutValue((layout) => layout.isFocusMode);
+  const isSidebarCollapsed = useLayoutValue((layout) => layout.isSidebarCollapsed);
   const { region, offset } = useGlide();
   return (
     <div className="relative flex h-full min-h-0">
-      <div className="focus-sidebar" inert={isFocusMode}>
+      <div
+        className="focus-sidebar group/sidebar"
+        inert={isFocusMode}
+        data-collapsed={isSidebarCollapsed || undefined}
+      >
         <Sidebar />
       </div>
       <motion.div
-        className="relative min-w-0 flex-1 bg-background"
+        className="relative isolate min-w-0 flex-1 bg-background"
         ref={region}
         style={{ x: offset }}
       >
@@ -138,9 +135,8 @@ export function Frame() {
         <Toast />
         <FocusHint isFocusMode={isFocusMode} />
       </motion.div>
-      {isAsideOpen && <div className="w-aside shrink-0" />}
-      <Aside isOpen={isAsideOpen} />
-      {!isFocusMode && <ContextToggle isOpen={isAsideOpen} />}
+      <Aside />
+      {!isFocusMode && <ContextToggle />}
     </div>
   );
 }

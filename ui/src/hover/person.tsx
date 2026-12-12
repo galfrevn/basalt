@@ -2,7 +2,9 @@ import type { Fragment, Portrait } from "@basalt/sdk";
 import { BadgeCheck } from "lucide-react";
 import { Avatar } from "@/components/arc/avatar/avatar";
 import { Badge } from "@/components/arc/badge/badge";
+import { useHost } from "@/host/context";
 import { stroke } from "@/styles/icons";
+import { avatarSize } from "@/styles/images";
 import { compactNumber } from "@/timeline/number";
 import { fragmentLabel, hasText } from "@/timeline/text";
 
@@ -31,6 +33,7 @@ function Count({ value, label }: { value: number; label: string }) {
 }
 
 export function PersonCard({ handle, portrait }: { handle: string; portrait: Portrait | null }) {
+  const host = useHost();
   if (portrait === null)
     return <div className="truncate text-base font-bold text-foreground">@{handle}</div>;
   return (
@@ -38,7 +41,9 @@ export function PersonCard({ handle, portrait }: { handle: string; portrait: Por
       <Avatar
         className="size-avatar-hovercard! shrink-0 border-0! bg-placeholder! text-lg! text-secondary! after:pointer-events-none after:absolute after:inset-0 after:rounded-pill after:shadow-hairline"
         name={portrait.name}
-        {...(portrait.avatar ? { src: portrait.avatar } : {})}
+        {...(portrait.avatar
+          ? { src: host.transport.image(portrait.avatar, avatarSize.hovercard) }
+          : {})}
       />
       <div className="min-w-0">
         <div className="flex min-w-0 items-center gap-badge-gap">

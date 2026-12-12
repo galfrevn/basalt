@@ -2,8 +2,8 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::{
-    EntryIdentifier, Feed, Header, KeptFeed, Notice, Position, Post, PostIdentifier, Preferences,
-    Session, Surface, Trend,
+    Digest, EntryIdentifier, Feed, Header, KeptFeed, Notice, Position, Post, PostIdentifier,
+    Preferences, Session, Surface, Trend,
 };
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -26,4 +26,8 @@ pub struct Snapshot {
     pub left_off: Option<EntryIdentifier>,
     #[serde(default)]
     pub kept: Vec<KeptFeed>,
+    #[serde(default)]
+    pub missed: Option<u32>,
+    #[serde(default)]
+    pub digest: Option<Digest>,
 }

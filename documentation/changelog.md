@@ -12,8 +12,24 @@
 - add the shown screen as a column or remove the focused one from the command palette; switching
   tabs inside a column keeps that tab
 - compact density shows each post on one line, and `Enter` or `Space` expands it in place
+- replies in an open post nest under the post they answer, with thread lines, folding with `h` and
+  the arrows, `shift p` for the parent post and a header that shows which reply you are reading
+- drag the window from a slim title bar strip across the top, clear of the traffic lights
+- headers stay opaque in every mode, focus mode included
+- the context panel slides in over the reading column instead of pushing it aside
+- the collapsed sidebar is only as wide as its icons
+- hovering, clicking and collapsing the sidebar and toggling the context panel redraw far less
+- what i missed gathers the home posts from both tabs that arrived since your last visit, ranked
+  and grouped into sections; open it from the pill on home, with `g m` or from the palette
+- choose people you never want to miss and topics from the digest or settings, cap how many posts
+  each person gets, and count reposts and replies for less
+- mark everything on home as seen from the digest, which moves both tabs to their newest post
+- the filter prepares its phrases once instead of for every post, so feeds are filtered faster
+- both home feeds stay cached however many other screens open after them
 - returning to a feed keeps your place: home, its tabs, profiles, lists, bookmarks,
   notifications and search go back to the row you left, and newer posts wait behind the pill
+- images download once at the smallest size that covers their place on screen and come from a
+  512 MB disk cache afterwards, and the media viewer frees full-size photos when it closes
 - read a post's linked article inside the app with `Shift O`, Read here on its link card, or
   Option-click on the link; it shows the title, author, date and reading time, copies as markdown,
   and offers the browser when the page cannot be read

@@ -12,10 +12,10 @@ import {
   UserRound,
   type LucideIcon,
 } from "lucide-react";
-import { LayoutGroup } from "motion/react";
+import { memo } from "react";
 import { SlotText } from "@/components/arc/slot-text/slot-text";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
-import { useHost, useLayout, usePanel, useRoute, useSnapshotValue } from "@/host/context";
+import { useHost, useLayoutValue, usePanel, useRouteValue, useSnapshotValue } from "@/host/context";
 import { Hint, Row } from "./row";
 
 const places: readonly { destination: Destination; title: string; icon: LucideIcon }[] = [
@@ -41,14 +41,13 @@ function Place({
   destination,
   title,
   icon,
-  isCurrent,
 }: {
   destination: Destination;
   title: string;
   icon: LucideIcon;
-  isCurrent: boolean;
 }) {
   const host = useHost();
+  const isCurrent = useRouteValue((route) => route.destination === destination);
   const shortcut = useShortcut(`go.${destination}`);
   return (
     <li>
@@ -118,8 +117,9 @@ function FilteredRow() {
   );
 }
 
-function Collapse({ isCollapsed }: { isCollapsed: boolean }) {
+function Collapse() {
   const host = useHost();
+  const isCollapsed = useLayoutValue((layout) => layout.isSidebarCollapsed);
   const shortcut = useShortcut("layout.sidebar");
   const label = isCollapsed ? "Expand sidebar" : "Collapse sidebar";
   return (
@@ -136,36 +136,27 @@ function Collapse({ isCollapsed }: { isCollapsed: boolean }) {
   );
 }
 
-export function Sidebar() {
-  const { isSidebarCollapsed } = useLayout();
-  const { destination } = useRoute();
+export const Sidebar = memo(function Sidebar() {
   return (
     <aside
-      className="group/sidebar flex h-full w-sidebar shrink-0 flex-col overflow-x-clip data-collapsed:w-rail"
+      className="flex h-full w-sidebar shrink-0 flex-col overflow-x-clip group-data-collapsed/sidebar:w-rail"
       id="sidebar"
       aria-label="Sidebar"
-      data-collapsed={isSidebarCollapsed || undefined}
     >
-      <div className="h-titlebar shrink-0" data-tauri-drag-region />
-      <LayoutGroup id="sidebar">
-        <nav className="px-space-3" aria-label="Destinations">
-          <ul className="flex flex-col gap-space-1">
-            {places.map((place) => (
-              <Place
-                key={place.destination}
-                {...place}
-                isCurrent={destination === place.destination}
-              />
-            ))}
-          </ul>
-        </nav>
-      </LayoutGroup>
+      <div className="h-titlebar shrink-0" />
+      <nav className="px-space-2" aria-label="Destinations">
+        <ul className="flex flex-col gap-space-1">
+          {places.map((place) => (
+            <Place key={place.destination} {...place} />
+          ))}
+        </ul>
+      </nav>
       <div className="min-h-space-6 flex-1" data-tauri-drag-region />
-      <div className="flex flex-col gap-space-1 px-space-3 pb-space-4">
+      <div className="flex flex-col gap-space-1 px-space-2 pb-space-4">
         <FilteredRow />
         <SettingsRow />
-        <Collapse isCollapsed={isSidebarCollapsed} />
+        <Collapse />
       </div>
     </aside>
   );
-}
+});

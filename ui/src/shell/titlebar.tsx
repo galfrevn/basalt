@@ -7,7 +7,7 @@ function SigningIn() {
   const host = useHost();
   return (
     <div
-      className="flex h-space-12 min-w-0 items-center gap-space-3 rounded-pill border border-border bg-glass py-space-1 pr-space-1 pl-space-4 shadow-resting backdrop-blur-glass"
+      className="flex h-space-12 min-w-0 items-center gap-space-3 rounded-pill border border-border bg-surface-raised py-space-1 pr-space-1 pl-space-4 shadow-resting"
       role="status"
       data-tauri-drag-region
     >
@@ -44,7 +44,7 @@ export function Titlebar() {
   if (session !== "signingIn") return null;
   return (
     <header
-      className="absolute inset-x-0 top-0 z-20 flex h-titlebar items-center justify-center pr-space-2 pl-traffic"
+      className="absolute inset-x-0 top-0 z-30 flex h-signin items-center justify-center pr-space-2 pl-traffic"
       data-tauri-drag-region
     >
       <SigningIn />

@@ -1,5 +1,5 @@
 use basalt_model::{
-    Capture, Conversation, Entry, EntryIdentifier, Line, Page, PostEntry, PostIdentifier, Surface,
+    Capture, Conversation, Entry, EntryIdentifier, Page, PostEntry, PostIdentifier, Surface,
 };
 
 use crate::conversation::{read_conversation, read_post};
@@ -46,7 +46,7 @@ pub(crate) fn single(request: &Request, body: &str) -> Result<Option<Capture>, C
     let entry = Entry::Post(PostEntry {
         identifier: EntryIdentifier(format!("{ENTRY_PREFIX}{}", post.identifier.0)),
         reply_to: None,
-        line: (post.identifier.0 == identifier).then(focal_line),
+        line: None,
         post,
         reposted_by: None,
         is_promoted: false,
@@ -84,49 +84,18 @@ fn page(request: &Request, conversation: Conversation, identifier: &str) -> Page
     };
     let mut chain = ancestors;
     chain.extend(focal);
-    let focal_position = chain.iter().position(
-        |entry| matches!(entry, Entry::Post(post) if post.post.identifier.0 == identifier),
-    );
-    if focal_position.is_none() && page.requested.is_none() {
+    let is_focal_found = chain
+        .iter()
+        .any(|entry| matches!(entry, Entry::Post(post) if post.post.identifier.0 == identifier));
+    if !is_focal_found && page.requested.is_none() {
         page.focal_position = Some(chain.len());
     }
-    place_chain(&mut page, chain, focal_position);
+    page.entries.extend(chain);
     for thread in threads {
         if page.bottom.is_none() {
             page.bottom = thread.more;
         }
-        place_chain(&mut page, thread.entries, None);
+        page.entries.extend(thread.entries);
     }
     page
-}
-
-fn place_chain(page: &mut Page, entries: Vec<Entry>, focal_position: Option<usize>) {
-    let count = entries.len();
-    for (position, entry) in entries.into_iter().enumerate() {
-        let line = if count < 2 && focal_position != Some(position) {
-            None
-        } else {
-            Some(Line {
-                has_line_above: position > 0,
-                has_line_below: position + 1 < count,
-                is_focal: focal_position == Some(position),
-            })
-        };
-        page.entries.push(with_line(entry, line));
-    }
-}
-
-fn focal_line() -> Line {
-    Line {
-        has_line_above: false,
-        has_line_below: false,
-        is_focal: true,
-    }
-}
-
-fn with_line(entry: Entry, line: Option<Line>) -> Entry {
-    match entry {
-        Entry::Post(post) => Entry::Post(PostEntry { line, ..post }),
-        other => other,
-    }
 }

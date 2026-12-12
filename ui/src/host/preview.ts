@@ -1,20 +1,26 @@
 import {
+  digestEntries,
   isSameSurface,
   surfaceKey,
   type Action,
+  type Digest,
   type Entry,
   type Feed,
   type Post,
+  type PostEntry,
   type PostIdentifier,
   type Position,
+  type Preferences,
   type Session,
   type Snapshot,
   type Surface,
 } from "@basalt/sdk";
+import { normalizedRules, sampleDigest } from "../preview/digest";
 import {
   sampleArrivals,
   sampleEntries,
   sampleHeader,
+  sampleMissed,
   sampleMoreReplies,
   sampleNextMentions,
   sampleNextNotifications,
@@ -31,6 +37,7 @@ const arrival = 400;
 const refresh = 20_000;
 export const resumeDelay = 1500;
 const failingEvery = 7;
+const offerThreshold = 20;
 
 type Kind = Action["kind"];
 type Change = {
@@ -107,6 +114,42 @@ function withReply(feed: Feed, parent: PostIdentifier, reply: Entry): Feed {
   const entries = [...feed.entries];
   entries.splice(position + 1, 0, reply);
   return { ...feed, entries };
+}
+
+function withReplies(entries: readonly Entry[], more: readonly Entry[]): Entry[] {
+  const focal = entries.find((entry) => entry.kind === "post" && entry.line?.isFocal);
+  const line = focal?.kind === "post" ? focal.line : null;
+  if (!focal || !line) return [...entries, ...more];
+  const first = line.ordinal + line.replies + 1;
+  return [
+    ...entries.map((entry) =>
+      entry === focal
+        ? { ...focal, line: { ...line, replies: line.replies + more.length } }
+        : entry,
+    ),
+    ...more.map((entry, position): Entry =>
+      entry.kind === "post"
+        ? {
+            ...entry,
+            line: {
+              hasLineAbove: false,
+              hasLineBelow: false,
+              isFocal: false,
+              rails: [],
+              parent: focal.identifier,
+              ordinal: first + position,
+              replies: 0,
+              isCollapsed: false,
+              hasMore: false,
+            },
+          }
+        : entry,
+    ),
+  ];
+}
+
+function isDigestEnabled(preferences: Preferences): boolean {
+  return !preferences.disabledPlugins.includes("digest");
 }
 
 function wait(duration: number): Promise<void> {
@@ -220,8 +263,42 @@ export function createPreview(
   let bridgeToken = 1;
   let isBridgeRunning = false;
   const history: ((post: Post) => Post)[] = [];
-  const replay = (entries: readonly Entry[]): Entry[] =>
-    history.reduce((changed, touch) => changedPosts(changed, touch), [...entries]);
+  const replay = (entries: readonly Entry[], from = 0): Entry[] =>
+    history.slice(from).reduce((changed, touch) => changedPosts(changed, touch), [...entries]);
+  const folded = new Map<PostIdentifier, { entries: Entry[]; from: number }>();
+  const missedEntries = sampleMissed();
+  let isCaughtUp = false;
+  let digestSelection: Digest | null = null;
+  const visibleMissed = (preferences: Preferences): PostEntry[] =>
+    isCaughtUp
+      ? []
+      : history
+          .reduce(
+            (entries, touch) => entries.map((entry) => ({ ...entry, post: touch(entry.post) })),
+            missedEntries,
+          )
+          .filter(
+            (entry) =>
+              !preferences.hiddenPosts.includes(entry.post.identifier) &&
+              !preferences.mutedHandles.includes(entry.post.author.handle.toLowerCase()),
+          );
+  const materializedDigest = (preferences: Preferences): Digest | null => {
+    if (!digestSelection || !isDigestEnabled(preferences)) return null;
+    const latest = new Map(visibleMissed(preferences).map((entry) => [entry.identifier, entry]));
+    return {
+      missed: digestSelection.missed,
+      sections: digestSelection.sections.flatMap((section) => {
+        const entries = section.entries.flatMap((entry) => latest.get(entry.identifier) ?? []);
+        return entries.length ? [{ kind: section.kind, entries }] : [];
+      }),
+    };
+  };
+  const missedCount = (next: Snapshot): number | null => {
+    if (next.surface.kind !== "home" || !isDigestEnabled(next.preferences)) return null;
+    const count = visibleMissed(next.preferences).length;
+    return count >= offerThreshold ? count : null;
+  };
+  current.missed = missedCount(current);
   const update = (next: Snapshot) => {
     const identifiers = ["just-now", "article-2", "article-3", "article-4", "article-5"];
     const thread =
@@ -239,6 +316,8 @@ export function createPreview(
     current = {
       ...next,
       kept: keptFeeds(next.surface),
+      missed: missedCount(next),
+      digest: materializedDigest(next.preferences),
       leftOff: marker(next.surface, next.feed),
       thread:
         thread.length === identifiers.length &&
@@ -382,7 +461,11 @@ export function createPreview(
                 ? sampleNextMentions(request)
                 : sampleNextNotifications(request)
               : sampleNextPage(surface, request);
-      settle(surface, { ...feed, status: "ready", entries: [...feed.entries, ...replay(more)] });
+      const entries =
+        surface.kind === "post"
+          ? withReplies(feed.entries, replay(more))
+          : [...feed.entries, ...replay(more)];
+      settle(surface, { ...feed, status: "ready", entries });
     },
     act: async (action) => {
       const { identifier } = action;
@@ -414,7 +497,7 @@ export function createPreview(
       update({ ...current, pending, feed });
     },
     browse: async (post) => {
-      const entry = current.feed.entries.find(
+      const entry = [...current.feed.entries, ...digestEntries(current)].find(
         (item) => item.kind === "post" && item.post.identifier === post,
       );
       if (entry?.kind === "post" && typeof window !== "undefined")
@@ -427,6 +510,7 @@ export function createPreview(
         const entry = [
           ...current.feed.entries,
           ...current.feed.filtered.map((item) => item.entry),
+          ...digestEntries(current),
         ].find((item) => item.kind === "post" && item.post.identifier === identifier);
         if (!entry || entry.kind !== "post") throw new Error("Post unavailable");
         const post = entry.post;
@@ -454,6 +538,7 @@ export function createPreview(
     openLink: async (address) => {
       window.open(address, "_blank", "noopener,noreferrer");
     },
+    image: (address) => address,
     readArticle: async (address) => {
       await wait(arrival);
       if (isUnreadable(address)) throw "The site could not be reached.";
@@ -526,12 +611,69 @@ export function createPreview(
       saveReading(surface.tab);
       if (isSeenChanged && isSameSurface(current.surface, surface)) update(current);
     },
+    openDigest: async () => {
+      if (!isDigestEnabled(current.preferences)) return;
+      digestSelection = sampleDigest(
+        visibleMissed(current.preferences),
+        current.preferences.digest,
+      );
+      update(current);
+    },
+    closeDigest: async () => {
+      digestSelection = null;
+      update(current);
+    },
+    setDigestRules: async (rules) => {
+      const preferences = { ...current.preferences, digest: normalizedRules(rules) };
+      if (digestSelection)
+        digestSelection = sampleDigest(visibleMissed(preferences), preferences.digest);
+      update({ ...current, preferences });
+    },
+    markDigestSeen: async () => {
+      isCaughtUp = true;
+      digestSelection = null;
+      update(current);
+    },
     acknowledgeRestore: async (surface) => {
       requests.delete(surfaceKey(surface));
       if (surface.kind === "home") candidates[surface.tab] = [];
       if (isSameSurface(current.surface, surface)) update({ ...current, restorePosition: null });
     },
     setWords: async () => {},
+    setCollapsed: async (post, isCollapsed) => {
+      if (current.surface.kind !== "post") return;
+      const entries = [...current.feed.entries];
+      const position = entries.findIndex(
+        (entry) => entry.kind === "post" && entry.post.identifier === post,
+      );
+      const row = entries[position];
+      if (row?.kind !== "post" || !row.line || row.line.isFocal || row.line.replies === 0) return;
+      if (row.line.isCollapsed === isCollapsed) return;
+      const { ordinal, replies } = row.line;
+      const isInside = (entry: Entry) =>
+        entry.kind === "post" &&
+        entry.line !== null &&
+        entry.line.ordinal > ordinal &&
+        entry.line.ordinal <= ordinal + replies;
+      if (isCollapsed) {
+        folded.set(post, { entries: entries.filter(isInside), from: history.length });
+      } else {
+        const saved = folded.get(post);
+        folded.delete(post);
+        entries.splice(position + 1, 0, ...(saved ? replay(saved.entries, saved.from) : []));
+      }
+      entries[position] = {
+        ...row,
+        line: { ...row.line, isCollapsed, hasLineBelow: !isCollapsed },
+      };
+      update({
+        ...current,
+        feed: {
+          ...current.feed,
+          entries: isCollapsed ? entries.filter((entry) => !isInside(entry)) : entries,
+        },
+      });
+    },
     setHidden: async (identifier, isHidden) => {
       const hiddenPosts = current.preferences.hiddenPosts.filter((item) => item !== identifier);
       if (isHidden) hiddenPosts.push(identifier);

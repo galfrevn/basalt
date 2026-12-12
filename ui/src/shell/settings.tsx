@@ -1,10 +1,11 @@
-import type { Arrangement, Density, Layout, Width } from "@basalt/sdk";
+import type { Arrangement, Density, DigestRules, Layout, Width } from "@basalt/sdk";
 import { lazy, Suspense, useEffect, useState, type CSSProperties } from "react";
 import { Dialog, DialogContent } from "@/components/arc/dialog/dialog";
 import { Kbd } from "@/components/arc/kbd/kbd";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/arc/popover/popover";
 import SegmentedControl from "@/components/arc/segmented-control/segmented-control";
 import { Switch } from "@/components/arc/switch/switch";
+import { Interests } from "@/digest/interests";
 import { useHost, useLayout, usePanel, useSnapshotValue } from "@/host/context";
 import { classes } from "@/styles/classes";
 import { useReturnFocus } from "./focus";
@@ -167,6 +168,40 @@ function BridgeRow({ isEnabled }: { isEnabled: boolean }) {
           Bridge unavailable. Turn it off and on to retry.
         </span>
       )}
+    </div>
+  );
+}
+
+const authorLimits = ["1", "2", "3", "5"].map((value) => ({ value, label: value }));
+
+function DigestRow() {
+  const host = useHost();
+  const rules = useSnapshotValue((snapshot) => snapshot.preferences.digest);
+  const update = (change: Partial<DigestRules>) => void host.digest.setRules(change);
+  return (
+    <div className="flex flex-col gap-space-1 pb-space-3">
+      <Toggle
+        label="Weigh engagement against each person's usual"
+        isOn={rules.isEngagementWeighted}
+        onChange={(isEngagementWeighted) => update({ isEngagementWeighted })}
+      />
+      <Toggle
+        label="Lower reposts"
+        isOn={rules.areRepostsDemoted}
+        onChange={(areRepostsDemoted) => update({ areRepostsDemoted })}
+      />
+      <Toggle
+        label="Lower replies"
+        isOn={rules.areRepliesDemoted}
+        onChange={(areRepliesDemoted) => update({ areRepliesDemoted })}
+      />
+      <Setting
+        label="Posts per person"
+        value={String(rules.authorLimit)}
+        options={authorLimits}
+        onChange={(value) => update({ authorLimit: Number(value) })}
+      />
+      <Interests rules={rules} />
     </div>
   );
 }
@@ -338,6 +373,8 @@ export function Choices() {
             {plugin.identifier === "bridge" && (
               <BridgeRow isEnabled={!preferences.disabledPlugins.includes(plugin.identifier)} />
             )}
+            {plugin.identifier === "digest" &&
+              !preferences.disabledPlugins.includes(plugin.identifier) && <DigestRow />}
             {plugin.identifier === "assistant" &&
               !preferences.disabledPlugins.includes(plugin.identifier) && (
                 <Suspense fallback={null}>

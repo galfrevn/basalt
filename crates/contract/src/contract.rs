@@ -85,6 +85,10 @@ impl Site for Contract {
         let request = operation(address).map(|(_, request)| request);
         crate::shape::shape(request.as_ref().and_then(|request| request.text()), body)
     }
+
+    fn image(&self, address: &str, pixels: u32) -> Option<String> {
+        crate::image::image_variant(address, pixels)
+    }
 }
 
 fn watched() -> Vec<&'static str> {

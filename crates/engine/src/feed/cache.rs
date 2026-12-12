@@ -2,6 +2,7 @@ use basalt_model::{
     Entry, EntryIdentifier, FeedStatus, Header, Page, Position, Post, PostEntry, PostIdentifier,
     Profile, Surface,
 };
+use std::collections::HashSet;
 use std::time::SystemTime;
 
 use super::store::{Arrival, Store, is_empty};
@@ -17,6 +18,7 @@ pub struct Slot {
     pub header: Option<Header>,
     pub updated_at: Option<SystemTime>,
     pub has_conversation: bool,
+    pub collapsed: HashSet<PostIdentifier>,
     pub positions: Vec<Position>,
     pub restore: Option<Position>,
 }
@@ -34,6 +36,7 @@ impl Slot {
             header: None,
             updated_at: None,
             has_conversation: false,
+            collapsed: HashSet::new(),
             positions: Vec::new(),
             restore: None,
         }
@@ -133,7 +136,7 @@ impl Cache {
                 other.status = FeedStatus::Ready;
             }
         }
-        self.trim();
+        self.evict();
     }
 
     pub fn restore(&mut self, surface: Surface, entries: Vec<Entry>) {
@@ -238,24 +241,32 @@ impl Cache {
             return position;
         }
         self.slots.insert(1, Slot::new(surface.clone()));
-        self.trim();
+        self.evict();
         self.position(&surface).unwrap_or(1)
+    }
+
+    fn evict(&mut self) {
+        while self.slots.len() > CAPACITY {
+            let Some(oldest) = self
+                .slots
+                .iter()
+                .enumerate()
+                .skip(1)
+                .rev()
+                .find(|(_, slot)| {
+                    !matches!(slot.surface, Surface::Home { .. })
+                        && !self.kept.contains(&slot.surface)
+                })
+                .map(|(position, _)| position)
+            else {
+                return;
+            };
+            self.slots.remove(oldest);
+        }
     }
 
     fn position(&self, surface: &Surface) -> Option<usize> {
         self.slots.iter().position(|slot| &slot.surface == surface)
-    }
-
-    fn trim(&mut self) {
-        while self.slots.len() > CAPACITY {
-            let evicted = self
-                .slots
-                .iter()
-                .rposition(|slot| !self.kept.contains(&slot.surface))
-                .filter(|position| *position > 0)
-                .unwrap_or(self.slots.len() - 1);
-            self.slots.remove(evicted);
-        }
     }
 }
 
@@ -425,6 +436,28 @@ mod tests {
         assert_eq!(emptied.kept().count(), 0);
         emptied.receive(Surface::Bookmarks, &page("again"), None);
         assert_eq!(emptied.kept().count(), 1);
+    }
+
+    #[test]
+    fn home_feeds_stay_cached_however_many_surfaces_open_after_them() {
+        let mut cache = Cache::new(Surface::default());
+        cache.receive(
+            Surface::Home {
+                tab: HomeTab::Following,
+            },
+            &page("following"),
+            None,
+        );
+        for identifier in 1..=CAPACITY * 2 {
+            cache.open(post(&identifier.to_string()));
+        }
+        let kept = surfaces(&cache);
+        assert_eq!(kept.len(), CAPACITY);
+        assert_eq!(kept[0], post(&(CAPACITY * 2).to_string()));
+        assert!(kept.contains(&Surface::default()));
+        assert!(kept.contains(&Surface::Home {
+            tab: HomeTab::Following
+        }));
     }
 
     #[test]

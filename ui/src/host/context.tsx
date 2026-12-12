@@ -8,6 +8,7 @@ import type {
   Profile,
   Route,
   Snapshot,
+  Summarizer,
   Surface,
 } from "@basalt/sdk";
 import { feedOf, isSameSurface } from "@basalt/sdk";
@@ -70,6 +71,11 @@ export function useLayout(): Layout {
   return useObserved(host.subscribe, () => host.snapshot.preferences.layout);
 }
 
+export function useLayoutValue<Value>(select: (layout: Layout) => Value): Value {
+  const host = useHost();
+  return useObserved(host.subscribe, () => select(host.snapshot.preferences.layout));
+}
+
 export function useProfile(handle: string): Profile | null {
   const host = useHost();
   return useObserved(host.subscribe, () => {
@@ -103,6 +109,16 @@ export function useIsExpanded(entry: EntryIdentifier): boolean {
 export function usePane(): PostIdentifier | null {
   const { pane } = useHost();
   return useObserved(pane.subscribe, () => pane.value);
+}
+
+export function useCurrentSelection(): EntryIdentifier | null {
+  const host = useHost();
+  return useObserved(host.selection.subscribe, () => host.selection.current);
+}
+
+export function useSummarizer(): Summarizer | null {
+  const { digest } = useHost();
+  return useObserved(digest.subscribe, () => digest.summarizer);
 }
 
 export function useUnseen(): Unseen {
@@ -168,6 +184,11 @@ export function useIsLinkShown(): boolean {
 export function useAssistant(): AssistantView {
   const { assistant } = useHost();
   return useObserved(assistant.subscribe, () => assistant.current);
+}
+
+export function useIsAssisting(): boolean {
+  const { assistant } = useHost();
+  return useObserved(assistant.subscribe, () => assistant.current.phase !== "closed");
 }
 
 export function useHovercard(): Hovercard | null {

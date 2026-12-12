@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 import * as TooltipPrimitive from "@radix-ui/react-tooltip";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -20,11 +20,9 @@ const SKIP_WINDOW = 300;
 let warm = false;
 let openCount = 0;
 let coolTimer = 0;
-const listeners = new Set<() => void>();
 const warmth = {
-  subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
   get: () => warm,
-  set(next: boolean) { if (warm === next) return; warm = next; listeners.forEach(listener => listener()); },
+  set(next: boolean) { warm = next; },
   opened() { openCount += 1; window.clearTimeout(coolTimer); warmth.set(true); },
   closed() { openCount = Math.max(0, openCount - 1); if (openCount) return; window.clearTimeout(coolTimer); coolTimer = window.setTimeout(() => warmth.set(false), SKIP_WINDOW); },
 };
@@ -58,18 +56,18 @@ function TooltipText({ text }: { text: string }) {
 }
 
 export function Tooltip({ content, children, side = "top" }: TooltipProps) {
-  const isWarm = useSyncExternalStore(warmth.subscribe, warmth.get, () => false);
   // Controlled so the instant flag lands in the same render that mounts the content (Radix reports uncontrolled changes a frame late).
   const [open, setOpen] = useState(false);
   const [instant, setInstant] = useState(false);
+  const hasPointerOpened = useRef(false);
   useEffect(() => {
     if (!open) return;
     warmth.opened();
     return warmth.closed;
   }, [open]);
   return <TooltipPrimitive.Provider delayDuration={DELAY} skipDelayDuration={0}>
-    <TooltipPrimitive.Root open={open} delayDuration={isWarm ? 0 : DELAY} onOpenChange={next => { if (next) setInstant(warmth.get()); setOpen(next); }}>
-      <TooltipPrimitive.Trigger asChild>{children}</TooltipPrimitive.Trigger>
+    <TooltipPrimitive.Root open={open} delayDuration={DELAY} onOpenChange={next => { if (next) setInstant(warmth.get()); setOpen(next); }}>
+      <TooltipPrimitive.Trigger asChild onPointerMove={event => { if (event.pointerType === "touch" || hasPointerOpened.current) return; hasPointerOpened.current = true; if (!warmth.get()) return; setInstant(true); setOpen(true); }} onPointerLeave={() => { hasPointerOpened.current = false; }}>{children}</TooltipPrimitive.Trigger>
       <TooltipPrimitive.Portal>
         <TooltipPrimitive.Content className={styles.tooltip} data-instant={instant || undefined} side={side} sideOffset={8} collisionPadding={12}>
           {typeof content === "string" || typeof content === "number" ? <TooltipText text={String(content)}/> : content}

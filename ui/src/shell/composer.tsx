@@ -6,6 +6,7 @@ import { Kbd } from "@/components/arc/kbd/kbd";
 import { Textarea } from "@/components/arc/textarea/textarea";
 import { useComposing, useHost, useSnapshotValue } from "@/host/context";
 import { findPost } from "@/host/posts";
+import { avatarSize } from "@/styles/images";
 import { AuthorAvatar, Byline } from "@/timeline/author";
 import { Fragments, hasText } from "@/timeline/text";
 
@@ -15,7 +16,12 @@ function Parent({ post }: { post: Post }) {
   return (
     <div className="rounded-surface border border-border p-space-3">
       <div className="flex min-w-0 items-center gap-space-1">
-        <AuthorAvatar author={post.author} className="size-avatar-small! text-2xs!" isBesideName />
+        <AuthorAvatar
+          author={post.author}
+          size={avatarSize.small}
+          className="size-avatar-small! text-2xs!"
+          isBesideName
+        />
         <Byline author={post.author} createdAt={post.createdAt} />
       </div>
       {hasText(post.text) && (
