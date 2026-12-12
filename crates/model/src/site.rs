@@ -22,4 +22,6 @@ pub trait Site: Send + Sync + 'static {
     fn read(&self, address: &str, body: &str) -> Result<Option<Capture>, Self::Error>;
 
     fn confirm(&self, address: &str, body: &str) -> Option<Confirmation>;
+
+    fn image(&self, address: &str, pixels: u32) -> Option<String>;
 }

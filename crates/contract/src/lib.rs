@@ -9,6 +9,7 @@ mod entities;
 mod entry;
 mod error;
 pub mod explore;
+mod image;
 mod instructions;
 pub mod lists;
 mod media;

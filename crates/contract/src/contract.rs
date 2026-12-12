@@ -72,6 +72,10 @@ impl Site for Contract {
     fn confirm(&self, address: &str, body: &str) -> Option<Confirmation> {
         mutation::confirm(address, body)
     }
+
+    fn image(&self, address: &str, pixels: u32) -> Option<String> {
+        crate::image::image_variant(address, pixels)
+    }
 }
 
 fn watched() -> Vec<&'static str> {
