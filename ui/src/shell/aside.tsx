@@ -1,14 +1,20 @@
 import { PanelRight } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { lazy, Suspense } from "react";
 import { EmptyState } from "@/components/arc/empty-state/empty-state";
 import { motionTokens } from "@/components/arc/lib/motion-tokens";
 import { iconSize, stroke } from "@/styles/icons";
-import { useInspector } from "@/host/context";
+import { useAssistant, useInspector } from "@/host/context";
 import { Inspector } from "@/inspector/inspector";
+
+const AssistantPanel = lazy(() =>
+  import("@/assistant/panel").then((panel) => ({ default: panel.AssistantPanel })),
+);
 
 export function Aside({ isOpen }: { isOpen: boolean }) {
   const reduced = useReducedMotion();
   const isInspecting = useInspector();
+  const isAssisting = useAssistant().phase !== "closed";
   const hidden = reduced ? { opacity: 0 } : { opacity: 0, x: 24 };
   return (
     <AnimatePresence initial={false}>
@@ -25,7 +31,11 @@ export function Aside({ isOpen }: { isOpen: boolean }) {
           }
         >
           <div className="h-titlebar shrink-0" data-tauri-drag-region />
-          {isInspecting ? (
+          {isAssisting ? (
+            <Suspense fallback={null}>
+              <AssistantPanel />
+            </Suspense>
+          ) : isInspecting ? (
             <Inspector />
           ) : (
             <div

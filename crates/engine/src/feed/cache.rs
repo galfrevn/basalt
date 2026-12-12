@@ -1,6 +1,6 @@
 use basalt_model::{
     Entry, EntryIdentifier, FeedStatus, Header, Page, Position, Post, PostEntry, PostIdentifier,
-    Surface,
+    Profile, Surface,
 };
 use std::time::SystemTime;
 
@@ -157,6 +157,13 @@ impl Cache {
                 }
                 _ => None,
             })
+    }
+
+    pub fn profiles(&self) -> impl Iterator<Item = &Profile> {
+        self.profiles.iter().filter_map(|(_, header)| match header {
+            Header::Profile(profile) => Some(profile),
+            Header::List(_) => None,
+        })
     }
 
     pub fn entries(&self) -> impl Iterator<Item = &Entry> {

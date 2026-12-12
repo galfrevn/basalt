@@ -4,7 +4,8 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use basalt_model::{
-    Action, Layout, Location, Position, PostIdentifier, Session, Site, Snapshot, Surface,
+    Action, AssistantSettings, HomeTab, Layout, Location, Portrait, Position, Post, PostIdentifier,
+    Preferences, Session, Site, Snapshot, Surface,
 };
 use tauri::utils::config::BackgroundThrottlingPolicy;
 use tauri::webview::WebviewBuilder;
@@ -121,6 +122,10 @@ impl<S: Site, R: Runtime> Engine<S, R> {
         let Some(generation) = self.shared.state().capture_generation() else {
             return;
         };
+        if let Some(diagnosis) = self.shared.site.diagnosis(address) {
+            log::info!("site diagnosis {diagnosis}");
+            return;
+        }
         if let Some(viewer) = self.shared.site.viewer(address, body) {
             self.shared.update(|state| {
                 if state.capture_generation() == Some(generation) {
@@ -147,14 +152,30 @@ impl<S: Site, R: Runtime> Engine<S, R> {
                     .shared
                     .update(|state| state.receive_capture(generation, &capture));
                 log::info!(
-                    "captured page arrival={arrival:?} entries={} elapsed_ms={}",
+                    "captured page operation={} arrival={arrival:?} entries={} elapsed_ms={}",
+                    self.operation_name(address),
                     capture.page.entries.len(),
                     started.elapsed().as_millis()
                 );
             }
-            Ok(None) => {}
-            Err(_) => log::warn!("captured page unreadable"),
+            Ok(None) => log::info!(
+                "captured response not read operation={} {}",
+                self.operation_name(address),
+                self.shared.site.shape(address, body)
+            ),
+            Err(_) => log::warn!(
+                "captured page unreadable operation={} {}",
+                self.operation_name(address),
+                self.shared.site.shape(address, body)
+            ),
         }
+    }
+
+    fn operation_name(&self, address: &str) -> String {
+        self.shared
+            .site
+            .operation(address)
+            .unwrap_or_else(|| "unknown".into())
     }
 
     pub fn load_more(&self) {
@@ -181,6 +202,10 @@ impl<S: Site, R: Runtime> Engine<S, R> {
         self.shared.state().permalink(post)
     }
 
+    pub fn portrait(&self, handle: &str) -> Option<Portrait> {
+        self.shared.state().portrait(handle)
+    }
+
     pub fn export(
         &self,
         identifiers: &[PostIdentifier],
@@ -197,10 +222,7 @@ impl<S: Site, R: Runtime> Engine<S, R> {
         &self,
         surface: &Surface,
     ) -> Result<Option<Vec<basalt_model::Post>>, EngineError> {
-        let state = self.shared.state();
-        if state.session() != Session::SignedIn {
-            return Err(EngineError::SignedOut);
-        }
+        let state = self.shared.signed_in()?;
         Ok(state.cached_feed(surface))
     }
 
@@ -208,10 +230,7 @@ impl<S: Site, R: Runtime> Engine<S, R> {
         &self,
         identifier: &PostIdentifier,
     ) -> Result<Option<basalt_model::CachedPost>, EngineError> {
-        let state = self.shared.state();
-        if state.session() != Session::SignedIn {
-            return Err(EngineError::SignedOut);
-        }
+        let state = self.shared.signed_in()?;
         Ok(state.cached_post(identifier))
     }
 
@@ -219,11 +238,39 @@ impl<S: Site, R: Runtime> Engine<S, R> {
         &self,
         surface: &Surface,
     ) -> Result<Option<crate::FeedMetadata>, EngineError> {
-        let state = self.shared.state();
-        if state.session() != Session::SignedIn {
-            return Err(EngineError::SignedOut);
-        }
+        let state = self.shared.signed_in()?;
         Ok(state.cached_feed_metadata(surface))
+    }
+
+    pub fn post(&self, identifier: &PostIdentifier) -> Result<Option<Post>, EngineError> {
+        let state = self.shared.signed_in()?;
+        Ok(state.post(identifier))
+    }
+
+    pub fn parent(&self, identifier: &PostIdentifier) -> Result<Option<Post>, EngineError> {
+        let state = self.shared.signed_in()?;
+        Ok(state.parent(identifier))
+    }
+
+    pub fn missed(&self, tab: HomeTab) -> Result<Vec<Post>, EngineError> {
+        let state = self.shared.signed_in()?;
+        Ok(state.missed(tab))
+    }
+
+    pub fn preferences(&self) -> Preferences {
+        self.shared.state().preferences.current().clone()
+    }
+
+    pub fn set_assistant(&self, settings: AssistantSettings) -> Result<(), EngineError> {
+        Ok(self
+            .shared
+            .update(|state| state.preferences.set_assistant(settings))?)
+    }
+
+    pub fn consent_assistant(&self) -> Result<(), EngineError> {
+        Ok(self
+            .shared
+            .update(|state| state.preferences.consent_assistant())?)
     }
 
     pub fn set_theme(&self, theme: String) -> Result<(), EngineError> {
@@ -345,6 +392,14 @@ fn save_position<S: Site, R: Runtime>(shared: Weak<Shared<S, R>>) {
 impl<S: Site, R: Runtime> Shared<S, R> {
     fn state(&self) -> MutexGuard<'_, State> {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn signed_in(&self) -> Result<MutexGuard<'_, State>, EngineError> {
+        let state = self.state();
+        if state.session() != Session::SignedIn {
+            return Err(EngineError::SignedOut);
+        }
+        Ok(state)
     }
 
     fn update<Output>(&self, change: impl FnOnce(&mut State) -> Output) -> Output {

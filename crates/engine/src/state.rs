@@ -5,12 +5,13 @@ use std::time::{Duration, Instant};
 
 use basalt_model::{
     Action, ActionKind, Capture, Confirmation, Entry, Feed, FeedStatus, HomeTab, Location, Page,
-    Position, PostIdentifier, Session, Snapshot, Surface, Trend,
+    Portrait, Position, PostIdentifier, Session, Snapshot, Surface, Trend,
 };
 
 use crate::action::{Ledger, Step, apply, inverse, is_sendable};
 use crate::feed::{Arrival, Cache};
 use crate::filter::Rules;
+use crate::portrait;
 use crate::preferences::PreferencesFile;
 use crate::session::Watch;
 
@@ -518,6 +519,10 @@ impl State {
         (ancestors.len() >= 2).then_some(ancestors)
     }
 
+    pub fn portrait(&self, handle: &str) -> Option<Portrait> {
+        portrait::find(&self.feeds, handle)
+    }
+
     pub fn permalink(&self, post: &PostIdentifier) -> Option<String> {
         self.feeds
             .entries()
@@ -664,6 +669,40 @@ impl State {
             ));
         }
         Some(basalt_model::CachedPost::Post(Box::new(post.clone())))
+    }
+
+    pub fn post(&self, identifier: &PostIdentifier) -> Option<basalt_model::Post> {
+        match self.cached_post(identifier)? {
+            basalt_model::CachedPost::Post(post) => Some(*post),
+            basalt_model::CachedPost::Conversation(posts) => posts
+                .into_iter()
+                .find(|post| &post.identifier == identifier),
+        }
+    }
+
+    pub fn parent(&self, identifier: &PostIdentifier) -> Option<basalt_model::Post> {
+        let parent = self.feeds.entries().find_map(|entry| match entry {
+            Entry::Post(entry) if &entry.post.identifier == identifier => entry.reply_to.clone(),
+            _ => None,
+        })?;
+        self.post(&parent)
+    }
+
+    pub fn missed(&self, tab: HomeTab) -> Vec<basalt_model::Post> {
+        let seen = self.preferences.current().reading(tab).seen.as_ref();
+        let slot = self.feeds.get(&Surface::Home { tab });
+        let (Some(seen), Some(slot)) = (seen, slot) else {
+            return Vec::new();
+        };
+        let entries = slot.store.entries();
+        let Some(index) = entries.iter().position(|entry| entry.identifier() == seen) else {
+            return Vec::new();
+        };
+        entries[..index]
+            .iter()
+            .filter_map(|entry| self.visible_post(entry))
+            .cloned()
+            .collect()
     }
 }
 
@@ -1106,6 +1145,42 @@ mod tests {
         assert_eq!(state.snapshot().restore_position, Some(at("1", 7)));
         state.open(Surface::Bookmarks);
         assert_eq!(state.snapshot().restore_position, Some(at("saved", 30)));
+    }
+
+    #[test]
+    fn the_posts_above_the_newest_seen_post_are_what_the_reader_missed() {
+        let (_folder, mut state) = saved(r#"{"theme":"dark","forYouReading":{"seen":"seen"}}"#);
+        state.receive(&page(&["newest", "newer", "seen", "older"], None));
+        let missed = state.missed(HomeTab::ForYou);
+        let identifiers: Vec<&str> = missed
+            .iter()
+            .map(|post| post.identifier.0.as_str())
+            .collect();
+        assert_eq!(identifiers, ["newest", "newer"]);
+        assert!(state.missed(HomeTab::Following).is_empty());
+    }
+
+    #[test]
+    fn nothing_is_missed_without_a_seen_post_in_the_feed() {
+        let (_folder, mut state) = saved(r#"{"theme":"dark","forYouReading":{"seen":"gone"}}"#);
+        state.receive(&page(&["newest", "older"], None));
+        assert!(state.missed(HomeTab::ForYou).is_empty());
+    }
+
+    #[test]
+    fn a_reply_knows_the_post_it_answers() {
+        let mut state = state();
+        let surface = Surface::Post {
+            identifier: PostIdentifier("reply".into()),
+        };
+        let mut capture = captured(surface, &["question", "reply"], None);
+        if let Entry::Post(post) = &mut capture.page.entries[1] {
+            post.reply_to = Some(PostIdentifier("question".into()));
+        }
+        state.receive(&capture);
+        let parent = state.parent(&PostIdentifier("reply".into())).unwrap();
+        assert_eq!(parent.identifier.0, "question");
+        assert!(state.parent(&PostIdentifier("question".into())).is_none());
     }
 
     #[test]
