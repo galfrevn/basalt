@@ -5,6 +5,8 @@
 - screen loading failures offer a retry, and long posts fold to their actual rendered size
 - long posts expand without a blank gap, and feed images request variants sized for their slots
 - other screens load after home and are prefetched when the app is idle
+- a command palette finds commands, searches, profiles and themes, with recent commands first
+- palette shortcuts toggle reliably, matched commands lead searches, and search focus stays in place
 - list headers load independently, list pagination continues correctly, and keyboard selection and
   scrolling stay aligned on list screens
 - post conversations keep their replies when the single-post response arrives late, and enter opens the focal post in the browser

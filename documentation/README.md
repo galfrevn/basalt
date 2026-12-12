@@ -22,21 +22,25 @@ open on the right. Settings, at the foot of the sidebar, choose the theme, wheth
 collapsed, a comfortable or wide column, a comfortable or compact density and whether the context
 panel shows; Basalt remembers them between launches.
 
-| Key                | Action                                 |
-| ------------------ | -------------------------------------- |
-| `j` / `k`          | Next and previous post                 |
-| `Enter`            | Open the selected post                 |
-| `o`                | Open the selected post in the browser  |
-| `.`                | Go to the newest posts                 |
-| `/`                | Search                                 |
-| `<` / `>`          | Previous and next tab                  |
-| `1` to `6`         | Go to Home, Search, Notifications, ... |
-| `Command [` or Esc | Go back from a profile or a post       |
-| `[` / `]`          | Collapse the sidebar, show the context |
-| `Command ,`        | Open the settings                      |
-| `t`                | Switch between light and dark          |
-| `f`                | Show what was filtered and why         |
-| `?`                | Show the shortcuts                     |
+The command palette finds commands and destinations, searches for text, opens profiles by handle,
+and switches themes. Recent commands appear first during the current session.
+
+| Key                             | Action                                 |
+| ------------------------------- | -------------------------------------- |
+| `j` / `k`                       | Next and previous post                 |
+| `Enter`                         | Open the selected post                 |
+| `o`                             | Open the selected post in the browser  |
+| `.`                             | Go to the newest posts                 |
+| `/`                             | Search                                 |
+| `Command K` / `Command Shift P` | Open the command palette               |
+| `<` / `>`                       | Previous and next tab                  |
+| `1` to `6`                      | Go to Home, Search, Notifications, ... |
+| `Command [` or Esc              | Go back from a profile or a post       |
+| `[` / `]`                       | Collapse the sidebar, show the context |
+| `Command ,`                     | Open the settings                      |
+| `t`                             | Switch between light and dark          |
+| `f`                             | Show what was filtered and why         |
+| `?`                             | Show the shortcuts                     |
 
 Ads, engagement bait and a short word list are filtered before they reach the screen. Plugins
 can add their own words; see [plugins.md](plugins.md).

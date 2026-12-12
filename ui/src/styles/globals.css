@@ -167,6 +167,25 @@
   }
 }
 
+.palette-shortcuts [role="option"] > span:first-child:has(> kbd) {
+  order: 1;
+  width: auto;
+  height: auto;
+}
+
+.palette-shortcuts [role="option"]:has(> span:first-child > kbd) > span:last-child {
+  @apply sr-only;
+}
+
+.palette-shortcuts[data-query] [role="option"] > span:nth-child(2) > span:first-child {
+  display: none;
+}
+
+.palette-shortcuts[data-query] [role="option"] > span:nth-child(2) > span:nth-child(2) {
+  color: var(--foreground);
+  font-size: var(--text-sm);
+}
+
 html[data-native] img[data-loading] {
   opacity: 1;
   filter: none;

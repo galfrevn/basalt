@@ -1,5 +1,6 @@
 import type {
   Context,
+  Destination,
   Disposable,
   EntryIdentifier,
   Listener,
@@ -27,6 +28,7 @@ export interface ApplicationHost {
   readonly snapshot: Snapshot;
   subscribe(listener: Listener<Snapshot>): Disposable;
   readonly commands: {
+    readonly recent: readonly string[];
     list(): readonly ListedCommand[];
     bound(chord: string): ListedCommand | undefined;
     run(identifier: string): Promise<void>;
@@ -41,6 +43,10 @@ export interface ApplicationHost {
     subscribe(listener: Listener<number>): Disposable;
   };
   readonly notice: Notices;
+  readonly palette: Context["palette"] & {
+    readonly isOpen: boolean;
+    subscribe(listener: Listener<boolean>): Disposable;
+  };
   readonly selection: Context["selection"] & {
     subscribe(listener: Listener<EntryIdentifier | null>): Disposable;
     forSurface(surface: Surface): EntryIdentifier | null;
@@ -50,6 +56,7 @@ export interface ApplicationHost {
     subscribe(listener: Listener<Panel | null>): Disposable;
   };
   readonly navigation: Context["navigation"] & {
+    go(destination: Destination, surface?: Surface): void;
     subscribe(listener: Listener<Route>): Disposable;
   };
   readonly layout: Context["layout"];
@@ -87,6 +94,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
   const selections = createStore<ReadonlyMap<string, EntryIdentifier | null>>(new Map());
   const latest = createStore(0);
   const panel = createStore<Panel | null>(null);
+  const palette = createStore(false);
   const failure = createStore<string | null>(null);
   const navigation = createNavigation(() => snapshot.value.viewer);
   const commands = createCommands(report);
@@ -97,6 +105,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
   }));
   const activePlugins = new Set<string>();
   let opened: Surface | null = null;
+  let recentCommands: readonly string[] = [];
 
   const selected = () => selections.value.get(surfaceKey(snapshot.value.surface)) ?? null;
   const chooseSelection = (value: EntryIdentifier | null) => {
@@ -164,11 +173,19 @@ export function createHost(transport: Transport, report: Report = () => {}): App
     },
     subscribe: snapshot.subscribe,
     commands: {
+      get recent() {
+        return recentCommands;
+      },
       list: commands.list,
       bound: commands.bound,
       async run(identifier) {
         const command = commands.find(identifier);
         if (!command) return;
+        if (identifier !== "palette.toggle")
+          recentCommands = [
+            identifier,
+            ...recentCommands.filter((recent) => recent !== identifier),
+          ].slice(0, 5);
         try {
           await command.run();
         } catch (cause) {
@@ -201,6 +218,14 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       subscribe: latest.subscribe,
     },
     notice: notices,
+    palette: {
+      get isOpen() {
+        return palette.value;
+      },
+      close: () => palette.set(false),
+      toggle: () => palette.set(!palette.value),
+      subscribe: palette.subscribe,
+    },
     links: {
       open: (address) =>
         attempt(() => transport.openLink(address), "The link could not be opened."),

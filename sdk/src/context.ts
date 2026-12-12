@@ -13,6 +13,10 @@ export interface Context {
   readonly commands: {
     register(command: Command): Disposable;
   };
+  readonly palette: {
+    close(): void;
+    toggle(): void;
+  };
   readonly themes: {
     readonly current: Theme | undefined;
     register(theme: Theme): Disposable;
