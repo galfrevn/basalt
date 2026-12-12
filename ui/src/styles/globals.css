@@ -92,12 +92,12 @@
   --spacing-row: 40px;
   --spacing-row-inset: 18px;
   --spacing-aside: 300px;
-  --spacing-settings: 380px;
+  --spacing-settings: 560px;
   --spacing-palette: 600px;
   --spacing-palette-offset: 18vh;
   --color-scrim: oklch(10% 0 0 / 0.46);
   --blur-scrim: 7px;
-  --spacing-choice: 216px;
+  --spacing-choice: calc(240px * var(--text-scale, 1));
   --spacing-theme-preview: 32px;
   --spacing-theme-preview-line: 3px;
   --shadow-swatch-selected: inset 0 0 0 2px var(--surface), inset 0 0 0 4px var(--foreground);
