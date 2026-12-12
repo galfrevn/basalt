@@ -4,10 +4,11 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use basalt_model::{
-    Capture, Entry, Feed, FeedStatus, Location, Page, PostIdentifier, Session, Snapshot, Surface,
-    Trend,
+    Action, ActionKind, Capture, Confirmation, Entry, Feed, FeedStatus, Location, Page,
+    PostIdentifier, Session, Snapshot, Surface, Trend,
 };
 
+use crate::action::{Ledger, Step, apply, inverse, is_sendable};
 use crate::feed::{Arrival, Cache};
 use crate::filter::Rules;
 use crate::preferences::PreferencesFile;
@@ -23,6 +24,7 @@ pub struct State {
     pursuits: HashSet<u64>,
     refresh_after: Option<Instant>,
     viewer: Option<String>,
+    ledger: Ledger,
     pub rules: Rules,
     pub preferences: PreferencesFile,
 }
@@ -39,6 +41,7 @@ impl State {
             pursuits: HashSet::new(),
             refresh_after: None,
             viewer: None,
+            ledger: Ledger::default(),
             rules: Rules::new(),
             preferences: PreferencesFile::open(storage),
         }
@@ -102,8 +105,86 @@ impl State {
             }
             (surface, _) => surface.clone(),
         };
-        self.feeds
-            .receive(surface, &capture.page, capture.header.as_ref())
+        let arrival = self
+            .feeds
+            .receive(surface, &capture.page, capture.header.as_ref());
+        for action in self.ledger.actions() {
+            let (identifier, kind) = (action.identifier(), action.kind());
+            self.feeds.each_post(|post| {
+                if &post.identifier == identifier {
+                    apply(post, kind);
+                }
+            });
+        }
+        arrival
+    }
+
+    pub fn act(&mut self, action: Action) -> bool {
+        let (identifier, kind) = (action.identifier().clone(), action.kind());
+        let is_accepted =
+            self.session == Session::SignedIn && is_sendable(&action) && self.ledger.begin(action);
+        if is_accepted {
+            self.mark(&identifier, kind);
+        }
+        is_accepted
+    }
+
+    pub fn next_action(&mut self) -> Step {
+        self.ledger.step()
+    }
+
+    pub fn confirm(&mut self, confirmation: &Confirmation) -> bool {
+        match confirmation {
+            Confirmation::Replied { parent, reply } => {
+                self.feeds.insert_reply(parent, reply);
+                self.settle_reply(parent)
+            }
+            Confirmation::Succeeded {
+                kind: ActionKind::Reply,
+                identifier,
+            } => self.settle_reply(identifier),
+            Confirmation::Succeeded { kind, identifier } => {
+                self.mark(identifier, *kind);
+                self.ledger
+                    .running(*kind, identifier)
+                    .and_then(|token| self.ledger.settle(token))
+                    .is_some()
+            }
+            Confirmation::Failed { kind, identifier } => self
+                .ledger
+                .running(*kind, identifier)
+                .is_some_and(|token| self.abandon(token)),
+        }
+    }
+
+    pub fn abandon(&mut self, token: u64) -> bool {
+        let Some(action) = self.ledger.settle(token) else {
+            return false;
+        };
+        self.mark(action.identifier(), inverse(action.kind()));
+        self.ledger.report(action.kind());
+        true
+    }
+
+    fn settle_reply(&mut self, parent: &PostIdentifier) -> bool {
+        let Some(token) = self.ledger.running(ActionKind::Reply, parent) else {
+            return false;
+        };
+        self.ledger.settle(token);
+        self.feeds.each_post(|post| {
+            if &post.identifier == parent {
+                post.counts.replies = post.counts.replies.saturating_add(1);
+            }
+        });
+        true
+    }
+
+    fn mark(&mut self, identifier: &PostIdentifier, kind: ActionKind) {
+        self.feeds.each_post(|post| {
+            if &post.identifier == identifier {
+                apply(post, kind);
+            }
+        });
     }
 
     pub fn give_up_opening(&mut self, surface: &Surface) -> bool {
@@ -135,6 +216,7 @@ impl State {
             && self.session == Session::SignedIn
             && matches!(self.surface(), Surface::Home { .. })
             && self.pursuits.is_empty()
+            && self.ledger.is_idle()
             && self.refresh_after.is_none_or(|after| now >= after)
     }
 
@@ -178,6 +260,8 @@ impl State {
             },
             preferences: self.preferences.current().clone(),
             trends: self.trends.clone(),
+            pending: self.ledger.identifiers(),
+            notice: self.ledger.notice().cloned(),
         }
     }
 
@@ -258,6 +342,9 @@ mod tests {
                 counts: Counts::default(),
                 quote: None,
                 permalink: String::new(),
+                is_liked: false,
+                is_reposted: false,
+                is_bookmarked: false,
             },
             reposted_by: None,
             is_promoted: false,
@@ -713,5 +800,198 @@ mod tests {
         assert_eq!(state.snapshot().trends, capture.trends);
         assert_eq!(identifiers(&state), ["1"]);
         assert_eq!(state.snapshot().surface, Surface::default());
+    }
+
+    fn like(identifier: &str) -> Action {
+        Action::Like {
+            identifier: PostIdentifier(String::from(identifier)),
+        }
+    }
+
+    fn shown_post(state: &State, identifier: &str) -> Post {
+        state
+            .snapshot()
+            .feed
+            .entries
+            .into_iter()
+            .find_map(|entry| match entry {
+                Entry::Post(entry) if entry.post.identifier.0 == identifier => Some(entry.post),
+                _ => None,
+            })
+            .expect("the post is shown")
+    }
+
+    fn running(state: &mut State) -> u64 {
+        match state.next_action() {
+            Step::Run { token, .. } => token,
+            other => panic!("expected an action to run, found {other:?}"),
+        }
+    }
+
+    fn confirmed(kind: ActionKind, identifier: &str) -> Confirmation {
+        Confirmation::Succeeded {
+            kind,
+            identifier: PostIdentifier(String::from(identifier)),
+        }
+    }
+
+    #[test]
+    fn an_action_changes_the_post_at_once_in_every_cached_feed_and_marks_it_pending() {
+        let mut state = ready();
+        state.receive(&captured(following(), &["1"], None));
+        assert!(state.act(like("1")));
+        let post = shown_post(&state, "1");
+        assert!(post.is_liked);
+        assert_eq!(post.counts.likes, 1);
+        assert_eq!(
+            state.snapshot().pending,
+            [PostIdentifier(String::from("1"))]
+        );
+        state.open(following());
+        assert!(shown_post(&state, "1").is_liked);
+    }
+
+    #[test]
+    fn a_second_gesture_on_a_pending_post_changes_nothing() {
+        let mut state = ready();
+        state.act(like("1"));
+        assert!(!state.act(Action::Bookmark {
+            identifier: PostIdentifier(String::from("1")),
+        }));
+        assert!(!shown_post(&state, "1").is_bookmarked);
+    }
+
+    #[test]
+    fn a_reply_with_no_text_is_not_accepted() {
+        let mut state = ready();
+        assert!(!state.act(Action::Reply {
+            identifier: PostIdentifier(String::from("1")),
+            text: String::from("  "),
+        }));
+        assert!(state.snapshot().pending.is_empty());
+    }
+
+    #[test]
+    fn actions_wait_until_the_reader_is_signed_in() {
+        let mut state = state();
+        state.receive(&page(&["1"], None));
+        assert!(!state.act(like("1")));
+    }
+
+    #[test]
+    fn a_confirmation_settles_the_running_action_and_keeps_the_change() {
+        let mut state = ready();
+        state.act(like("1"));
+        running(&mut state);
+        assert!(state.confirm(&confirmed(ActionKind::Like, "1")));
+        assert!(state.snapshot().pending.is_empty());
+        assert!(shown_post(&state, "1").is_liked);
+        assert_eq!(state.snapshot().notice, None);
+        assert_eq!(state.next_action(), Step::Idle);
+    }
+
+    #[test]
+    fn a_confirmation_for_an_action_not_yet_running_settles_nothing() {
+        let mut state = ready();
+        state.receive(&page(&["1", "2"], None));
+        state.act(like("1"));
+        state.act(like("2"));
+        running(&mut state);
+        assert!(!state.confirm(&confirmed(ActionKind::Like, "2")));
+        assert_eq!(state.snapshot().pending.len(), 2);
+    }
+
+    #[test]
+    fn a_failure_reverts_the_post_and_leaves_a_notice_without_its_text() {
+        let mut state = ready();
+        state.act(like("1"));
+        running(&mut state);
+        assert!(state.confirm(&Confirmation::Failed {
+            kind: ActionKind::Like,
+            identifier: PostIdentifier(String::from("1")),
+        }));
+        let post = shown_post(&state, "1");
+        assert!(!post.is_liked);
+        assert_eq!(post.counts.likes, 0);
+        assert!(state.snapshot().pending.is_empty());
+        assert_eq!(
+            state.snapshot().notice.map(|notice| notice.text),
+            Some(String::from("Could not like this post"))
+        );
+    }
+
+    #[test]
+    fn an_action_with_no_confirmation_in_time_is_reverted_once() {
+        let mut state = ready();
+        state.act(Action::Bookmark {
+            identifier: PostIdentifier(String::from("1")),
+        });
+        let token = running(&mut state);
+        assert!(state.abandon(token));
+        assert!(!shown_post(&state, "1").is_bookmarked);
+        assert!(!state.abandon(token));
+        assert_eq!(
+            state.snapshot().notice.map(|notice| notice.identifier),
+            Some(1)
+        );
+    }
+
+    #[test]
+    fn a_late_success_after_a_revert_shows_what_the_site_did() {
+        let mut state = ready();
+        state.act(like("1"));
+        let token = running(&mut state);
+        state.abandon(token);
+        assert!(!state.confirm(&confirmed(ActionKind::Like, "1")));
+        let post = shown_post(&state, "1");
+        assert!(post.is_liked);
+        assert_eq!(post.counts.likes, 1);
+    }
+
+    #[test]
+    fn a_page_that_arrives_while_an_action_is_pending_keeps_the_change() {
+        let mut state = ready();
+        state.act(like("1"));
+        state.receive(&page(&["1"], None));
+        let post = shown_post(&state, "1");
+        assert!(post.is_liked);
+        assert_eq!(post.counts.likes, 1);
+    }
+
+    #[test]
+    fn a_confirmed_reply_appears_under_its_parent_and_counts_once() {
+        let parent = Surface::Post {
+            identifier: PostIdentifier(String::from("1")),
+        };
+        let mut state = ready();
+        state.receive(&captured(parent.clone(), &["1", "2"], None));
+        state.open(parent);
+        state.act(Action::Reply {
+            identifier: PostIdentifier(String::from("1")),
+            text: String::from("calm"),
+        });
+        running(&mut state);
+        let mut reply = crate::feed::tests::make_post("answer");
+        reply.text = vec![Fragment::Text {
+            text: String::from("calm"),
+        }];
+        let confirmation = Confirmation::Replied {
+            parent: PostIdentifier(String::from("1")),
+            reply: Box::new(reply),
+        };
+        assert!(state.confirm(&confirmation));
+        assert!(!state.confirm(&confirmation));
+        assert_eq!(identifiers(&state), ["1", "reply-answer", "2"]);
+        assert_eq!(shown_post(&state, "1").counts.replies, 1);
+        assert!(state.snapshot().pending.is_empty());
+    }
+
+    #[test]
+    fn the_home_refresh_waits_while_an_action_runs() {
+        let mut state = ready();
+        let generation = state.refresh_generation();
+        assert!(state.can_refresh(generation, Instant::now()));
+        state.act(like("1"));
+        assert!(!state.can_refresh(generation, Instant::now()));
     }
 }

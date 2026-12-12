@@ -4,7 +4,7 @@ use crate::date::format_milliseconds;
 use crate::entities::Entities;
 use crate::media::parse_media;
 use crate::text::{ORIGIN, fragments};
-use crate::wire::tweet::{TweetResult, WireCounts, WireDetails, WireTweet};
+use crate::wire::tweet::{TweetResult, WireCounts, WireDetails, WirePerspective, WireTweet};
 use crate::wire::user::WireUser;
 
 pub(crate) fn build_post(tweet: &WireTweet, includes_quote: bool) -> Option<Post> {
@@ -23,6 +23,16 @@ pub(crate) fn build_post(tweet: &WireTweet, includes_quote: bool) -> Option<Post
         None
     };
     let permalink = format!("{ORIGIN}/{}/status/{identifier}", author.handle);
+    let perspectives = [
+        tweet.perspective.as_ref(),
+        tweet.legacy.as_ref().map(|legacy| &legacy.perspective),
+    ];
+    let is_marked = |select: fn(&WirePerspective) -> bool| {
+        perspectives
+            .iter()
+            .flatten()
+            .any(|perspective| select(perspective))
+    };
     Some(Post {
         identifier: PostIdentifier(identifier),
         author,
@@ -35,6 +45,9 @@ pub(crate) fn build_post(tweet: &WireTweet, includes_quote: bool) -> Option<Post
         counts: counts_of(tweet),
         quote,
         permalink,
+        is_liked: is_marked(|perspective| perspective.is_liked),
+        is_reposted: is_marked(|perspective| perspective.is_reposted),
+        is_bookmarked: is_marked(|perspective| perspective.is_bookmarked),
     })
 }
 

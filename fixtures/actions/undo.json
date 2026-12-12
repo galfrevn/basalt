@@ -1,0 +1,14 @@
+{
+  "data": {
+    "unretweet": {
+      "source_tweet_results": {
+        "result": {
+          "rest_id": "1910000000000000002",
+          "legacy": {
+            "full_text": "The small one about mosses, it fits any pocket."
+          }
+        }
+      }
+    }
+  }
+}

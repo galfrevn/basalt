@@ -19,4 +19,7 @@ pub struct Post {
     pub counts: Counts,
     pub quote: Option<Box<Post>>,
     pub permalink: String,
+    pub is_liked: bool,
+    pub is_reposted: bool,
+    pub is_bookmarked: bool,
 }
