@@ -59,6 +59,7 @@ const initial: Snapshot = {
   surface: { kind: "home", tab: "forYou" },
   header: null,
   feed: { status: "loading", entries: [], filtered: [] },
+  trends: [],
   preferences: {
     theme: "dark",
     layout: {

@@ -9,6 +9,7 @@ import type {
   Post,
   Snapshot,
   Surface,
+  Trend,
 } from "@basalt/sdk";
 
 const second = 1000;
@@ -605,7 +606,94 @@ function surfaceSeed(surface: Surface): number {
   return [...surfaceKey(surface)].reduce((total, character) => total + character.charCodeAt(0), 0);
 }
 
+type PersonDraft = {
+  author: Author;
+  bio: string;
+  followers: number;
+  isFollowed: boolean;
+};
+
+const samplePeople: readonly PersonDraft[] = [
+  {
+    author: people.mara,
+    bio: "Quiet software, long walks and a kettle that is always on.",
+    followers: 18400,
+    isFollowed: true,
+  },
+  {
+    author: people.ellis,
+    bio: "Writing about calm interfaces and the craft of small tools, one page a day.",
+    followers: 920,
+    isFollowed: false,
+  },
+  {
+    author: people.noa,
+    bio: "Designer. I make things that wait for you instead of the other way around.",
+    followers: 43100,
+    isFollowed: true,
+  },
+  {
+    author: people.ines,
+    bio: "Maps, cafés and morning light. Mostly cafés.",
+    followers: 5400,
+    isFollowed: false,
+  },
+  {
+    author: people.remy,
+    bio: "Release notes for a small reading app. No streaks, no badges, no noise.",
+    followers: 12700,
+    isFollowed: true,
+  },
+  {
+    author: people.sage,
+    bio: "Notes on writing every morning, posted in the evening.",
+    followers: 2310,
+    isFollowed: false,
+  },
+  {
+    author: people.tess,
+    bio: "Photographs of the city from very high up.",
+    followers: 762,
+    isFollowed: false,
+  },
+  {
+    author: people.bartholomew,
+    bio: "Slow ceramics and slower mornings. The kiln is patient.",
+    followers: 330,
+    isFollowed: false,
+  },
+];
+
+function personEntry(draft: PersonDraft): Entry {
+  return {
+    kind: "person",
+    identifier: `person-${draft.author.handle}`,
+    person: {
+      identifier: draft.author.identifier,
+      name: draft.author.name,
+      handle: draft.author.handle,
+      avatar: draft.author.avatar,
+      bio: [text(draft.bio)],
+      isVerified: draft.author.isVerified,
+      followers: draft.followers,
+      isFollowed: draft.isFollowed,
+    },
+  };
+}
+
+const sampleTrends: Trend[] = [
+  { name: "#slowweb", context: "Trending in Example", query: "#slowweb" },
+  { name: "Paper Lanterns", context: "Arts · Trending", query: '"Paper Lanterns"' },
+  { name: "$TEA", context: "Business · Trending", query: "$TEA" },
+  { name: "Morning Fog", context: null, query: "Morning Fog" },
+  { name: "Quiet Software", context: "Technology · Trending", query: "Quiet Software" },
+  { name: "#FieldNotes", context: "Trending in Example", query: "#FieldNotes" },
+  { name: "Old Town", context: "Travel · Trending", query: "Old Town" },
+  { name: "Second Breakfast", context: "Food · Trending", query: "Second Breakfast" },
+];
+
 export function sampleEntries(surface: Surface, now = Date.now()): Entry[] {
+  if (surface.kind === "search" && surface.tab === "people") return samplePeople.map(personEntry);
   const entries = timeline(now);
   if (surface.kind === "home" && surface.tab === "forYou") return entries;
   const offset = surfaceSeed(surface) % entries.length;
@@ -629,5 +717,6 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
       },
     },
     feed: { status: "ready", entries: timeline(now), filtered: filtered(now) },
+    trends: sampleTrends,
   };
 }
