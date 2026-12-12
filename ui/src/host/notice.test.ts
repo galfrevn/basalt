@@ -27,6 +27,9 @@ function post(identifier: string, authorIdentifier = identifier): Entry {
       counts: { replies: 0, reposts: 0, quotes: 0, likes: 0, bookmarks: 0, views: null },
       quote: null,
       permalink: "https://example.com",
+      isLiked: false,
+      isReposted: false,
+      isBookmarked: false,
     },
   };
 }

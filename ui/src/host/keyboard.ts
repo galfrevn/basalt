@@ -23,6 +23,7 @@ export function installKeyboard(host: ApplicationHost, target: EventTarget = win
       event.preventDefault();
       return;
     }
+    if (host.actions.composing !== null) return;
     if (host.panels.open && host.panels.open !== "shortcuts") return;
     const chord = chordOf(event);
     const command = chord === undefined ? undefined : host.commands.bound(chord);

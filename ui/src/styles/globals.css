@@ -139,6 +139,18 @@
   }
 }
 
+@theme inline {
+  --animate-pop: pop var(--duration-considered) var(--ease-enter);
+  --opacity-pending: 0.5;
+  --spacing-notice-offset: var(--space-6);
+
+  @keyframes pop {
+    40% {
+      transform: scale(1.3);
+    }
+  }
+}
+
 @layer base {
   html,
   body,

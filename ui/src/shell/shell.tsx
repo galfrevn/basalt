@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Alert } from "@/components/arc/alert/alert";
 import { useFailure, useHost, useLayout, useSnapshotValue } from "@/host/context";
+import { Composer } from "./composer";
 import { Filtered } from "./filtered";
 import { Frame } from "./frame";
 import { Shortcuts } from "./shortcuts";
@@ -45,6 +46,7 @@ export function Shell() {
       </div>
       <Filtered />
       <Shortcuts />
+      <Composer />
     </div>
   );
 }
