@@ -19,6 +19,13 @@ const SIGN_IN_PATHS: &[&str] = &[
 
 const VIEWER_PATH: &str = "/i/basalt/viewer";
 
+const DIAGNOSES: [(&str, &str); 2] = [
+    ("/i/basalt/unread/", "unread operation"),
+    ("/i/basalt/act/", "action step"),
+];
+
+const DIAGNOSIS_LIMIT: usize = 64;
+
 pub(super) fn locate(address: &str) -> Result<Location, url::ParseError> {
     let url = Url::parse(address)?;
     let host = url.host_str().unwrap_or("");
@@ -59,6 +66,26 @@ pub(super) fn operation(address: &str) -> Option<(String, Request)> {
     Some((name.to_string(), Request::new(variables)))
 }
 
+pub(super) fn diagnosis(address: &str) -> Option<String> {
+    let url = Url::parse(address).ok()?;
+    if !HOSTS.contains(&url.host_str()?) {
+        return None;
+    }
+    DIAGNOSES.iter().find_map(|(prefix, label)| {
+        let detail = url.path().strip_prefix(prefix)?;
+        let is_plain = !detail.is_empty()
+            && detail.len() <= DIAGNOSIS_LIMIT
+            && detail
+                .chars()
+                .all(|character| character.is_ascii_alphanumeric() || character == '-');
+        Some(if is_plain {
+            format!("{label} {detail}")
+        } else {
+            format!("{label} unreadable")
+        })
+    })
+}
+
 pub(super) fn is_viewer(address: &str) -> bool {
     Url::parse(address)
         .is_ok_and(|url| HOSTS.contains(&url.host_str().unwrap_or("")) && url.path() == VIEWER_PATH)
@@ -70,6 +97,24 @@ mod tests {
 
     fn name(address: &str) -> Option<String> {
         operation(address).map(|(name, _)| name)
+    }
+
+    #[test]
+    fn a_diagnosis_from_the_page_is_named_only_when_it_is_plain() {
+        assert_eq!(
+            diagnosis("https://x.com/i/basalt/unread/UserTweets").as_deref(),
+            Some("unread operation UserTweets")
+        );
+        assert_eq!(
+            diagnosis("https://x.com/i/basalt/act/control-missing-like").as_deref(),
+            Some("action step control-missing-like")
+        );
+        assert_eq!(
+            diagnosis("https://x.com/i/basalt/act/a%20b").as_deref(),
+            Some("action step unreadable")
+        );
+        assert_eq!(diagnosis("https://elsewhere.test/i/basalt/act/sent"), None);
+        assert_eq!(diagnosis("https://x.com/home"), None);
     }
 
     #[test]
