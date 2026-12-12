@@ -10,6 +10,7 @@ import { Choices } from "./settings";
 test("layout settings expose the saved focus mode", async () => {
   const host = createHost(createPreview());
   await host.start();
+  host.activate(plugins);
   await host.layout.update({ isFocusMode: true });
   const html = renderToStaticMarkup(
     <HostProvider host={host}>
@@ -17,6 +18,22 @@ test("layout settings expose the saved focus mode", async () => {
     </HostProvider>,
   );
   expect(html).toMatch(/aria-checked="true"[^>]*aria-label="Focus mode"/);
+});
+
+test("disabling the focus plugin leaves focus and hides its layout toggle", async () => {
+  const host = createHost(createPreview());
+  await host.start();
+  host.activate(plugins);
+  await host.layout.update({ isFocusMode: true });
+  await host.plugins.setEnabled("focus", false);
+  expect(host.snapshot.preferences.layout.isFocusMode).toBe(false);
+  const html = renderToStaticMarkup(
+    <HostProvider host={host}>
+      <Choices />
+    </HostProvider>,
+  );
+  expect(html.match(/aria-label="Focus mode"/g)).toHaveLength(1);
+  expect(html).toContain("Read with fewer distractions.");
 });
 
 test("settings show appearance layout and plugin sections with required switches disabled", async () => {

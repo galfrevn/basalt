@@ -201,6 +201,8 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       document.documentElement.dataset.textSize = next.preferences.textSize;
     }
     snapshot.set(reconcile(snapshot.value, next));
+    if (disabledPlugins.has("focus") && snapshot.value.preferences.layout.isFocusMode)
+      void host.layout.update({ isFocusMode: false });
     for (const record of registeredPlugins.values()) {
       const isEnabled =
         record.plugin.isRequired ||
@@ -578,6 +580,8 @@ export function createHost(transport: Transport, report: Report = () => {}): App
           ...snapshot.value,
           preferences: { ...snapshot.value.preferences, disabledPlugins },
         });
+        if (!isEnabled && identifier === "focus" && snapshot.value.preferences.layout.isFocusMode)
+          await host.layout.update({ isFocusMode: false });
         pluginWrites = pluginWrites.then(async () => {
           await bridgeTransition;
           writingPluginVersion = version;
