@@ -1,13 +1,13 @@
 use std::collections::{BTreeMap, HashSet};
 
-use basalt_model::{Entry, Filtered, PostEntry, Reason};
+use basalt_model::{Entry, Filtered, Post, PostEntry, Reason};
 
 use super::phrases::{BAIT, BUILT_IN, WORDS};
 use super::text::Words;
 
 type Rule = fn(&Rules, &PostEntry, &Words) -> Option<Reason>;
 
-const ORDER: &[Rule] = &[hidden, muted, promoted, bait, words];
+const ORDER: &[Rule] = &[promoted, bait, words];
 
 #[derive(Default)]
 pub struct Rules {
@@ -41,11 +41,29 @@ impl Rules {
     }
 
     pub fn apply(&self, entry: &Entry) -> Option<Filtered> {
-        let Entry::Post(post) = entry else {
-            return None;
+        let post = match entry {
+            Entry::Post(entry) => Some(&entry.post),
+            Entry::Notification(entry) => entry.notification.post.as_ref(),
+            _ => None,
         };
-        let text = Words::of(post);
-        let reason = ORDER.iter().find_map(|rule| rule(self, post, &text))?;
+        let reason = post
+            .and_then(|post| {
+                quiet_match(post, &|post| self.hidden.contains(&post.identifier.0))
+                    .then_some(Reason::Hidden)
+                    .or_else(|| {
+                        quiet_match(post, &|post| {
+                            self.muted.contains(&post.author.handle.to_lowercase())
+                        })
+                        .then_some(Reason::Muted)
+                    })
+            })
+            .or_else(|| match entry {
+                Entry::Post(post) => {
+                    let text = Words::of(post);
+                    ORDER.iter().find_map(|rule| rule(self, post, &text))
+                }
+                _ => None,
+            })?;
         Some(Filtered {
             entry: entry.clone(),
             reason,
@@ -63,18 +81,12 @@ impl Rules {
     }
 }
 
-fn hidden(rules: &Rules, entry: &PostEntry, _: &Words) -> Option<Reason> {
-    rules
-        .hidden
-        .contains(&entry.post.identifier.0)
-        .then_some(Reason::Hidden)
-}
-
-fn muted(rules: &Rules, entry: &PostEntry, _: &Words) -> Option<Reason> {
-    rules
-        .muted
-        .contains(&entry.post.author.handle.to_lowercase())
-        .then_some(Reason::Muted)
+fn quiet_match(post: &Post, matches: &impl Fn(&Post) -> bool) -> bool {
+    matches(post)
+        || post
+            .quote
+            .as_deref()
+            .is_some_and(|quote| quiet_match(quote, matches))
 }
 
 fn promoted(_: &Rules, entry: &PostEntry, _: &Words) -> Option<Reason> {
@@ -247,5 +259,58 @@ mod tests {
         assert_eq!(reason(&rules, "calm"), Some(Reason::Muted));
         rules.set_muted(Vec::new());
         assert_eq!(reason(&rules, "calm"), None);
+    }
+
+    #[test]
+    fn quiet_rules_filter_quotes_and_notification_previews() {
+        let Entry::Post(mut outer) = entry("calm", false) else {
+            unreachable!()
+        };
+        let mut quoted = outer.post.clone();
+        quoted.identifier = PostIdentifier("quoted".into());
+        quoted.author.handle = "quoted_author".into();
+        outer.post.quote = Some(Box::new(quoted));
+        let preview = Entry::Notification(basalt_model::NotificationEntry {
+            identifier: EntryIdentifier("notification".into()),
+            notification: basalt_model::Notification {
+                identifier: basalt_model::NotificationIdentifier("notification".into()),
+                kind: basalt_model::NotificationKind::Liked,
+                people: Vec::new(),
+                people_count: 0,
+                message: Vec::new(),
+                created_at: String::new(),
+                post: Some(outer.post.clone()),
+                target: None,
+            },
+        });
+        let quoted_entry = Entry::Post(outer);
+        let mut rules = Rules::new();
+        rules.set_hidden(vec!["quoted".into()]);
+        for entry in [&quoted_entry, &preview] {
+            assert_eq!(
+                rules.apply(entry).map(|item| item.reason),
+                Some(Reason::Hidden)
+            );
+        }
+        rules.set_hidden(Vec::new());
+        rules.set_muted(vec!["QUOTED_AUTHOR".into()]);
+        for entry in [&quoted_entry, &preview] {
+            assert_eq!(
+                rules.apply(entry).map(|item| item.reason),
+                Some(Reason::Muted)
+            );
+        }
+        rules.set_muted(Vec::new());
+        rules.set_hidden(vec!["post".into()]);
+        assert_eq!(
+            rules.apply(&preview).map(|item| item.reason),
+            Some(Reason::Hidden)
+        );
+        rules.set_hidden(Vec::new());
+        rules.set_muted(vec!["ADA".into()]);
+        assert_eq!(
+            rules.apply(&preview).map(|item| item.reason),
+            Some(Reason::Muted)
+        );
     }
 }
