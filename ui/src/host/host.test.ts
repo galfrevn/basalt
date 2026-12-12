@@ -16,6 +16,29 @@ function command(identifier: string, keys: readonly string[] = []) {
 }
 
 describe("host", () => {
+  test("the built in themes can be selected with their own color palettes", async () => {
+    const previous = globalThis.document;
+    const root = {
+      dataset: {} as Record<string, string>,
+      style: { setProperty() {}, removeProperty() {} },
+    };
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: { documentElement: root },
+    });
+    try {
+      const host = createHost(createTransport());
+      host.activate(plugins);
+      for (const identifier of ["light", "dark", "dim", "midnight", "paper", "slate"]) {
+        expect(host.themes.list().some((theme) => theme.identifier === identifier)).toBe(true);
+        await host.themes.apply(identifier);
+        expect(root.dataset.theme).toBe(identifier);
+      }
+    } finally {
+      Object.defineProperty(globalThis, "document", { configurable: true, value: previous });
+    }
+  });
+
   test("requesting the top keeps unseen posts until the feed reaches it", async () => {
     const connection = createTransport();
     const host = createHost(connection);

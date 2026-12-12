@@ -78,14 +78,27 @@ function Choices() {
   const update = (change: Partial<Layout>) => void host.layout.update(change);
   return (
     <div className="flex flex-col gap-space-1">
-      <Setting
-        label="Theme"
-        value={preferences.theme}
-        options={host.themes
-          .list()
-          .map((theme) => ({ value: theme.identifier, label: theme.title }))}
-        onChange={(theme) => void host.themes.apply(theme)}
-      />
+      <fieldset className="flex flex-col gap-space-2 pb-space-3">
+        <legend className="pb-space-2 text-sm text-secondary">Theme</legend>
+        <div className="grid grid-cols-3 gap-space-2">
+          {host.themes.list().map((theme) => (
+            <button
+              key={theme.identifier}
+              type="button"
+              aria-pressed={preferences.theme === theme.identifier}
+              className="theme-preview flex flex-col items-start gap-space-2 rounded-control border border-border p-space-2 text-left text-sm text-foreground aria-pressed:border-accent"
+              data-preview={theme.identifier}
+              onClick={() => void host.themes.apply(theme.identifier)}
+            >
+              <span className="theme-preview-sample" aria-hidden="true">
+                <span />
+                <span />
+              </span>
+              {theme.title}
+            </button>
+          ))}
+        </div>
+      </fieldset>
       <Setting
         label="Sidebar"
         value={layout.isSidebarCollapsed ? "collapsed" : "expanded"}
