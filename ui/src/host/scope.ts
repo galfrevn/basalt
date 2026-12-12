@@ -119,6 +119,12 @@ export function createScope(plugin: Plugin, services: Services): Scope {
       toTop: () => {
         if (!isStopped) host.feed.toTop();
       },
+      page: (direction) => {
+        if (!isStopped) host.feed.page(direction);
+      },
+      toBottom: () => {
+        if (!isStopped) host.feed.toBottom();
+      },
     },
     media: {
       open: (...request) => {

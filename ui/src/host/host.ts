@@ -47,6 +47,7 @@ export interface ApplicationHost {
   readonly feed: Context["feed"] & {
     readonly request: number;
     subscribe(listener: Listener<number>): Disposable;
+    subscribeReading(listener: Listener<"up" | "down" | "bottom">): Disposable;
   };
   readonly notice: Notices;
   readonly media: Context["media"] & {
@@ -135,6 +136,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
   const snapshot = createStore<Snapshot>(initial);
   const selections = createStore<ReadonlyMap<string, EntryIdentifier | null>>(new Map());
   const latest = createStore(0);
+  const reading = new Set<Listener<"up" | "down" | "bottom">>();
   const panel = createStore<Panel | null>(null);
   const palette = createStore(false);
   const failure = createStore<string | null>(null);
@@ -318,6 +320,12 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       browse: (post) => attempt(() => transport.browse(post), "The post could not be opened."),
       toTop() {
         latest.set(latest.value + 1);
+      },
+      page: (direction) => reading.forEach((listener) => listener(direction)),
+      toBottom: () => reading.forEach((listener) => listener("bottom")),
+      subscribeReading(listener) {
+        reading.add(listener);
+        return { dispose: () => void reading.delete(listener) };
       },
       get request() {
         return latest.value;

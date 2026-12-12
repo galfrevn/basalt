@@ -16,6 +16,16 @@ function command(identifier: string, keys: readonly string[] = []) {
 }
 
 describe("host", () => {
+  test("reading commands request a page and the end of the feed", async () => {
+    const host = createHost(createTransport());
+    host.activate(plugins);
+    const requests: string[] = [];
+    host.feed.subscribeReading((request) => requests.push(request));
+    await host.commands.run("feed.pageDown");
+    await host.commands.run("feed.pageUp");
+    await host.commands.run("feed.toBottom");
+    expect(requests).toEqual(["down", "up", "bottom"]);
+  });
   test("opening media clamps the requested position to the new list", () => {
     const host = createHost(createTransport());
     const items = [

@@ -41,6 +41,7 @@ and switches themes. Recent commands appear first during the current session.
 | Key                             | Action                                 |
 | ------------------------------- | -------------------------------------- |
 | `j` / `k`                       | Next and previous post                 |
+| `Space` / `Shift Space`         | Page down or up                        |
 | `Enter`                         | Open the selected post                 |
 | `o`                             | Open the selected post in the browser  |
 | `v`                             | Open the selected post's media         |
@@ -49,6 +50,7 @@ and switches themes. Recent commands appear first during the current session.
 | `Shift R`                       | Repost or undo the repost              |
 | `b`                             | Bookmark or remove the bookmark        |
 | `.` / `g g`                     | Go to the top of the current feed      |
+| `Shift G`                       | Go to the end and load more            |
 | `u`                             | Go to the newest posts on Home         |
 | `/`                             | Search                                 |
 | `Command K` / `Command Shift P` | Open the command palette               |

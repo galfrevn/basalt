@@ -36,6 +36,8 @@ export interface Context {
     loadMore(): Promise<void>;
     browse(post: PostIdentifier): Promise<void>;
     toTop(): void;
+    page(direction: "up" | "down"): void;
+    toBottom(): void;
   };
   readonly selection: {
     readonly current: EntryIdentifier | null;

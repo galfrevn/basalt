@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { prefersReducedMotion } from "@/host/document";
+import { useHost } from "@/host/context";
 import { createEndTracker } from "./layout";
 import { ScrollerContext } from "./scroller";
 import { createVirtualizer } from "./virtualizer";
@@ -100,6 +101,7 @@ export function Feed<Item>({
   const clicked = useRef<string | null>(null);
   const revealed = useRef(revealTop);
   const scroller = useContext(ScrollerContext);
+  const host = useHost();
   const headerElement = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(
@@ -146,6 +148,24 @@ export function Feed<Item>({
     if (!isActive) return;
     virtualizer.reveal(0, prefersReducedMotion(), true);
   }, [revealTop, isActive, virtualizer]);
+
+  const readPage = useEffectEvent((request: "up" | "down" | "bottom") => {
+    if (!isActive) return;
+    const index =
+      request === "bottom"
+        ? virtualizer.bottom(prefersReducedMotion())
+        : virtualizer.page(request === "down" ? 1 : -1, prefersReducedMotion());
+    const item = items[index];
+    if (item !== undefined) {
+      clicked.current = identify(item);
+      host.selection.set(clicked.current);
+    }
+    if (request === "bottom") onEndReached();
+  });
+  useEffect(() => {
+    const subscription = host.feed.subscribeReading((request) => readPage(request));
+    return () => subscription.dispose();
+  }, [host]);
 
   return (
     <div
