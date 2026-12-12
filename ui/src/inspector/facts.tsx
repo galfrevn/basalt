@@ -21,7 +21,6 @@ export function Facts({ post, reason }: { post: Post; reason: Reason | null }) {
       <tbody>
         <Row label="Created (ISO)">{isValid ? date.toISOString() : post.createdAt}</Row>
         <Row label="Created (local)">{isValid ? date.toLocaleString() : "Unknown"}</Row>
-        <Row label="Language">Unknown</Row>
         <Row label="Media">
           {post.media.length
             ? post.media.map((media, position) => (

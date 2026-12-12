@@ -35,4 +35,5 @@ test("post facts include times counts flags media links and filtering reason", (
     "sample",
   ])
     expect(markup).toContain(text);
+  expect(markup).not.toContain(">Language<");
 });
