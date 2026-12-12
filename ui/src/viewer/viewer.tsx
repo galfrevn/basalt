@@ -22,6 +22,10 @@ import { boundedPan } from "./pan";
 import { Picture } from "./picture";
 import { mediaPosition } from "./position";
 
+function fullSize(item: Media): number {
+  return Math.max(item.width, item.height) || Math.max(window.innerWidth, window.innerHeight);
+}
+
 const control =
   "grid size-icon-control shrink-0 cursor-pointer place-items-center rounded-pill text-foreground hover:bg-control-hover focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-default disabled:opacity-pending";
 
@@ -117,6 +121,7 @@ function Viewer({ items, initialPosition }: { items: Media[]; initialPosition: n
     if (image.current) image.current.style.transform = "";
   };
   const address = item.kind === "photo" ? item.original : item.source;
+  const size = fullSize(item);
   const copy = async () => {
     const generation = ++copyGeneration.current;
     const selection = host.media.current;
@@ -125,7 +130,12 @@ function Viewer({ items, initialPosition }: { items: Media[]; initialPosition: n
     try {
       const result = await copyImage(address, {
         prepare: async () => {
-          return imageBlob(await loadCopyImage(address, new Image()));
+          const copied = await loadCopyImage(host.transport.image(address, size), new Image());
+          try {
+            return await imageBlob(copied);
+          } finally {
+            copied.removeAttribute("src");
+          }
         },
         image: async (blob) => {
           if (!navigator.clipboard?.write || typeof ClipboardItem === "undefined")
@@ -267,6 +277,7 @@ function Viewer({ items, initialPosition }: { items: Media[]; initialPosition: n
               <Picture
                 ref={image}
                 address={item.original}
+                size={size}
                 description={item.description}
                 width={item.width}
                 height={item.height}
@@ -277,7 +288,7 @@ function Viewer({ items, initialPosition }: { items: Media[]; initialPosition: n
               <video
                 className="max-h-full max-w-full object-contain"
                 src={item.source}
-                poster={item.poster}
+                poster={host.transport.image(item.poster, size)}
                 controls
                 autoPlay={!prefersReducedMotion()}
                 muted={item.isLooping}

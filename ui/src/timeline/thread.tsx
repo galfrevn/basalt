@@ -1,5 +1,6 @@
 import type { Author, Line } from "@basalt/sdk";
 import { classes } from "@/styles/classes";
+import { avatarSize } from "@/styles/images";
 import { AuthorAvatar } from "./author";
 
 export function ThreadAvatar({
@@ -22,7 +23,12 @@ export function ThreadAvatar({
           drawsLineAbove && "bg-border",
         )}
       />
-      <AuthorAvatar author={author} className="size-avatar! text-sm!" isBesideName />
+      <AuthorAvatar
+        author={author}
+        size={avatarSize.regular}
+        className="size-avatar! text-sm!"
+        isBesideName
+      />
       <span
         aria-hidden="true"
         className={classes("w-thread-line grow", line?.hasLineBelow && "bg-border")}

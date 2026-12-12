@@ -3,11 +3,20 @@
 mod bridge;
 mod cache;
 mod commands;
+mod library;
+mod media;
+mod network;
+mod startup;
 
+use basalt_article::Articles;
+use basalt_assistant::{Assistant, Network};
 use basalt_contract::Contract;
-use basalt_engine::{Engine, InstalledFonts};
+use basalt_engine::{Engine, IMAGE_BUDGET, ImageCache, InstalledFonts};
+use basalt_model::Site;
+use startup::Startup;
 use std::sync::{Arc, Mutex};
 use std::thread;
+use std::time::Instant;
 use tauri::utils::config::WindowEffectsConfig;
 use tauri::webview::WebviewBuilder;
 use tauri::window::{Effect, EffectState, EffectsBuilder, WindowBuilder};
@@ -16,6 +25,8 @@ use tauri::{
 };
 
 type Core = Engine<Contract>;
+type Images = ImageCache<network::Session>;
+type Helper = Assistant<Network>;
 
 const WIDTH: f64 = 1100.0;
 const HEIGHT: f64 = 820.0;
@@ -27,12 +38,16 @@ fn effects() -> WindowEffectsConfig {
         .build()
 }
 
-fn open(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
+fn open(app: &mut App, startup: Startup) -> Result<(), Box<dyn std::error::Error>> {
+    startup.mark("setup started");
+    app.manage(startup);
+    let startup = app.state::<Startup>();
     let engine = Arc::new(Core::new(
         Contract,
         app.handle().clone(),
         app.path().app_data_dir()?,
     ));
+    startup.mark("engine ready");
     let bridge = bridge::Bridge::new(
         app.path().app_data_dir()?,
         4747,
@@ -44,8 +59,17 @@ fn open(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
             log::warn!("font fallback not saved");
         }
     });
+    let images = Images::new(
+        app.path().app_cache_dir()?.join("images"),
+        IMAGE_BUDGET,
+        |address, pixels| Contract.image(address, pixels),
+        network::Session::new(),
+    );
     app.manage(engine);
+    app.manage(Arc::new(Articles::default()));
     app.manage(Mutex::new(bridge));
+    app.manage(Arc::new(images));
+    app.manage(Arc::new(Helper::new(Network)));
     let window = WindowBuilder::new(app, "main")
         .title("Basalt")
         .inner_size(WIDTH, HEIGHT)
@@ -63,11 +87,14 @@ fn open(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         LogicalPosition::new(0.0, 0.0),
         LogicalSize::new(WIDTH, HEIGHT),
     )?;
+    startup.mark("interface created");
     app.state::<Arc<Core>>().attach(&window)?;
+    startup.mark("site attached");
     Ok(())
 }
 
 fn main() {
+    let started = Instant::now();
     let outcome = tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(
@@ -75,7 +102,8 @@ fn main() {
                 .level(log::LevelFilter::Info)
                 .build(),
         )
-        .setup(open)
+        .register_asynchronous_uri_scheme_protocol(media::SCHEME, media::handle)
+        .setup(move |app| open(app, Startup::new(started)))
         .invoke_handler(tauri::generate_handler![
             commands::snapshot,
             commands::sign_in,
@@ -84,8 +112,11 @@ fn main() {
             commands::open,
             commands::act,
             commands::browse,
+            commands::portrait,
             commands::export,
             commands::export_thread,
+            commands::read_article,
+            commands::export_article,
             commands::set_theme,
             commands::set_accent,
             commands::set_font,
@@ -102,14 +133,22 @@ fn main() {
             commands::set_words,
             commands::set_hidden,
             commands::set_muted,
+            commands::set_assistant,
+            commands::consent_assistant,
+            commands::assistant_key,
+            commands::save_assistant_key,
+            commands::delete_assistant_key,
+            commands::run_assistant,
+            commands::cancel_assistant,
             commands::capture,
+            commands::painted,
         ])
         .on_window_event(|window, event| {
             if matches!(event, WindowEvent::CloseRequested { .. })
                 && let Some(engine) = window.try_state::<Arc<Core>>()
-                && engine.flush_positions().is_err()
+                && engine.flush().is_err()
             {
-                log::warn!("reading position not saved on close");
+                log::warn!("reading state not saved on close");
             }
             if let WindowEvent::Resized(_) = event
                 && let Some(engine) = window.try_state::<Arc<Core>>()
@@ -123,9 +162,17 @@ fn main() {
         app.run(|handle, event| {
             if matches!(event, RunEvent::ExitRequested { .. })
                 && let Some(engine) = handle.try_state::<Arc<Core>>()
-                && engine.flush_positions().is_err()
+                && engine.flush().is_err()
             {
-                log::warn!("reading position not saved on exit");
+                log::warn!("reading state not saved on exit");
+            }
+            if matches!(event, RunEvent::Exit)
+                && let Some(bridge) = handle.try_state::<Mutex<bridge::Bridge>>()
+            {
+                bridge
+                    .lock()
+                    .unwrap_or_else(|failure| failure.into_inner())
+                    .stop();
             }
         })
     });

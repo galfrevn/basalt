@@ -18,8 +18,11 @@ import type {
 } from "@basalt/sdk";
 import { isSameSurface, shownSurface, surfaceKey } from "@basalt/sdk";
 
+import { createAssistant, type Assistant } from "./assistant";
 import { createCommands, type ListedCommand } from "./commands";
 import { applyFonts, applyTheme } from "./document";
+import { createHover, type Hover } from "./hover";
+import { createLinked, readableLink, type LinkedArticle } from "./linked";
 import { createNavigation } from "./navigation";
 import { findPost } from "./posts";
 import { createNotices, type Notices } from "./notice";
@@ -94,6 +97,8 @@ export interface ApplicationHost {
     subscribe(listener: Listener<boolean>): Disposable;
   };
   readonly bridge: NonNullable<Context["bridge"]> & { settled(): Promise<void> };
+  readonly assistant: Assistant;
+  readonly hover: Hover;
   readonly copied: Store<boolean>;
   readonly appearance: {
     setAccent(accent: string): Promise<void>;
@@ -106,7 +111,14 @@ export interface ApplicationHost {
     list(): readonly Plugin[];
     setEnabled(identifier: string, isEnabled: boolean): Promise<void>;
   };
-  readonly links: { open(address: string): Promise<void> };
+  readonly links: Context["links"] & {
+    readonly current: LinkedArticle | null;
+    readonly isEnabled: boolean;
+    open(address: string): Promise<void>;
+    read(address: string): void;
+    close(): void;
+    subscribe(listener: Listener<LinkedArticle | null>): Disposable;
+  };
   readonly transport: Transport;
   readonly failure: Store<string | null>;
   readonly pendingKeys: Store<string | null>;
@@ -132,7 +144,7 @@ const initial: Snapshot = {
     font: "system",
     codeFont: "mono",
     textSize: "medium",
-    disabledPlugins: ["bridge", "inspector"],
+    disabledPlugins: ["bridge", "inspector", "assistant"],
     hiddenPosts: [],
     mutedHandles: [],
     forYouReading: { positions: [], seen: null },
@@ -145,6 +157,15 @@ const initial: Snapshot = {
       isFocusMode: false,
       isReadingPositionRemembered: true,
     },
+    assistant: {
+      provider: "local",
+      localAddress: "http://127.0.0.1:11434/v1",
+      localModel: "",
+      remoteAddress: "https://openrouter.ai/api/v1",
+      remoteModel: "",
+      language: "English",
+    },
+    assistantConsent: null,
   },
 };
 
@@ -169,6 +190,8 @@ export function createHost(transport: Transport, report: Report = () => {}): App
   const palette = createStore(false);
   const reader = createStore(false);
   const inspector = createStore(false);
+  const linked = createLinked(transport);
+  const assistant = createAssistant(transport);
   const failure = createStore<string | null>(null);
   const pendingKeys = createStore<string | null>(null);
   const media = createStore<{ items: Media[]; position: number; revision: number } | null>(null);
@@ -194,6 +217,8 @@ export function createHost(transport: Transport, report: Report = () => {}): App
   let recentCommands: readonly string[] = [];
 
   const selected = () => selections.value.get(surfaceKey(snapshot.value.surface)) ?? null;
+  const isCovered = () => reader.value || linked.current.value !== null;
+  const isLinksEnabled = () => !snapshot.value.preferences.disabledPlugins.includes("links");
   const chooseSelection = (value: EntryIdentifier | null) => {
     const next = new Map(selections.value);
     next.set(surfaceKey(snapshot.value.surface), value);
@@ -211,6 +236,9 @@ export function createHost(transport: Transport, report: Report = () => {}): App
     next = { ...next, preferences: { ...next.preferences, disabledPlugins: [...disabledPlugins] } };
     if (!next.thread || disabledPlugins.has("reader")) reader.set(false);
     if (disabledPlugins.has("inspector")) inspector.set(false);
+    if (disabledPlugins.has("links")) linked.close();
+    if (disabledPlugins.has("assistant") && assistant.current.phase !== "closed")
+      void assistant.close();
     if (typeof document !== "undefined") {
       document.documentElement.dataset.accent = next.preferences.accent;
       document.documentElement.dataset.textSize = next.preferences.textSize;
@@ -272,6 +300,9 @@ export function createHost(transport: Transport, report: Report = () => {}): App
   };
   navigation.route.subscribe(openShown);
   navigation.route.subscribe(() => reader.set(false));
+  navigation.route.subscribe(() => linked.close());
+  const hover = createHover((handle) => transport.portrait(handle));
+  navigation.route.subscribe(() => hover.dismiss());
   snapshot.subscribe(() => navigation.viewerArrived());
 
   const start = (plugin: Plugin): Disposable | undefined => {
@@ -303,6 +334,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
 
   const host: ApplicationHost = {
     transport,
+    hover,
     filter: {
       setHidden: (post, isHidden) =>
         attempt(() => transport.setHidden(post, isHidden), "The filter could not be updated."),
@@ -312,6 +344,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
     failure,
     pendingKeys,
     copied,
+    assistant,
     inspector: {
       get isOpen() {
         return inspector.value;
@@ -496,18 +529,52 @@ export function createHost(transport: Transport, report: Report = () => {}): App
     links: {
       open: (address) =>
         attempt(() => transport.openLink(address), "The link could not be opened."),
+      get current() {
+        return linked.current.value;
+      },
+      get isEnabled() {
+        return isLinksEnabled();
+      },
+      subscribe: linked.current.subscribe,
+      read: (address) => {
+        if (!isLinksEnabled()) return;
+        hover.dismiss();
+        void linked.read(address);
+      },
+      close: linked.close,
+      toggle: () => {
+        if (linked.current.value !== null) {
+          linked.close();
+          return;
+        }
+        if (reader.value) return;
+        const entry = snapshot.value.feed.entries.find(
+          (candidate) => candidate.identifier === selected(),
+        );
+        const address = entry?.kind === "post" ? readableLink(entry.post) : null;
+        if (address !== null) host.links.read(address);
+      },
+      copy: () => {
+        const shown = linked.current.value;
+        return shown?.status === "ready"
+          ? attempt(
+              () => host.share.copy(transport.exportArticle(shown.address)),
+              "The article could not be copied.",
+            )
+          : Promise.resolve();
+      },
     },
     selection: {
       get current() {
-        return reader.value ? null : selected();
+        return isCovered() ? null : selected();
       },
       set: (value) => {
-        if (!reader.value) chooseSelection(value);
+        if (!isCovered()) chooseSelection(value);
       },
       subscribe: (listener) => selections.subscribe(() => listener(selected())),
       forSurface: (surface) => selections.value.get(surfaceKey(surface)) ?? null,
       move(offset) {
-        if (reader.value) return;
+        if (isCovered()) return;
         const entries = snapshot.value.feed.entries;
         if (entries.length === 0) return;
         const current = entries.findIndex((entry) => entry.identifier === selected());
@@ -611,6 +678,8 @@ export function createHost(transport: Transport, report: Report = () => {}): App
         if (!isEnabled) {
           if (identifier === "reader") reader.set(false);
           if (identifier === "inspector") inspector.set(false);
+          if (identifier === "links") linked.close();
+          if (identifier === "assistant") void assistant.close();
           const currentTheme = themes.find(preferences.theme);
           record.activation?.dispose();
           delete record.activation;

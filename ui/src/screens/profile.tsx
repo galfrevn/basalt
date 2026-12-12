@@ -3,26 +3,28 @@ import { BadgeCheck, CalendarDays, Link, MapPin, UserRound } from "lucide-react"
 import { memo } from "react";
 import { Avatar } from "@/components/arc/avatar/avatar";
 import { Badge } from "@/components/arc/badge/badge";
-import { useHost, useProfile, useSurfaceFeed } from "@/host/context";
+import { SizedImage } from "@/components/image";
+import { useHost, useProfile, useSnapshotValue, useSurfaceFeed } from "@/host/context";
 import { Timeline } from "@/timeline/timeline";
 import { compactNumber } from "@/timeline/number";
 import { Fragments } from "@/timeline/text";
 import { monthAndYear } from "@/timeline/time";
 import { classes } from "@/styles/classes";
 import { stroke } from "@/styles/icons";
+import { avatarSize, columnWidth } from "@/styles/images";
 import { Empty, Unopened } from "./empty";
 import { SurfaceTabs } from "./tabs";
 
 function Banner({ profile }: { profile: Profile }) {
+  const width = useSnapshotValue((snapshot) => columnWidth[snapshot.preferences.layout.width]);
   return (
     <div className="aspect-profile-banner w-full overflow-hidden bg-surface-muted">
       {profile.banner && (
-        <img
+        <SizedImage
           className="size-full object-cover"
-          src={profile.banner}
+          address={profile.banner}
+          size={width}
           alt=""
-          decoding="async"
-          draggable={false}
         />
       )}
     </div>
@@ -30,12 +32,15 @@ function Banner({ profile }: { profile: Profile }) {
 }
 
 function Face({ profile }: { profile: Profile }) {
+  const host = useHost();
   return (
     <div className="rounded-pill bg-background p-avatar-ring">
       <Avatar
         className="size-avatar-profile! border-0! text-3xl!"
         name={profile.name}
-        {...(profile.avatar ? { src: profile.avatar } : {})}
+        {...(profile.avatar
+          ? { src: host.transport.image(profile.avatar, avatarSize.profile) }
+          : {})}
       />
     </div>
   );

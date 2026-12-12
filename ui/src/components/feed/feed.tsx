@@ -14,7 +14,12 @@ import { prefersReducedMotion } from "@/host/document";
 import { useHost, useLatest } from "@/host/context";
 import { createEndTracker, mountedSpan } from "./layout";
 import { createReading } from "./reading";
-import { ScrollDirectionContext, ScrollerContext, StickyHeaderContext } from "./scroller";
+import {
+  CoveredContext,
+  ScrollDirectionContext,
+  ScrollerContext,
+  StickyHeaderContext,
+} from "./scroller";
 import { createVirtualizer } from "./virtualizer";
 import { useReadingPosition } from "@/timeline/position";
 
@@ -110,6 +115,8 @@ export function Feed<Item>({
   const scroller = useContext(ScrollerContext);
   const stickyHeader = useContext(StickyHeaderContext);
   const onDirectionChange = useContext(ScrollDirectionContext);
+  const isCovered = useContext(CoveredContext);
+  const isReading = isActive && !isCovered;
   const host = useHost();
   const headerElement = useRef<HTMLDivElement>(null);
 
@@ -125,7 +132,7 @@ export function Feed<Item>({
 
   useLayoutEffect(() => virtualizer.place());
 
-  useReadingPosition(virtualizer, scroller, headerElement, stickyHeader, items, identify, isActive);
+  useReadingPosition(virtualizer, scroller, items, identify, isActive);
 
   const selectedIndex =
     selected === null
@@ -164,11 +171,11 @@ export function Feed<Item>({
   }, [onAnchorChange, items, identify, anchor, isAtTop]);
 
   useEffect(() => {
-    reading.top(revealTop, isActive, () => virtualizer.reveal(0, prefersReducedMotion(), true));
-  }, [revealTop, isActive, virtualizer, reading]);
+    reading.top(revealTop, isReading, () => virtualizer.reveal(0, prefersReducedMotion(), true));
+  }, [revealTop, isReading, virtualizer, reading]);
 
   const readPage = useEffectEvent((request: "up" | "down" | "bottom") => {
-    if (!isActive) return;
+    if (!isReading) return;
     reading.page(request, {
       page: (direction) => virtualizer.page(direction, prefersReducedMotion()),
       bottom: () => virtualizer.bottom(prefersReducedMotion()),

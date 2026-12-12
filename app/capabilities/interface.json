@@ -13,8 +13,11 @@
     "allow-open",
     "allow-act",
     "allow-browse",
+    "allow-portrait",
     "allow-export",
     "allow-export-thread",
+    "allow-read-article",
+    "allow-export-article",
     "allow-set-theme",
     "allow-set-accent",
     "allow-set-font",
@@ -30,6 +33,14 @@
     "allow-acknowledge-restore",
     "allow-set-words",
     "allow-set-hidden",
-    "allow-set-muted"
+    "allow-set-muted",
+    "allow-set-assistant",
+    "allow-consent-assistant",
+    "allow-assistant-key",
+    "allow-save-assistant-key",
+    "allow-delete-assistant-key",
+    "allow-run-assistant",
+    "allow-cancel-assistant",
+    "allow-painted"
   ]
 }

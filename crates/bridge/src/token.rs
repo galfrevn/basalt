@@ -44,14 +44,19 @@ impl Token {
 
     pub fn regenerate(&mut self) -> io::Result<()> {
         let value = random()?;
-        let temporary = temporary(&self.path, &value)?;
-        if let Err(failure) = fs::rename(&temporary, &self.path) {
-            let _ = fs::remove_file(temporary);
-            return Err(failure);
-        }
+        replace(&self.path, &value)?;
         self.value = value;
         Ok(())
     }
+}
+
+pub(crate) fn replace(path: &Path, value: &str) -> io::Result<()> {
+    let temporary = temporary(path, value)?;
+    if let Err(failure) = fs::rename(&temporary, path) {
+        let _ = fs::remove_file(temporary);
+        return Err(failure);
+    }
+    Ok(())
 }
 
 fn random() -> io::Result<String> {

@@ -6,6 +6,24 @@
   slides to the chosen tab, and stays still with reduce motion
 - choose the text font and the code font from a suggested set or any font installed on the mac,
   with live previews and search, and set the text size with a slider
+- returning to a feed keeps your place: home, its tabs, profiles, lists, bookmarks,
+  notifications and search go back to the row you left, and newer posts wait behind the pill
+- images download once at the smallest size that covers their place on screen and come from a
+  512 MB disk cache afterwards, and the media viewer frees full-size photos when it closes
+- read a post's linked article inside the app with `Shift O`, Read here on its link card, or
+  Option-click on the link; it shows the title, author, date and reading time, copies as markdown,
+  and offers the browser when the page cannot be read
+- an optional mcp server lets agents list, read and search cached feeds, posts and author threads,
+  and the local bridge settings copy its configuration
+- an optional assistant, off by default, explains a post, summarizes a conversation, translates a
+  post and sums up what you missed, with a model on this mac or a remote provider whose key stays
+  in the keychain and which is shown what it will receive before the first request
+- point at or tab to an author, mention or link to see a card with what basalt already knows,
+  from an optional hover cards plugin that is on by default
+- home opens at once with the posts from your last visit at your reading position, and the newest
+  posts arrive above them without moving you
+- a later first page of a home tab, such as after an action or a tab switch, adds its posts above
+  instead of replacing the feed you are reading
 - voiceover announces the focus mode hint once and stops reading it after it fades
 - tab moves once per post author instead of stopping on both the avatar and the name
 - with reduce motion on, the command palette and delayed spinners appear and leave without fading

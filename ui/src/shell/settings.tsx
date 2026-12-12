@@ -1,5 +1,5 @@
 import type { Density, FontCatalog, Layout, Width } from "@basalt/sdk";
-import { useEffect, useState, type CSSProperties } from "react";
+import { lazy, Suspense, useEffect, useState, type CSSProperties } from "react";
 import { Dialog, DialogContent } from "@/components/arc/dialog/dialog";
 import { Kbd } from "@/components/arc/kbd/kbd";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/arc/popover/popover";
@@ -11,6 +11,10 @@ import type { FontPurpose } from "@/styles/fonts";
 import { FontSetting } from "./fonts";
 import { useReturnFocus } from "./focus";
 import type { BridgeStatus } from "@/host/transport";
+
+const AssistantChoices = lazy(() =>
+  import("@/assistant/settings").then((settings) => ({ default: settings.AssistantChoices })),
+);
 
 const widths: readonly { value: Width; label: string }[] = [
   { value: "comfortable", label: "Comfortable" },
@@ -155,6 +159,9 @@ function BridgeRow({ isEnabled }: { isEnabled: boolean }) {
       setBusy(false);
     }
   };
+  const copy = (text: string, failure: string) =>
+    void host.share.copy(text).catch(() => host.failure.set(failure));
+  const configuration = status?.mcpConfiguration ?? null;
   return (
     <div className="flex flex-col gap-space-2">
       {isEnabled && status && (
@@ -165,14 +172,19 @@ function BridgeRow({ isEnabled }: { isEnabled: boolean }) {
             <button
               type="button"
               className="text-link"
-              onClick={() =>
-                void host.share
-                  .copy(status.token)
-                  .catch(() => host.failure.set("The token could not be copied."))
-              }
+              onClick={() => copy(status.token, "The token could not be copied.")}
             >
               Copy token
             </button>
+            {configuration !== null && (
+              <button
+                type="button"
+                className="text-link"
+                onClick={() => copy(configuration, "The MCP configuration could not be copied.")}
+              >
+                Copy MCP configuration
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -366,6 +378,12 @@ export function Choices() {
             {plugin.identifier === "bridge" && (
               <BridgeRow isEnabled={!preferences.disabledPlugins.includes(plugin.identifier)} />
             )}
+            {plugin.identifier === "assistant" &&
+              !preferences.disabledPlugins.includes(plugin.identifier) && (
+                <Suspense fallback={null}>
+                  <AssistantChoices />
+                </Suspense>
+              )}
           </div>
         ))}
       </section>

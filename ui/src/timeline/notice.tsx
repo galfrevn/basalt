@@ -1,7 +1,21 @@
 import { Avatar } from "@/components/arc/avatar/avatar";
+import { Spinner } from "@/components/spinner";
 import { useHost } from "@/host/context";
 import type { Unseen } from "@/host/notice";
 import { classes } from "@/styles/classes";
+import { avatarSize } from "@/styles/images";
+
+export function CatchingUp() {
+  return (
+    <span
+      className="flex animate-fade-in items-center gap-space-2 rounded-pill border border-border bg-surface-raised py-space-1 pr-space-4 pl-space-1 text-sm font-medium text-secondary shadow-floating"
+      aria-hidden="true"
+    >
+      <Spinner label="Catching up" isSmall />
+      Catching up
+    </span>
+  );
+}
 
 function countLabel(count: number): string {
   return `${count} new ${count === 1 ? "post" : "posts"}`;
@@ -25,7 +39,9 @@ export function Notice({ unseen }: { unseen: Unseen }) {
               position > 0 && "-ml-space-2",
             )}
             name={author.name}
-            {...(author.avatar ? { src: author.avatar } : {})}
+            {...(author.avatar
+              ? { src: host.transport.image(author.avatar, avatarSize.small) }
+              : {})}
           />
         ))}
       </span>

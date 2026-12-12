@@ -21,9 +21,12 @@ import {
   sampleNextMentions,
   sampleNextNotifications,
   sampleNextPage,
+  samplePortrait,
   sampleReply,
   sampleSnapshot,
 } from "../preview/snapshot";
+import { isUnreadable, sampleArticle } from "../preview/article";
+import { createPreviewAssistant } from "../preview/assistant";
 import type { Transport } from "./transport";
 
 const arrival = 400;
@@ -41,6 +44,7 @@ const suggestedCode: readonly FontChoice[] = [
   ...["Menlo", "Monaco", "Courier New"].map((family) => ({ identifier: family, title: family })),
 ];
 const refresh = 20_000;
+export const resumeDelay = 1500;
 const failingEvery = 7;
 
 type Kind = Action["kind"];
@@ -135,6 +139,14 @@ function isPosition(value: unknown): value is Position {
   );
 }
 
+function firstPresent(positions: readonly Position[], feed: Feed): Position | null {
+  return (
+    positions.find((position) =>
+      feed.entries.some((entry) => entry.identifier === position.identifier),
+    ) ?? null
+  );
+}
+
 export function createPreview(
   session: Session = "signedIn",
   storage?: Pick<Storage, "getItem" | "setItem">,
@@ -165,10 +177,8 @@ export function createPreview(
     forYou: readings.forYou.positions,
     following: readings.following.positions,
   };
-  const requests: Record<"forYou" | "following", Position | null> = {
-    forYou: null,
-    following: null,
-  };
+  const requests = new Map<string, Position>();
+  const places = new Map<string, Position[]>();
   const marker = (surface: Surface, feed: Feed) => {
     if (surface.kind !== "home") return null;
     const index = feed.entries.findIndex(
@@ -185,16 +195,20 @@ export function createPreview(
     }
   } catch {}
   const restore = (surface: Surface, feed: Feed): Position | null => {
-    if (surface.kind !== "home") return null;
-    if (requests[surface.tab]) return requests[surface.tab];
+    const key = surfaceKey(surface);
+    const pending = requests.get(key);
+    if (pending || surface.kind !== "home") return pending ?? null;
     const saved = candidates[surface.tab];
     candidates[surface.tab] = [];
     if (!current.preferences.layout.isReadingPositionRemembered) return null;
-    requests[surface.tab] =
-      saved.find((position) =>
-        feed.entries.some((entry) => entry.identifier === position.identifier),
-      ) ?? null;
-    return requests[surface.tab];
+    const found = firstPresent(saved, feed);
+    if (found) requests.set(key, found);
+    return found;
+  };
+  const restoreReturn = (surface: Surface, feed: Feed): Position | null => {
+    const found = firstPresent(places.get(surfaceKey(surface)) ?? [], feed);
+    if (found) requests.set(surfaceKey(surface), found);
+    return found ?? restore(surface, feed);
   };
   current.restorePosition = restore(current.surface, current.feed);
   current.leftOff = marker(current.surface, current.feed);
@@ -273,7 +287,28 @@ export function createPreview(
           current.feed.status === "loading" ? restore(surface, feed) : current.restorePosition,
       });
   };
+  const assistant = createPreviewAssistant(
+    () => current.preferences,
+    (preferences) => update({ ...current, preferences }),
+  );
+  if (session === "resuming") {
+    const home = current.surface;
+    const cached: Feed = { ...current.feed, status: "cached" };
+    feeds.set(surfaceKey(home), cached);
+    current = { ...current, feed: cached };
+    setTimeout(() => {
+      sequence += 1;
+      const shown = feeds.get(surfaceKey(home)) ?? cached;
+      settle(home, {
+        ...shown,
+        status: "ready",
+        entries: [...sampleArrivals(sequence), ...shown.entries],
+      });
+      update({ ...current, session: "signedIn" });
+    }, resumeDelay);
+  }
   return {
+    ...assistant,
     snapshot: async () => current,
     listen: async (listener) => {
       listeners.add(listener);
@@ -287,19 +322,33 @@ export function createPreview(
       if (!isSameSurface(current.surface, surface) && current.feed.status === "loadingMore") {
         feeds.set(surfaceKey(current.surface), { ...current.feed, status: "ready" });
       }
+      const isReturn = !isSameSurface(current.surface, surface);
       const cached = feeds.get(surfaceKey(surface));
       update({
         ...current,
         surface,
-        restorePosition: isSameSurface(current.surface, surface)
+        restorePosition: !isReturn
           ? current.restorePosition
           : cached
-            ? restore(surface, cached)
+            ? restoreReturn(surface, cached)
             : null,
         header: sampleHeader(surface),
         feed: cached ?? { status: "loading", entries: [], filtered: [] },
       });
-      if (cached) return;
+      if (cached) {
+        if (!isReturn || surface.kind !== "home") return;
+        await wait(arrival);
+        if (!isSameSurface(current.surface, surface)) return;
+        sequence += 1;
+        update({
+          ...current,
+          feed: {
+            ...current.feed,
+            entries: [...sampleArrivals(sequence), ...current.feed.entries],
+          },
+        });
+        return;
+      }
       await wait(arrival);
       const filtered = sampleSnapshot().feed.filtered;
       settle(surface, { status: "ready", entries: replay(sampleEntries(surface)), filtered });
@@ -362,6 +411,7 @@ export function createPreview(
       if (entry?.kind === "post" && typeof window !== "undefined")
         window.open(entry.post.permalink, "_blank", "noopener,noreferrer");
     },
+    portrait: async (handle) => samplePortrait(handle),
     export: async (identifiers, format) => {
       if (format !== "json") return "Preview output";
       const posts = identifiers.map((identifier) => {
@@ -395,6 +445,13 @@ export function createPreview(
     openLink: async (address) => {
       window.open(address, "_blank", "noopener,noreferrer");
     },
+    image: (address) => address,
+    readArticle: async (address) => {
+      await wait(arrival);
+      if (isUnreadable(address)) throw "The site could not be reached.";
+      return sampleArticle(address);
+    },
+    exportArticle: async () => "Preview output",
     setTheme: async (theme) =>
       update({ ...current, preferences: { ...current.preferences, theme } }),
     setAccent: async (accent) =>
@@ -412,7 +469,19 @@ export function createPreview(
       }),
     bridgeStatus: async () =>
       isBridgeRunning
-        ? { address: "http://127.0.0.1:4747", token: `preview-token-${bridgeToken}` }
+        ? {
+            address: "http://127.0.0.1:4747",
+            token: `preview-token-${bridgeToken}`,
+            mcpConfiguration: JSON.stringify(
+              {
+                mcpServers: {
+                  basalt: { command: "/Applications/Basalt.app/Contents/MacOS/basalt-mcp" },
+                },
+              },
+              null,
+              2,
+            ),
+          }
         : null,
     setBridgeEnabled: async (isEnabled) => {
       isBridgeRunning = isEnabled;
@@ -424,8 +493,7 @@ export function createPreview(
       if (!layout.isReadingPositionRemembered) {
         candidates.forYou = [];
         candidates.following = [];
-        requests.forYou = null;
-        requests.following = null;
+        requests.clear();
       }
       try {
         storage?.setItem("basalt-remember-position", String(layout.isReadingPositionRemembered));
@@ -437,12 +505,13 @@ export function createPreview(
       });
     },
     rememberPosition: async (surface, positions) => {
-      if (surface.kind !== "home") return;
       const feed = feeds.get(surfaceKey(surface));
       const anchor = positions[0];
       if (!feed || !anchor) return;
       const index = feed.entries.findIndex((entry) => entry.identifier === anchor.identifier);
       if (index < 0) return;
+      places.set(surfaceKey(surface), positions.slice(0, 3));
+      if (surface.kind !== "home") return;
       const reading = readings[surface.tab];
       const previous = feed.entries.findIndex((entry) => entry.identifier === reading.seen);
       const isSeenChanged = previous < 0 || index < previous;
@@ -453,10 +522,8 @@ export function createPreview(
       if (isSeenChanged && isSameSurface(current.surface, surface)) update(current);
     },
     acknowledgeRestore: async (surface) => {
-      if (surface.kind === "home") {
-        requests[surface.tab] = null;
-        candidates[surface.tab] = [];
-      }
+      requests.delete(surfaceKey(surface));
+      if (surface.kind === "home") candidates[surface.tab] = [];
       if (isSameSurface(current.surface, surface)) update({ ...current, restorePosition: null });
     },
     setWords: async () => {},
@@ -506,6 +573,7 @@ export function createPreview(
       const preferences = { ...current.preferences, mutedHandles };
       update({ ...current, preferences });
     },
+    painted: async () => {},
   };
 }
 

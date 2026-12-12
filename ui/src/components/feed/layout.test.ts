@@ -137,11 +137,22 @@ describe("layout", () => {
     expect(layout.takeCorrectedTop()).toBeNull();
   });
 
-  test("prepended rows appear immediately when the reader is at the top", () => {
+  test("prepended rows wait above a reader at the very top", () => {
     const layout = createLayout(100, 0);
     layout.setItems(keys, estimates);
     layout.setItems(["new", ...keys], [80, ...estimates]);
-    expect(layout.top).toBe(0);
+    expect(layout.top).toBe(80);
+    expect(layout.takeCorrectedTop()).toBe(80);
+    expect(layout.span.anchor).toBe(1);
+    expect(layout.span.isAtTop).toBe(false);
+  });
+
+  test("prepended rows appear under a feed header that is still in view", () => {
+    const layout = createLayout(100, 0);
+    layout.setItems(keys, estimates);
+    layout.scrolled(-60, 60);
+    layout.setItems(["new", ...keys], [80, ...estimates]);
+    expect(layout.top).toBe(-60);
     expect(layout.takeCorrectedTop()).toBeNull();
   });
 

@@ -2,6 +2,7 @@ import { isSameSurface, type Entry, type Feed as SurfaceFeed, type Surface } fro
 import { Images, Play, Search, Users } from "lucide-react";
 import { memo, useEffect, useRef, useState, type ReactNode } from "react";
 import { Feed, type FeedRow } from "@/components/feed/feed";
+import { SizedImage } from "@/components/image";
 import { Spinner } from "@/components/spinner";
 import {
   useHost,
@@ -12,10 +13,13 @@ import {
 } from "@/host/context";
 import { Screen } from "@/shell/screen";
 import { iconSize, stroke } from "@/styles/icons";
+import { columnWidth } from "@/styles/images";
 import { isActiveSurface } from "@/timeline/activity";
 import { Placeholder } from "@/timeline/placeholder";
 import { openPhotoLabel, Photo } from "@/timeline/photo";
+import { PositionContext, useSurfacePosition } from "@/timeline/position";
 import { Post } from "@/timeline/post";
+import { coverLength } from "@/timeline/slot";
 import { Empty } from "./empty";
 import { PersonRow } from "./person";
 import { SurfaceTabs } from "./tabs";
@@ -87,14 +91,17 @@ function gridSelectionIndex(rows: readonly PostItem[][], selected: string): numb
 
 const GridCell = memo(function GridCell({
   post,
+  cellWidth,
   isSelected,
 }: {
   post: PostItem;
+  cellWidth: number;
   isSelected: boolean;
 }) {
   const host = useHost();
   const media = post.post.media[0];
   if (!media) return null;
+  const size = coverLength({ width: cellWidth, height: cellWidth }, media);
   return (
     <button
       className="relative aspect-square cursor-pointer overflow-hidden bg-surface-muted focus-visible:outline-2 [--focus-outline-offset:var(--focus-outline-inset)] focus-visible:outline-accent-strong"
@@ -113,15 +120,14 @@ const GridCell = memo(function GridCell({
       }}
     >
       {media.kind === "photo" ? (
-        <Photo photo={media} />
+        <Photo photo={media} size={size} />
       ) : (
         <>
-          <img
+          <SizedImage
             className="absolute inset-0 size-full object-cover"
-            src={media.poster}
+            address={media.poster}
+            size={size}
             alt=""
-            decoding="async"
-            draggable={false}
           />
           <span
             className="absolute top-space-2 right-space-2 grid size-space-8 place-items-center rounded-pill bg-overlay text-overlay-foreground"
@@ -148,10 +154,18 @@ const GridRow = memo(function GridRow({
   row: PostItem[];
   selected: string | null;
 }) {
+  const cellWidth = useSnapshotValue(
+    (snapshot) => columnWidth[snapshot.preferences.layout.width] / columns,
+  );
   return (
     <div className="grid grid-cols-3 gap-media-gap p-media-gap">
       {row.map((post) => (
-        <GridCell key={post.identifier} post={post} isSelected={post.identifier === selected} />
+        <GridCell
+          key={post.identifier}
+          post={post}
+          cellWidth={cellWidth}
+          isSelected={post.identifier === selected}
+        />
       ))}
     </div>
   );
@@ -190,6 +204,7 @@ function Results({ surface }: { surface: Search }) {
   }
   const rows = grid.rows;
   const items = surface.tab === "media" ? rows : feed.entries;
+  const readingPosition = useSurfacePosition(surface);
   function loadMore() {
     if (!isActive || feed.status !== "ready") return;
     void host.feed.loadMore();
@@ -236,24 +251,26 @@ function Results({ surface }: { surface: Search }) {
         {...shared}
       />
     );
-  if (surface.tab === "people")
-    return (
-      <Feed
-        items={feed.entries}
-        identify={entryIdentifier}
-        estimate={() => personRowHeight}
-        renderRow={renderPerson}
-        {...shared}
-      />
-    );
   return (
-    <Feed
-      items={feed.entries}
-      identify={entryIdentifier}
-      estimate={postEstimate}
-      renderRow={renderPost}
-      {...shared}
-    />
+    <PositionContext value={readingPosition}>
+      {surface.tab === "people" ? (
+        <Feed
+          items={feed.entries}
+          identify={entryIdentifier}
+          estimate={() => personRowHeight}
+          renderRow={renderPerson}
+          {...shared}
+        />
+      ) : (
+        <Feed
+          items={feed.entries}
+          identify={entryIdentifier}
+          estimate={postEstimate}
+          renderRow={renderPost}
+          {...shared}
+        />
+      )}
+    </PositionContext>
   );
 }
 
