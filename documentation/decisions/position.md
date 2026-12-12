@@ -14,13 +14,14 @@ without loading older pages automatically or moving every row when newer posts a
 - The engine keeps the first three rows from the top of the reading area, each with its offset,
   separately for each Home tab. Position updates are saved after one second without a change,
   alongside the other preferences.
-- The first non-placeholder page may request a restore to the first saved row that it contains
-  and that is visible. When none is present, the feed stays at the top.
+- The feed resumed from disk at launch, or else the first non-placeholder page, may request a
+  restore to the first saved row that it contains and that is visible. When none is present, the feed stays at the top.
   The interface acknowledges the request after positioning the virtualized feed. A missing or
   filtered post does not trigger later pagination or a delayed restore.
-- A reader scroll acknowledges the restore whether or not the request has arrived, and any later
-  replacement of that tab's feed drops a request still pending, so a restore never fires after
-  the reader has moved or the feed has changed under it.
+- A reader scroll acknowledges the restore whether or not the request has arrived, so a restore
+  never fires after the reader has moved. A later first page merges into the tab's feed instead of
+  replacing it (see the resume decision), so its row stays in place and a request still pending
+  stays valid.
 - The engine also keeps the newest row seen on each tab. If visible posts precede it, the
   snapshot identifies its row and the interface overlays a divider without changing row heights.
 - The interface reports the rows 200 milliseconds after scrolling settles, and at once when the

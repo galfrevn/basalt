@@ -15,9 +15,14 @@ them; newer posts never move what you are reading, even at the very top. Going b
 opened earlier in the session returns to the row you left. Names, avatars and mentions open the
 profile, and a post opens with its replies, inside the app; going back is instant.
 
+Home opens at once with the posts you were reading, at your reading position, while the site
+connects in the background; a Catching up pill shows until the newest posts arrive, and they arrive
+above you without moving what you are reading. Likes, reposts, bookmarks and replies made in that
+moment are shown at once and carried out as soon as the session is ready.
+
 Each Home tab remembers the first few rows at the top of the reading area and their offsets. On
-reopening, Basalt returns to the first of them present in the first page, and stays at the top
-when none is. Settings → Layout can turn this
+reopening, Basalt returns to the first of them present in the posts it shows first, and stays at
+the top when none is. Settings → Layout can turn this
 off; it is on by default. A “You left off here” divider marks the newest post you had seen when
 newer posts appear above it. This marker is remembered separately for each tab, even when position
 restoration is off.
@@ -142,8 +147,9 @@ add their own words; see [plugins.md](plugins.md).
 - `bun run generate` exports the model types for the interface
 
 `bun run dev` also serves the interface alone at `http://localhost:1420` with sample posts, for
-working on the interface in a browser. Add `?session=signedOut`, `starting` or `signingIn` to see
-the other screens.
+working on the interface in a browser. Add `?session=signedOut`, `starting`, `signingIn` or
+`resuming` to see the other screens; `resuming` shows the saved home and merges newer posts above it
+after a moment.
 
 To check the contract against real recorded responses, point `BASALT_RECORDED` at a folder of
 `.json` bodies with their `.address` siblings and run
