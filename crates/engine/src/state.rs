@@ -320,11 +320,9 @@ impl State {
         Ok(crate::export::render(&posts?, format)?)
     }
 
-    pub fn cached_feed(&self, surface: &Surface) -> Result<Option<String>, crate::EngineError> {
-        let Some(posts) = self.cached_posts(surface) else {
-            return Ok(None);
-        };
-        Ok(Some(crate::export::json_array(&posts)?))
+    pub fn cached_feed(&self, surface: &Surface) -> Option<Vec<basalt_model::Post>> {
+        self.cached_posts(surface)
+            .map(|posts| posts.into_iter().cloned().collect())
     }
 
     pub fn cached_feed_metadata(&self, surface: &Surface) -> Option<crate::FeedMetadata> {
@@ -373,10 +371,7 @@ impl State {
         }
     }
 
-    pub fn cached_post(
-        &self,
-        identifier: &PostIdentifier,
-    ) -> Result<Option<String>, crate::EngineError> {
+    pub fn cached_post(&self, identifier: &PostIdentifier) -> Option<basalt_model::CachedPost> {
         let post = self
             .feeds
             .entries()
@@ -397,7 +392,7 @@ impl State {
             })
             .find(|post| &post.identifier == identifier);
         let Some(post) = post else {
-            return Ok(None);
+            return None;
         };
         let surface = Surface::Post {
             identifier: identifier.clone(),
@@ -418,12 +413,11 @@ impl State {
                     .count();
                 conversation.insert(visible_ancestors, post);
             }
-            return Ok(Some(crate::export::json_array(&conversation)?));
+            return Some(basalt_model::CachedPost::Conversation(
+                conversation.into_iter().cloned().collect(),
+            ));
         }
-        Ok(Some(crate::export::render(
-            &[post],
-            crate::ExportFormat::Json,
-        )?))
+        Some(basalt_model::CachedPost::Post(post.clone()))
     }
 }
 
@@ -556,24 +550,25 @@ mod tests {
             post.is_promoted = true;
         }
         state.receive(&capture);
-        let output = state.cached_feed(&following()).unwrap().unwrap();
-        assert!(output.contains("visible"));
-        assert!(!output.contains("hidden"));
-        assert!(output.trim_start().starts_with('['));
+        let output = state.cached_feed(&following()).unwrap();
+        assert_eq!(
+            output
+                .iter()
+                .map(|post| post.identifier.0.as_str())
+                .collect::<Vec<_>>(),
+            ["visible"]
+        );
         assert_eq!(state.surface(), &Surface::default());
-        assert!(state.cached_feed(&Surface::Bookmarks).unwrap().is_none());
+        assert!(state.cached_feed(&Surface::Bookmarks).is_none());
     }
 
     #[test]
     fn an_unanswered_surface_is_not_a_cached_feed() {
         let mut state = state();
         assert!(state.give_up_opening(&Surface::default()));
-        assert!(state.cached_feed(&Surface::default()).unwrap().is_none());
+        assert!(state.cached_feed(&Surface::default()).is_none());
         state.receive(&page(&[], None));
-        assert_eq!(
-            state.cached_feed(&Surface::default()).unwrap().unwrap(),
-            "[]"
-        );
+        assert!(state.cached_feed(&Surface::default()).unwrap().is_empty());
     }
 
     #[test]
@@ -587,23 +582,26 @@ mod tests {
             post.is_promoted = true;
         }
         state.receive(&capture);
-        let output = state
-            .cached_post(&PostIdentifier("1".into()))
-            .unwrap()
-            .unwrap();
-        assert!(output.contains("\"identifier\": \"1\""));
-        assert!(output.contains("\"identifier\": \"2\""));
-        assert!(!output.contains("hidden"));
+        let basalt_model::CachedPost::Conversation(output) =
+            state.cached_post(&PostIdentifier("1".into())).unwrap()
+        else {
+            panic!("expected conversation")
+        };
+        assert_eq!(
+            output
+                .iter()
+                .map(|post| post.identifier.0.as_str())
+                .collect::<Vec<_>>(),
+            ["1", "2"]
+        );
         assert!(
             state
                 .cached_post(&PostIdentifier("hidden".into()))
-                .unwrap()
                 .is_none()
         );
         assert!(
             state
                 .cached_post(&PostIdentifier("missing".into()))
-                .unwrap()
                 .is_none()
         );
     }
@@ -616,11 +614,12 @@ mod tests {
             entry.post.quote = Some(Box::new(crate::feed::tests::make_post("quoted")));
         }
         state.receive(&capture);
-        let output = state
-            .cached_post(&PostIdentifier("quoted".into()))
-            .unwrap()
-            .unwrap();
-        assert!(output.contains("\"identifier\": \"quoted\""));
+        let basalt_model::CachedPost::Post(output) =
+            state.cached_post(&PostIdentifier("quoted".into())).unwrap()
+        else {
+            panic!("expected post")
+        };
+        assert_eq!(output.identifier.0, "quoted");
     }
 
     #[test]
@@ -631,12 +630,18 @@ mod tests {
             identifier: PostIdentifier("1".into()),
         };
         state.receive(&captured(conversation, &["2"], None));
-        let output = state
-            .cached_post(&PostIdentifier("1".into()))
-            .unwrap()
-            .unwrap();
-        assert!(output.contains("\"identifier\": \"1\""));
-        assert!(output.contains("\"identifier\": \"2\""));
+        let basalt_model::CachedPost::Conversation(output) =
+            state.cached_post(&PostIdentifier("1".into())).unwrap()
+        else {
+            panic!("expected conversation")
+        };
+        assert_eq!(
+            output
+                .iter()
+                .map(|post| post.identifier.0.as_str())
+                .collect::<Vec<_>>(),
+            ["1", "2"]
+        );
     }
 
     #[test]
@@ -652,19 +657,18 @@ mod tests {
             entry.is_promoted = true;
         }
         state.receive(&capture);
-        let output = state
-            .cached_post(&PostIdentifier("focal".into()))
-            .unwrap()
-            .unwrap();
-        assert!(
-            output.find("\"identifier\": \"ancestor\"").unwrap()
-                < output.find("\"identifier\": \"focal\"").unwrap()
+        let basalt_model::CachedPost::Conversation(output) =
+            state.cached_post(&PostIdentifier("focal".into())).unwrap()
+        else {
+            panic!("expected conversation")
+        };
+        assert_eq!(
+            output
+                .iter()
+                .map(|post| post.identifier.0.as_str())
+                .collect::<Vec<_>>(),
+            ["ancestor", "focal", "reply"]
         );
-        assert!(
-            output.find("\"identifier\": \"focal\"").unwrap()
-                < output.find("\"identifier\": \"reply\"").unwrap()
-        );
-        assert!(!output.contains("hidden"));
     }
 
     #[test]
@@ -712,19 +716,22 @@ mod tests {
             notification("hidden", "giveaway"),
         ];
         state.receive(&capture);
-        let output = state.cached_feed(&surface).unwrap().unwrap();
-        assert!(output.contains("visible"));
-        assert!(!output.contains("hidden"));
+        let output = state.cached_feed(&surface).unwrap();
+        assert_eq!(
+            output
+                .iter()
+                .map(|post| post.identifier.0.as_str())
+                .collect::<Vec<_>>(),
+            ["visible"]
+        );
         assert!(
             state
                 .cached_post(&PostIdentifier("visible".into()))
-                .unwrap()
                 .is_some()
         );
         assert!(
             state
                 .cached_post(&PostIdentifier("hidden".into()))
-                .unwrap()
                 .is_none()
         );
     }

@@ -1,9 +1,15 @@
 #![deny(unused, dead_code)]
 
+mod response;
 mod server;
+mod summary;
+mod surface;
 mod token;
 
+pub use response::Response;
 pub use server::{Cache, Server, SignedOut};
+pub use summary::Summary;
+pub use surface::Surface;
 pub use token::Token;
 
 #[cfg(test)]
@@ -11,7 +17,6 @@ use server::request;
 
 #[cfg(test)]
 mod tests {
-    use super::Cache as _;
     use std::os::unix::fs::PermissionsExt;
     use std::sync::Arc;
 
@@ -57,19 +62,60 @@ mod tests {
 
     struct Cache;
 
+    fn post() -> basalt_model::Post {
+        basalt_model::Post {
+            identifier: basalt_model::PostIdentifier("42".into()),
+            author: basalt_model::Author {
+                identifier: basalt_model::AuthorIdentifier("a".into()),
+                name: "A".into(),
+                handle: "a".into(),
+                avatar: None,
+                is_verified: false,
+            },
+            created_at: "2026-01-01".into(),
+            text: vec![basalt_model::Fragment::Text {
+                text: "hello".into(),
+            }],
+            media: vec![],
+            counts: basalt_model::Counts::default(),
+            quote: None,
+            permalink: String::new(),
+            is_liked: false,
+            is_reposted: false,
+            is_bookmarked: false,
+        }
+    }
+
+    #[test]
+    fn feed_query_is_parsed_as_a_typed_surface() {
+        assert_eq!(
+            "bookmarks".parse::<super::Surface>().unwrap(),
+            super::Surface::Bookmarks
+        );
+        assert!("unknown".parse::<super::Surface>().is_err());
+    }
+
     impl super::Cache for Cache {
-        fn feed(&self, surface: &str) -> Result<Option<String>, super::SignedOut> {
-            Ok((surface == "bookmarks").then(|| String::from("[{\"identifier\":\"42\"}]")))
+        fn feed(
+            &self,
+            surface: super::Surface,
+        ) -> Result<Option<super::Response>, super::SignedOut> {
+            Ok((surface == super::Surface::Bookmarks).then(|| super::Response::Feed(vec![post()])))
         }
 
-        fn post(&self, identifier: &str) -> Result<Option<String>, super::SignedOut> {
-            Ok((identifier == "42").then(|| String::from("{\"identifier\":\"42\"}")))
+        fn post(
+            &self,
+            identifier: &basalt_model::PostIdentifier,
+        ) -> Result<Option<super::Response>, super::SignedOut> {
+            Ok((identifier.0 == "42").then(|| super::Response::Post(post())))
         }
 
-        fn surfaces(&self) -> Result<String, super::SignedOut> {
-            Ok(String::from(
-                "[{\"surface\":\"bookmarks\",\"count\":1,\"updatedAt\":1}]",
-            ))
+        fn surfaces(&self) -> Result<super::Response, super::SignedOut> {
+            Ok(super::Response::Surfaces(vec![super::Summary {
+                surface: super::Surface::Bookmarks,
+                count: 1,
+                updated_at: 1,
+            }]))
         }
     }
 
@@ -190,15 +236,21 @@ mod tests {
             ("Authorization", "Bearer secret"),
         ];
         let call = |path| super::request("GET", path, &headers, 1234, "secret", &cache);
+        let feed = call("/v1/feed?surface=bookmarks");
+        assert_eq!(feed.0, 200);
+        assert!(feed.1.starts_with("[{\"identifier\":\"42\""));
+        assert!(feed.1.contains("\"handle\":\"a\""));
+        assert!(feed.1.contains("\"text\":\"hello\""));
+        let post = call("/v1/post/42");
+        assert_eq!(post.0, 200);
+        assert!(post.1.starts_with("{\"identifier\":\"42\""));
         assert_eq!(
-            call("/v1/feed?surface=bookmarks"),
-            (200, String::from("[{\"identifier\":\"42\"}]"))
+            call("/v1/surfaces"),
+            (
+                200,
+                String::from("[{\"surface\":\"bookmarks\",\"count\":1,\"updatedAt\":1}]")
+            )
         );
-        assert_eq!(
-            call("/v1/post/42"),
-            (200, String::from("{\"identifier\":\"42\"}"))
-        );
-        assert_eq!(call("/v1/surfaces"), (200, cache.surfaces().unwrap()));
         assert_eq!(call("/v1/feed?surface=unknown").0, 404);
         assert_eq!(call("/v1/post/missing").0, 404);
         assert_eq!(
@@ -211,13 +263,16 @@ mod tests {
     fn signed_out_sessions_return_a_service_unavailable_error_for_every_read() {
         struct SignedOut;
         impl super::Cache for SignedOut {
-            fn feed(&self, _: &str) -> Result<Option<String>, super::SignedOut> {
+            fn feed(&self, _: super::Surface) -> Result<Option<super::Response>, super::SignedOut> {
                 Err(super::SignedOut)
             }
-            fn post(&self, _: &str) -> Result<Option<String>, super::SignedOut> {
+            fn post(
+                &self,
+                _: &basalt_model::PostIdentifier,
+            ) -> Result<Option<super::Response>, super::SignedOut> {
                 Err(super::SignedOut)
             }
-            fn surfaces(&self) -> Result<String, super::SignedOut> {
+            fn surfaces(&self) -> Result<super::Response, super::SignedOut> {
                 Err(super::SignedOut)
             }
         }

@@ -10,9 +10,12 @@ use std::time::{Duration, Instant};
 pub struct SignedOut;
 
 pub trait Cache: Send + Sync + 'static {
-    fn feed(&self, surface: &str) -> Result<Option<String>, SignedOut>;
-    fn post(&self, identifier: &str) -> Result<Option<String>, SignedOut>;
-    fn surfaces(&self) -> Result<String, SignedOut>;
+    fn feed(&self, surface: crate::Surface) -> Result<Option<crate::Response>, SignedOut>;
+    fn post(
+        &self,
+        identifier: &basalt_model::PostIdentifier,
+    ) -> Result<Option<crate::Response>, SignedOut>;
+    fn surfaces(&self) -> Result<crate::Response, SignedOut>;
 }
 
 pub struct Server {
@@ -154,6 +157,7 @@ fn serve(mut stream: TcpStream, port: u16, token: &RwLock<String>, cache: &dyn C
         401 => "Unauthorized",
         403 => "Forbidden",
         405 => "Method Not Allowed",
+        500 => "Internal Server Error",
         503 => "Service Unavailable",
         _ => "Not Found",
     };
@@ -209,23 +213,24 @@ pub(crate) fn request(
     let body = if path == "/v1/surfaces" {
         cache.surfaces().map(Some)
     } else if let Some(surface) = path.strip_prefix("/v1/feed?surface=") {
-        match surface {
-            "home-for-you" | "home-following" | "bookmarks" | "notifications" => {
-                cache.feed(surface)
-            }
-            _ => Ok(None),
+        match surface.parse() {
+            Ok(surface) => cache.feed(surface),
+            Err(()) => Ok(None),
         }
     } else if let Some(identifier) = path.strip_prefix("/v1/post/") {
         if identifier.is_empty() || identifier.contains(['/', '?', '#']) {
             Ok(None)
         } else {
-            cache.post(identifier)
+            cache.post(&basalt_model::PostIdentifier(identifier.to_string()))
         }
     } else {
         Ok(None)
     };
     match body {
-        Ok(Some(body)) => (200, body),
+        Ok(Some(body)) => match body.serialize() {
+            Ok(body) => (200, body),
+            Err(_) => (500, String::from("{\"error\":\"serialization failed\"}")),
+        },
         Ok(None) => (404, String::new()),
         Err(SignedOut) => (503, String::from("{\"error\":\"not signed in\"}")),
     }

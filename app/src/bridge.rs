@@ -80,14 +80,20 @@ mod tests {
     struct Empty;
 
     impl basalt_bridge::Cache for Empty {
-        fn feed(&self, _: &str) -> Result<Option<String>, basalt_bridge::SignedOut> {
+        fn feed(
+            &self,
+            _: basalt_bridge::Surface,
+        ) -> Result<Option<basalt_bridge::Response>, basalt_bridge::SignedOut> {
             Ok(None)
         }
-        fn post(&self, _: &str) -> Result<Option<String>, basalt_bridge::SignedOut> {
+        fn post(
+            &self,
+            _: &basalt_model::PostIdentifier,
+        ) -> Result<Option<basalt_bridge::Response>, basalt_bridge::SignedOut> {
             Ok(None)
         }
-        fn surfaces(&self) -> Result<String, basalt_bridge::SignedOut> {
-            Ok(String::from("[]"))
+        fn surfaces(&self) -> Result<basalt_bridge::Response, basalt_bridge::SignedOut> {
+            Ok(basalt_bridge::Response::Surfaces(vec![]))
         }
     }
 

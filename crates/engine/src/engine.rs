@@ -173,20 +173,26 @@ impl<S: Site, R: Runtime> Engine<S, R> {
         self.shared.state().export(identifiers, format)
     }
 
-    pub fn cached_feed(&self, surface: &Surface) -> Result<Option<String>, EngineError> {
+    pub fn cached_feed(
+        &self,
+        surface: &Surface,
+    ) -> Result<Option<Vec<basalt_model::Post>>, EngineError> {
         let state = self.shared.state();
         if state.session() != Session::SignedIn {
             return Err(EngineError::SignedOut);
         }
-        state.cached_feed(surface)
+        Ok(state.cached_feed(surface))
     }
 
-    pub fn cached_post(&self, identifier: &PostIdentifier) -> Result<Option<String>, EngineError> {
+    pub fn cached_post(
+        &self,
+        identifier: &PostIdentifier,
+    ) -> Result<Option<basalt_model::CachedPost>, EngineError> {
         let state = self.shared.state();
         if state.session() != Session::SignedIn {
             return Err(EngineError::SignedOut);
         }
-        state.cached_post(identifier)
+        Ok(state.cached_post(identifier))
     }
 
     pub fn cached_feed_metadata(
