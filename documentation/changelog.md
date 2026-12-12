@@ -28,6 +28,11 @@
 - home has for you and following tabs, switched from the app with `<` and `>`; names, avatars,
   mentions and posts open inside the app, the browser stays one `o` away, and the last eight
   feeds are kept so going back is instant
+- profiles show the banner, avatar, name with its badge, bio with links and mentions, location,
+  website and join date, the following and followers counts, and the posts, replies and media
+  tabs, with the pinned post first; the profile in the sidebar is your own
+- profile pages stay with the right account, including when switching profiles or accounts;
+  empty pages clear stale posts and newly arrived posts stay below a pinned post
 - a post opens with the conversation under it: the focal post larger with its full date and
   labelled counts, ancestors and replies joined by thread lines, and more replies at the end
 - notifications with all and mentions tabs: likes, reposts and new followers arrive as rows with

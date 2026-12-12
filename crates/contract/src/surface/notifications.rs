@@ -34,6 +34,7 @@ pub(crate) fn read(request: &Request, body: &str) -> Result<Option<Capture>, Con
         surface: Surface::Notifications { tab },
         page: page_of(request, notification_page, tab),
         header: None,
+        profile_identifier: None,
     }))
 }
 
@@ -72,6 +73,7 @@ fn entry_of(mut notification: Notification, tab: NotificationsTab) -> Entry {
             post,
             reposted_by: None,
             is_promoted: false,
+            is_pinned: false,
             line: None,
         });
     }

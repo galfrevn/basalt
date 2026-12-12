@@ -41,7 +41,10 @@ impl Store {
             }
             Arrival::Prepend => {
                 let fresh = self.fresh(page);
-                self.entries.splice(0..0, fresh);
+                let position = usize::from(
+                    matches!(self.entries.first(), Some(Entry::Post(post)) if post.is_pinned),
+                );
+                self.entries.splice(position..position, fresh);
                 if page.top.is_some() {
                     self.top = page.top.clone();
                 }
@@ -58,7 +61,6 @@ impl Store {
     fn arrival(&self, page: &Page) -> Arrival {
         match &page.requested {
             _ if page.is_placeholder && !self.entries.is_empty() => Arrival::Ignored,
-            None if is_empty(page) => Arrival::Ignored,
             None => Arrival::Replace,
             Some(cursor) if self.top.as_ref() == Some(cursor) => Arrival::Prepend,
             Some(cursor) if self.bottom.as_ref() == Some(cursor) => Arrival::Append,
@@ -75,7 +77,7 @@ impl Store {
     }
 }
 
-fn is_empty(page: &Page) -> bool {
+pub(super) fn is_empty(page: &Page) -> bool {
     page.entries.is_empty() && page.top.is_none() && page.bottom.is_none()
 }
 
@@ -109,6 +111,7 @@ pub(crate) mod tests {
             },
             reposted_by: None,
             is_promoted: false,
+            is_pinned: false,
             line: None,
         })
     }
@@ -256,11 +259,27 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn an_empty_first_page_without_cursors_keeps_the_feed() {
+    fn an_empty_first_page_without_cursors_replaces_the_feed() {
         let mut store = loaded(&["1"]);
         let arrival = store.receive(&make_page(&[], None, None, None));
-        assert_eq!(arrival, Arrival::Ignored);
-        assert_eq!(identifiers(&store), ["1"]);
+        assert_eq!(arrival, Arrival::Replace);
+        assert!(identifiers(&store).is_empty());
+        assert_eq!(store.top, None);
+        assert_eq!(store.bottom, None);
+    }
+
+    #[test]
+    fn a_top_page_keeps_the_pinned_post_first() {
+        let mut pinned = make_entry("pinned");
+        if let Entry::Post(post) = &mut pinned {
+            post.is_pinned = true;
+        }
+        let mut first = make_page(&["older"], None, Some("top"), None);
+        first.entries.insert(0, pinned);
+        let mut store = Store::new();
+        store.receive(&first);
+        store.receive(&make_page(&["newer"], Some("top"), None, None));
+        assert_eq!(identifiers(&store), ["pinned", "newer", "older"]);
     }
 
     #[test]

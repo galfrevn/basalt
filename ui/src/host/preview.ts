@@ -1,6 +1,7 @@
 import { isSameSurface, surfaceKey, type Feed, type Session, type Snapshot } from "@basalt/sdk";
 import {
   sampleEntries,
+  sampleHeader,
   sampleMoreReplies,
   sampleNextMentions,
   sampleNextNotifications,
@@ -47,7 +48,7 @@ export function createPreview(session: Session = "signedIn"): Transport {
       update({
         ...current,
         surface,
-        header: null,
+        header: sampleHeader(surface),
         feed: cached ?? { status: "loading", entries: [], filtered: [] },
       });
       if (cached) return;

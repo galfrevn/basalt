@@ -4,7 +4,7 @@ use std::path::Path;
 use basalt_contract::Contract;
 use basalt_model::{
     Entry, Fragment, HomeTab, Line, Location, Media, NotificationsTab, Page, Photo, PostEntry,
-    PostIdentifier, Site, Surface, Video,
+    PostIdentifier, ProfileTab, Site, Surface, Video,
 };
 
 mod support;
@@ -21,6 +21,13 @@ const MENTIONS_ADDRESS: &str = "https://api.x.com/graphql/hash/NotificationsTime
 fn fixture(name: &str) -> String {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/timeline")
+        .join(format!("{name}.json"));
+    fs::read_to_string(path).expect("the fixture exists")
+}
+
+fn profile_fixture(name: &str) -> String {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/profile")
         .join(format!("{name}.json"));
     fs::read_to_string(path).expect("the fixture exists")
 }
@@ -769,6 +776,109 @@ fn quoted_mentions_are_posts_and_actual_quotes_are_rows_only_on_all() {
 fn the_hook_watches_every_read_operation() {
     let hook = Contract.hook().expect("the hook is built");
     assert!(hook.ends_with(
-        r#"(["HomeTimeline","HomeLatestTimeline","HomeLatestTimelineQuery","TweetDetail","TweetResultByRestId","NotificationsTimeline"]);"#
+        r#"(["HomeTimeline","HomeLatestTimeline","HomeLatestTimelineQuery","UserByScreenName","UserOriginalsTimeline","UserRepliesTimeline","UserVideoTimeline","TweetDetail","TweetResultByRestId","NotificationsTimeline"]);"#
     ));
+}
+
+#[test]
+fn each_profile_operation_maps_to_its_tab() {
+    let cases = [
+        ("UserByScreenName", "header", ProfileTab::Posts, true),
+        ("UserOriginalsTimeline", "posts", ProfileTab::Posts, false),
+        ("UserRepliesTimeline", "replies", ProfileTab::Replies, false),
+        ("UserVideoTimeline", "videos", ProfileTab::Media, false),
+    ];
+    for (operation, name, tab, has_header) in cases {
+        let capture = Contract
+            .read(
+                &format!("https://api.x.com/graphql/hash/{operation}?variables=%7B%22userId%22%3A%224200000001%22%7D"),
+                &profile_fixture(name),
+            )
+            .expect("the page parses")
+            .expect("the operation is read");
+        match capture.surface {
+            Surface::Profile { tab: found, .. } => assert_eq!(found, tab, "{operation}"),
+            other => panic!("{operation} mapped to {other:?}"),
+        }
+        assert_eq!(capture.header.is_some(), has_header, "{operation}");
+        if !has_header {
+            assert_eq!(capture.profile_identifier.unwrap().0, "4200000001");
+        }
+    }
+}
+
+#[test]
+fn the_profile_header_names_the_handle_of_the_response() {
+    let capture = Contract
+        .read(
+            "https://api.x.com/graphql/hash/UserByScreenName",
+            &profile_fixture("header"),
+        )
+        .expect("the page parses")
+        .expect("the operation is read");
+    assert_eq!(
+        capture.surface,
+        Surface::Profile {
+            handle: String::from("juniperhale"),
+            tab: ProfileTab::Posts,
+        }
+    );
+    assert!(capture.page.entries.is_empty());
+}
+
+#[test]
+fn a_profile_timeline_without_a_user_identifier_is_ignored() {
+    let capture = Contract
+        .read(
+            "https://api.x.com/graphql/hash/UserOriginalsTimeline",
+            &profile_fixture("posts"),
+        )
+        .expect("the request parses");
+    assert!(capture.is_none());
+}
+
+#[test]
+fn the_posts_tab_carries_its_pinned_post_once() {
+    let first = Contract
+        .read(
+            "https://api.x.com/graphql/hash/UserOriginalsTimeline?variables=%7B%22userId%22%3A%224200000001%22%7D",
+            &profile_fixture("posts"),
+        )
+        .expect("the page parses")
+        .expect("the operation is read");
+    let pinned = post_entry(&first.page.entries[0]);
+    assert!(pinned.is_pinned);
+    assert_eq!(pinned.identifier.0, "tweet-1910000000000000001");
+    let later = Contract
+        .read(
+            "https://api.x.com/graphql/hash/UserOriginalsTimeline?variables=%7B%22userId%22%3A%224200000001%22%2C%22cursor%22%3A%22DAAHCgABProfileBottom0001%22%7D",
+            &profile_fixture("posts"),
+        )
+        .expect("the page parses")
+        .expect("the operation is read");
+    assert!(
+        later
+            .page
+            .entries
+            .iter()
+            .all(|entry| !post_entry(entry).is_pinned)
+    );
+}
+
+#[test]
+fn the_viewer_hand_over_is_read_only_from_its_own_address() {
+    assert_eq!(
+        Contract.viewer("https://x.com/i/basalt/viewer", "juniperhale"),
+        Some(String::from("juniperhale"))
+    );
+    assert_eq!(
+        Contract.viewer("https://x.com/i/basalt/viewer", "juniperhale\n"),
+        Some(String::from("juniperhale"))
+    );
+    assert_eq!(
+        Contract.viewer("https://x.com/i/basalt/viewer", "not a handle"),
+        None
+    );
+    assert_eq!(Contract.viewer("https://x.com/i/basalt/viewer", ""), None);
+    assert_eq!(Contract.viewer("https://x.com/home", "juniperhale"), None);
 }

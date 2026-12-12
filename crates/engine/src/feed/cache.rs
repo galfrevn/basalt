@@ -1,6 +1,6 @@
 use basalt_model::{Entry, FeedStatus, Header, Page, Surface};
 
-use super::store::{Arrival, Store};
+use super::store::{Arrival, Store, is_empty};
 
 pub const CAPACITY: usize = 8;
 
@@ -32,12 +32,14 @@ impl Slot {
 
 pub struct Cache {
     slots: Vec<Slot>,
+    profiles: Vec<(String, Header)>,
 }
 
 impl Cache {
     pub fn new(current: Surface) -> Self {
         Self {
-            slots: vec![Slot::new(current)],
+            slots: vec![Slot::new(normalize(current))],
+            profiles: Vec::new(),
         }
     }
 
@@ -50,6 +52,7 @@ impl Cache {
     }
 
     pub fn open(&mut self, surface: Surface) {
+        let surface = normalize(surface);
         let slot = match self.position(&surface) {
             Some(position) => self.slots.remove(position),
             None => Slot::new(surface),
@@ -64,6 +67,7 @@ impl Cache {
     }
 
     pub fn receive(&mut self, surface: Surface, page: &Page, header: Option<&Header>) -> Arrival {
+        let surface = normalize(surface);
         let position = match self.position(&surface) {
             Some(position) => position,
             None => {
@@ -73,13 +77,54 @@ impl Cache {
             }
         };
         let slot = &mut self.slots[position];
-        let arrival = slot.receive(page);
-        if !matches!(arrival, Arrival::Ignored)
+        let is_header_only = matches!(header, Some(Header::Profile(_)))
+            && matches!(slot.surface, Surface::Profile { .. })
+            && page.requested.is_none()
+            && is_empty(page);
+        let arrival = if is_header_only {
+            Arrival::Ignored
+        } else {
+            slot.receive(page)
+        };
+        if (!matches!(arrival, Arrival::Ignored) || is_header_only)
             && let Some(header) = header
         {
             slot.header = Some(header.clone());
         }
+        if (!matches!(arrival, Arrival::Ignored) || is_header_only)
+            && let Some(Header::Profile(profile)) = header
+            && matches!(&slot.surface, Surface::Profile { handle, .. } if handle == &profile.handle.to_lowercase())
+        {
+            let handle = profile.handle.to_lowercase();
+            self.profiles.retain(|(existing, _)| existing != &handle);
+            self.profiles
+                .insert(0, (handle, Header::Profile(profile.clone())));
+            self.profiles.truncate(CAPACITY);
+        }
         arrival
+    }
+
+    pub fn header(&self) -> Option<&Header> {
+        let current = self.current();
+        match &current.surface {
+            Surface::Profile { handle, .. } => self
+                .profiles
+                .iter()
+                .find(|(key, _)| key == handle)
+                .map(|(_, header)| header),
+            _ => current.header.as_ref(),
+        }
+    }
+
+    pub fn profile_handle(&self, identifier: &basalt_model::AuthorIdentifier) -> Option<&str> {
+        self.profiles
+            .iter()
+            .find_map(|(handle, header)| match header {
+                Header::Profile(profile) if &profile.identifier == identifier => {
+                    Some(handle.as_str())
+                }
+                _ => None,
+            })
     }
 
     pub fn entries(&self) -> impl Iterator<Item = &Entry> {
@@ -91,9 +136,19 @@ impl Cache {
     }
 }
 
+fn normalize(surface: Surface) -> Surface {
+    match surface {
+        Surface::Profile { handle, tab } => Surface::Profile {
+            handle: handle.to_lowercase(),
+            tab,
+        },
+        other => other,
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use basalt_model::{AuthorIdentifier, Cursor, HomeTab, PostIdentifier, Profile};
+    use basalt_model::{AuthorIdentifier, Cursor, HomeTab, PostIdentifier, Profile, ProfileTab};
 
     use super::*;
     use crate::feed::store::tests::make_entry;
@@ -102,6 +157,34 @@ mod tests {
         Surface::Post {
             identifier: PostIdentifier(identifier.to_string()),
         }
+    }
+
+    fn profile(handle: &str, tab: ProfileTab) -> Surface {
+        Surface::Profile {
+            handle: handle.to_string(),
+            tab,
+        }
+    }
+
+    fn profile_header(handle: &str) -> Header {
+        Header::Profile(Profile {
+            identifier: AuthorIdentifier(format!("{handle}-identifier")),
+            name: handle.to_string(),
+            handle: handle.to_string(),
+            avatar: None,
+            banner: None,
+            bio: vec![],
+            location: None,
+            website: None,
+            joined_at: None,
+            followers: 0,
+            following: 0,
+            posts: 0,
+            is_verified: false,
+            is_protected: false,
+            is_followed_by_reader: None,
+            is_following_reader: None,
+        })
     }
 
     fn page(identifier: &str) -> Page {
@@ -215,5 +298,48 @@ mod tests {
         let arrival = cache.receive(post("1"), &ignored_page, Some(&different));
         assert_eq!(arrival, Arrival::Ignored);
         assert_eq!(cache.current().header, Some(header));
+    }
+
+    #[test]
+    fn a_header_only_page_still_keeps_its_header() {
+        let mut cache = Cache::new(profile("reader", ProfileTab::Posts));
+        let arrival = cache.receive(
+            profile("reader", ProfileTab::Posts),
+            &Page::default(),
+            Some(&profile_header("reader")),
+        );
+        assert_eq!(arrival, Arrival::Ignored);
+        assert!(cache.current().header.is_some());
+    }
+
+    #[test]
+    fn a_profile_header_answers_for_every_tab_of_its_handle() {
+        let mut cache = Cache::new(profile("reader", ProfileTab::Posts));
+        cache.receive(
+            profile("reader", ProfileTab::Posts),
+            &page("1"),
+            Some(&profile_header("reader")),
+        );
+        cache.open(profile("reader", ProfileTab::Replies));
+        assert!(cache.current().header.is_none());
+        assert!(cache.header().is_some());
+        cache.open(profile("other", ProfileTab::Posts));
+        assert!(cache.header().is_none());
+    }
+
+    #[test]
+    fn a_profile_header_survives_eviction_of_the_posts_slot() {
+        let mut cache = Cache::new(profile("reader", ProfileTab::Posts));
+        cache.receive(
+            profile("reader", ProfileTab::Posts),
+            &Page::default(),
+            Some(&profile_header("Reader")),
+        );
+        cache.open(profile("reader", ProfileTab::Replies));
+        for identifier in 0..CAPACITY - 1 {
+            cache.open(post(&identifier.to_string()));
+        }
+        cache.open(profile("READER", ProfileTab::Replies));
+        assert_eq!(cache.header(), Some(&profile_header("Reader")));
     }
 }

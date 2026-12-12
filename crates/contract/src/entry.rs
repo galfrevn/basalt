@@ -52,6 +52,7 @@ pub(crate) fn build_tweet_entry(
         post,
         reposted_by,
         is_promoted: identifier.starts_with(PROMOTED_PREFIX) || has_promoted_metadata,
+        is_pinned: false,
         line: None,
     }))
 }

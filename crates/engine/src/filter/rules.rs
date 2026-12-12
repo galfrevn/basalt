@@ -103,6 +103,7 @@ mod tests {
             },
             reposted_by: None,
             is_promoted,
+            is_pinned: false,
             line: None,
         })
     }

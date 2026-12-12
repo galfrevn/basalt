@@ -1,5 +1,5 @@
 import type { PostEntry } from "@basalt/sdk";
-import { Repeat2 } from "lucide-react";
+import { Pin, Repeat2 } from "lucide-react";
 import { memo } from "react";
 import { useHost } from "@/host/context";
 import { classes } from "@/styles/classes";
@@ -24,7 +24,7 @@ export const Post = memo(function Post({
   isSelected: boolean;
 }) {
   const host = useHost();
-  const { post, repostedBy } = entry;
+  const { post, repostedBy, isPinned } = entry;
   return (
     <article
       className={classes(
@@ -34,6 +34,7 @@ export const Post = memo(function Post({
       data-selected={isSelected || undefined}
       aria-label={[
         post.author.name,
+        isPinned && "pinned",
         repostedBy && `reposted by ${repostedBy.name}`,
         relativeTime(post.createdAt),
       ]
@@ -58,6 +59,14 @@ export const Post = memo(function Post({
         }
       }}
     >
+      {isPinned && (
+        <div className="mb-space-1 flex items-center gap-space-2 text-sm font-bold text-secondary">
+          <div className="flex w-avatar shrink-0 justify-end">
+            <Pin className="size-repost-icon" strokeWidth={stroke.strong} aria-hidden="true" />
+          </div>
+          <span>Pinned</span>
+        </div>
+      )}
       {repostedBy && (
         <div className="mb-space-1 flex items-center gap-space-2 pt-post-top text-sm font-bold text-secondary">
           <div className="flex w-avatar shrink-0 justify-end">

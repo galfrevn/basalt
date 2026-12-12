@@ -5,6 +5,7 @@ const dayWithYear = new Intl.DateTimeFormat("en-US", {
   year: "numeric",
 });
 const clock = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
+const monthAndYearFormat = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" });
 
 function isValidDate(date: Date): boolean {
   return !isNaN(date.getTime());
@@ -24,4 +25,8 @@ export function fullTime(value: string): string {
   const date = new Date(value);
   if (!isValidDate(date)) return "";
   return `${clock.format(date)} · ${dayWithYear.format(date)}`;
+}
+
+export function monthAndYear(value: string): string {
+  return monthAndYearFormat.format(new Date(value));
 }

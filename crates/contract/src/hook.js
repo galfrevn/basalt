@@ -52,6 +52,23 @@
     Promise.resolve(internals.invoke("capture", { address: address.href, body })).catch(() => {});
   };
 
+  const deliverViewer = () => {
+    const screenName = window.__INITIAL_DATA__?.viewerScreenName;
+    if (!window.__TAURI_INTERNALS__ || typeof screenName !== "string" || screenName.length === 0) {
+      return false;
+    }
+    deliver(new URL("/i/basalt/viewer", location.href), screenName);
+    return true;
+  };
+
+  let viewerWaits = 0;
+  const waitForViewer = () => {
+    if (deliverViewer() || viewerWaits >= 60) return;
+    viewerWaits += 1;
+    setTimeout(waitForViewer, 500);
+  };
+  waitForViewer();
+
   const originalFetch = window.fetch;
   window.fetch = function (target, options) {
     const address = resolve(target);

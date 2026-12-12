@@ -5,10 +5,12 @@ import type {
   Entry,
   Filtered,
   Fragment,
+  Header,
   Line,
   Media,
   NotificationKind,
   Post,
+  Profile,
   Snapshot,
   Surface,
 } from "@basalt/sdk";
@@ -133,6 +135,7 @@ function entry(
   repostedBy: Author | null = null,
   isPromoted = false,
   line: Line | null = null,
+  isPinned = false,
 ): Entry {
   return {
     kind: "post",
@@ -140,6 +143,7 @@ function entry(
     post,
     repostedBy,
     isPromoted,
+    isPinned,
     line,
   };
 }
@@ -946,6 +950,42 @@ function surfaceSeed(surface: Surface): number {
   return [...surfaceKey(surface)].reduce((total, character) => total + character.charCodeAt(0), 0);
 }
 
+function ownerOf(handle: string): Author {
+  return Object.values(people).find((candidate) => candidate.handle === handle) ?? people.mara;
+}
+
+function sampleProfile(handle: string): Profile {
+  const owner = ownerOf(handle);
+  return {
+    identifier: owner.identifier,
+    name: owner.name,
+    handle: owner.handle,
+    avatar: owner.avatar,
+    banner: `https://picsum.photos/seed/${owner.handle}-banner/1500/500`,
+    bio: [
+      text("Notes on slow software, long walks and the occasional loaf. Writing at "),
+      link("example.org/notes", "notes"),
+      text(" and always glad to hear from "),
+      mention(people.noa),
+      text("."),
+    ],
+    location: "Harbor Town",
+    website: { label: "example.org", target: "https://example.org" },
+    joinedAt: "2018-10-10T20:19:24Z",
+    followers: 2604,
+    following: 422,
+    posts: 4044,
+    isVerified: owner.isVerified,
+    isProtected: false,
+    isFollowedByReader: true,
+    isFollowingReader: true,
+  };
+}
+
+export function sampleHeader(surface: Surface): Header | null {
+  return surface.kind === "profile" ? { kind: "profile", ...sampleProfile(surface.handle) } : null;
+}
+
 export function sampleEntries(surface: Surface, now = Date.now()): Entry[] {
   if (surface.kind === "post") return conversation(surface.identifier, now);
   if (surface.kind === "notifications")
@@ -953,9 +993,29 @@ export function sampleEntries(surface: Surface, now = Date.now()): Entry[] {
   const entries = timeline(now);
   if (surface.kind === "home" && surface.tab === "forYou") return entries;
   const offset = surfaceSeed(surface) % entries.length;
-  return [...entries.slice(offset), ...entries.slice(0, offset)].filter(
+  const rotated = [...entries.slice(offset), ...entries.slice(0, offset)].filter(
     (_, position) => position % 3 !== 2,
   );
+  if (surface.kind === "profile" && surface.tab === "posts") {
+    const pinned = entry(
+      compose(
+        {
+          identifier: `pinned-${surface.handle}`,
+          author: ownerOf(surface.handle),
+          age: 14 * day,
+          text: [text("Start here: the posts I keep coming back to.")],
+          counts: counts(12, 40, 260, 9800),
+        },
+        now,
+      ),
+      null,
+      false,
+      null,
+      true,
+    );
+    return [pinned, ...rotated];
+  }
+  return rotated;
 }
 
 const replyTexts = [
@@ -995,6 +1055,7 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
     session: "signedIn",
     surface: { kind: "home", tab: "forYou" },
     header: null,
+    viewer: "maravale",
     preferences: {
       theme: "light",
       layout: {

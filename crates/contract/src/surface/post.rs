@@ -31,6 +31,7 @@ pub(crate) fn detail(request: &Request, body: &str) -> Result<Option<Capture>, C
         },
         page: page(request, conversation, &identifier),
         header: None,
+        profile_identifier: None,
     }))
 }
 
@@ -47,6 +48,7 @@ pub(crate) fn single(request: &Request, body: &str) -> Result<Option<Capture>, C
         post,
         reposted_by: None,
         is_promoted: false,
+        is_pinned: false,
     });
     Ok(Some(Capture {
         surface: Surface::Post {
@@ -59,6 +61,7 @@ pub(crate) fn single(request: &Request, body: &str) -> Result<Option<Capture>, C
             ..Page::default()
         },
         header: None,
+        profile_identifier: None,
     }))
 }
 
@@ -73,6 +76,7 @@ fn page(request: &Request, conversation: Conversation, identifier: &str) -> Page
     let mut page = Page {
         requested: request.cursor(),
         bottom,
+        is_placeholder: false,
         ..Page::default()
     };
     let mut chain = ancestors;

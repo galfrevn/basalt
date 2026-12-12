@@ -58,6 +58,7 @@ const initial: Snapshot = {
   session: "starting",
   surface: { kind: "home", tab: "forYou" },
   header: null,
+  viewer: null,
   feed: { status: "loading", entries: [], filtered: [] },
   preferences: {
     theme: "dark",
@@ -79,7 +80,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
   const selection = createStore<EntryIdentifier | null>(null);
   const panel = createStore<Panel | null>(null);
   const failure = createStore<string | null>(null);
-  const navigation = createNavigation();
+  const navigation = createNavigation(() => snapshot.value.viewer);
   const commands = createCommands(report);
   const themes = createThemes(report);
   const activePlugins = new Set<string>();
@@ -103,6 +104,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
     void attempt(() => transport.open(surface), "That page could not be opened.");
   };
   navigation.route.subscribe(openShown);
+  snapshot.subscribe(() => navigation.viewerArrived());
 
   const start = (plugin: Plugin): Disposable | undefined => {
     if (activePlugins.has(plugin.identifier)) {

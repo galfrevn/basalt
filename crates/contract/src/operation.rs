@@ -2,7 +2,7 @@ use basalt_model::Capture;
 
 use crate::error::ContractError;
 use crate::request::Request;
-use crate::surface::{home, notifications, post};
+use crate::surface::{home, notifications, post, profile};
 
 pub(crate) type Reader = fn(&Request, &str) -> Result<Option<Capture>, ContractError>;
 
@@ -23,6 +23,22 @@ pub(crate) const OPERATIONS: &[Operation] = &[
     Operation {
         name: "HomeLatestTimelineQuery",
         read: home::following,
+    },
+    Operation {
+        name: "UserByScreenName",
+        read: profile::header,
+    },
+    Operation {
+        name: "UserOriginalsTimeline",
+        read: profile::posts,
+    },
+    Operation {
+        name: "UserRepliesTimeline",
+        read: profile::replies,
+    },
+    Operation {
+        name: "UserVideoTimeline",
+        read: profile::media,
     },
     Operation {
         name: "TweetDetail",
