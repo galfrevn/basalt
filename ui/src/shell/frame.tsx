@@ -38,7 +38,11 @@ export function Frame() {
   return (
     <div className="relative flex h-full min-h-0">
       <Sidebar />
-      <motion.div className="relative min-w-0 flex-1" ref={region} style={{ x: offset }}>
+      <motion.div
+        className="relative min-w-0 flex-1 bg-background"
+        ref={region}
+        style={{ x: offset }}
+      >
         <Screens />
       </motion.div>
       {isContextOpen && <div className="w-aside shrink-0" />}
