@@ -91,6 +91,28 @@ test("the lists overview does not append posts when loading more", async () => {
   expect(after.feed.entries.every((entry) => entry.kind === "list")).toBe(true);
 });
 
+test("preview search pages append people on the people tab", async () => {
+  const preview = createPreview();
+  await preview.open({ kind: "search", query: "calm", tab: "people" });
+  const initial = (await preview.snapshot()).feed.entries.length;
+  await preview.loadMore();
+  const entries = (await preview.snapshot()).feed.entries;
+  expect(entries.length).toBeGreaterThan(initial);
+  expect(entries.every((entry) => entry.kind === "person")).toBe(true);
+  expect(new Set(entries.map((entry) => entry.identifier)).size).toBe(entries.length);
+});
+
+test("preview media search pages contain only posts with media", async () => {
+  const preview = createPreview();
+  await preview.open({ kind: "search", query: "calm", tab: "media" });
+  const initialEntries = (await preview.snapshot()).feed.entries;
+  expect(initialEntries.length).toBeGreaterThan(0);
+  await preview.loadMore();
+  const entries = (await preview.snapshot()).feed.entries;
+  expect(entries.length).toBeGreaterThan(initialEntries.length);
+  expect(entries.every((entry) => entry.kind === "post" && entry.post.media.length > 0)).toBe(true);
+});
+
 test("a page finishes loading for its own surface after switching tabs", async () => {
   const preview = createPreview("signedIn");
   const all = { kind: "notifications", tab: "all" } as const;

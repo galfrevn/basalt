@@ -33,6 +33,9 @@
 - bookmarks show the posts saved for later, and lists sit in titled sections with their banner
   thumbnail, owner and member summary; opening a list shows its banner, description, owner and
   counts above its own feed, each read from the site's own responses
+- search has a field reached from anywhere with `/`, top, latest, people and media tabs, a
+  trending list before a query, person rows that open the profile and a three-column media grid
+- search media results support keyboard selection and continue loading across partial grid rows
 - profiles show the banner, avatar, name with its badge, bio with links and mentions, location,
   website and join date, the following and followers counts, and the posts, replies and media
   tabs, with the pinned post first; the profile in the sidebar is your own

@@ -35,6 +35,7 @@ pub(crate) fn read(request: &Request, body: &str) -> Result<Option<Capture>, Con
         page: page_of(request, notification_page, tab),
         header: None,
         profile_identifier: None,
+        trends: Vec::new(),
     }))
 }
 

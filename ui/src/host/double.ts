@@ -38,6 +38,7 @@ export const snapshot: Snapshot = {
     })),
     filtered: [],
   },
+  trends: [],
 };
 
 export interface TransportDouble extends Transport {

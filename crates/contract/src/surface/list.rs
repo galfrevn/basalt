@@ -20,6 +20,7 @@ pub(crate) fn header(_request: &Request, body: &str) -> Result<Option<Capture>, 
         },
         page: Page::default(),
         header: Some(Header::List(list)),
+        trends: Vec::new(),
         profile_identifier: None,
     }))
 }
@@ -32,6 +33,7 @@ pub(crate) fn page(request: &Request, body: &str) -> Result<Option<Capture>, Con
         surface: Surface::List { identifier },
         page: read_list_timeline_page(request, body)?,
         header: None,
+        trends: Vec::new(),
         profile_identifier: None,
     }))
 }

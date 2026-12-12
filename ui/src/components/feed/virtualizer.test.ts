@@ -12,6 +12,9 @@ test("a selected list row can take focus from outside the scroller", () => {
     contains() {
       return false;
     }
+    querySelector() {
+      return null;
+    }
     focus() {
       this.isFocused = true;
     }

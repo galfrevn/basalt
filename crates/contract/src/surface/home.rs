@@ -23,6 +23,7 @@ fn read(request: &Request, body: &str, tab: HomeTab) -> Result<Option<Capture>, 
             surface: Surface::Home { tab },
             page: build_page(request, timeline),
             header: None,
+            trends: Vec::new(),
             profile_identifier: None,
         }))
 }

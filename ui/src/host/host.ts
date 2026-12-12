@@ -60,6 +60,7 @@ const initial: Snapshot = {
   header: null,
   viewer: null,
   feed: { status: "loading", entries: [], filtered: [] },
+  trends: [],
   preferences: {
     theme: "dark",
     layout: {

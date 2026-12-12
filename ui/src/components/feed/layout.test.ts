@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  createEndTracker,
   createLayout,
   feedTop,
   indexAt,
@@ -21,6 +22,17 @@ describe("layout", () => {
       500,
     );
     expect(spanOf([0, 100, 200, 300, 400], feedTop(500, 300), 100, 0).first).toBe(2);
+  });
+
+  test("the end is reached again when entries grow without adding a grid row", () => {
+    const reached = createEndTracker();
+    expect(reached(true, 1)).toBe(true);
+    expect(reached(true, 1)).toBe(false);
+    expect(reached(true, 2)).toBe(true);
+    expect(reached(true, 3)).toBe(true);
+    expect(reached(false, 3)).toBe(false);
+    expect(reached(true, 3)).toBe(true);
+    expect(reached(true, 0)).toBe(false);
   });
   test("starts use measured sizes before estimates", () => {
     expect(startsOf(keys, new Map([["b", 250]]), estimates)).toEqual([0, 100, 350, 450, 550, 650]);

@@ -15,6 +15,17 @@ export function scrollerTop(top: number, offset: number): number {
   return top + offset;
 }
 
+export function createEndTracker(): (isNearEnd: boolean, count: number) => boolean {
+  let previousCount = 0;
+  let wasNearEnd = false;
+  return (isNearEnd, count) => {
+    const reached = isNearEnd && count > 0 && (!wasNearEnd || count !== previousCount);
+    wasNearEnd = isNearEnd;
+    previousCount = count;
+    return reached;
+  };
+}
+
 export function startsOf(
   keys: readonly string[],
   measured: ReadonlyMap<string, number>,
