@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- keep plugin and appearance settings reliable when snapshots or saves arrive out of order, and
+  improve light-theme accent contrast and selection indicators
 - adjust appearance and layout in a settings dialog and turn optional plugins on or off live
 - choose from four text sizes
 - choose a system, serif, rounded or monospace font
