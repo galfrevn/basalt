@@ -5,6 +5,8 @@ import type {
   Entry,
   Filtered,
   Fragment,
+  Header,
+  List,
   Media,
   Post,
   Snapshot,
@@ -601,11 +603,70 @@ export function sampleNextPage(page: number, now = Date.now()): Entry[] {
   );
 }
 
+const sampleLists: List[] = [
+  {
+    identifier: "1960000000000000001",
+    name: "Field notes",
+    description: "People who write about the small parts of making software.",
+    banner: "https://picsum.photos/seed/fieldnotes/900/300",
+    members: 45,
+    followers: 1100,
+    memberSummary: "45 members",
+    followerSummary: "1.1K followers",
+    memberAvatars: [],
+    owner: { name: "Mara Vale", handle: "maravale", avatar: "https://i.pravatar.cc/96?img=5" },
+    isPrivate: false,
+  },
+  {
+    identifier: "1960000000000000002",
+    name: "Slow web",
+    description: null,
+    banner: "https://picsum.photos/seed/slowweb/900/300",
+    members: 12,
+    followers: 340,
+    memberSummary: "12 members",
+    followerSummary: "340 followers",
+    memberAvatars: [],
+    owner: { name: "Noa Wells", handle: "noawells", avatar: "https://i.pravatar.cc/96?img=32" },
+    isPrivate: false,
+  },
+  {
+    identifier: "1960000000000000003",
+    name: "Close friends",
+    description: "A small circle for the long letters.",
+    banner: null,
+    members: 8,
+    followers: null,
+    memberSummary: "8 members",
+    followerSummary: null,
+    memberAvatars: [],
+    owner: { name: "Ellis Reed", handle: "ellisreed", avatar: null },
+    isPrivate: true,
+  },
+];
+
+function listEntries(): Entry[] {
+  return sampleLists.map((list, position) => ({
+    kind: "list",
+    identifier: `list-${list.identifier}`,
+    list,
+    section: position < 2 ? "Discover new Lists" : "Your Lists",
+  }));
+}
+
+export function sampleHeader(surface: Surface): Header | null {
+  if (surface.kind !== "list") return null;
+  const list =
+    sampleLists.find((candidate) => candidate.identifier === surface.identifier) ?? sampleLists[0];
+  return list ? { kind: "list", ...list } : null;
+}
+
 function surfaceSeed(surface: Surface): number {
   return [...surfaceKey(surface)].reduce((total, character) => total + character.charCodeAt(0), 0);
 }
 
 export function sampleEntries(surface: Surface, now = Date.now()): Entry[] {
+  if (surface.kind === "lists") return listEntries();
   const entries = timeline(now);
   if (surface.kind === "home" && surface.tab === "forYou") return entries;
   const offset = surfaceSeed(surface) % entries.length;

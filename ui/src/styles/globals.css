@@ -61,6 +61,7 @@
   --radius-thumbnail: 10px;
   --radius-media-badge: 4px;
   --aspect-media: 16 / 9;
+  --aspect-banner: 3 / 1;
   --shadow-resting: var(--shadow-resting);
   --shadow-raised: var(--shadow-raised);
   --shadow-floating: var(--shadow-floating);

@@ -1,16 +1,54 @@
-import type { Surface } from "@basalt/sdk";
-import { List } from "lucide-react";
+import type { List, Surface } from "@basalt/sdk";
+import { List as ListIcon } from "lucide-react";
+import { useSnapshotValue } from "@/host/context";
+import { compactNumber } from "@/timeline/number";
 import { Timeline } from "@/timeline/timeline";
 import { Empty } from "./empty";
 
+function count(value: number, noun: string): string {
+  return `${compactNumber(value)} ${value === 1 ? noun : `${noun}s`}`;
+}
+
+function ListHeader({ list }: { list: List }) {
+  const counts = [
+    list.members === null ? null : count(list.members, "member"),
+    list.followers === null ? null : count(list.followers, "follower"),
+  ].filter((part): part is string => part !== null);
+  return (
+    <div className="border-b border-border">
+      <div className="relative aspect-banner overflow-hidden bg-surface-muted">
+        {list.banner && (
+          <img className="size-full object-cover" src={list.banner} alt="" decoding="async" />
+        )}
+      </div>
+      <div className="flex flex-col gap-space-2 px-space-4 py-space-3">
+        <p className="text-2xl font-bold tracking-display text-foreground">{list.name}</p>
+        {list.description !== null && (
+          <p className="text-balance text-foreground">{list.description}</p>
+        )}
+        {list.owner && (
+          <p className="flex min-w-0 items-center gap-space-1 text-secondary">
+            <span className="min-w-0 truncate font-bold text-foreground">{list.owner.name}</span>
+            <span className="min-w-0 truncate">@{list.owner.handle}</span>
+          </p>
+        )}
+        {counts.length > 0 && <p className="text-secondary tabular-nums">{counts.join(" · ")}</p>}
+      </div>
+    </div>
+  );
+}
+
 export function ListScreen({ surface }: { surface: Extract<Surface, { kind: "list" }> }) {
+  const header = useSnapshotValue((snapshot) => snapshot.header);
+  const list = header?.kind === "list" ? header : null;
   return (
     <Timeline
       surface={surface}
-      title="List"
+      title={list?.name ?? "List"}
+      header={list ? <ListHeader list={list} /> : null}
       empty={
         <Empty
-          icon={List}
+          icon={ListIcon}
           heading="No posts in this list"
           description="Posts from its members will show up here."
         />

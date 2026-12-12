@@ -16,7 +16,7 @@ function identify(entry: Entry): string {
   return entry.identifier;
 }
 
-function estimate(entry: Entry): number {
+function estimatePost(entry: Entry): number {
   if (entry.kind !== "post") return 0;
   const { post, repostedBy } = entry;
   const characters = post.text.reduce(
@@ -44,11 +44,17 @@ export const Timeline = memo(function Timeline({
   title,
   tabs,
   empty,
+  header = null,
+  renderRow = renderPost,
+  estimate = estimatePost,
 }: {
   surface: Surface;
   title: string;
   tabs?: ReactNode;
   empty: ReactNode;
+  header?: ReactNode;
+  renderRow?: (entry: Entry, row: FeedRow) => ReactNode;
+  estimate?: (entry: Entry) => number;
 }) {
   const host = useHost();
   const feed = useSurfaceFeed(surface) ?? loading;
@@ -65,12 +71,13 @@ export const Timeline = memo(function Timeline({
   const isLoading = feed.status === "loading" && !feed.entries.length;
   return (
     <Screen title={title} label={title} tabs={tabs}>
+      {header}
       <Feed
         label={title}
         items={feed.entries}
         identify={identify}
         estimate={estimate}
-        renderRow={renderPost}
+        renderRow={renderRow}
         selected={isActive ? selection : null}
         isBusy={feed.status !== "ready"}
         onEndReached={loadMore}

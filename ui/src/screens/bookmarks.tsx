@@ -11,8 +11,8 @@ export function BookmarksScreen({ surface }: { surface: Extract<Surface, { kind:
       empty={
         <Empty
           icon={Bookmark}
-          heading="No bookmarks to show"
-          description="Posts you save will show up here."
+          heading="Save posts to read later"
+          description="Posts you save will show up here, ready when you are."
         />
       }
     />
