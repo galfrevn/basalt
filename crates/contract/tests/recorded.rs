@@ -1,5 +1,8 @@
 use std::fs;
+
+mod support;
 use std::path::PathBuf;
+use support::post_entry;
 
 use basalt_contract::Contract;
 use basalt_model::{Fragment, Post, Site};
@@ -66,6 +69,7 @@ fn every_recorded_response_yields_readable_entries() {
         assert!(!page.entries.is_empty(), "no entries in {response}");
         assert!(page.bottom.is_some(), "no bottom cursor in {response}");
         for entry in &page.entries {
+            let entry = post_entry(entry);
             assert_readable(&entry.post, &response);
             if let Some(quote) = &entry.post.quote {
                 assert_readable(quote, &response);

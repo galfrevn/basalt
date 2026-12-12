@@ -1,4 +1,4 @@
-import type { Entry } from "@basalt/sdk";
+import type { PostEntry } from "@basalt/sdk";
 import { Repeat2 } from "lucide-react";
 import { memo } from "react";
 import { useHost } from "@/host/context";
@@ -17,7 +17,7 @@ export const Post = memo(function Post({
   total,
   isSelected,
 }: {
-  entry: Entry;
+  entry: PostEntry;
   position: number;
   total: number;
   isSelected: boolean;

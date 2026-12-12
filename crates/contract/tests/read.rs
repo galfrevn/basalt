@@ -2,7 +2,12 @@ use std::fs;
 use std::path::Path;
 
 use basalt_contract::Contract;
-use basalt_model::{Entry, Fragment, HomeTab, Location, Media, Page, Photo, Site, Surface, Video};
+use basalt_model::{
+    Fragment, HomeTab, Location, Media, Page, Photo, PostEntry, Site, Surface, Video,
+};
+
+mod support;
+use support::post_entry;
 
 const FIRST_ADDRESS: &str = "https://api.x.com/graphql/hash/HomeTimeline";
 const CURSOR_ADDRESS: &str = "https://api.x.com/graphql/hash/HomeTimeline?variables=%7B%22count%22%3A20%2C%22cursor%22%3A%22DAABCgABGlKjBottom0001%22%7D";
@@ -26,11 +31,13 @@ fn first_page() -> Page {
     read(FIRST_ADDRESS, "home")
 }
 
-fn entry<'a>(page: &'a Page, identifier: &str) -> &'a Entry {
-    page.entries
-        .iter()
-        .find(|entry| entry.identifier.0 == identifier)
-        .unwrap_or_else(|| panic!("the entry {identifier} is on the page"))
+fn entry<'a>(page: &'a Page, identifier: &str) -> &'a PostEntry {
+    post_entry(
+        page.entries
+            .iter()
+            .find(|entry| entry.identifier().0 == identifier)
+            .unwrap_or_else(|| panic!("the entry {identifier} is on the page")),
+    )
 }
 
 fn plain(text: &str) -> Fragment {
@@ -39,14 +46,14 @@ fn plain(text: &str) -> Fragment {
     }
 }
 
-fn photo(entry: &Entry, position: usize) -> &Photo {
+fn photo(entry: &PostEntry, position: usize) -> &Photo {
     match &entry.post.media[position] {
         Media::Photo(photo) => photo,
         Media::Video(_) => panic!("expected a photo"),
     }
 }
 
-fn video(entry: &Entry) -> &Video {
+fn video(entry: &PostEntry) -> &Video {
     match &entry.post.media[0] {
         Media::Video(video) => video,
         Media::Photo(_) => panic!("expected a video"),
@@ -58,7 +65,7 @@ fn the_first_page_keeps_every_post_in_order_and_skips_the_rest() {
     let identifiers: Vec<String> = first_page()
         .entries
         .into_iter()
-        .map(|entry| entry.identifier.0)
+        .map(|entry| entry.identifier().0.clone())
         .collect();
     assert_eq!(
         identifiers,
@@ -333,7 +340,7 @@ fn unknown_kinds_unavailable_posts_and_broken_entries_are_skipped() {
     assert!(
         page.entries
             .iter()
-            .all(|entry| !skipped.contains(&entry.identifier.0.as_str()))
+            .all(|entry| !skipped.contains(&entry.identifier().0.as_str()))
     );
 }
 
@@ -361,15 +368,18 @@ fn a_cursor_page_carries_its_requested_cursor_and_new_cursors() {
         "DAABCgABGlKjBottom0002"
     );
     assert_eq!(page.entries.len(), 2);
-    assert!(page.entries[1].is_promoted);
-    assert_eq!(page.entries[0].post.created_at, "2025-12-06T05:46:40Z");
+    assert!(post_entry(&page.entries[1]).is_promoted);
+    assert_eq!(
+        post_entry(&page.entries[0]).post.created_at,
+        "2025-12-06T05:46:40Z"
+    );
 }
 
 #[test]
 fn entities_after_an_astral_character_count_characters() {
     let page = read(CURSOR_ADDRESS, "more");
     assert_eq!(
-        page.entries[0].post.text,
+        post_entry(&page.entries[0]).post.text,
         vec![
             plain("Café notes 🌊 for "),
             Fragment::Mention {

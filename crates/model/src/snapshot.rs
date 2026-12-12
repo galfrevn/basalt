@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::{Feed, Preferences, Session, Surface};
+use crate::{Feed, Header, Preferences, Session, Surface};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -9,6 +9,7 @@ use crate::{Feed, Preferences, Session, Surface};
 pub struct Snapshot {
     pub session: Session,
     pub surface: Surface,
+    pub header: Option<Header>,
     pub feed: Feed,
     pub preferences: Preferences,
 }

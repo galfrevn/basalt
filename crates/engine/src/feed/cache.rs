@@ -1,4 +1,4 @@
-use basalt_model::{Entry, FeedStatus, Page, Surface};
+use basalt_model::{Entry, FeedStatus, Header, Page, Surface};
 
 use super::store::{Arrival, Store};
 
@@ -8,6 +8,7 @@ pub struct Slot {
     pub surface: Surface,
     pub status: FeedStatus,
     pub store: Store,
+    pub header: Option<Header>,
 }
 
 impl Slot {
@@ -16,6 +17,7 @@ impl Slot {
             surface,
             status: FeedStatus::Loading,
             store: Store::new(),
+            header: None,
         }
     }
 
@@ -61,7 +63,7 @@ impl Cache {
         self.slots.truncate(CAPACITY);
     }
 
-    pub fn receive(&mut self, surface: Surface, page: &Page) -> Arrival {
+    pub fn receive(&mut self, surface: Surface, page: &Page, header: Option<&Header>) -> Arrival {
         let position = match self.position(&surface) {
             Some(position) => position,
             None => {
@@ -70,7 +72,11 @@ impl Cache {
                 1
             }
         };
-        self.slots[position].receive(page)
+        let slot = &mut self.slots[position];
+        if let Some(header) = header {
+            slot.header = Some(header.clone());
+        }
+        slot.receive(page)
     }
 
     pub fn entries(&self) -> impl Iterator<Item = &Entry> {
@@ -120,6 +126,7 @@ mod tests {
                 tab: HomeTab::Following,
             },
             &page("1"),
+            None,
         );
         assert_eq!(cache.current().surface, Surface::default());
         assert_eq!(cache.current().status, FeedStatus::Loading);
@@ -145,7 +152,7 @@ mod tests {
     #[test]
     fn leaving_a_surface_while_it_loads_more_makes_it_ready_again() {
         let mut cache = Cache::new(post("1"));
-        cache.receive(post("1"), &page("1"));
+        cache.receive(post("1"), &page("1"), None);
         cache.current_mut().status = FeedStatus::LoadingMore;
         cache.open(post("2"));
         cache.open(post("1"));

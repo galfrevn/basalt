@@ -4,6 +4,9 @@ use std::path::{Path, PathBuf};
 use basalt_contract::profile::{UserTimeline, read_profile, read_user_timeline};
 use basalt_model::{Cursor, Fragment, Media, Profile, Website};
 
+mod support;
+use support::post_entry;
+
 const FOLDER_VARIABLE: &str = "BASALT_RECORDED";
 const POSTS_ADDRESS: &str = "https://api.x.com/graphql/hash/UserOriginalsTimeline";
 const MORE_ADDRESS: &str = "https://api.x.com/graphql/hash/UserOriginalsTimeline?variables=%7B%22count%22%3A20%2C%22cursor%22%3A%22DAAHCgABProfileBottom0001%22%7D";
@@ -34,7 +37,7 @@ fn identifiers(timeline: &UserTimeline) -> Vec<&str> {
         .page
         .entries
         .iter()
-        .map(|entry| entry.identifier.0.as_str())
+        .map(|entry| entry.identifier().0.as_str())
         .collect()
 }
 
@@ -147,6 +150,7 @@ fn the_posts_tab_keeps_posts_and_conversations_in_order_and_skips_suggestions() 
 fn the_pinned_post_is_returned_apart_from_the_page() {
     let posts = timeline(POSTS_ADDRESS, "posts");
     let pinned = posts.pinned.expect("the posts tab has a pinned post");
+    let pinned = post_entry(&pinned);
     assert_eq!(pinned.identifier.0, "tweet-1910000000000000001");
     assert_eq!(pinned.post.author.handle, "juniperhale");
     assert_eq!(
@@ -158,7 +162,7 @@ fn the_pinned_post_is_returned_apart_from_the_page() {
             .page
             .entries
             .iter()
-            .all(|entry| entry.identifier != pinned.identifier)
+            .all(|entry| entry.identifier() != &pinned.identifier)
     );
 }
 
@@ -207,7 +211,7 @@ fn the_replies_tab_keeps_each_conversation_with_the_post_replied_to() {
         .page
         .entries
         .iter()
-        .map(|entry| entry.post.author.handle.as_str())
+        .map(|entry| post_entry(entry).post.author.handle.as_str())
         .collect();
     assert_eq!(handles, vec!["rowanpike", "juniperhale", "juniperhale"]);
     assert_eq!(replies.pinned, None);
@@ -218,10 +222,11 @@ fn the_video_tab_reads_posts_with_their_videos() {
     let videos = timeline(VIDEOS_ADDRESS, "videos");
     assert_eq!(videos.page.entries.len(), 2);
     for entry in &videos.page.entries {
+        let entry = post_entry(entry);
         assert!(matches!(entry.post.media.as_slice(), [Media::Video(_)]));
     }
     assert_eq!(
-        videos.page.entries[0].post.text,
+        post_entry(&videos.page.entries[0]).post.text,
         vec![plain("Rain on the greenhouse roof")]
     );
 }
@@ -295,6 +300,7 @@ fn every_recorded_profile_response_is_readable() {
                 .expect("the response is a user timeline");
             assert!(timeline.page.top.is_some(), "no top cursor in {operation}");
             for entry in timeline.page.entries.iter().chain(&timeline.pinned) {
+                let entry = post_entry(entry);
                 assert!(!entry.post.author.handle.is_empty());
                 totals.media += entry.post.media.len();
             }

@@ -2,7 +2,7 @@ use std::iter;
 use std::path::PathBuf;
 
 use basalt_model::{
-    Capture, Feed, FeedStatus, Location, PostIdentifier, Session, Snapshot, Surface,
+    Capture, Entry, Feed, FeedStatus, Location, PostIdentifier, Session, Snapshot, Surface,
 };
 
 use crate::feed::{Arrival, Cache};
@@ -62,7 +62,11 @@ impl State {
 
     pub fn receive(&mut self, capture: &Capture) -> Arrival {
         self.session = Session::SignedIn;
-        self.feeds.receive(capture.surface.clone(), &capture.page)
+        self.feeds.receive(
+            capture.surface.clone(),
+            &capture.page,
+            capture.header.as_ref(),
+        )
     }
 
     pub fn give_up_opening(&mut self, surface: &Surface) -> bool {
@@ -109,6 +113,7 @@ impl State {
         Snapshot {
             session: self.session,
             surface: current.surface.clone(),
+            header: current.header.clone(),
             feed: Feed {
                 status: current.status,
                 entries,
@@ -121,6 +126,10 @@ impl State {
     pub fn permalink(&self, post: &PostIdentifier) -> Option<String> {
         self.feeds
             .entries()
+            .filter_map(|entry| match entry {
+                Entry::Post(entry) => Some(entry),
+                _ => None,
+            })
             .flat_map(|entry| iter::once(&entry.post).chain(entry.post.quote.as_deref()))
             .find(|candidate| &candidate.identifier == post)
             .map(|found| found.permalink.clone())
@@ -133,7 +142,7 @@ mod tests {
     use crate::session::{ABANDONED, STEADY};
     use basalt_model::{
         Author, AuthorIdentifier, Counts, Cursor, Entry, EntryIdentifier, Fragment, HomeTab, Page,
-        Post,
+        Post, PostEntry,
     };
 
     fn state() -> State {
@@ -141,7 +150,7 @@ mod tests {
     }
 
     fn entry(identifier: &str) -> Entry {
-        Entry {
+        Entry::Post(PostEntry {
             identifier: EntryIdentifier(identifier.to_string()),
             post: Post {
                 identifier: PostIdentifier(identifier.to_string()),
@@ -163,7 +172,8 @@ mod tests {
             },
             reposted_by: None,
             is_promoted: false,
-        }
+            line: None,
+        })
     }
 
     fn page(identifiers: &[&str], requested: Option<&str>) -> Capture {
@@ -173,6 +183,7 @@ mod tests {
     fn captured(surface: Surface, identifiers: &[&str], requested: Option<&str>) -> Capture {
         Capture {
             surface,
+            header: None,
             page: Page {
                 entries: identifiers.iter().map(|value| entry(value)).collect(),
                 requested: requested.map(|value| Cursor(value.to_string())),
@@ -194,7 +205,7 @@ mod tests {
             .feed
             .entries
             .into_iter()
-            .map(|entry| entry.identifier.0)
+            .map(|entry| entry.identifier().0.clone())
             .collect()
     }
 
@@ -206,6 +217,46 @@ mod tests {
 
     fn status(state: &State) -> FeedStatus {
         state.snapshot().feed.status
+    }
+
+    #[test]
+    fn a_captured_header_appears_only_on_its_surface() {
+        let mut state = state();
+        let mut capture = captured(following(), &["1"], None);
+        capture.header = Some(list_header("first"));
+        state.receive(&capture);
+        assert_eq!(state.snapshot().header, None);
+        state.open(following());
+        assert_eq!(state.snapshot().header, Some(list_header("first")));
+    }
+
+    #[test]
+    fn a_later_page_without_a_header_keeps_the_previous_header() {
+        let mut state = state();
+        let mut capture = page(&["1"], None);
+        capture.header = Some(list_header("first"));
+        state.receive(&capture);
+        state.receive(&page(&["2"], Some("bottom-after-1")));
+        assert_eq!(state.snapshot().header, Some(list_header("first")));
+        capture.header = Some(list_header("replacement"));
+        state.receive(&capture);
+        assert_eq!(state.snapshot().header, Some(list_header("replacement")));
+    }
+
+    fn list_header(name: &str) -> basalt_model::Header {
+        basalt_model::Header::List(basalt_model::List {
+            identifier: basalt_model::ListIdentifier(String::from("list")),
+            name: String::from(name),
+            description: None,
+            banner: None,
+            members: None,
+            followers: None,
+            member_summary: None,
+            follower_summary: None,
+            member_avatars: vec![],
+            owner: None,
+            is_private: false,
+        })
     }
 
     #[test]

@@ -57,6 +57,7 @@ export interface ApplicationHost {
 const initial: Snapshot = {
   session: "starting",
   surface: { kind: "home", tab: "forYou" },
+  header: null,
   feed: { status: "loading", entries: [], filtered: [] },
   preferences: {
     theme: "dark",
