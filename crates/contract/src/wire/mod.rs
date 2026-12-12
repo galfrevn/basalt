@@ -6,6 +6,7 @@ pub(crate) mod instructions;
 pub(crate) mod lenient;
 pub(crate) mod lists;
 pub(crate) mod media;
+pub(crate) mod mutation;
 pub(crate) mod notification;
 pub(crate) mod profile;
 pub(crate) mod response;

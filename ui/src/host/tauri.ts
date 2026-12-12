@@ -11,6 +11,7 @@ export const tauri: Transport = {
   cancelSignIn: () => invoke("cancel_sign_in"),
   loadMore: () => invoke("load_more"),
   open: (surface) => invoke("open", { surface }),
+  act: (action) => invoke("act", { action }),
   browse: (post) => invoke("browse", { post }),
   openLink: (address) => openUrl(address),
   setTheme: (theme) => invoke("set_theme", { theme }),

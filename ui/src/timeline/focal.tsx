@@ -5,6 +5,7 @@ import { useHost } from "@/host/context";
 import { classes } from "@/styles/classes";
 import { stroke } from "@/styles/icons";
 import { Byline } from "./author";
+import { PostActions } from "./counts";
 import { PostMedia } from "./media";
 import { compactNumber } from "./number";
 import { Quote } from "./quote";
@@ -120,6 +121,9 @@ export const FocalPost = memo(function FocalPost({
           {fullTime(post.createdAt)}
         </time>
         <TallyRow counts={post.counts} />
+        <div className="mt-space-2 border-t border-border pt-space-1">
+          <PostActions post={post} hasCounts={false} />
+        </div>
       </div>
     </article>
   );

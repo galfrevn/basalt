@@ -1,3 +1,4 @@
+export type { Action } from "./generated/Action";
 export type { Author } from "./generated/Author";
 export type { AuthorIdentifier } from "./generated/AuthorIdentifier";
 export type { Counts } from "./generated/Counts";
@@ -23,6 +24,7 @@ export type { NotificationEntry } from "./generated/NotificationEntry";
 export type { NotificationIdentifier } from "./generated/NotificationIdentifier";
 export type { NotificationKind } from "./generated/NotificationKind";
 export type { NotificationsTab } from "./generated/NotificationsTab";
+export type { Notice } from "./generated/Notice";
 export type { Owner } from "./generated/Owner";
 export type { Person } from "./generated/Person";
 export type { PersonEntry } from "./generated/PersonEntry";

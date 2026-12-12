@@ -1,6 +1,9 @@
-use basalt_model::{Entry, FeedStatus, Header, Page, Surface};
+use basalt_model::{
+    Entry, EntryIdentifier, FeedStatus, Header, Page, Post, PostEntry, PostIdentifier, Surface,
+};
 
 use super::store::{Arrival, Store, is_empty};
+use crate::action::each_post;
 
 pub const CAPACITY: usize = 8;
 
@@ -128,6 +131,30 @@ impl Cache {
         self.slots.iter().flat_map(|slot| slot.store.entries())
     }
 
+    pub fn each_post(&mut self, mut visit: impl FnMut(&mut Post)) {
+        for slot in &mut self.slots {
+            for entry in slot.store.entries_mut() {
+                each_post(entry, &mut visit);
+            }
+        }
+    }
+
+    pub fn insert_reply(&mut self, parent: &PostIdentifier, reply: &Post) {
+        let entry = Entry::Post(PostEntry {
+            identifier: EntryIdentifier(format!("reply-{}", reply.identifier.0)),
+            post: reply.clone(),
+            reposted_by: None,
+            is_promoted: false,
+            is_pinned: false,
+            line: None,
+        });
+        for slot in &mut self.slots {
+            if matches!(slot.surface, Surface::Post { .. }) {
+                slot.store.insert_after(parent, entry.clone());
+            }
+        }
+    }
+
     fn position(&self, surface: &Surface) -> Option<usize> {
         self.slots.iter().position(|slot| &slot.surface == surface)
     }
@@ -145,10 +172,10 @@ fn normalize(surface: Surface) -> Surface {
 
 #[cfg(test)]
 mod tests {
-    use basalt_model::{AuthorIdentifier, Cursor, HomeTab, PostIdentifier, Profile, ProfileTab};
+    use basalt_model::{AuthorIdentifier, Cursor, HomeTab, Profile, ProfileTab};
 
     use super::*;
-    use crate::feed::store::tests::make_entry;
+    use crate::feed::store::tests::{make_entry, make_post};
 
     fn post(identifier: &str) -> Surface {
         Surface::Post {
@@ -219,6 +246,28 @@ mod tests {
         });
         assert_eq!(cache.current().status, FeedStatus::Ready);
         assert_eq!(cache.current().store.entries().len(), 1);
+    }
+
+    #[test]
+    fn a_reply_is_inserted_only_in_conversations_that_hold_its_parent() {
+        let mut cache = Cache::new(Surface::default());
+        cache.receive(Surface::default(), &page("1"), None);
+        cache.receive(post("1"), &page("1"), None);
+        cache.receive(post("2"), &page("2"), None);
+        cache.insert_reply(&PostIdentifier(String::from("1")), &make_post("answer"));
+        let mut shown = |surface: Surface| {
+            cache.open(surface);
+            cache
+                .current()
+                .store
+                .entries()
+                .iter()
+                .map(|entry| entry.identifier().0.clone())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(shown(post("1")), ["1", "reply-answer"]);
+        assert_eq!(shown(post("2")), ["2"]);
+        assert_eq!(shown(Surface::default()), ["1"]);
     }
 
     #[test]

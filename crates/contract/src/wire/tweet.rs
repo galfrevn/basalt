@@ -50,6 +50,8 @@ pub(crate) struct WireTweet {
     #[serde(default)]
     pub legacy: Option<WireLegacy>,
     #[serde(default)]
+    pub perspective: Option<WirePerspective>,
+    #[serde(default)]
     pub quoted_tweet_results: Option<TweetResults>,
     #[serde(default)]
     pub note_tweet: Option<WireNoteTweet>,
@@ -97,6 +99,18 @@ pub(crate) struct WireViews {
 pub(crate) struct WireLegacy {
     #[serde(default)]
     pub retweeted_status_results: Option<TweetResults>,
+    #[serde(flatten)]
+    pub perspective: WirePerspective,
+}
+
+#[derive(Default, serde::Deserialize)]
+pub(crate) struct WirePerspective {
+    #[serde(rename = "favorited", default)]
+    pub is_liked: bool,
+    #[serde(rename = "retweeted", default)]
+    pub is_reposted: bool,
+    #[serde(rename = "bookmarked", default)]
+    pub is_bookmarked: bool,
 }
 
 #[derive(serde::Deserialize)]

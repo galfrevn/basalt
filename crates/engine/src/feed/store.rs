@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use basalt_model::{Cursor, Entry, EntryIdentifier, Page};
+use basalt_model::{Cursor, Entry, EntryIdentifier, Page, PostIdentifier};
 
 #[derive(Default)]
 pub struct Store {
@@ -58,6 +58,23 @@ impl Store {
         &self.entries
     }
 
+    pub fn entries_mut(&mut self) -> &mut [Entry] {
+        &mut self.entries
+    }
+
+    pub fn insert_after(&mut self, parent: &PostIdentifier, entry: Entry) -> bool {
+        let Some(position) = self.entries.iter().position(
+            |candidate| matches!(candidate, Entry::Post(post) if &post.post.identifier == parent),
+        ) else {
+            return false;
+        };
+        if !self.known.insert(entry.identifier().clone()) {
+            return false;
+        }
+        self.entries.insert(position + 1, entry);
+        true
+    }
+
     fn arrival(&self, page: &Page) -> Arrival {
         match &page.requested {
             _ if page.is_placeholder && !self.entries.is_empty() => Arrival::Ignored,
@@ -84,31 +101,36 @@ pub(super) fn is_empty(page: &Page) -> bool {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use basalt_model::{
-        Author, AuthorIdentifier, Counts, Fragment, Post, PostEntry, PostIdentifier,
-    };
+    use basalt_model::{Author, AuthorIdentifier, Counts, Fragment, Post, PostEntry};
+
+    pub(crate) fn make_post(identifier: &str) -> Post {
+        Post {
+            identifier: PostIdentifier(identifier.to_string()),
+            author: Author {
+                identifier: AuthorIdentifier("a".to_string()),
+                name: "A".to_string(),
+                handle: "a".to_string(),
+                avatar: None,
+                is_verified: false,
+            },
+            created_at: String::new(),
+            text: vec![Fragment::Text {
+                text: String::new(),
+            }],
+            media: vec![],
+            counts: Counts::default(),
+            quote: None,
+            permalink: String::new(),
+            is_liked: false,
+            is_reposted: false,
+            is_bookmarked: false,
+        }
+    }
 
     pub(crate) fn make_entry(identifier: &str) -> Entry {
         Entry::Post(PostEntry {
             identifier: EntryIdentifier(identifier.to_string()),
-            post: Post {
-                identifier: PostIdentifier(identifier.to_string()),
-                author: Author {
-                    identifier: AuthorIdentifier("a".to_string()),
-                    name: "A".to_string(),
-                    handle: "a".to_string(),
-                    avatar: None,
-                    is_verified: false,
-                },
-                created_at: String::new(),
-                text: vec![Fragment::Text {
-                    text: String::new(),
-                }],
-                media: vec![],
-                counts: Counts::default(),
-                quote: None,
-                permalink: String::new(),
-            },
+            post: make_post(identifier),
             reposted_by: None,
             is_promoted: false,
             is_pinned: false,
@@ -280,6 +302,23 @@ pub(crate) mod tests {
         store.receive(&first);
         store.receive(&make_page(&["newer"], Some("top"), None, None));
         assert_eq!(identifiers(&store), ["pinned", "newer", "older"]);
+    }
+
+    #[test]
+    fn an_entry_is_inserted_right_under_its_parent_once() {
+        let mut store = loaded(&["1", "2"]);
+        let parent = PostIdentifier(String::from("1"));
+        assert!(store.insert_after(&parent, make_entry("reply")));
+        assert!(!store.insert_after(&parent, make_entry("reply")));
+        assert_eq!(identifiers(&store), ["1", "reply", "2"]);
+    }
+
+    #[test]
+    fn an_entry_without_its_parent_in_the_feed_is_not_inserted() {
+        let mut store = loaded(&["1"]);
+        let parent = PostIdentifier(String::from("missing"));
+        assert!(!store.insert_after(&parent, make_entry("reply")));
+        assert_eq!(identifiers(&store), ["1"]);
     }
 
     #[test]

@@ -1,11 +1,13 @@
-use basalt_model::{Capture, Location, Navigation, Site, Surface};
+use basalt_model::{Capture, Confirmation, Location, Navigation, Site, Surface};
 
 use crate::address::{is_viewer, locate, operation};
 use crate::error::ContractError;
+use crate::mutation;
 use crate::operation::{find, names};
 
 const HOOK: &str = include_str!("hook.js");
 const NAVIGATOR: &str = include_str!("navigate.js");
+const ACTOR: &str = include_str!("act.js");
 
 fn expression(source: &str) -> &str {
     source.trim_end().trim_end_matches(';')
@@ -28,12 +30,16 @@ impl Site for Contract {
         Ok(format!(
             "({})({});",
             expression(HOOK),
-            serde_json::to_string(&names())?
+            serde_json::to_string(&watched())?
         ))
     }
 
     fn navigator(&self) -> &str {
         expression(NAVIGATOR)
+    }
+
+    fn actor(&self) -> &str {
+        expression(ACTOR)
     }
 
     fn locate(&self, address: &str) -> Location {
@@ -62,4 +68,12 @@ impl Site for Contract {
             None => Ok(None),
         }
     }
+
+    fn confirm(&self, address: &str, body: &str) -> Option<Confirmation> {
+        mutation::confirm(address, body)
+    }
+}
+
+fn watched() -> Vec<&'static str> {
+    names().into_iter().chain(mutation::names()).collect()
 }

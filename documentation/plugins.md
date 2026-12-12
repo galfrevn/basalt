@@ -87,6 +87,11 @@ Shortcuts do not run while the reader types in a field.
 | `context.themes.apply(identifier)`           | switches to a theme and saves the choice                        |
 | `context.themes.current`                     | the theme in use, when it is registered                         |
 | `context.filter.contribute(words)`           | hides posts with any of the words; the reason shows the word    |
+| `context.actions.like(post)`                 | likes a post, or removes the like when it is liked              |
+| `context.actions.repost(post)`               | reposts a post, or undoes the repost when it is reposted        |
+| `context.actions.bookmark(post)`             | bookmarks a post, or removes the bookmark when it is bookmarked |
+| `context.actions.reply(post, text)`          | sends `text` as a reply to a post                               |
+| `context.actions.compose(post)`              | opens the reply composer for a post                             |
 | `context.feed.loadMore()`                    | loads the next posts                                            |
 | `context.feed.browse(post)`                  | opens a post in the browser                                     |
 | `context.selection.current`                  | the selected entry, or `null`                                   |

@@ -918,10 +918,10 @@ fn a_search_page_carries_the_cursor_it_asked_for() {
 }
 
 #[test]
-fn the_hook_watches_every_read_operation() {
+fn the_hook_watches_every_read_operation_and_then_every_mutation() {
     let hook = Contract.hook().expect("the hook is built");
     assert!(hook.ends_with(
-        r#"(["HomeTimeline","HomeLatestTimeline","HomeLatestTimelineQuery","BookmarkTimeline","listsManagementQuery","ListByIdQuery","ListTimeline","SearchByRawQuery","ExploreSidebar","ExplorePage","exploreSidebarQuery","explorePageQuery","UserByScreenName","UserOriginalsTimeline","UserRepliesTimeline","UserVideoTimeline","TweetDetail","TweetResultByRestId","NotificationsTimeline"]);"#
+        r#"(["HomeTimeline","HomeLatestTimeline","HomeLatestTimelineQuery","BookmarkTimeline","listsManagementQuery","ListByIdQuery","ListTimeline","SearchByRawQuery","ExploreSidebar","ExplorePage","exploreSidebarQuery","explorePageQuery","UserByScreenName","UserOriginalsTimeline","UserRepliesTimeline","UserVideoTimeline","TweetDetail","TweetResultByRestId","NotificationsTimeline","FavoriteTweet","UnfavoriteTweet","CreateRetweet","DeleteRetweet","CreateBookmark","DeleteBookmark","CreateTweet"]);"#
     ));
 }
 
@@ -931,6 +931,7 @@ fn the_page_scripts_are_called_as_single_function_expressions() {
     assert!(hook.starts_with("((operations) =>"));
     assert!(hook.contains("})([\""));
     assert!(Contract.navigator().ends_with('}'));
+    assert!(Contract.actor().ends_with('}'));
 }
 
 #[test]

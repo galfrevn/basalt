@@ -1,4 +1,15 @@
-import { isSameSurface, surfaceKey, type Feed, type Session, type Snapshot } from "@basalt/sdk";
+import {
+  isSameSurface,
+  surfaceKey,
+  type Action,
+  type Entry,
+  type Feed,
+  type Post,
+  type PostIdentifier,
+  type Session,
+  type Snapshot,
+  type Surface,
+} from "@basalt/sdk";
 import {
   sampleArrivals,
   sampleEntries,
@@ -7,12 +18,91 @@ import {
   sampleNextMentions,
   sampleNextNotifications,
   sampleNextPage,
+  sampleReply,
   sampleSnapshot,
 } from "../preview/snapshot";
 import type { Transport } from "./transport";
 
 const arrival = 400;
 const refresh = 20_000;
+const failingEvery = 7;
+
+type Kind = Action["kind"];
+type Change = {
+  flag: "isLiked" | "isReposted" | "isBookmarked";
+  count: "likes" | "reposts" | "bookmarks";
+  isWanted: boolean;
+};
+
+const changes: Partial<Record<Kind, Change>> = {
+  like: { flag: "isLiked", count: "likes", isWanted: true },
+  unlike: { flag: "isLiked", count: "likes", isWanted: false },
+  repost: { flag: "isReposted", count: "reposts", isWanted: true },
+  undoRepost: { flag: "isReposted", count: "reposts", isWanted: false },
+  bookmark: { flag: "isBookmarked", count: "bookmarks", isWanted: true },
+  removeBookmark: { flag: "isBookmarked", count: "bookmarks", isWanted: false },
+};
+
+const inverses: Record<Kind, Kind> = {
+  like: "unlike",
+  unlike: "like",
+  repost: "undoRepost",
+  undoRepost: "repost",
+  bookmark: "removeBookmark",
+  removeBookmark: "bookmark",
+  reply: "reply",
+};
+
+const failures: Record<Kind, string> = {
+  like: "Could not like this post",
+  unlike: "Could not remove the like",
+  repost: "Could not repost this post",
+  undoRepost: "Could not undo the repost",
+  bookmark: "Could not bookmark this post",
+  removeBookmark: "Could not remove the bookmark",
+  reply: "Could not send the reply",
+};
+
+function applied(post: Post, kind: Kind): Post {
+  const change = changes[kind];
+  if (!change || post[change.flag] === change.isWanted) return post;
+  const count = post.counts[change.count] + (change.isWanted ? 1 : -1);
+  return {
+    ...post,
+    [change.flag]: change.isWanted,
+    counts: { ...post.counts, [change.count]: Math.max(0, count) },
+  };
+}
+
+function changedPosts(entries: readonly Entry[], change: (post: Post) => Post): Entry[] {
+  const visit = (post: Post): Post => {
+    const changed = change(post);
+    return changed.quote ? { ...changed, quote: change(changed.quote) } : changed;
+  };
+  return entries.map((entry): Entry => {
+    if (entry.kind === "post") return { ...entry, post: visit(entry.post) };
+    if (entry.kind === "notification" && entry.notification.post)
+      return {
+        ...entry,
+        notification: { ...entry.notification, post: visit(entry.notification.post) },
+      };
+    return entry;
+  });
+}
+
+function withPosts(feed: Feed, change: (post: Post) => Post): Feed {
+  return { ...feed, entries: changedPosts(feed.entries, change) };
+}
+
+function withReply(feed: Feed, parent: PostIdentifier, reply: Entry): Feed {
+  const position = feed.entries.findIndex(
+    (entry) => entry.kind === "post" && entry.post.identifier === parent,
+  );
+  if (position < 0) return feed;
+  const entries = [...feed.entries];
+  entries.splice(position + 1, 0, reply);
+  return { ...feed, entries };
+}
 
 function wait(duration: number): Promise<void> {
   return new Promise<void>((resolve) => setTimeout(resolve, duration));
@@ -24,6 +114,11 @@ export function createPreview(session: Session = "signedIn"): Transport {
   const pages = new Map<string, number>();
   const listeners = new Set<(snapshot: Snapshot) => void>();
   let sequence = 0;
+  let performed = 0;
+  let notices = 0;
+  const history: ((post: Post) => Post)[] = [];
+  const replay = (entries: readonly Entry[]): Entry[] =>
+    history.reduce((changed, touch) => changedPosts(changed, touch), [...entries]);
   const update = (next: Snapshot) => {
     current = next;
     feeds.set(surfaceKey(current.surface), current.feed);
@@ -42,6 +137,23 @@ export function createPreview(session: Session = "signedIn"): Transport {
       });
     }, refresh);
   }
+  const changeEverywhere = (identifier: PostIdentifier, change: (post: Post) => Post): Feed => {
+    const touch = (post: Post) => (post.identifier === identifier ? change(post) : post);
+    history.push(touch);
+    for (const [key, feed] of feeds) feeds.set(key, withPosts(feed, touch));
+    return withPosts(current.feed, touch);
+  };
+  const replyEverywhere = (parent: PostIdentifier, reply: Entry): Feed => {
+    const counted = changeEverywhere(parent, (post) => ({
+      ...post,
+      counts: { ...post.counts, replies: post.counts.replies + 1 },
+    }));
+    for (const [key, feed] of feeds) {
+      if ((JSON.parse(key) as Surface).kind === "post")
+        feeds.set(key, withReply(feed, parent, reply));
+    }
+    return current.surface.kind === "post" ? withReply(counted, parent, reply) : counted;
+  };
   const settle = (surface: Snapshot["surface"], feed: Feed) => {
     feeds.set(surfaceKey(surface), feed);
     if (isSameSurface(current.surface, surface)) update({ ...current, feed });
@@ -70,7 +182,7 @@ export function createPreview(session: Session = "signedIn"): Transport {
       if (cached) return;
       await wait(arrival);
       const filtered = sampleSnapshot().feed.filtered;
-      settle(surface, { status: "ready", entries: sampleEntries(surface), filtered });
+      settle(surface, { status: "ready", entries: replay(sampleEntries(surface)), filtered });
     },
     loadMore: async () => {
       if (current.feed.status !== "ready") return;
@@ -92,7 +204,36 @@ export function createPreview(session: Session = "signedIn"): Transport {
                 ? sampleNextMentions(request)
                 : sampleNextNotifications(request)
               : sampleNextPage(surface, request);
-      settle(surface, { ...feed, status: "ready", entries: [...feed.entries, ...more] });
+      settle(surface, { ...feed, status: "ready", entries: [...feed.entries, ...replay(more)] });
+    },
+    act: async (action) => {
+      const { identifier } = action;
+      if (current.pending.includes(identifier)) return;
+      if (action.kind === "reply" && action.text.trim() === "") return;
+      performed += 1;
+      const isFailing = performed % failingEvery === 0;
+      update({
+        ...current,
+        pending: [...current.pending, identifier],
+        feed: changeEverywhere(identifier, (post) => applied(post, action.kind)),
+      });
+      await wait(arrival);
+      const pending = current.pending.filter((candidate) => candidate !== identifier);
+      if (isFailing) {
+        notices += 1;
+        update({
+          ...current,
+          pending,
+          notice: { identifier: notices, text: failures[action.kind] },
+          feed: changeEverywhere(identifier, (post) => applied(post, inverses[action.kind])),
+        });
+        return;
+      }
+      const feed =
+        action.kind === "reply"
+          ? replyEverywhere(identifier, sampleReply(action.text, performed))
+          : current.feed;
+      update({ ...current, pending, feed });
     },
     browse: async (post) => {
       const entry = current.feed.entries.find(

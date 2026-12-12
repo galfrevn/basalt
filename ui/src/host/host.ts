@@ -1,4 +1,5 @@
 import type {
+  Action,
   Context,
   Destination,
   Disposable,
@@ -6,6 +7,8 @@ import type {
   Listener,
   Panel,
   Plugin,
+  Post,
+  PostIdentifier,
   Route,
   Snapshot,
   Surface,
@@ -16,6 +19,7 @@ import { isSameSurface, shownSurface, surfaceKey } from "@basalt/sdk";
 import { createCommands, type ListedCommand } from "./commands";
 import { applyTheme } from "./document";
 import { createNavigation } from "./navigation";
+import { findPost } from "./posts";
 import { createNotices, type Notices } from "./notice";
 import { reconcile } from "./reconcile";
 import type { Report } from "./report";
@@ -47,6 +51,11 @@ export interface ApplicationHost {
     readonly isOpen: boolean;
     subscribe(listener: Listener<boolean>): Disposable;
   };
+  readonly actions: Context["actions"] & {
+    readonly composing: PostIdentifier | null;
+    close(): void;
+    subscribe(listener: Listener<PostIdentifier | null>): Disposable;
+  };
   readonly selection: Context["selection"] & {
     subscribe(listener: Listener<EntryIdentifier | null>): Disposable;
     forSurface(surface: Surface): EntryIdentifier | null;
@@ -74,6 +83,8 @@ const initial: Snapshot = {
   viewer: null,
   feed: { status: "loading", entries: [], filtered: [] },
   trends: [],
+  pending: [],
+  notice: null,
   preferences: {
     theme: "dark",
     layout: {
@@ -84,6 +95,14 @@ const initial: Snapshot = {
     },
   },
 };
+
+type Toggle = { flag: (post: Post) => boolean; on: Action["kind"]; off: Action["kind"] };
+
+const toggles = {
+  like: { flag: (post) => post.isLiked, on: "like", off: "unlike" },
+  repost: { flag: (post) => post.isReposted, on: "repost", off: "undoRepost" },
+  bookmark: { flag: (post) => post.isBookmarked, on: "bookmark", off: "removeBookmark" },
+} satisfies Record<string, Toggle>;
 
 function clamp(position: number, length: number): number {
   return Math.max(0, Math.min(length - 1, position));
@@ -96,6 +115,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
   const panel = createStore<Panel | null>(null);
   const palette = createStore(false);
   const failure = createStore<string | null>(null);
+  const composing = createStore<PostIdentifier | null>(null);
   const navigation = createNavigation(() => snapshot.value.viewer);
   const commands = createCommands(report);
   const themes = createThemes(report);
@@ -125,6 +145,19 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       failure.set(message);
     }
   };
+
+  const act = (action: Action) =>
+    attempt(() => transport.act(action), "That action could not be started.");
+
+  const toggle =
+    ({ flag, on, off }: Toggle) =>
+    async (identifier: PostIdentifier) => {
+      const post = findPost(snapshot.value, identifier);
+      if (!post) return;
+      const kind = flag(post) ? off : on;
+      if (kind === "reply") return;
+      await act({ kind, identifier });
+    };
 
   const publishWords = (source: string, words: readonly string[]) =>
     void attempt(() => transport.setWords(source, words), "The filter could not be updated.");
@@ -225,6 +258,18 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       close: () => palette.set(false),
       toggle: () => palette.set(!palette.value),
       subscribe: palette.subscribe,
+    },
+    actions: {
+      like: toggle(toggles.like),
+      repost: toggle(toggles.repost),
+      bookmark: toggle(toggles.bookmark),
+      reply: (identifier, text) => act({ kind: "reply", identifier, text }),
+      compose: (identifier) => composing.set(identifier),
+      get composing() {
+        return composing.value;
+      },
+      close: () => composing.set(null),
+      subscribe: composing.subscribe,
     },
     links: {
       open: (address) =>

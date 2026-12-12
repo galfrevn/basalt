@@ -1,0 +1,108 @@
+{
+  "data": {
+    "create_tweet": {
+      "tweet_results": {
+        "result": {
+          "__isTweetResult": "Tweet",
+          "__typename": "Tweet",
+          "cashtag_attachments": [],
+          "conversation_muted": false,
+          "core": {
+            "user_results": {
+              "id": "VXNlcjo0MTAwMDAwMDAy",
+              "result": {
+                "__typename": "User",
+                "id": "VXNlcjo0MTAwMDAwMDAy",
+                "rest_id": "4100000009",
+                "avatar": {
+                  "image_url": "https://media.example.com/profile/maravale_normal.jpg"
+                },
+                "core": {
+                  "name": "Mara Vale",
+                  "screen_name": "maravale"
+                },
+                "follow_request_sent": false,
+                "is_following": false,
+                "parody_commentary_fan_label": "None",
+                "privacy": {
+                  "protected": false
+                },
+                "profile_image_shape": "Circle",
+                "relationship_counts": {
+                  "followers": 800,
+                  "following": 200
+                },
+                "verification": {
+                  "is_blue_verified": false
+                }
+              }
+            }
+          },
+          "counts": {
+            "favorite_count": 0,
+            "quote_count": 0,
+            "reply_count": 0,
+            "retweet_count": 0,
+            "bookmark_count": 0
+          },
+          "details": {
+            "cashtag_entities": [],
+            "created_at_ms": 1765401000000,
+            "display_text_range": [11, 41],
+            "full_text": "@brookfern Mine too, it lives in my coat.",
+            "hashtag_entities": [],
+            "smarttags": []
+          },
+          "edit_control": {
+            "__typename": "EditControlInitial",
+            "edit_tweet_ids": ["1990000000000000002"],
+            "editable_until_msecs": "1765404200000",
+            "edits_remaining": "5",
+            "is_edit_eligible": false
+          },
+          "id": "VHdlZXQ6MTk5MDAwMDAwMDAwMDAwMDAwMg==",
+          "is_translatable": false,
+          "legacy": {
+            "conversation_id_str": "1910000000000000001",
+            "in_reply_to_status_id_str": "1910000000000000002",
+            "lang": "en"
+          },
+          "media_entities2": [],
+          "mention_entities": [],
+          "perspective": {
+            "bookmarked": false,
+            "favorited": false,
+            "retweeted": false
+          },
+          "quick_promote_eligibility": {
+            "eligibility": "IneligibleNotProfessional"
+          },
+          "rest_id": "1990000000000000002",
+          "unmention_data": {
+            "id": "VW5tZW50aW9uRGF0YToxOTEwMDAwMDAwMDAwMDAwMDAy"
+          },
+          "url_entities": [],
+          "views": {
+            "count": "0"
+          },
+          "reply_to_results": {
+            "__typename": "Tweet",
+            "rest_id": "1910000000000000002"
+          },
+          "reply_to_user_results": {
+            "id": "VXNlcjo0MTAwMDAwMDAx",
+            "rest_id": "4100000001",
+            "result": {
+              "__typename": "User",
+              "core": {
+                "screen_name": "adaquill"
+              },
+              "id": "VXNlcjo0MTAwMDAwMDAx",
+              "rest_id": "4100000001"
+            }
+          }
+        }
+      }
+    }
+  }
+}
