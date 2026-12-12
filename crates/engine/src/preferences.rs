@@ -159,6 +159,59 @@ mod tests {
     }
 
     #[test]
+    fn an_older_layout_enables_remembering_the_reading_position() {
+        let location = tempfile::tempdir().unwrap();
+        fs::write(
+            location.path().join("preferences.json"),
+            r#"{"theme":"light","layout":{}}"#,
+        )
+        .unwrap();
+        let file = PreferencesFile::open(location.path().to_path_buf());
+        assert!(file.current().layout.is_reading_position_remembered);
+        assert!(file.current().for_you_position.is_none());
+        assert!(file.current().following_position.is_none());
+    }
+
+    #[test]
+    fn reading_positions_for_home_tabs_survive_reopening() {
+        use basalt_model::{Position, PostIdentifier};
+
+        let location = tempfile::tempdir().unwrap();
+        let mut file = PreferencesFile::open(location.path().to_path_buf());
+        file.update(|preferences| {
+            preferences.for_you_position = Some(Position {
+                identifier: PostIdentifier("first".into()),
+                offset: 31,
+            });
+            preferences.following_position = Some(Position {
+                identifier: PostIdentifier("second".into()),
+                offset: 7,
+            });
+        })
+        .unwrap();
+        let reopened = PreferencesFile::open(location.path().to_path_buf());
+        assert_eq!(
+            reopened
+                .current()
+                .for_you_position
+                .as_ref()
+                .unwrap()
+                .identifier
+                .0,
+            "first"
+        );
+        assert_eq!(
+            reopened
+                .current()
+                .following_position
+                .as_ref()
+                .unwrap()
+                .offset,
+            7
+        );
+    }
+
+    #[test]
     fn an_accent_is_saved_and_restored() {
         let location = folder("accent");
         PreferencesFile::open(location.clone())
@@ -330,6 +383,7 @@ mod tests {
             width: Width::Wide,
             density: Density::Compact,
             is_context_open: true,
+            is_reading_position_remembered: false,
         };
         PreferencesFile::open(location.clone())
             .set_layout(layout)

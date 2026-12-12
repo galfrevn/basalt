@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::Layout;
+use crate::{Layout, Position};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -22,6 +22,10 @@ pub struct Preferences {
     pub muted_handles: Vec<String>,
     #[serde(default)]
     pub layout: Layout,
+    #[serde(default)]
+    pub for_you_position: Option<Position>,
+    #[serde(default)]
+    pub following_position: Option<Position>,
 }
 
 impl Default for Preferences {
@@ -35,6 +39,8 @@ impl Default for Preferences {
             hidden_posts: Vec::new(),
             muted_handles: Vec::new(),
             layout: Layout::default(),
+            for_you_position: None,
+            following_position: None,
         }
     }
 }

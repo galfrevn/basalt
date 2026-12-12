@@ -15,11 +15,14 @@ export const snapshot: Snapshot = {
     disabledPlugins: [],
     hiddenPosts: [],
     mutedHandles: [],
+    forYouPosition: null,
+    followingPosition: null,
     layout: {
       isSidebarCollapsed: false,
       width: "comfortable",
       density: "comfortable",
       isContextOpen: false,
+      isReadingPositionRemembered: true,
     },
   },
   feed: {

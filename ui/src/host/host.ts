@@ -117,11 +117,14 @@ const initial: Snapshot = {
     disabledPlugins: ["bridge"],
     hiddenPosts: [],
     mutedHandles: [],
+    forYouPosition: null,
+    followingPosition: null,
     layout: {
       isSidebarCollapsed: false,
       width: "comfortable",
       density: "comfortable",
       isContextOpen: false,
+      isReadingPositionRemembered: true,
     },
   },
 };
