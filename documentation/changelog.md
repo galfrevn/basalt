@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- an optional assistant, off by default, explains a post, summarizes a conversation, translates a
+  post and sums up what you missed, with a model on this mac or a remote provider whose key stays
+  in the keychain and which is shown what it will receive before the first request
+- point at or tab to an author, mention or link to see a card with what basalt already knows,
+  from an optional hover cards plugin that is on by default
 - home opens at once with the posts from your last visit at your reading position, and the newest
   posts arrive above them without moving you
 - a later first page of a home tab, such as after an action or a tab switch, adds its posts above

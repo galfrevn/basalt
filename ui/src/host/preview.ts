@@ -19,9 +19,11 @@ import {
   sampleNextMentions,
   sampleNextNotifications,
   sampleNextPage,
+  samplePortrait,
   sampleReply,
   sampleSnapshot,
 } from "../preview/snapshot";
+import { createPreviewAssistant } from "../preview/assistant";
 import type { Transport } from "./transport";
 
 const arrival = 400;
@@ -259,6 +261,10 @@ export function createPreview(
           current.feed.status === "loading" ? restore(surface, feed) : current.restorePosition,
       });
   };
+  const assistant = createPreviewAssistant(
+    () => current.preferences,
+    (preferences) => update({ ...current, preferences }),
+  );
   if (session === "resuming") {
     const home = current.surface;
     const cached: Feed = { ...current.feed, status: "cached" };
@@ -276,6 +282,7 @@ export function createPreview(
     }, resumeDelay);
   }
   return {
+    ...assistant,
     snapshot: async () => current,
     listen: async (listener) => {
       listeners.add(listener);
@@ -364,6 +371,7 @@ export function createPreview(
       if (entry?.kind === "post" && typeof window !== "undefined")
         window.open(entry.post.permalink, "_blank", "noopener,noreferrer");
     },
+    portrait: async (handle) => samplePortrait(handle),
     export: async (identifiers, format) => {
       if (format !== "json") return "Preview output";
       const posts = identifiers.map((identifier) => {

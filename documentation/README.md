@@ -31,6 +31,13 @@ When an open post has a connected thread by its author, choose Read as article o
 or `Command Shift C` copies the author thread, including links, code, media and quotes. Only
 posts already loaded and not filtered are included. The Reader plugin can be turned off in Settings.
 
+Rest the pointer on an author's name or avatar, or on a mention, for half a second to see a card
+with their avatar, name, handle, bio, counts and whether they follow you, as far as Basalt already
+knows them from what it has loaded; tabbing to a name or mention does the same. A link shows its
+domain and full address. Moving into the card keeps it open, and Escape, a click or scrolling closes
+it. Basalt never opens a page in the hidden site for a card. The Hover cards plugin can be turned off
+in Settings.
+
 Open a photo or press `v` on a selected post to view its media at full size. Use the arrows to
 move between items, `z` or a double click to zoom, and drag, scroll or use the arrows to pan;
 `0` returns to fit. A quiet backdrop and icon toolbar keep the photo in focus, with image and
@@ -47,6 +54,14 @@ The browser preview uses invented sample data. Language is shown as unknown when
 
 The optional, off-by-default [local bridge](bridge.md) lets agents and scripts read already cached
 posts without navigating the site or performing actions.
+
+The optional, off-by-default Assistant explains the selected post with the post it replies to and
+its quote (`a e`), summarizes the open conversation (`a s`), translates a post into your language
+(`a t`) and sums up the home posts above the newest one you had seen (`a m`). Turn it on in
+Settings, then choose a model server on this Mac or a remote provider with its model and key; the
+key is kept only in the Keychain. Before the first remote request, the panel shows what will be
+sent and where. Answers stream into the context panel; Escape stops them and Copy copies them. See
+[decisions/assistant.md](decisions/assistant.md).
 
 Long posts can be expanded in place with Show more. Feed images use variants sized for their
 display, and other screens are prepared after Home appears.
@@ -81,6 +96,8 @@ Press `?` to open the shortcuts sheet and type immediately to filter its command
 | `o`                             | Open the selected post in the browser                      |
 | `v`                             | Open the selected post's media                             |
 | `i`                             | Toggle the developer inspector when enabled                |
+| `a e` / `a t`                   | Explain or translate the selected post with the assistant  |
+| `a s` / `a m`                   | Summarize the conversation or what you missed              |
 | `c`                             | Copy the selected post link                                |
 | `Shift c`                       | Copy the selected post as markdown                         |
 | `Command Shift c`               | Copy the selected post as json, or the article as markdown |
@@ -147,6 +164,7 @@ To check the contract against real recorded responses, point `BASALT_RECORDED` a
 - `crates/contract` the site's responses turned into the model
 - `crates/engine` the site webview, the feed, the filter and the session
 - `crates/bridge` the authenticated, read-only local listener
+- `crates/assistant` the assistant's providers, prompts, streaming client and Keychain item
 - `fixtures` synthetic responses for tests, in the site's real shape; real recordings stay in the
   git-ignored `fixtures/recorded`
 - `documentation` the guide, the changelog and the decisions

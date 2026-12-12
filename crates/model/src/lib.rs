@@ -1,6 +1,7 @@
 #![deny(unused, dead_code)]
 
 mod action;
+mod assistant;
 mod author;
 mod cached;
 mod capture;
@@ -25,6 +26,7 @@ mod page;
 mod people;
 mod person;
 mod photo;
+mod portrait;
 mod position;
 mod post;
 mod preferences;
@@ -42,6 +44,7 @@ mod website;
 mod width;
 
 pub use action::{Action, ActionKind};
+pub use assistant::{AssistantEvent, AssistantFailure, AssistantSettings, AssistantTask, Provider};
 pub use author::{Author, AuthorIdentifier};
 pub use cached::CachedPost;
 pub use capture::Capture;
@@ -66,6 +69,7 @@ pub use page::{Cursor, Page};
 pub use people::People;
 pub use person::Person;
 pub use photo::Photo;
+pub use portrait::Portrait;
 pub use position::Position;
 pub use post::{Post, PostIdentifier};
 pub use preferences::Preferences;
