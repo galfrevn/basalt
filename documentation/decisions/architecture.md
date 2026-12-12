@@ -16,7 +16,7 @@ Three things change at different speeds: the site's response format changes ofte
 - `crates/contract` implements `Site`. It is the only crate that knows the site: its addresses, the script that hooks its responses and the format of those responses.
 - `crates/engine` is generic over `Site`. It owns the site webview, the session state, the feed and the filter. It never names a site.
 - `app/` is the composition root. It builds the window, creates `Engine<Contract>`, exposes the commands and forwards snapshots to the interface.
-- The engine sends the interface one `Snapshot` after each change. The interface sends intents back as commands: `snapshot`, `sign_in`, `cancel_sign_in`, `open`, `load_more`, `browse`, `set_theme`, `set_layout` and `set_words`.
+- The engine sends the interface one `Snapshot` after each change. The interface sends intents back as commands: `snapshot`, `sign_in`, `cancel_sign_in`, `open`, `load_more`, `act`, `browse`, `set_theme`, `set_layout` and `set_words`.
 - The site webview is a child of the main window. While signed in it sits outside the window's visible bounds, so it keeps rendering and loading; to sign in it covers the content area.
 - Only the `capture` command is reachable from the site's origin. It carries data, and data never triggers an action.
 - `sdk/` is the TypeScript surface for plugins: the generated model types, `definePlugin` and the `Context` a plugin receives. `plugins/` holds the built-in plugins, written with the same SDK any third party would use.

@@ -13,6 +13,13 @@ pill at the top of the column says how many, and clicking it or pressing `.` tak
 them. Names, avatars and mentions open the profile, and a post opens with its replies, inside the
 app; going back is instant.
 
+Under each post you can like, repost, bookmark and reply. The change shows at once and settles
+when the site confirms it; if the site refuses or does not answer, the post goes back to how it
+was and a short note at the bottom of the column says so. Reply opens a composer with the post
+above it, a count of the characters left and `Command Enter` to send. Basalt never calls the
+site's API for this: it opens the post in the hidden page and presses the site's own buttons,
+only when you click or press a key.
+
 The sidebar on the left leads to Home, Search, Notifications, Bookmarks, Lists and your Profile,
 and folds into a rail of icons. The reading column sits in the middle, and a context panel can
 open on the right. Settings, at the foot of the sidebar, choose the theme, whether the sidebar is
@@ -24,6 +31,10 @@ panel shows; Basalt remembers them between launches.
 | `j` / `k`          | Next and previous post                 |
 | `Enter`            | Open the selected post                 |
 | `o`                | Open the selected post in the browser  |
+| `l`                | Like or unlike the selected post       |
+| `r`                | Reply to the selected post             |
+| `Shift R`          | Repost or undo the repost              |
+| `b`                | Bookmark or remove the bookmark        |
 | `.`                | Go to the newest posts                 |
 | `/`                | Search                                 |
 | `<` / `>`          | Previous and next tab                  |
