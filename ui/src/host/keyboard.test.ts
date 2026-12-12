@@ -53,9 +53,41 @@ function recording() {
 describe("keyboard", () => {
   test("single key shortcuts do not run while the palette is open", () => {
     const { host, runs, target, keyboard } = recording();
-    host.palette.open();
+    host.palette.toggle();
     press(target, { key: "j" });
     expect(runs).toEqual([]);
+    keyboard.dispose();
+  });
+
+  test("both palette shortcuts close an open palette", () => {
+    const host = createHost(createTransport());
+    host.activate([
+      definePlugin({
+        identifier: "palette",
+        title: "Palette",
+        setup(context) {
+          context.commands.register({
+            identifier: "palette.toggle",
+            title: "Open palette",
+            keys: ["mod+k", "mod+shift+p"],
+            run: context.palette.toggle,
+          });
+        },
+      }),
+    ]);
+    const target = new EventTarget();
+    const keyboard = installKeyboard(host, target);
+    for (const pressed of [
+      { key: "k", metaKey: true },
+      { key: "p", metaKey: true, shiftKey: true },
+    ]) {
+      host.palette.toggle();
+      host.panels.toggle("filtered");
+      const event = press(target, pressed);
+      expect(host.palette.isOpen).toBe(false);
+      expect(event.defaultPrevented).toBe(true);
+      host.panels.toggle("filtered");
+    }
     keyboard.dispose();
   });
   test("a registered command runs from its key and the key's default is prevented", () => {

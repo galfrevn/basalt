@@ -1,5 +1,6 @@
 import type {
   Context,
+  Destination,
   Disposable,
   EntryIdentifier,
   Listener,
@@ -55,6 +56,7 @@ export interface ApplicationHost {
     subscribe(listener: Listener<Panel | null>): Disposable;
   };
   readonly navigation: Context["navigation"] & {
+    go(destination: Destination, surface?: Surface): void;
     subscribe(listener: Listener<Route>): Disposable;
   };
   readonly layout: Context["layout"];
@@ -220,7 +222,6 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       get isOpen() {
         return palette.value;
       },
-      open: () => palette.set(true),
       close: () => palette.set(false),
       toggle: () => palette.set(!palette.value),
       subscribe: palette.subscribe,

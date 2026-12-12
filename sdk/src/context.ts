@@ -14,7 +14,6 @@ export interface Context {
     register(command: Command): Disposable;
   };
   readonly palette: {
-    open(): void;
     close(): void;
     toggle(): void;
   };

@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { Dialog, DialogContent } from "@/components/arc/dialog/dialog";
 import { Kbd } from "@/components/arc/kbd/kbd";
 import { CommandPalette, type CommandItem } from "@/components/arc/palette/palette";
@@ -6,16 +6,23 @@ import { useHost } from "@/host/context";
 import { useReturnFocus } from "./focus";
 import { paletteResults, runPaletteResult } from "./results";
 
-function PaletteContent({ close }: { close(): void }) {
+function PaletteContent({
+  close,
+  select,
+}: {
+  close(): void;
+  select(identifier: string, query: string): void;
+}) {
   const host = useHost();
   const [query, setQuery] = useState("");
+  const currentQuery = useRef("");
   const results = paletteResults(host, query, host.commands.recent);
-  const keywords = query.trim().split(/\s+/).filter(Boolean);
+  const text = query.trim();
   const items: CommandItem[] = results.map((result) => ({
     id: result.identifier,
-    label: result.title,
-    group: result.group,
-    keywords,
+    label: text || result.title,
+    ...(text ? { description: result.title } : {}),
+    group: "Results",
     ...(result.keys[0]
       ? { shortcut: result.keys[0], icon: <Kbd keys={result.keys[0]} size="sm" /> }
       : {}),
@@ -24,12 +31,22 @@ function PaletteContent({ close }: { close(): void }) {
   return (
     <div
       className="palette-shortcuts"
+      data-query={text ? "true" : undefined}
       onInputCapture={(event) => {
-        if (event.target instanceof HTMLInputElement) setQuery(event.target.value);
+        if (event.target instanceof HTMLInputElement) {
+          const value = event.target.value;
+          currentQuery.current = value;
+          setTimeout(() => setQuery(value), 0);
+        }
       }}
       onClickCapture={(event) => {
-        if (event.target instanceof Element && event.target.closest('[aria-label="Clear search"]'))
+        if (
+          event.target instanceof Element &&
+          event.target.closest('[aria-label="Clear search"]')
+        ) {
+          currentQuery.current = "";
           setQuery("");
+        }
       }}
       onKeyDownCapture={(event) => {
         if (event.key === "Escape") {
@@ -44,8 +61,7 @@ function PaletteContent({ close }: { close(): void }) {
         items={items}
         onClose={close}
         onSelect={(item) => {
-          close();
-          runPaletteResult(host, item.id, query);
+          select(item.id, currentQuery.current);
         }}
       />
     </div>
@@ -63,6 +79,7 @@ export function Palette() {
     () => false,
   );
   const focus = useReturnFocus();
+  const pending = useRef<{ identifier: string; query: string } | null>(null);
   const close = host.palette.close;
   return (
     <Dialog
@@ -73,6 +90,14 @@ export function Palette() {
     >
       <DialogContent
         {...focus}
+        onCloseAutoFocus={(event) => {
+          const result = pending.current;
+          pending.current = null;
+          focus.onCloseAutoFocus(event);
+          if (!result) return;
+          event.preventDefault();
+          queueMicrotask(() => runPaletteResult(host, result.identifier, result.query));
+        }}
         title="Command palette"
         description="Find a command, search, or open a profile."
         onEscapeKeyDown={(event) => {
@@ -80,7 +105,15 @@ export function Palette() {
           close();
         }}
       >
-        {isOpen && <PaletteContent close={close} />}
+        {isOpen && (
+          <PaletteContent
+            close={close}
+            select={(identifier, query) => {
+              pending.current = { identifier, query };
+              close();
+            }}
+          />
+        )}
       </DialogContent>
     </Dialog>
   );

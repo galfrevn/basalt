@@ -14,14 +14,17 @@ export function paletteResults(
   recent: readonly string[],
 ): PaletteResult[] {
   const text = query.trim();
-  const commands = host.commands.list().map((command) => ({
-    identifier: `command:${command.identifier}`,
-    title: command.title,
-    group: recent.includes(command.identifier) ? "Recently used" : command.group,
-    keys: command.keys,
-    score: scoreMatch(command.title, command.group, text),
-    recent: recent.indexOf(command.identifier),
-  }));
+  const commands = host.commands
+    .list()
+    .filter((command) => command.identifier !== "palette.toggle")
+    .map((command) => ({
+      identifier: `command:${command.identifier}`,
+      title: command.title,
+      group: recent.includes(command.identifier) ? "Recently used" : command.group,
+      keys: command.keys,
+      score: scoreMatch(command.title, command.group, text),
+      recent: recent.indexOf(command.identifier),
+    }));
   const themes = host.themes.list().map((theme) => ({
     identifier: `theme.apply.${theme.identifier}`,
     title: theme.title,
@@ -49,7 +52,7 @@ export function paletteResults(
       score: 1,
       recent: -1,
     });
-    if (/^@?[a-z0-9_]{1,15}$/i.test(text)) {
+    if (/^@[a-z0-9_]+$/i.test(text)) {
       matched.push({
         identifier: "search.profile",
         title: `Open profile @${text.replace(/^@/, "")}`,
@@ -66,9 +69,8 @@ export function paletteResults(
 export function runPaletteResult(host: ApplicationHost, identifier: string, query: string): void {
   const text = query.trim();
   if (identifier === "search.query" && text) {
-    host.navigation.go("search");
-    host.navigation.select({ kind: "search", query: text, tab: "top" });
-  } else if (identifier === "search.profile" && /^@?[a-z0-9_]{1,15}$/i.test(text)) {
+    host.navigation.go("search", { kind: "search", query: text, tab: "top" });
+  } else if (identifier === "search.profile") {
     host.navigation.open({ kind: "profile", handle: text.replace(/^@/, ""), tab: "posts" });
   } else if (identifier.startsWith("theme.apply.")) {
     void host.themes.apply(identifier.slice("theme.apply.".length));

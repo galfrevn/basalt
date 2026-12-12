@@ -177,6 +177,15 @@
   @apply sr-only;
 }
 
+.palette-shortcuts[data-query] [role="option"] > span:nth-child(2) > span:first-child {
+  display: none;
+}
+
+.palette-shortcuts[data-query] [role="option"] > span:nth-child(2) > span:nth-child(2) {
+  color: var(--foreground);
+  font-size: var(--text-sm);
+}
+
 html[data-native] img[data-loading] {
   opacity: 1;
   filter: none;

@@ -16,6 +16,43 @@ test("a typed query offers a search and a valid handle offers a profile", () => 
   expect(paletteResults(host, "@bad-handle", []).map((item) => item.identifier)).not.toContain(
     "search.profile",
   );
+  expect(paletteResults(host, "reader", []).map((item) => item.identifier)).not.toContain(
+    "search.profile",
+  );
+  expect(paletteResults(host, "@abcdefghijklmnop", []).map((item) => item.identifier)).toContain(
+    "search.profile",
+  );
+});
+
+test("matching commands precede search actions and exclude the palette toggle", () => {
+  const host = createHost(createTransport());
+  host.activate(plugins);
+  const results = paletteResults(host, "ntf", []);
+  expect(results.map((item) => item.identifier)).toEqual([
+    "command:go.notifications",
+    "search.query",
+  ]);
+  expect(paletteResults(host, "", []).map((item) => item.identifier)).not.toContain(
+    "command:palette.toggle",
+  );
+});
+
+test("profile and search actions follow matching commands", () => {
+  const host = createHost(createTransport());
+  host.activate([
+    definePlugin({
+      identifier: "example",
+      title: "Example",
+      setup(context) {
+        context.commands.register({ identifier: "reader", title: "@reader", run: () => {} });
+      },
+    }),
+  ]);
+  expect(paletteResults(host, "@reader", []).map((item) => item.identifier)).toEqual([
+    "command:reader",
+    "search.query",
+    "search.profile",
+  ]);
 });
 
 test("recent commands are promoted without duplicating them", () => {
@@ -35,6 +72,16 @@ test("search opens its destination with the entered query", () => {
     query: "quiet ideas",
     tab: "top",
   });
+});
+
+test("a new search from another destination opens only the new surface", () => {
+  const transport = createTransport();
+  const host = createHost(transport);
+  runPaletteResult(host, "search.query", "old");
+  host.navigation.go("home");
+  transport.opened.length = 0;
+  runPaletteResult(host, "search.query", "new");
+  expect(transport.opened).toEqual([{ kind: "search", query: "new", tab: "top" }]);
 });
 
 test("opening a handle navigates to its profile", () => {
