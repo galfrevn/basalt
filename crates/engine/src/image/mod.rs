@@ -16,6 +16,7 @@ use std::time::SystemTime;
 pub use error::ImageError;
 pub use format::ImageFormat;
 pub use request::ImageRequest;
+pub(crate) use request::{DENSITIES, LARGEST_SIZE};
 
 use key::Key;
 use shelf::Shelf;

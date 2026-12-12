@@ -27,7 +27,7 @@ use crate::state::State;
 const INTERFACE: &str = "interface";
 const SITE: &str = "site";
 const UPDATE: &str = "update";
-const USER_AGENT: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15";
+pub const USER_AGENT: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15";
 const SCROLL_TO_END: &str = r#"(() => {
   const move = (top) => {
     window.scrollTo(0, top);

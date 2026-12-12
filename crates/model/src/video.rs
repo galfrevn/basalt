@@ -6,6 +6,8 @@ use ts_rs::TS;
 #[ts(export)]
 pub struct Video {
     pub source: String,
+    #[serde(default)]
+    pub variants: Vec<String>,
     pub poster: String,
     pub width: u32,
     pub height: u32,

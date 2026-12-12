@@ -25,6 +25,7 @@ pub mod search;
 mod shape;
 mod surface;
 mod text;
+mod video;
 mod wire;
 
 pub use contract::Contract;

@@ -30,4 +30,8 @@ pub trait Site: Send + Sync + 'static {
     fn shape(&self, address: &str, body: &str) -> String;
 
     fn image(&self, address: &str, pixels: u32) -> Option<String>;
+
+    fn video(&self, variants: &[String], pixels: u32) -> Option<String>;
+
+    fn referrer(&self) -> &str;
 }
