@@ -1,7 +1,7 @@
 const downloads = 4;
 
 export function createWarmer(): (sources: readonly string[]) => Promise<void> {
-  const finished = new Map<string, HTMLImageElement>();
+  const finished = new Set<string>();
   const running = new Set<string>();
   let queue: string[] = [];
   const next = () => {
@@ -12,7 +12,7 @@ export function createWarmer(): (sources: readonly string[]) => Promise<void> {
       const picture = new Image();
       const settle = () => {
         running.delete(source);
-        finished.set(source, picture);
+        finished.add(source);
         next();
       };
       picture.addEventListener("load", settle, { once: true });
