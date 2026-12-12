@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- loading more posts sends the interface only what changed, at most once per frame, and the filter
+  remembers each post's verdict until a rule changes
+- scrolling a feed forces less layout, and search people rows no longer redraw when a page loads
 - choose how screens are arranged in layout settings or the command palette: single, split with a
   reading pane beside the feed, or two to three columns
 - the reading pane shows the selected post with its replies as `j` and `k` move, `Enter` moves into
