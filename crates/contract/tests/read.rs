@@ -3,7 +3,7 @@ use std::path::Path;
 
 use basalt_contract::Contract;
 use basalt_model::{
-    Cursor, Entry, Fragment, HomeTab, Line, Location, Media, NotificationsTab, Page, Photo,
+    Cursor, Entry, Fragment, Header, HomeTab, Line, Location, Media, NotificationsTab, Page, Photo,
     PostEntry, PostIdentifier, ProfileTab, SearchTab, Site, Surface, Video,
 };
 
@@ -12,6 +12,11 @@ use support::post_entry;
 
 const FIRST_ADDRESS: &str = "https://api.x.com/graphql/hash/HomeTimeline";
 const CURSOR_ADDRESS: &str = "https://api.x.com/graphql/hash/HomeTimeline?variables=%7B%22count%22%3A20%2C%22cursor%22%3A%22DAABCgABGlKjBottom0001%22%7D";
+const BOOKMARKS_ADDRESS: &str = "https://api.x.com/graphql/hash/BookmarkTimeline";
+const BOOKMARKS_CURSOR_ADDRESS: &str = "https://api.x.com/graphql/hash/BookmarkTimeline?variables=%7B%22cursor%22%3A%22HBbBottomBookmarks0001%22%7D";
+const LISTS_ADDRESS: &str = "https://api.x.com/graphql/hash/listsManagementQuery";
+const LIST_HEADER_ADDRESS: &str = "https://api.x.com/graphql/hash/ListByIdQuery";
+const LIST_TIMELINE_ADDRESS: &str = "https://api.x.com/graphql/hash/ListTimeline?variables=%7B%22listId%22%3A%221960000000000000004%22%7D";
 const DETAIL_ADDRESS: &str = "https://api.x.com/graphql/hash/TweetDetail?variables=%7B%22focalTweetId%22%3A%221910000000000000002%22%2C%22withFocalTweet%22%3Atrue%7D";
 const DETAIL_MORE_ADDRESS: &str = "https://api.x.com/graphql/hash/TweetDetail?variables=%7B%22focalTweetId%22%3A%221910000000000000002%22%2C%22cursor%22%3A%22DAACBottom0001%22%2C%22withFocalTweet%22%3Afalse%7D";
 const SINGLE_ADDRESS: &str = "https://api.x.com/graphql/hash/TweetResultByRestId?variables=%7B%22tweetId%22%3A%221910000000000000002%22%7D";
@@ -19,8 +24,13 @@ const NOTIFICATIONS_ADDRESS: &str = "https://api.x.com/graphql/hash/Notification
 const MENTIONS_ADDRESS: &str = "https://api.x.com/graphql/hash/NotificationsTimeline?variables=%7B%22timelineType%22%3A%22Mentions%22%7D";
 
 fn fixture(name: &str) -> String {
+    fixture_in("timeline", name)
+}
+
+fn fixture_in(folder: &str, name: &str) -> String {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/timeline")
+        .join("../../fixtures")
+        .join(folder)
         .join(format!("{name}.json"));
     fs::read_to_string(path).expect("the fixture exists")
 }
@@ -800,6 +810,30 @@ fn quoted_mentions_are_posts_and_actual_quotes_are_rows_only_on_all() {
 }
 
 #[test]
+fn a_bookmarks_page_maps_to_its_surface() {
+    let capture = Contract
+        .read(BOOKMARKS_ADDRESS, &fixture_in("bookmarks", "page"))
+        .expect("the page parses")
+        .expect("the operation is read");
+    assert_eq!(capture.surface, Surface::Bookmarks);
+    assert_eq!(capture.page.entries.len(), 2);
+    assert_eq!(capture.page.requested, None);
+    assert!(capture.header.is_none());
+}
+
+#[test]
+fn a_bookmarks_page_carries_the_requested_cursor() {
+    let capture = Contract
+        .read(BOOKMARKS_CURSOR_ADDRESS, &fixture_in("bookmarks", "end"))
+        .expect("the page parses")
+        .expect("the operation is read");
+    assert_eq!(
+        capture.page.requested.map(|cursor| cursor.0),
+        Some(String::from("HBbBottomBookmarks0001"))
+    );
+}
+
+#[test]
 fn a_search_operation_maps_each_product_to_its_surface() {
     let cases = [
         ("Top", "top", SearchTab::Top),
@@ -887,7 +921,7 @@ fn a_search_page_carries_the_cursor_it_asked_for() {
 fn the_hook_watches_every_read_operation() {
     let hook = Contract.hook().expect("the hook is built");
     assert!(hook.ends_with(
-        r#"(["HomeTimeline","HomeLatestTimeline","HomeLatestTimelineQuery","SearchByRawQuery","ExploreSidebar","ExplorePage","exploreSidebarQuery","explorePageQuery","UserByScreenName","UserOriginalsTimeline","UserRepliesTimeline","UserVideoTimeline","TweetDetail","TweetResultByRestId","NotificationsTimeline"]);"#
+        r#"(["HomeTimeline","HomeLatestTimeline","HomeLatestTimelineQuery","BookmarkTimeline","listsManagementQuery","ListByIdQuery","ListTimeline","SearchByRawQuery","ExploreSidebar","ExplorePage","exploreSidebarQuery","explorePageQuery","UserByScreenName","UserOriginalsTimeline","UserRepliesTimeline","UserVideoTimeline","TweetDetail","TweetResultByRestId","NotificationsTimeline"]);"#
     ));
 }
 
@@ -974,6 +1008,122 @@ fn the_posts_tab_carries_its_pinned_post_once() {
             .iter()
             .all(|entry| !post_entry(entry).is_pinned)
     );
+}
+
+#[test]
+fn the_lists_overview_becomes_one_list_entry_per_list() {
+    let capture = Contract
+        .read(LISTS_ADDRESS, &fixture_in("lists", "overview"))
+        .expect("the page parses")
+        .expect("the operation is read");
+    assert_eq!(capture.surface, Surface::Lists);
+    assert!(
+        capture
+            .page
+            .entries
+            .iter()
+            .all(|entry| matches!(entry, Entry::List(_)))
+    );
+    let sections = capture
+        .page
+        .entries
+        .iter()
+        .map(|entry| match entry {
+            Entry::List(entry) => (entry.section.clone(), entry.list.name.clone()),
+            _ => panic!("expected a list entry"),
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(
+        sections,
+        [
+            (
+                Some(String::from("Discover new Lists")),
+                String::from("Field notes")
+            ),
+            (
+                Some(String::from("Discover new Lists")),
+                String::from("Slow web")
+            ),
+            (
+                Some(String::from("Your Lists")),
+                String::from("Close friends")
+            ),
+        ]
+    );
+}
+
+#[test]
+fn a_lists_overview_carries_its_continuation_cursors() {
+    let body = r#"{"data":{"viewer_v2":{"list_management_timeline":{"timeline":{"instructions":[{"__typename":"TimelineAddEntries","entries":[{"entry_id":"cursor-top","content":{"__typename":"TimelineTimelineCursor","cursor_type":"Top","value":"top"}},{"entry_id":"cursor-bottom","content":{"__typename":"TimelineTimelineCursor","cursor_type":"Bottom","value":"next"}}]}]}}}}}"#;
+    let capture = Contract.read(LISTS_ADDRESS, body).unwrap().unwrap();
+    assert_eq!(capture.page.top.unwrap().0, "top");
+    assert_eq!(capture.page.bottom.unwrap().0, "next");
+    let continued = Contract
+        .read(
+            &format!("{LISTS_ADDRESS}?variables=%7B%22cursor%22%3A%22next%22%7D"),
+            body,
+        )
+        .unwrap()
+        .unwrap();
+    assert_eq!(continued.page.requested.unwrap().0, "next");
+}
+
+#[test]
+fn a_list_header_and_a_list_timeline_share_their_surface() {
+    let header = Contract
+        .read(LIST_HEADER_ADDRESS, &fixture_in("lists", "header"))
+        .expect("the header parses")
+        .expect("the operation is read");
+    assert_eq!(
+        header.surface,
+        Surface::List {
+            identifier: String::from("1960000000000000004")
+        }
+    );
+    assert!(matches!(header.header, Some(Header::List(_))));
+    assert_eq!(header.page, Page::default());
+
+    let page = Contract
+        .read(LIST_TIMELINE_ADDRESS, &fixture_in("lists", "timeline"))
+        .expect("the page parses")
+        .expect("the operation is read");
+    assert_eq!(page.surface, header.surface);
+    assert_eq!(page.page.entries.len(), 3);
+    assert_eq!(page.page.requested, None);
+    assert!(page.header.is_none());
+}
+
+#[test]
+fn a_list_timeline_that_also_carries_the_list_only_captures_the_page() {
+    let header = Contract
+        .read(LIST_HEADER_ADDRESS, &fixture_in("lists", "page"))
+        .expect("the header parses")
+        .expect("the operation is read");
+    assert!(matches!(header.header, Some(Header::List(_))));
+    assert_eq!(header.page, Page::default());
+    let capture = Contract
+        .read(LIST_TIMELINE_ADDRESS, &fixture_in("lists", "page"))
+        .expect("the page parses")
+        .expect("the operation is read");
+    assert_eq!(
+        capture.surface,
+        Surface::List {
+            identifier: String::from("1960000000000000004")
+        }
+    );
+    assert!(capture.header.is_none());
+    assert_eq!(capture.page.entries.len(), 3);
+}
+
+#[test]
+fn a_list_timeline_without_a_list_identifier_is_ignored() {
+    let result = Contract
+        .read(
+            "https://api.x.com/graphql/hash/ListTimeline",
+            &fixture_in("lists", "timeline"),
+        )
+        .expect("the page parses");
+    assert!(result.is_none());
 }
 
 #[test]

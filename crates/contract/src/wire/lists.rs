@@ -1,5 +1,6 @@
 use super::lenient::Lenient;
 use super::response::TimelineInstructions;
+use super::timeline::WireCursorType;
 use super::user::WireUserResults;
 
 #[derive(serde::Deserialize)]
@@ -96,6 +97,11 @@ pub(crate) enum ListsEntryContent {
         header: Option<ListsHeader>,
         #[serde(default)]
         items: Vec<Lenient<ListsModuleItem>>,
+    },
+    #[serde(rename = "TimelineTimelineCursor")]
+    Cursor {
+        value: String,
+        cursor_type: WireCursorType,
     },
     #[serde(other)]
     Unknown,

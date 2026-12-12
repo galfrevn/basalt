@@ -77,10 +77,7 @@ impl Cache {
             }
         };
         let slot = &mut self.slots[position];
-        let is_header_only = matches!(header, Some(Header::Profile(_)))
-            && matches!(slot.surface, Surface::Profile { .. })
-            && page.requested.is_none()
-            && is_empty(page);
+        let is_header_only = header.is_some() && page.requested.is_none() && is_empty(page);
         let arrival = if is_header_only {
             Arrival::Ignored
         } else {
@@ -246,9 +243,8 @@ mod tests {
         assert_eq!(cache.current().status, FeedStatus::Ready);
     }
 
-    #[test]
-    fn a_header_from_an_ignored_page_does_not_replace_the_cached_header() {
-        let header = Header::Profile(Profile {
+    fn header() -> Header {
+        Header::Profile(Profile {
             identifier: AuthorIdentifier("user".to_string()),
             name: "User".to_string(),
             handle: "user".to_string(),
@@ -265,7 +261,42 @@ mod tests {
             is_protected: false,
             is_followed_by_reader: None,
             is_following_reader: None,
-        });
+        })
+    }
+
+    #[test]
+    fn a_header_only_capture_updates_the_header_without_touching_the_feed() {
+        let mut cache = Cache::new(post("1"));
+        cache.receive(post("1"), &page("1"), None);
+        let arrival = cache.receive(post("1"), &Page::default(), Some(&header()));
+        assert_eq!(arrival, Arrival::Ignored);
+        assert_eq!(cache.current().header, Some(header()));
+        assert_eq!(cache.current().store.entries(), &[make_entry("1")]);
+        assert_eq!(cache.current().status, FeedStatus::Ready);
+        let continuation = Page {
+            requested: Some(Cursor("bottom-1".into())),
+            ..page("2")
+        };
+        assert_eq!(
+            cache.receive(post("1"), &continuation, None),
+            Arrival::Append
+        );
+    }
+
+    #[test]
+    fn a_header_only_capture_is_kept_for_its_own_surface() {
+        let mut cache = Cache::new(post("1"));
+        cache.receive(post("2"), &Page::default(), Some(&header()));
+        assert_eq!(cache.current().surface, post("1"));
+        assert_eq!(cache.current().header, None);
+        cache.open(post("2"));
+        assert_eq!(cache.current().header, Some(header()));
+        assert_eq!(cache.current().status, FeedStatus::Loading);
+    }
+
+    #[test]
+    fn a_header_from_an_ignored_page_does_not_replace_the_cached_header() {
+        let header = header();
         let mut cache = Cache::new(post("1"));
         cache.receive(post("1"), &page("1"), Some(&header));
         assert!(cache.current().header.is_some());

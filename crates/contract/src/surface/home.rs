@@ -1,8 +1,8 @@
 use basalt_model::{Capture, HomeTab, Surface};
 
 use crate::error::ContractError;
+use crate::instructions::build_page;
 use crate::request::Request;
-use crate::timeline::page;
 use crate::wire::home::HomeResponse;
 
 pub(crate) fn for_you(request: &Request, body: &str) -> Result<Option<Capture>, ContractError> {
@@ -21,7 +21,7 @@ fn read(request: &Request, body: &str, tab: HomeTab) -> Result<Option<Capture>, 
         .and_then(|home| home.home_timeline_urt)
         .map(|timeline| Capture {
             surface: Surface::Home { tab },
-            page: page(request, timeline),
+            page: build_page(request, timeline),
             header: None,
             trends: Vec::new(),
             profile_identifier: None,

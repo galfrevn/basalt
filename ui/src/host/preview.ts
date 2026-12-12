@@ -83,13 +83,15 @@ export function createPreview(session: Session = "signedIn"): Transport {
       await wait(600);
       if (pages.get(key) !== request) return;
       const more =
-        surface.kind === "post"
-          ? sampleMoreReplies(request)
-          : surface.kind === "notifications"
-            ? surface.tab === "mentions"
-              ? sampleNextMentions(request)
-              : sampleNextNotifications(request)
-            : sampleNextPage(surface, request);
+        surface.kind === "lists"
+          ? []
+          : surface.kind === "post"
+            ? sampleMoreReplies(request)
+            : surface.kind === "notifications"
+              ? surface.tab === "mentions"
+                ? sampleNextMentions(request)
+                : sampleNextNotifications(request)
+              : sampleNextPage(surface, request);
       settle(surface, { ...feed, status: "ready", entries: [...feed.entries, ...more] });
     },
     browse: async (post) => {

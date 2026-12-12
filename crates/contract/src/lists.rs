@@ -1,19 +1,27 @@
 use basalt_model::{
-    List, ListIdentifier, ListSection, ListSectionKind, ListsOverview, Owner, Page,
+    Cursor, List, ListIdentifier, ListSection, ListSectionKind, ListsOverview, Owner, Page,
 };
 
 use crate::error::ContractError;
 use crate::instructions::build_page;
+use crate::request::Request;
 use crate::wire::lists::{
     ListResponse, ListTimelineResponse, ListsEntry, ListsEntryContent, ListsInstruction,
     ListsItemContent, ListsResponse, WireAccess, WireBanner, WireList,
 };
+use crate::wire::timeline::WireCursorType;
 use crate::wire::user::WireUser;
 
 const YOURS_PREFIX: &str = "owned-subscribed-list-module";
 const SUGGESTED_PREFIX: &str = "list-to-follow-module";
 
 pub fn read_lists(body: &str) -> Result<ListsOverview, ContractError> {
+    Ok(read_lists_with_cursors(body)?.0)
+}
+
+pub(crate) fn read_lists_with_cursors(
+    body: &str,
+) -> Result<(ListsOverview, Option<Cursor>, Option<Cursor>), ContractError> {
     let response: ListsResponse = serde_json::from_str(body)?;
     let Some(timeline) = response
         .data
@@ -21,8 +29,10 @@ pub fn read_lists(body: &str) -> Result<ListsOverview, ContractError> {
         .and_then(|viewer| viewer.list_management_timeline)
         .and_then(|management| management.timeline)
     else {
-        return Ok(ListsOverview::default());
+        return Ok((ListsOverview::default(), None, None));
     };
+    let mut top = None;
+    let mut bottom = None;
     let sections = timeline
         .instructions
         .into_iter()
@@ -32,9 +42,18 @@ pub fn read_lists(body: &str) -> Result<ListsOverview, ContractError> {
             ListsInstruction::Unknown => Vec::new(),
         })
         .filter_map(|entry| entry.0)
-        .filter_map(build_section)
+        .filter_map(|entry| {
+            if let ListsEntryContent::Cursor { value, cursor_type } = &entry.content {
+                match cursor_type {
+                    WireCursorType::Top => top = Some(Cursor(value.clone())),
+                    WireCursorType::Bottom => bottom = Some(Cursor(value.clone())),
+                    WireCursorType::Other => {}
+                }
+            }
+            build_section(entry)
+        })
         .collect();
-    Ok(ListsOverview { sections })
+    Ok((ListsOverview { sections }, top, bottom))
 }
 
 pub fn read_list(body: &str) -> Result<Option<List>, ContractError> {
@@ -47,13 +66,20 @@ pub fn read_list(body: &str) -> Result<Option<List>, ContractError> {
 }
 
 pub fn read_list_timeline(body: &str) -> Result<Page, ContractError> {
+    read_list_timeline_page(&Request::new(None), body)
+}
+
+pub(crate) fn read_list_timeline_page(
+    request: &Request,
+    body: &str,
+) -> Result<Page, ContractError> {
     let response: ListTimelineResponse = serde_json::from_str(body)?;
     Ok(response
         .data
         .and_then(|data| data.list_by_rest_id_v2)
         .and_then(|list| list.tweets_timeline)
         .and_then(|posts| posts.timeline)
-        .map(build_page)
+        .map(|timeline| build_page(request, timeline))
         .unwrap_or_default())
 }
 

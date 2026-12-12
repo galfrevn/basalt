@@ -39,6 +39,8 @@ export interface FeedProps<Item> {
   isBusy: boolean;
   isActive: boolean;
   onEndReached: () => void;
+  header?: ReactNode;
+  isFocusRequired?: boolean;
   revealTop?: number;
   onAnchorChange?: (anchor: FeedAnchor) => void;
   children?: ReactNode;
@@ -74,6 +76,8 @@ export function Feed<Item>({
   isBusy,
   isActive,
   onEndReached,
+  header,
+  isFocusRequired = false,
   revealTop = 0,
   onAnchorChange,
   children,
@@ -96,8 +100,12 @@ export function Feed<Item>({
   const clicked = useRef<string | null>(null);
   const revealed = useRef(revealTop);
   const scroller = useContext(ScrollerContext);
+  const headerElement = useRef<HTMLDivElement>(null);
 
-  useEffect(() => virtualizer.attachScroller(scroller?.current ?? null), [virtualizer, scroller]);
+  useLayoutEffect(
+    () => virtualizer.attachScroller(scroller?.current ?? null, headerElement.current),
+    [virtualizer, scroller],
+  );
 
   useLayoutEffect(() => virtualizer.place());
 
@@ -115,7 +123,7 @@ export function Feed<Item>({
     clicked.current = null;
     if (selectedIndex < 0 || wasClicked) return;
     virtualizer.reveal(selectedIndex, prefersReducedMotion());
-    if (rowKey !== null) virtualizer.focusRow(rowKey);
+    if (rowKey !== null) virtualizer.focusRow(rowKey, isFocusRequired);
   });
   useLayoutEffect(() => {
     if (selected !== null) reveal();
@@ -159,6 +167,7 @@ export function Feed<Item>({
         if (!event.currentTarget.contains(event.relatedTarget)) setFocused(null);
       }}
     >
+      <div ref={headerElement}>{header}</div>
       <div ref={virtualizer.attachContainer} className="relative">
         {mountedIndexes(first, Math.min(last, items.length - 1), [selectedIndex, focusedIndex]).map(
           (index) => {

@@ -1,6 +1,52 @@
 import { expect, test } from "bun:test";
 import { createVirtualizer } from "./virtualizer";
 
+test("a selected list row can take focus from outside the scroller", () => {
+  const previousElement = Object.getOwnPropertyDescriptor(globalThis, "HTMLElement");
+  const previousDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
+  const previousObserver = Object.getOwnPropertyDescriptor(globalThis, "ResizeObserver");
+  class ElementDouble {
+    dataset = { row: "list" };
+    firstElementChild: ElementDouble | null = null;
+    isFocused = false;
+    contains() {
+      return false;
+    }
+    querySelector() {
+      return null;
+    }
+    focus() {
+      this.isFocused = true;
+    }
+  }
+  Object.defineProperty(globalThis, "HTMLElement", { configurable: true, value: ElementDouble });
+  Object.defineProperty(globalThis, "document", {
+    configurable: true,
+    value: { activeElement: null },
+  });
+  Object.defineProperty(globalThis, "ResizeObserver", { configurable: true, value: undefined });
+  try {
+    const row = new ElementDouble();
+    const container = new ElementDouble();
+    container.firstElementChild = row;
+    const virtualizer = createVirtualizer(100, 0);
+    virtualizer.attachRow(container as unknown as HTMLElement);
+    virtualizer.focusRow("list", false);
+    expect(row.isFocused).toBe(false);
+    virtualizer.focusRow("list", true);
+    expect(row.isFocused).toBe(true);
+  } finally {
+    for (const [key, descriptor] of [
+      ["HTMLElement", previousElement],
+      ["document", previousDocument],
+      ["ResizeObserver", previousObserver],
+    ] as const) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else Reflect.deleteProperty(globalThis, key);
+    }
+  }
+});
+
 function nothing() {}
 
 test("the newest posts request scrolls smoothly from far away", () => {
@@ -25,7 +71,7 @@ test("the newest posts request scrolls smoothly from far away", () => {
     };
     const virtualizer = createVirtualizer(100, 1);
     virtualizer.setItems(["first", "second"], [5000, 5000]);
-    virtualizer.attachScroller(scroller as unknown as HTMLElement);
+    virtualizer.attachScroller(scroller as unknown as HTMLElement, null);
     onScroll();
     virtualizer.reveal(0, false, true);
     expect(request).toEqual({ top: 0, behavior: "smooth" });
@@ -33,5 +79,51 @@ test("the newest posts request scrolls smoothly from far away", () => {
     expect(request).toEqual({ top: 0, behavior: "instant" });
   } finally {
     globalThis.ResizeObserver = previous;
+  }
+});
+
+test("the newest posts request reaches the scroller top above a feed header", () => {
+  const previousElement = Object.getOwnPropertyDescriptor(globalThis, "HTMLElement");
+  const previousObserver = Object.getOwnPropertyDescriptor(globalThis, "ResizeObserver");
+  class ElementDouble {
+    offsetTop = 0;
+    offsetParent: ElementDouble | null = null;
+    scrollTop = 500;
+    clientHeight = 100;
+    request: ScrollToOptions | undefined;
+    addEventListener() {}
+    removeEventListener() {}
+    scrollTo(options: ScrollToOptions) {
+      this.request = options;
+    }
+  }
+  Object.defineProperty(globalThis, "HTMLElement", { configurable: true, value: ElementDouble });
+  Object.defineProperty(globalThis, "ResizeObserver", {
+    configurable: true,
+    value: class {
+      observe() {}
+      disconnect() {}
+      unobserve() {}
+    },
+  });
+  try {
+    const scroller = new ElementDouble();
+    const container = new ElementDouble();
+    container.offsetTop = 120;
+    container.offsetParent = scroller;
+    const virtualizer = createVirtualizer(100, 0);
+    virtualizer.setItems(["first", "second"], [500, 500]);
+    virtualizer.attachContainer(container as unknown as HTMLElement);
+    virtualizer.attachScroller(scroller as unknown as HTMLElement, null);
+    virtualizer.reveal(0, false, true);
+    expect(scroller.request).toEqual({ top: 0, behavior: "smooth" });
+  } finally {
+    for (const [key, descriptor] of [
+      ["HTMLElement", previousElement],
+      ["ResizeObserver", previousObserver],
+    ] as const) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else Reflect.deleteProperty(globalThis, key);
+    }
   }
 });

@@ -9,6 +9,14 @@ export interface Span {
 const empty: Span = { first: 0, last: -1, isNearEnd: false, anchor: 0, isAtTop: true };
 const negligible = 0.01;
 
+export function feedTop(top: number, offset: number): number {
+  return top - offset;
+}
+
+export function scrollerTop(top: number, offset: number): number {
+  return top + offset;
+}
+
 export function createEndTracker(): (isNearEnd: boolean, count: number) => boolean {
   let previousCount = 0;
   let wasNearEnd = false;
@@ -50,6 +58,7 @@ export function spanOf(
   top: number,
   height: number,
   overscan: number,
+  offset = 0,
 ): Span {
   if (starts.length < 2) return empty;
   const bottom = top + height + overscan;
@@ -58,7 +67,7 @@ export function spanOf(
     last: indexAt(starts, bottom),
     isNearEnd: bottom >= (starts.at(-1) ?? 0),
     anchor: indexAt(starts, top),
-    isAtTop: top <= negligible,
+    isAtTop: top + offset <= negligible,
   };
 }
 
@@ -82,7 +91,7 @@ export interface Layout {
   readonly height: number;
   startOf(key: string): number | undefined;
   setItems(keys: readonly string[], estimates: readonly number[]): void;
-  scrolled(top: number): void;
+  scrolled(top: number, offset?: number): void;
   resized(height: number): void;
   measured(sizes: readonly { key: string; size: number }[]): void;
   takeCorrectedTop(): number | null;
@@ -94,13 +103,14 @@ export function createLayout(initialHeight: number, overscanRatio: number): Layo
   let indexes = new Map<string, number>();
   let starts = [0];
   let top = 0;
+  let offset = 0;
   let height = initialHeight;
   let span = empty;
   let correctedTop: number | null = null;
   const measured = new Map<string, number>();
 
   const refresh = () => {
-    const next = spanOf(starts, top, height, height * overscanRatio);
+    const next = spanOf(starts, top, height, height * overscanRatio, offset);
     if (
       next.first !== span.first ||
       next.last !== span.last ||
@@ -154,8 +164,9 @@ export function createLayout(initialHeight: number, overscanRatio: number): Layo
       top = anchoredTop;
       refresh();
     },
-    scrolled(nextTop) {
+    scrolled(nextTop, nextOffset = 0) {
       top = nextTop;
+      offset = nextOffset;
       refresh();
     },
     resized(nextHeight) {

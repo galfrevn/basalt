@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- list headers load independently, list pagination continues correctly, and keyboard selection and
+  scrolling stay aligned on list screens
 - post conversations keep their replies when the single-post response arrives late, and enter opens the focal post in the browser
 - sign in on the site's own page, with the session kept between launches
 - a single-column home timeline in the layout readers already know, with photos, video, reposts,
@@ -28,6 +30,9 @@
 - home has for you and following tabs, switched from the app with `<` and `>`; names, avatars,
   mentions and posts open inside the app, the browser stays one `o` away, and the last eight
   feeds are kept so going back is instant
+- bookmarks show the posts saved for later, and lists sit in titled sections with their banner
+  thumbnail, owner and member summary; opening a list shows its banner, description, owner and
+  counts above its own feed, each read from the site's own responses
 - home tells you when newer posts have arrived while you read further down: a floating
   `N new posts` pill with their avatars waits at the top of the column, and clicking it or
   pressing `.` returns you to the top without losing your place

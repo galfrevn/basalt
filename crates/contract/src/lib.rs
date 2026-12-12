@@ -22,7 +22,6 @@ mod request;
 pub mod search;
 mod surface;
 mod text;
-mod timeline;
 mod wire;
 
 pub use contract::Contract;

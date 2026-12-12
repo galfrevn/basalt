@@ -25,7 +25,7 @@ function identify(entry: Entry): string {
   return entry.identifier;
 }
 
-function estimate(entry: Entry): number {
+function estimatePost(entry: Entry): number {
   if (entry.kind !== "post") return 0;
   const { post, repostedBy } = entry;
   const characters = post.text.reduce(
@@ -52,15 +52,21 @@ export const Timeline = memo(function Timeline({
   surface,
   title,
   tabs,
-  header,
   empty,
+  header = null,
+  renderRow = renderPost,
+  estimate = estimatePost,
+  isFocusRequired = false,
   notice = false,
 }: {
   surface: Surface;
   title: string;
   tabs?: ReactNode;
-  header?: ReactNode;
   empty: ReactNode;
+  header?: ReactNode;
+  renderRow?: (entry: Entry, row: FeedRow) => ReactNode;
+  estimate?: (entry: Entry) => number;
+  isFocusRequired?: boolean;
   notice?: boolean;
 }) {
   const host = useHost();
@@ -88,17 +94,18 @@ export const Timeline = memo(function Timeline({
       tabs={tabs}
       notice={notice && isActive && unseen.count > 0 ? <Notice unseen={unseen} /> : null}
     >
-      {header}
       <Feed
         label={title}
         items={feed.entries}
         identify={identify}
         estimate={estimate}
-        renderRow={renderPost}
+        renderRow={renderRow}
         selected={selection}
         isBusy={feed.status !== "ready"}
         isActive={isActive}
         onEndReached={loadMore}
+        header={header}
+        isFocusRequired={isFocusRequired}
         revealTop={request}
         {...(notice ? { onAnchorChange: reportAnchor } : {})}
       >

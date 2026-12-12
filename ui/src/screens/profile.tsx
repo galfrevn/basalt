@@ -14,7 +14,7 @@ import { SurfaceTabs } from "./tabs";
 
 function Banner({ profile }: { profile: Profile }) {
   return (
-    <div className="aspect-banner w-full overflow-hidden bg-surface-muted">
+    <div className="aspect-profile-banner w-full overflow-hidden bg-surface-muted">
       {profile.banner && (
         <img
           className="size-full object-cover"
@@ -139,7 +139,7 @@ function ProfileHeader({ profile }: { profile: Profile }) {
 function ProfilePlaceholder() {
   return (
     <div className="border-b border-border" role="status" aria-label="Loading profile">
-      <div className="aspect-banner w-full bg-placeholder motion-safe:animate-pulse" />
+      <div className="aspect-profile-banner w-full bg-placeholder motion-safe:animate-pulse" />
       <div className="px-space-4 pb-space-4">
         <div className="-mt-[calc(var(--spacing-avatar-profile)/2)]">
           <div className="w-fit rounded-pill bg-background p-avatar-ring">

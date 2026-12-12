@@ -1,0 +1,291 @@
+{
+  "data": {
+    "list_by_rest_id_v2": {
+      "id": "TGlzdDoxOTYwMDAwMDAwMDAwMDAwMDA0",
+      "tweets_timeline": {
+        "id": "TGlzdFR3ZWV0cw",
+        "timeline": {
+          "id": "VGltZWxpbmU6TGlzdA",
+          "instructions": [
+            {
+              "__typename": "TimelineAddEntries",
+              "entries": [
+                {
+                  "content": {
+                    "__typename": "TimelineTimelineCursor",
+                    "cursor_type": "Top",
+                    "value": "DAABListTop0001"
+                  },
+                  "entry_id": "cursor-top-1950000000000000999",
+                  "sort_index": "1950000000000000999"
+                },
+                {
+                  "content": {
+                    "__typename": "TimelineTimelineItem",
+                    "content": {
+                      "__isTimelineTimelineItemContent": "TimelineTweet",
+                      "__typename": "TimelineTweet",
+                      "display_type": "Tweet",
+                      "tweet_results": {
+                        "id": "VHdlZXQ61950000000000000401",
+                        "rest_id": "1950000000000000401",
+                        "result": {
+                          "__isTweetResult": "Tweet",
+                          "__typename": "Tweet",
+                          "id": "VHdlZXQ61950000000000000401",
+                          "rest_id": "1950000000000000401",
+                          "core": {
+                            "user_results": {
+                              "id": "VXNlcjo4200000003",
+                              "result": {
+                                "__typename": "User",
+                                "id": "VXNlcjo4200000003",
+                                "rest_id": "4200000003",
+                                "avatar": {
+                                  "image_url": "https://media.example.com/profile/cleofern_normal.jpg"
+                                },
+                                "core": {
+                                  "name": "Cleo Fern",
+                                  "screen_name": "cleofern"
+                                },
+                                "privacy": {
+                                  "protected": false
+                                },
+                                "profile_image_shape": "Circle",
+                                "verification": {
+                                  "is_blue_verified": false
+                                }
+                              }
+                            }
+                          },
+                          "counts": {
+                            "favorite_count": 12,
+                            "quote_count": 1,
+                            "reply_count": 3,
+                            "retweet_count": 4,
+                            "bookmark_count": 9
+                          },
+                          "details": {
+                            "created_at_ms": 1765500000000,
+                            "display_text_range": [0, 22],
+                            "full_text": "First post on the list",
+                            "hashtag_entities": [],
+                            "cashtag_entities": [],
+                            "smarttags": []
+                          },
+                          "legacy": {
+                            "conversation_id_str": "1950000000000000401",
+                            "lang": "en",
+                            "possibly_sensitive": false
+                          },
+                          "media_entities2": [],
+                          "mention_entities": [],
+                          "url_entities": [],
+                          "views": {
+                            "count": "321"
+                          }
+                        }
+                      }
+                    },
+                    "client_event_info": {
+                      "component": "suggest_organic_list_tweet",
+                      "details": {
+                        "timelines_details": {
+                          "injection_type": "OrganicListTweet"
+                        }
+                      },
+                      "element": "tweet"
+                    }
+                  },
+                  "entry_id": "tweet-1950000000000000401",
+                  "sort_index": "1950000000000000401"
+                },
+                {
+                  "content": {
+                    "__typename": "TimelineTimelineModule",
+                    "display_type": "VerticalConversation",
+                    "client_event_info": {
+                      "component": "suggest_organic_list_tweet"
+                    },
+                    "metadata": {
+                      "conversation_metadata": {
+                        "all_tweet_ids": ["1950000000000000402", "1950000000000000403"]
+                      }
+                    },
+                    "items": [
+                      {
+                        "entry_id": "list-conversation-1950000000000000400-tweet-1950000000000000402",
+                        "item": {
+                          "__typename": "TimelineTimelineItem",
+                          "content": {
+                            "__isTimelineTimelineItemContent": "TimelineTweet",
+                            "__typename": "TimelineTweet",
+                            "display_type": "Tweet",
+                            "tweet_results": {
+                              "id": "VHdlZXQ61950000000000000402",
+                              "rest_id": "1950000000000000402",
+                              "result": {
+                                "__isTweetResult": "Tweet",
+                                "__typename": "Tweet",
+                                "id": "VHdlZXQ61950000000000000402",
+                                "rest_id": "1950000000000000402",
+                                "core": {
+                                  "user_results": {
+                                    "id": "VXNlcjo4200000001",
+                                    "result": {
+                                      "__typename": "User",
+                                      "id": "VXNlcjo4200000001",
+                                      "rest_id": "4200000001",
+                                      "avatar": {
+                                        "image_url": "https://media.example.com/profile/adaquill_normal.jpg"
+                                      },
+                                      "core": {
+                                        "name": "Ada Quill",
+                                        "screen_name": "adaquill"
+                                      },
+                                      "privacy": {
+                                        "protected": false
+                                      },
+                                      "profile_image_shape": "Circle",
+                                      "verification": {
+                                        "is_blue_verified": true
+                                      }
+                                    }
+                                  }
+                                },
+                                "counts": {
+                                  "favorite_count": 12,
+                                  "quote_count": 1,
+                                  "reply_count": 3,
+                                  "retweet_count": 4,
+                                  "bookmark_count": 9
+                                },
+                                "details": {
+                                  "created_at_ms": 1765490000000,
+                                  "display_text_range": [0, 15],
+                                  "full_text": "A thread begins",
+                                  "hashtag_entities": [],
+                                  "cashtag_entities": [],
+                                  "smarttags": []
+                                },
+                                "legacy": {
+                                  "conversation_id_str": "1950000000000000402",
+                                  "lang": "en",
+                                  "possibly_sensitive": false
+                                },
+                                "media_entities2": [],
+                                "mention_entities": [],
+                                "url_entities": [],
+                                "views": {
+                                  "count": "321"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "entry_id": "list-conversation-1950000000000000400-tweet-1950000000000000403",
+                        "item": {
+                          "__typename": "TimelineTimelineItem",
+                          "content": {
+                            "__isTimelineTimelineItemContent": "TimelineTweet",
+                            "__typename": "TimelineTweet",
+                            "display_type": "Tweet",
+                            "tweet_results": {
+                              "id": "VHdlZXQ61950000000000000403",
+                              "rest_id": "1950000000000000403",
+                              "result": {
+                                "__isTweetResult": "Tweet",
+                                "__typename": "Tweet",
+                                "id": "VHdlZXQ61950000000000000403",
+                                "rest_id": "1950000000000000403",
+                                "core": {
+                                  "user_results": {
+                                    "id": "VXNlcjo4200000002",
+                                    "result": {
+                                      "__typename": "User",
+                                      "id": "VXNlcjo4200000002",
+                                      "rest_id": "4200000002",
+                                      "avatar": {
+                                        "image_url": "https://media.example.com/profile/bramhollow_normal.jpg"
+                                      },
+                                      "core": {
+                                        "name": "Bram Hollow",
+                                        "screen_name": "bramhollow"
+                                      },
+                                      "privacy": {
+                                        "protected": false
+                                      },
+                                      "profile_image_shape": "Circle",
+                                      "verification": {
+                                        "is_blue_verified": false
+                                      }
+                                    }
+                                  }
+                                },
+                                "counts": {
+                                  "favorite_count": 12,
+                                  "quote_count": 1,
+                                  "reply_count": 3,
+                                  "retweet_count": 4,
+                                  "bookmark_count": 9
+                                },
+                                "details": {
+                                  "created_at_ms": 1765495000000,
+                                  "display_text_range": [0, 19],
+                                  "full_text": "And a reply follows",
+                                  "hashtag_entities": [],
+                                  "cashtag_entities": [],
+                                  "smarttags": []
+                                },
+                                "legacy": {
+                                  "conversation_id_str": "1950000000000000403",
+                                  "lang": "en",
+                                  "possibly_sensitive": false
+                                },
+                                "media_entities2": [],
+                                "mention_entities": [],
+                                "url_entities": [],
+                                "views": {
+                                  "count": "321"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "entry_id": "list-conversation-1950000000000000400",
+                  "sort_index": "1950000000000000400"
+                },
+                {
+                  "content": {
+                    "__typename": "TimelineTimelineCursor",
+                    "cursor_type": "Bottom",
+                    "value": "DAABListBottom0001"
+                  },
+                  "entry_id": "cursor-bottom-1950000000000000999",
+                  "sort_index": "1950000000000000999"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "rest_id": "1960000000000000004",
+      "name": "Slow writers",
+      "member_count": 52,
+      "subscriber_count": 1234,
+      "owner_results": {
+        "result": {
+          "core": {
+            "screen_name": "adaquill",
+            "name": "Ada Quill"
+          }
+        }
+      }
+    }
+  }
+}

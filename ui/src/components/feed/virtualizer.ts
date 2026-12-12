@@ -1,18 +1,28 @@
-import { createLayout, revealedTop, type Span } from "./layout";
+import { createLayout, feedTop, revealedTop, scrollerTop, type Span } from "./layout";
 
 const smoothDistanceRatio = 2;
+
+function documentOffset(element: HTMLElement): number {
+  let offset = 0;
+  let current: HTMLElement | null = element;
+  while (current) {
+    offset += current.offsetTop;
+    current = current.offsetParent instanceof HTMLElement ? current.offsetParent : null;
+  }
+  return offset;
+}
 
 export interface Virtualizer {
   readonly span: Span;
   positionOf(key: string): string;
   subscribe(listener: () => void): () => void;
   setItems(keys: readonly string[], estimates: readonly number[]): void;
-  attachScroller(element: HTMLElement | null): (() => void) | undefined;
+  attachScroller(element: HTMLElement | null, header: HTMLElement | null): (() => void) | undefined;
   attachContainer(element: HTMLElement | null): void;
   attachRow(element: HTMLElement | null): (() => void) | undefined;
   place(): void;
   reveal(index: number, isMotionReduced: boolean, isTopRequest?: boolean): void;
-  focusRow(key: string): void;
+  focusRow(key: string, isFocusRequired: boolean): void;
 }
 
 export function createVirtualizer(initialHeight: number, overscanRatio: number): Virtualizer {
@@ -21,6 +31,7 @@ export function createVirtualizer(initialHeight: number, overscanRatio: number):
   const listeners = new Set<() => void>();
   let scroller: HTMLElement | null = null;
   let container: HTMLElement | null = null;
+  let offset = 0;
 
   const notifyIfMoved = (before: Span) => {
     if (layout.span !== before) listeners.forEach((listener) => listener());
@@ -32,7 +43,7 @@ export function createVirtualizer(initialHeight: number, overscanRatio: number):
     if (container) container.style.height = `${layout.starts.at(-1) ?? 0}px`;
     for (const [key, element] of rows) element.style.transform = positionOf(key);
     const corrected = layout.takeCorrectedTop();
-    if (corrected !== null && scroller) scroller.scrollTop = corrected;
+    if (corrected !== null && scroller) scroller.scrollTop = scrollerTop(corrected, offset);
   };
 
   const measurer =
@@ -62,27 +73,26 @@ export function createVirtualizer(initialHeight: number, overscanRatio: number):
     },
     setItems: layout.setItems,
     place,
-    attachScroller(element) {
+    attachScroller(element, header) {
       if (!element) return undefined;
       scroller = element;
       const scrolled = () => {
         const before = layout.span;
-        layout.scrolled(element.scrollTop);
+        layout.scrolled(feedTop(element.scrollTop, offset), offset);
         notifyIfMoved(before);
       };
-      const viewport = new ResizeObserver(([entry]) => {
-        if (!entry || entry.contentRect.height <= 0) return;
-        const inset = container
-          ? container.getBoundingClientRect().top -
-            element.getBoundingClientRect().top +
-            element.scrollTop
-          : 0;
+      const measureViewport = () => {
+        offset = container ? documentOffset(container) - documentOffset(element) : 0;
         const before = layout.span;
-        layout.resized(entry.contentRect.height - inset);
+        layout.scrolled(feedTop(element.scrollTop, offset), offset);
+        layout.resized(element.clientHeight);
         notifyIfMoved(before);
-      });
+      };
+      const viewport = new ResizeObserver(measureViewport);
       element.addEventListener("scroll", scrolled, { passive: true });
       viewport.observe(element);
+      if (header) viewport.observe(header);
+      measureViewport();
       return () => {
         element.removeEventListener("scroll", scrolled);
         viewport.disconnect();
@@ -106,8 +116,8 @@ export function createVirtualizer(initialHeight: number, overscanRatio: number):
       if (!scroller) return;
       const target = isTopRequest
         ? 0
-        : revealedTop(layout.starts, index, layout.top, layout.height);
-      const distance = Math.abs(target - layout.top);
+        : scrollerTop(revealedTop(layout.starts, index, layout.top, layout.height), offset);
+      const distance = Math.abs(target - scroller.scrollTop);
       if (distance === 0) return;
       const isNear = distance <= layout.height * smoothDistanceRatio;
       scroller.scrollTo({
@@ -115,13 +125,17 @@ export function createVirtualizer(initialHeight: number, overscanRatio: number):
         behavior: (isNear || isTopRequest) && !isMotionReduced ? "smooth" : "instant",
       });
     },
-    focusRow(key) {
+    focusRow(key, isFocusRequired) {
       const rowContainer = rows.get(key);
       const row =
         rowContainer?.querySelector<HTMLElement>("[data-selected]") ??
         rowContainer?.firstElementChild;
       const focused = document.activeElement;
-      if (scroller?.contains(focused) && row instanceof HTMLElement && !row.contains(focused))
+      if (
+        (isFocusRequired || scroller?.contains(focused)) &&
+        row instanceof HTMLElement &&
+        !row.contains(focused)
+      )
         row.focus({ preventScroll: true });
     },
   };
