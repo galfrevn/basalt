@@ -102,12 +102,14 @@ above it, a count of the characters left and `Command Enter` to send. Basalt nev
 site's API for this: it opens the post in the hidden page and presses the site's own buttons,
 only when you click or press a key.
 
-The sidebar on the left leads to Home, Search, Notifications, Bookmarks, Lists and your Profile,
-and folds into a rail of icons. The reading column sits in the middle, and a context panel can
-slide in over it from the right. Settings, at the foot of the sidebar, choose among six themes and accent colors,
-four fonts and four text sizes, which optional plugins are enabled, whether the sidebar is
+The sidebar on the left leads to Home, Search, Notifications, Bookmarks, Lists, your Profile and
+History, and folds into a rail of icons. The reading column sits in the middle, and a context panel
+can slide in over it from the right. Settings, at the foot of the sidebar, choose among six themes
+and accent colors, a font for text and one for code, from a suggested set or any font installed on
+your Mac, a text size on a slider, which optional plugins are enabled, whether the sidebar is
 collapsed, a comfortable or wide column, a comfortable or compact density and whether the context
 panel shows, and whether the reading position is restored; Basalt remembers them between launches.
+If a chosen font is uninstalled, the next launch goes back to the system font.
 
 Three arrangements are offered under Layout in settings and in the command palette. Single is one
 reading column. Split puts the feed on the left and a reading pane with the selected post and its
@@ -121,6 +123,12 @@ post on one line; `Enter` or `Space` expands it in place.
 Focus mode hides the sidebar and context panel, centers the reading column and keeps post actions
 quiet until hovered or selected. Turn it on in Layout settings or with `z`; press `z` or Escape to
 leave. Its optional plugin can be disabled in Settings.
+
+History, under `7` or `g y`, lists the posts, profiles, searches and articles you opened, newest
+first and grouped by day, for up to 500 visits. Type in its search box to find one by its words,
+names or handles, and press `Enter` to open it again. It is kept only on your computer, it can be
+paused or cleared from its screen, the command palette or Settings, and turning off its plugin
+stops recording and hides it.
 
 The command palette finds commands and destinations, searches for text, opens profiles by handle,
 and switches themes. Recent commands appear first during the current session.
@@ -152,9 +160,10 @@ Press `?` to open the shortcuts sheet and type immediately to filter its command
 | `/`                             | Search                                                     |
 | `Command K` / `Command Shift P` | Open the command palette                                   |
 | `<` / `>` or `p` / `n`          | Previous and next tab                                      |
-| `1` to `6`                      | Go to Home, Search, Notifications, ...                     |
+| `1` to `7`                      | Go to Home, Search, Notifications, ...                     |
 | `g h` / `g s` / `g n`           | Go to Home, Search or Notifications                        |
 | `g b` / `g l` / `g p`           | Go to Bookmarks, Lists or Profile                          |
+| `g y`                           | Go to History                                              |
 | `g m`                           | Open what you missed on Home                               |
 | `Command [` or Esc              | Go back; Esc also clears selection                         |
 | `[` / `]`                       | Collapse the sidebar, show the context                     |

@@ -2,6 +2,7 @@ import type { Destination } from "@basalt/sdk";
 import {
   Bell,
   Bookmark,
+  History,
   House,
   List,
   ListFilter,
@@ -25,6 +26,7 @@ const places: readonly { destination: Destination; title: string; icon: LucideIc
   { destination: "bookmarks", title: "Bookmarks", icon: Bookmark },
   { destination: "lists", title: "Lists", icon: List },
   { destination: "profile", title: "Profile", icon: UserRound },
+  { destination: "history", title: "History", icon: History },
 ];
 
 function useShortcut(command: string): string | undefined {
@@ -137,6 +139,9 @@ function Collapse() {
 }
 
 export const Sidebar = memo(function Sidebar() {
+  const isHistoryEnabled = useSnapshotValue(
+    (snapshot) => !snapshot.preferences.disabledPlugins.includes("history"),
+  );
   return (
     <aside
       className="flex h-full w-sidebar shrink-0 flex-col overflow-x-clip group-data-collapsed/sidebar:w-rail"
@@ -146,9 +151,11 @@ export const Sidebar = memo(function Sidebar() {
       <div className="h-titlebar shrink-0" />
       <nav className="px-space-2" aria-label="Destinations">
         <ul className="flex flex-col gap-space-1">
-          {places.map((place) => (
-            <Place key={place.destination} {...place} />
-          ))}
+          {places
+            .filter((place) => place.destination !== "history" || isHistoryEnabled)
+            .map((place) => (
+              <Place key={place.destination} {...place} />
+            ))}
         </ul>
       </nav>
       <div className="min-h-space-6 flex-1" data-tauri-drag-region />

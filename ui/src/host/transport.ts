@@ -6,6 +6,7 @@ import type {
   AssistantTask,
   DigestRules,
   ExportFormat,
+  FontCatalog,
   Layout,
   Portrait,
   Position,
@@ -40,6 +41,8 @@ export interface Transport {
   setTheme(theme: string): Promise<void>;
   setAccent(accent: string): Promise<void>;
   setFont(font: string): Promise<void>;
+  setCodeFont(codeFont: string): Promise<void>;
+  fonts(): Promise<FontCatalog>;
   setTextSize(textSize: string): Promise<void>;
   setDisabledPlugins(disabledPlugins: readonly string[]): Promise<void>;
   bridgeStatus(): Promise<BridgeStatus | null>;
@@ -55,6 +58,10 @@ export interface Transport {
   setWords(source: string, words: readonly string[]): Promise<void>;
   setHidden(post: PostIdentifier, isHidden: boolean): Promise<void>;
   setMuted(handle: string, isMuted: boolean): Promise<void>;
+  recordArticle(): Promise<void>;
+  filterHistory(query: string): Promise<void>;
+  clearHistory(): Promise<void>;
+  setHistoryPaused(isPaused: boolean): Promise<void>;
   setCollapsed(post: PostIdentifier, isCollapsed: boolean): Promise<void>;
   setAssistant(settings: AssistantSettings): Promise<void>;
   consentAssistant(): Promise<void>;

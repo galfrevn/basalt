@@ -19,8 +19,8 @@ the engine cached the last time the page showed it.
 - `Layout` in the Rust model gains an `arrangement` (`single`, `split` or `columns`) and the
   `columns`, a list of surfaces. Both have serde defaults, so a preferences file written before
   them loads as a single column with home and notifications as the columns.
-- The engine cleans the column set whenever it is saved or read: posts, the lists overview, empty
-  searches and repeated surfaces are dropped, profile handles are lowercased, there are at most
+- The engine cleans the column set whenever it is saved or read: posts, the lists overview,
+  history, empty searches and repeated surfaces are dropped, profile handles are lowercased, there are at most
   three columns, and fewer than two are filled from the default columns.
 - The interface tells the engine which surfaces are on screen with a `keep` command. The engine
   keeps those slots in its cache even when more recent surfaces would push them out, and adds
@@ -71,6 +71,6 @@ the engine cached the last time the page showed it.
   entries, so focusing a column or letting the pane follow a post re-renders no row.
 - Which surfaces can share the screen with a pane or be a column is decided twice: the engine
   cleans the saved column set, and the interface hides the pane and the column command for a
-  post or the lists overview.
+  post, the lists overview or history, whose rows are visits kept on this computer.
 - On macOS `ctrl` with a digit can switch desktops when that system shortcut is turned on; the
   palette reaches the same commands.

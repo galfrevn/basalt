@@ -41,12 +41,18 @@ export function surfaceTabs(surface: Surface): readonly Surface[] {
     case "bookmarks":
     case "lists":
     case "list":
+    case "history":
       return [];
   }
 }
 
 export function isBrowsable(surface: Surface | null): surface is Surface {
-  return surface !== null && surface.kind !== "post" && surface.kind !== "lists";
+  return (
+    surface !== null &&
+    surface.kind !== "post" &&
+    surface.kind !== "lists" &&
+    surface.kind !== "history"
+  );
 }
 
 export function destinationOf(surface: Surface): Destination {
@@ -61,6 +67,7 @@ export function destinationOf(surface: Surface): Destination {
     case "search":
     case "notifications":
     case "bookmarks":
+    case "history":
       return surface.kind;
   }
 }

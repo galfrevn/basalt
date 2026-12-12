@@ -3,10 +3,12 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use basalt_model::{
-    AssistantSettings, DigestRules, EntryIdentifier, HomeTab, Layout, Position, Preferences,
+    AssistantSettings, DigestRules, EntryIdentifier, FontCatalog, HomeTab, Layout, Position,
+    Preferences,
 };
 
 use crate::columns;
+use crate::font::is_offered;
 
 pub struct PreferencesFile {
     path: PathBuf,
@@ -39,6 +41,28 @@ impl PreferencesFile {
 
     pub fn set_font(&mut self, font: String) -> io::Result<()> {
         self.update(|preferences| preferences.font = font)
+    }
+
+    pub fn set_code_font(&mut self, code_font: String) -> io::Result<()> {
+        self.update(|preferences| preferences.code_font = code_font)
+    }
+
+    pub fn keep_available_fonts(&mut self, catalog: &FontCatalog) -> io::Result<bool> {
+        let is_font_offered = is_offered(&catalog.body, &self.preferences.font);
+        let is_code_font_offered = is_offered(&catalog.code, &self.preferences.code_font);
+        if is_font_offered && is_code_font_offered {
+            return Ok(false);
+        }
+        let defaults = Preferences::default();
+        self.update(|preferences| {
+            if !is_font_offered {
+                preferences.font = defaults.font;
+            }
+            if !is_code_font_offered {
+                preferences.code_font = defaults.code_font;
+            }
+        })?;
+        Ok(true)
     }
 
     pub fn set_text_size(&mut self, text_size: String) -> io::Result<()> {
@@ -84,6 +108,10 @@ impl PreferencesFile {
 
     pub fn remember_seen(&mut self, tab: HomeTab, identifier: EntryIdentifier) {
         self.preferences.reading_mut(tab).seen = Some(identifier);
+    }
+
+    pub fn set_history_paused(&mut self, is_paused: bool) -> io::Result<()> {
+        self.update(|preferences| preferences.is_history_paused = is_paused)
     }
 
     pub fn remember_caught_up(&mut self, created_at: &str) {
@@ -471,6 +499,80 @@ mod tests {
         fs::write(location.join("preferences.json"), r#"{ "theme": "light" }"#)
             .expect("the file is written");
         assert_eq!(PreferencesFile::open(location).current().font, "system");
+    }
+
+    #[test]
+    fn a_code_font_is_saved_and_restored() {
+        let location = tempfile::tempdir().expect("the folder is created");
+        PreferencesFile::open(location.path().to_path_buf())
+            .set_code_font(String::from("Menlo"))
+            .expect("the code font is saved");
+        let reopened = PreferencesFile::open(location.path().to_path_buf());
+        assert_eq!(reopened.current().code_font, "Menlo");
+    }
+
+    #[test]
+    fn an_older_file_gets_the_default_code_font() {
+        let location = tempfile::tempdir().expect("the folder is created");
+        fs::write(
+            location.path().join("preferences.json"),
+            r#"{ "theme": "light", "font": "serif" }"#,
+        )
+        .expect("the file is written");
+        let file = PreferencesFile::open(location.path().to_path_buf());
+        assert_eq!(file.current().font, "serif");
+        assert_eq!(file.current().code_font, "mono");
+    }
+
+    fn catalog(body: &[&str], code: &[&str]) -> FontCatalog {
+        let group = |installed: &[&str]| basalt_model::FontGroup {
+            curated: vec![
+                basalt_model::FontChoice {
+                    identifier: String::from("system"),
+                    title: String::from("System"),
+                },
+                basalt_model::FontChoice {
+                    identifier: String::from("mono"),
+                    title: String::from("SF Mono"),
+                },
+            ],
+            installed: installed.iter().copied().map(String::from).collect(),
+        };
+        FontCatalog {
+            body: group(body),
+            code: group(code),
+        }
+    }
+
+    #[test]
+    fn fonts_that_are_no_longer_installed_fall_back_to_the_system_fonts() {
+        let location = tempfile::tempdir().expect("the folder is created");
+        let mut file = PreferencesFile::open(location.path().to_path_buf());
+        file.set_font(String::from("Fira Sans"))
+            .expect("the font is saved");
+        file.set_code_font(String::from("Victor Mono"))
+            .expect("the code font is saved");
+        let is_changed = file
+            .keep_available_fonts(&catalog(&["Georgia"], &["Menlo"]))
+            .expect("the fallback is saved");
+        assert!(is_changed);
+        let reopened = PreferencesFile::open(location.path().to_path_buf());
+        assert_eq!(reopened.current().font, "system");
+        assert_eq!(reopened.current().code_font, "mono");
+    }
+
+    #[test]
+    fn installed_and_suggested_fonts_are_kept() {
+        let location = tempfile::tempdir().expect("the folder is created");
+        let mut file = PreferencesFile::open(location.path().to_path_buf());
+        file.set_font(String::from("Fira Sans"))
+            .expect("the font is saved");
+        let is_changed = file
+            .keep_available_fonts(&catalog(&["Fira Sans"], &[]))
+            .expect("nothing needs saving");
+        assert!(!is_changed);
+        assert_eq!(file.current().font, "Fira Sans");
+        assert_eq!(file.current().code_font, "mono");
     }
 
     #[test]

@@ -1,9 +1,9 @@
 use basalt_article::Articles;
 use basalt_assistant::{Keychain, Request, Secret, SystemKeychain, Target};
-use basalt_engine::ExportFormat;
+use basalt_engine::{ExportFormat, InstalledFonts, font_catalog};
 use basalt_model::{
     Action, Article, AssistantEvent, AssistantFailure, AssistantSettings, AssistantTask,
-    DigestRules, Layout, Portrait, Position, PostIdentifier, Snapshot, Surface,
+    DigestRules, FontCatalog, Layout, Portrait, Position, PostIdentifier, Snapshot, Surface,
 };
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -142,6 +142,16 @@ pub fn set_font(font: String, engine: State<'_, Arc<Core>>) -> Outcome {
 }
 
 #[tauri::command]
+pub fn set_code_font(code_font: String, engine: State<'_, Arc<Core>>) -> Outcome {
+    engine.set_code_font(code_font).map_err(describe)
+}
+
+#[tauri::command(async)]
+pub fn fonts() -> FontCatalog {
+    font_catalog(&InstalledFonts)
+}
+
+#[tauri::command]
 pub fn set_text_size(text_size: String, engine: State<'_, Arc<Core>>) -> Outcome {
     engine.set_text_size(text_size).map_err(describe)
 }
@@ -240,6 +250,26 @@ pub fn set_muted(handle: String, is_muted: bool, engine: State<'_, Arc<Core>>) -
 }
 
 #[tauri::command]
+pub fn record_article(engine: State<'_, Arc<Core>>) {
+    engine.record_article();
+}
+
+#[tauri::command]
+pub fn filter_history(query: String, engine: State<'_, Arc<Core>>) {
+    engine.filter_history(query);
+}
+
+#[tauri::command(async)]
+pub fn clear_history(engine: State<'_, Arc<Core>>) -> Outcome {
+    engine.clear_history().map_err(describe)
+}
+
+#[tauri::command]
+pub fn set_history_paused(is_paused: bool, engine: State<'_, Arc<Core>>) -> Outcome {
+    engine.set_history_paused(is_paused).map_err(describe)
+}
+
+#[tauri::command]
 pub fn set_assistant(settings: AssistantSettings, engine: State<'_, Arc<Core>>) -> Outcome {
     engine.set_assistant(settings).map_err(describe)
 }
@@ -334,6 +364,8 @@ mod tests {
         let _: fn(String, State<'_, Arc<Core>>) -> Outcome = set_theme;
         let _: fn(String, State<'_, Arc<Core>>) -> Outcome = set_accent;
         let _: fn(String, State<'_, Arc<Core>>) -> Outcome = set_font;
+        let _: fn(String, State<'_, Arc<Core>>) -> Outcome = set_code_font;
+        let _: fn() -> FontCatalog = fonts;
         let _: fn(String, State<'_, Arc<Core>>) -> Outcome = set_text_size;
         let _: fn(Vec<String>, State<'_, Arc<Core>>) -> Outcome = set_disabled_plugins;
         let _: fn(State<'_, Mutex<Bridge>>) -> Option<BridgeStatus> = bridge_status;
@@ -349,6 +381,10 @@ mod tests {
         let _: fn(String, Vec<String>, State<'_, Arc<Core>>) = set_words;
         let _: fn(String, bool, State<'_, Arc<Core>>) -> Outcome = set_hidden;
         let _: fn(String, bool, State<'_, Arc<Core>>) -> Outcome = set_muted;
+        let _: fn(State<'_, Arc<Core>>) = record_article;
+        let _: fn(String, State<'_, Arc<Core>>) = filter_history;
+        let _: fn(State<'_, Arc<Core>>) -> Outcome = clear_history;
+        let _: fn(bool, State<'_, Arc<Core>>) -> Outcome = set_history_paused;
         let _: fn(PostIdentifier, bool, State<'_, Arc<Core>>) = set_collapsed;
         let _: fn(AssistantSettings, State<'_, Arc<Core>>) -> Outcome = set_assistant;
         let _: fn(State<'_, Arc<Core>>) -> Outcome = consent_assistant;
@@ -378,6 +414,8 @@ mod tests {
         for permission in [
             "allow-set-accent",
             "allow-set-font",
+            "allow-set-code-font",
+            "allow-fonts",
             "allow-set-text-size",
             "allow-set-disabled-plugins",
             "allow-set-hidden",
@@ -386,6 +424,10 @@ mod tests {
             "allow-remember-position",
             "allow-acknowledge-restore",
             "allow-keep",
+            "allow-record-article",
+            "allow-filter-history",
+            "allow-clear-history",
+            "allow-set-history-paused",
             "allow-open-digest",
             "allow-close-digest",
             "allow-set-digest-rules",

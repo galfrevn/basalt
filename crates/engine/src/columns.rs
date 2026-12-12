@@ -21,7 +21,7 @@ pub fn choose(surfaces: Vec<Surface>) -> Vec<Surface> {
 
 fn can_be_column(surface: &Surface) -> bool {
     match surface {
-        Surface::Post { .. } | Surface::Lists => false,
+        Surface::Post { .. } | Surface::Lists | Surface::History => false,
         Surface::Search { query, .. } => !query.trim().is_empty(),
         Surface::Profile { handle, .. } => !handle.is_empty(),
         Surface::Home { .. }
@@ -110,12 +110,13 @@ mod tests {
     }
 
     #[test]
-    fn a_post_the_lists_overview_and_an_empty_search_never_become_columns() {
+    fn a_post_the_lists_overview_history_and_an_empty_search_never_become_columns() {
         let chosen = choose(vec![
             Surface::Post {
                 identifier: PostIdentifier(String::from("1")),
             },
             Surface::Lists,
+            Surface::History,
             Surface::Search {
                 query: String::from("  "),
                 tab: SearchTab::Top,

@@ -1,4 +1,4 @@
-import type { Arrangement, Density, DigestRules, Layout, Width } from "@basalt/sdk";
+import type { Arrangement, Density, DigestRules, FontCatalog, Layout, Width } from "@basalt/sdk";
 import { lazy, Suspense, useEffect, useState, type CSSProperties } from "react";
 import { Dialog, DialogContent } from "@/components/arc/dialog/dialog";
 import { Kbd } from "@/components/arc/kbd/kbd";
@@ -8,6 +8,8 @@ import { Switch } from "@/components/arc/switch/switch";
 import { Interests } from "@/digest/interests";
 import { useHost, useLayout, usePanel, useSnapshotValue } from "@/host/context";
 import { classes } from "@/styles/classes";
+import type { FontPurpose } from "@/styles/fonts";
+import { FontSetting } from "./fonts";
 import { useReturnFocus } from "./focus";
 import type { BridgeStatus } from "@/host/transport";
 
@@ -34,6 +36,13 @@ const arrangements: readonly { value: Arrangement; label: string }[] = [
 function isArrangement(value: string): value is Arrangement {
   return arrangements.some((arrangement) => arrangement.value === value);
 }
+
+const textSizes: readonly { value: string; label: string }[] = [
+  { value: "small", label: "Small" },
+  { value: "medium", label: "Medium" },
+  { value: "large", label: "Large" },
+  { value: "extraLarge", label: "Extra large" },
+];
 
 function isWidth(value: string): value is Width {
   return widths.some((width) => width.value === value);
@@ -89,6 +98,41 @@ function Toggle({
     <div className="flex min-h-row items-center justify-between gap-space-4">
       <span className="text-sm text-secondary">{label}</span>
       <Switch aria-label={label} checked={isOn} onCheckedChange={onChange} />
+    </div>
+  );
+}
+
+function TextSize({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const position = Math.max(
+    0,
+    textSizes.findIndex((size) => size.value === value),
+  );
+  const label = textSizes[position]?.label ?? "";
+  return (
+    <div className="flex min-h-row items-center justify-between gap-space-4">
+      <span className="text-sm text-secondary">Text size</span>
+      <div className="flex w-choice shrink-0 items-center gap-space-3">
+        <span className="text-xs text-secondary" aria-hidden="true">
+          A
+        </span>
+        <input
+          type="range"
+          min={0}
+          max={textSizes.length - 1}
+          step={1}
+          value={position}
+          aria-label="Text size"
+          aria-valuetext={label}
+          className="min-w-0 flex-1 cursor-pointer accent-accent"
+          onChange={(event) => {
+            const size = textSizes[Number(event.target.value)];
+            if (size) onChange(size.value);
+          }}
+        />
+        <span className="text-lg text-secondary" aria-hidden="true">
+          A
+        </span>
+      </div>
     </div>
   );
 }
@@ -211,6 +255,20 @@ export function Choices() {
   const layout = useLayout();
   const preferences = useSnapshotValue((snapshot) => snapshot.preferences);
   const update = (change: Partial<Layout>) => void host.layout.update(change);
+  const [catalog, setCatalog] = useState<FontCatalog | null>(null);
+  const [openFont, setOpenFont] = useState<FontPurpose | null>(null);
+  useEffect(() => {
+    let isCurrent = true;
+    void host.appearance.fonts().then(
+      (next) => {
+        if (isCurrent) setCatalog(next);
+      },
+      () => host.failure.set("The fonts could not be listed."),
+    );
+    return () => {
+      isCurrent = false;
+    };
+  }, [host]);
   return (
     <div className="flex flex-col gap-space-6">
       <section aria-labelledby="settings-appearance" className="flex flex-col gap-space-1">
@@ -245,26 +303,26 @@ export function Choices() {
             ))}
           </div>
         </fieldset>
-        <Setting
-          label="Font"
+        <FontSetting
+          label="Text font"
+          purpose="body"
           value={preferences.font}
-          options={[
-            { value: "system", label: "System" },
-            { value: "serif", label: "Serif" },
-            { value: "rounded", label: "Rounded" },
-            { value: "mono", label: "Mono" },
-          ]}
+          group={catalog?.body ?? null}
+          isOpen={openFont === "body"}
+          onToggle={() => setOpenFont(openFont === "body" ? null : "body")}
           onChange={(font) => void host.appearance.setFont(font)}
         />
-        <Setting
-          label="Text size"
+        <FontSetting
+          label="Code font"
+          purpose="code"
+          value={preferences.codeFont}
+          group={catalog?.code ?? null}
+          isOpen={openFont === "code"}
+          onToggle={() => setOpenFont(openFont === "code" ? null : "code")}
+          onChange={(codeFont) => void host.appearance.setCodeFont(codeFont)}
+        />
+        <TextSize
           value={preferences.textSize}
-          options={[
-            { value: "small", label: "Small" },
-            { value: "medium", label: "Medium" },
-            { value: "large", label: "Large" },
-            { value: "extraLarge", label: "Extra large" },
-          ]}
           onChange={(textSize) => void host.appearance.setTextSize(textSize)}
         />
         <fieldset className="flex flex-col gap-space-2 pb-space-3">
@@ -373,6 +431,14 @@ export function Choices() {
             {plugin.identifier === "bridge" && (
               <BridgeRow isEnabled={!preferences.disabledPlugins.includes(plugin.identifier)} />
             )}
+            {plugin.identifier === "history" &&
+              !preferences.disabledPlugins.includes(plugin.identifier) && (
+                <Toggle
+                  label="Pause history"
+                  isOn={preferences.isHistoryPaused}
+                  onChange={(isPaused) => void host.history.setPaused(isPaused)}
+                />
+              )}
             {plugin.identifier === "digest" &&
               !preferences.disabledPlugins.includes(plugin.identifier) && <DigestRow />}
             {plugin.identifier === "assistant" &&

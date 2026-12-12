@@ -17,6 +17,8 @@ import type {
   Snapshot,
   Surface,
   Trend,
+  Visit,
+  VisitEntry,
 } from "@basalt/sdk";
 
 const second = 1000;
@@ -1406,6 +1408,58 @@ export function sampleMoreReplies(page: number, now = Date.now()): Entry[] {
   );
 }
 
+export function placeVisit(visit: Visit): Pick<VisitEntry, "identifier" | "surface"> {
+  switch (visit.kind) {
+    case "post":
+    case "article":
+      return {
+        identifier: `visit-post-${visit.post.identifier}`,
+        surface: { kind: "post", identifier: visit.post.identifier },
+      };
+    case "profile": {
+      const handle = visit.author.handle.toLowerCase();
+      return {
+        identifier: `visit-profile-${handle}`,
+        surface: { kind: "profile", handle, tab: "posts" },
+      };
+    }
+    case "search":
+      return {
+        identifier: `visit-search-${visit.query.toLowerCase()}`,
+        surface: { kind: "search", query: visit.query, tab: "top" },
+      };
+  }
+}
+
+export function sampleVisits(now = Date.now()): VisitEntry[] {
+  const posts = new Map(
+    timeline(now).flatMap((item) =>
+      item.kind === "post" ? [[item.post.identifier, item.post] as const] : [],
+    ),
+  );
+  const post = (identifier: string) => {
+    const found = posts.get(identifier);
+    if (!found) throw new Error(`The sample post ${identifier} is missing`);
+    return found;
+  };
+  const visits: [Visit, number][] = [
+    [{ kind: "search", query: "slow software" }, 6 * minute],
+    [{ kind: "article", post: post("just-now"), parts: 5 }, 25 * minute],
+    [{ kind: "profile", author: people.noa }, 70 * minute],
+    [{ kind: "post", post: post("landscape") }, 2 * hour],
+    [{ kind: "post", post: post("full-length") }, day + 2 * hour],
+    [{ kind: "search", query: "ceramics" }, day + 3 * hour],
+    [{ kind: "profile", author: people.mara }, day + 5 * hour],
+    [{ kind: "post", post: post("paragraphs") }, 3 * day],
+    [{ kind: "search", query: "sourdough starter" }, 5 * day],
+  ];
+  return visits.map(([visit, age]) => ({
+    ...placeVisit(visit),
+    visitedAt: new Date(now - age).toISOString(),
+    visit,
+  }));
+}
+
 type MissedDraft = Draft & { repostedBy?: Author; replyTo?: string };
 
 function missedEntry(draft: MissedDraft, now: number): PostEntry {
@@ -1637,10 +1691,12 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
       theme: "light",
       accent: "blue",
       font: "system",
+      codeFont: "mono",
       textSize: "medium",
       disabledPlugins: ["bridge", "inspector", "assistant"],
       hiddenPosts: [],
       mutedHandles: [],
+      isHistoryPaused: false,
       forYouReading: { positions: [], seen: null },
       followingReading: { positions: [], seen: null },
       digest: {

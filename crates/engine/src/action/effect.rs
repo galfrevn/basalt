@@ -1,4 +1,4 @@
-use basalt_model::{Action, ActionKind, Entry, Post};
+use basalt_model::{Action, ActionKind, Entry, Post, Visit};
 
 const REPLY_LIMIT: usize = 280;
 
@@ -59,6 +59,10 @@ pub fn each_post(entry: &mut Entry, visit: &mut impl FnMut(&mut Post)) {
     let post = match entry {
         Entry::Post(entry) => Some(&mut entry.post),
         Entry::Notification(entry) => entry.notification.post.as_mut(),
+        Entry::Visit(entry) => match &mut entry.visit {
+            Visit::Post { post } | Visit::Article { post, .. } => Some(post),
+            Visit::Profile { .. } | Visit::Search { .. } => None,
+        },
         Entry::Person(_) | Entry::List(_) => None,
     };
     let Some(post) = post else {
