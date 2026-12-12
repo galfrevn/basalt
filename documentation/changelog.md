@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- returning to a feed keeps your place: home, its tabs, profiles, lists, bookmarks,
+  notifications and search go back to the row you left, and newer posts wait behind the pill
 - voiceover announces the focus mode hint once and stops reading it after it fades
 - tab moves once per post author instead of stopping on both the avatar and the name
 - with reduce motion on, the command palette and delayed spinners appear and leave without fading

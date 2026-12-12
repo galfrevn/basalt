@@ -11,8 +11,9 @@ session stays on your computer between launches. Home has a For you and a Follow
 reaching the end of any feed loads more. Inline and fenced code stays readable in a monospaced
 surface, and code blocks have a copy button. When newer posts arrive while you read further down, a
 pill at the top of the column says how many, and clicking it or pressing `.` takes you back to
-them. Names, avatars and mentions open the profile, and a post opens with its replies, inside the
-app; going back is instant.
+them; newer posts never move what you are reading, even at the very top. Going back to a feed you
+opened earlier in the session returns to the row you left. Names, avatars and mentions open the
+profile, and a post opens with its replies, inside the app; going back is instant.
 
 Each Home tab remembers the first few rows at the top of the reading area and their offsets. On
 reopening, Basalt returns to the first of them present in the first page, and stays at the top
