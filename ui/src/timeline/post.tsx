@@ -44,9 +44,11 @@ export const Post = memo(function Post({
       aria-posinset={position}
       aria-setsize={total}
       tabIndex={0}
-      onClick={() => host.selection.set(entry.identifier)}
-      onDoubleClick={(event) => {
-        if (!(event.target as HTMLElement).closest("a, button, video"))
+      onClick={(event) => {
+        host.selection.set(entry.identifier);
+        const isOnControl = (event.target as HTMLElement).closest("a, button, video");
+        const isSelectingText = Boolean(window.getSelection()?.toString());
+        if (!isOnControl && !isSelectingText)
           host.navigation.open({ kind: "post", identifier: post.identifier });
       }}
       onKeyDown={(event) => {
