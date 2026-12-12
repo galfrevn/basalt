@@ -16,7 +16,7 @@ struct DetailVariables {
 
 #[derive(Default, serde::Deserialize)]
 struct PostVariables {
-    #[serde(rename = "tweetId", default)]
+    #[serde(rename = "tweetId", alias = "restId", default)]
     identifier: Option<String>,
 }
 

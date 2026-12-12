@@ -41,13 +41,14 @@
       look();
     });
   const isOwnLink = (link) => {
-    const parts = (link.getAttribute("href") ?? "").split("/");
-    return parts[parts.length - 2] === "status" && parts[parts.length - 1] === action.identifier;
+    const parts = (link.getAttribute("href") ?? "").split("?")[0].split("/");
+    const index = parts.indexOf("status");
+    return index >= 0 && parts[index + 1] === action.identifier;
   };
   const article = () =>
     [...document.querySelectorAll("article")].find((candidate) =>
-      [...candidate.querySelectorAll("a[href*='/status/'] time")].some((time) =>
-        isOwnLink(time.closest("a")),
+      [...candidate.querySelectorAll("a[href*='/status/']")].some(
+        (link) => isOwnLink(link) && link.closest("article") === candidate,
       ),
     );
   const control = (scope, name) => scope.querySelector(`[data-testid="${name}"]`);

@@ -624,6 +624,18 @@ fn a_single_post_is_a_quick_first_paint_of_the_focal_post() {
 }
 
 #[test]
+fn a_single_post_asked_by_rest_identifier_is_read() {
+    let capture = Contract
+        .read(
+            "https://api.x.com/graphql/hash/TweetResultByRestId?variables=%7B%22restId%22%3A%221910000000000000002%22%7D",
+            &conversation_fixture("post"),
+        )
+        .expect("the page parses")
+        .expect("the operation is read");
+    assert_eq!(capture.surface, post_surface("1910000000000000002"));
+}
+
+#[test]
 fn the_notifications_operation_maps_the_timeline_type_to_its_tab() {
     let all = Contract
         .read(NOTIFICATIONS_ADDRESS, &notification_fixture("all"))
@@ -892,6 +904,26 @@ fn the_profile_header_names_the_handle_of_the_response() {
         }
     );
     assert!(capture.page.entries.is_empty());
+}
+
+#[test]
+fn a_profile_timeline_asked_by_handle_names_its_profile() {
+    let capture = Contract
+        .read(
+            "https://api.x.com/graphql/hash/UserRepliesTimeline?variables=%7B%22screenName%22%3A%22JuniperHale%22%7D",
+            &profile_fixture("replies"),
+        )
+        .expect("the page parses")
+        .expect("the operation is read");
+    assert_eq!(
+        capture.surface,
+        Surface::Profile {
+            handle: String::from("juniperhale"),
+            tab: ProfileTab::Replies,
+        }
+    );
+    assert!(capture.profile_identifier.is_none());
+    assert!(!capture.page.entries.is_empty());
 }
 
 #[test]
