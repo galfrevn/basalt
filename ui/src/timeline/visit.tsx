@@ -5,6 +5,7 @@ import { Avatar } from "@/components/arc/avatar/avatar";
 import { useHost } from "@/host/context";
 import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
+import { avatarSize } from "@/styles/images";
 import { plainText } from "./text";
 import { clockTime, dayLabel, isSameLocalDay } from "./time";
 
@@ -31,12 +32,13 @@ function describe(visit: Visit): string {
 }
 
 function Picture({ author }: { author: Author }) {
+  const host = useHost();
   return (
     <span className="shrink-0" aria-hidden="true">
       <Avatar
         className="size-avatar! border-0! bg-placeholder! text-sm! text-secondary! after:pointer-events-none after:absolute after:inset-0 after:rounded-pill after:shadow-hairline"
         name={author.name}
-        {...(author.avatar ? { src: author.avatar } : {})}
+        {...(author.avatar ? { src: host.transport.image(author.avatar, avatarSize.regular) } : {})}
       />
     </span>
   );
