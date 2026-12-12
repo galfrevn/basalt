@@ -3,6 +3,7 @@
 mod action;
 mod engine;
 mod error;
+mod export;
 mod feed;
 mod filter;
 mod placement;
@@ -14,3 +15,4 @@ mod state;
 
 pub use engine::Engine;
 pub use error::EngineError;
+pub use export::ExportFormat;

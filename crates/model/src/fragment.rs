@@ -5,8 +5,26 @@ use ts_rs::TS;
 #[serde(tag = "kind", rename_all = "camelCase")]
 #[ts(export)]
 pub enum Fragment {
-    Text { text: String },
-    Link { label: String, target: String },
-    Mention { handle: String, target: String },
-    Tag { label: String, target: String },
+    Text {
+        text: String,
+    },
+    Code {
+        text: String,
+    },
+    CodeBlock {
+        language: Option<String>,
+        text: String,
+    },
+    Link {
+        label: String,
+        target: String,
+    },
+    Mention {
+        handle: String,
+        target: String,
+    },
+    Tag {
+        label: String,
+        target: String,
+    },
 }

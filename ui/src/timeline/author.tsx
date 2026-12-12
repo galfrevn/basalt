@@ -23,7 +23,7 @@ export function AuthorAvatar({ author, className }: { author: Author; className:
     >
       <Avatar
         className={classes(
-          "shrink-0 border-0! text-secondary! after:pointer-events-none after:absolute after:inset-0 after:rounded-pill after:shadow-hairline",
+          "shrink-0 border-0! bg-placeholder! text-secondary! after:pointer-events-none after:absolute after:inset-0 after:rounded-pill after:shadow-hairline",
           className,
         )}
         name={author.name}

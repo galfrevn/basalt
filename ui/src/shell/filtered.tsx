@@ -30,7 +30,8 @@ const sections: readonly { kind: Reason["kind"]; title: string; icon: LucideIcon
 ];
 
 function fragmentText(fragment: Fragment): string {
-  if (fragment.kind === "text") return fragment.text;
+  if (fragment.kind === "text" || fragment.kind === "code" || fragment.kind === "codeBlock")
+    return fragment.text;
   const raw = fragment.kind === "mention" ? fragment.handle : fragment.label;
   const prefix = fragment.kind === "mention" ? "@" : fragment.kind === "tag" ? "#" : "";
   return prefix && !raw.startsWith(prefix) ? `${prefix}${raw}` : raw;
@@ -82,12 +83,12 @@ export function HiddenPost({ filtered }: { filtered: FilteredPost }) {
   return (
     <li>
       <button
-        className="group flex w-full cursor-pointer items-start gap-space-3 rounded-control px-space-3 py-space-3 text-left transition-colors ease-standard hover:bg-hover focus-visible:bg-hover motion-reduce:transition-none"
+        className="group flex w-full cursor-pointer items-start gap-space-3 rounded-control px-space-3 py-space-3 text-left transition-colors ease-standard hover:bg-hover active:bg-row-hover focus-visible:bg-hover motion-reduce:transition-none"
         type="button"
         onClick={() => void host.feed.browse(post.identifier)}
       >
         <Avatar
-          className="size-avatar-preview! shrink-0"
+          className="size-avatar-preview! shrink-0 bg-placeholder!"
           name={post.author.name}
           aria-hidden="true"
           {...(post.author.avatar ? { src: post.author.avatar } : {})}

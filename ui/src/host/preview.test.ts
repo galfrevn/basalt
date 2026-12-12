@@ -31,6 +31,13 @@ test("preview hiding and muting can be undone", async () => {
   ).toBe(true);
 });
 import { sampleEntries, sampleMoreReplies } from "../preview/snapshot";
+test("preview exports a clearly marked sample instead of rendering posts", async () => {
+  const preview = createPreview();
+  const entry = (await preview.snapshot()).feed.entries.find((item) => item.kind === "post");
+  if (!entry || entry.kind !== "post") throw new Error("missing post");
+  expect(await preview.export([entry.post.identifier], "json")).toBe("Preview output");
+  expect(await preview.export([entry.post.identifier], "markdown")).toBe("Preview output");
+});
 
 test("preview post routes use the requested timeline post as focal", () => {
   const timeline = sampleEntries({ kind: "home", tab: "forYou" }, 0);

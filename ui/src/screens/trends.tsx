@@ -8,7 +8,7 @@ function TrendRow({ trend }: { trend: Trend }) {
   return (
     <li>
       <button
-        className="flex w-full cursor-pointer flex-col gap-space-1 border-b border-border px-space-4 py-space-3 text-left transition-colors ease-standard hover:bg-hover motion-reduce:transition-none"
+        className="flex w-full cursor-pointer flex-col gap-space-1 border-b border-border px-space-4 py-space-3 text-left transition-colors ease-standard hover:bg-hover active:bg-row-hover motion-reduce:transition-none"
         type="button"
         onClick={() => host.navigation.select({ kind: "search", query: trend.query, tab: "top" })}
       >

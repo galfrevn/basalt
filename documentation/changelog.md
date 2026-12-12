@@ -6,8 +6,18 @@
 - page through the reading column with space and shift space, or reach the end with shift g
 - two-key destination shortcuts show a waiting hint and the shortcuts sheet can be searched
 - use `g g` for the feed top, `u` for new home posts, `n` and `p` for tabs, and escape to clear selection
+- photos remain visible without cross-origin access, and the viewer has a quieter backdrop and icon controls
 - media viewer copying, zoomed panning, keyboard controls and reduced-motion playback are more reliable
 - a full-window media viewer with navigation, zoom, panning, alternative text and copy controls
+- copying exports preserves the clipboard gesture and keeps code, links and videos readable
+- inline and fenced code in posts appear in a monospaced surface, with a copy button for blocks
+- copy post links, markdown, json and loaded conversations with commands and keyboard shortcuts
+- the command palette floats alone over the dimmed window, and settings show every font and text
+  size choice at every text size
+- loading rows match the posts they stand for, pinned posts get the same top spacing as reposts,
+  initials avatars have a visible fill, rows show a pressed state, and the search header is as
+  tall as the tabbed headers
+- an empty home timeline and a screen that failed to load use the shared empty state
 - screen loading failures offer a retry, and long posts fold to their actual rendered size
 - long posts expand without a blank gap, and feed images request variants sized for their slots
 - other screens load after home and are prefetched when the app is idle

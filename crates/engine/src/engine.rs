@@ -165,6 +165,14 @@ impl<S: Site, R: Runtime> Engine<S, R> {
         self.shared.state().permalink(post)
     }
 
+    pub fn export(
+        &self,
+        identifiers: &[PostIdentifier],
+        format: crate::ExportFormat,
+    ) -> Result<String, EngineError> {
+        self.shared.state().export(identifiers, format)
+    }
+
     pub fn set_theme(&self, theme: String) -> Result<(), EngineError> {
         Ok(self
             .shared

@@ -13,6 +13,7 @@ export const tauri: Transport = {
   open: (surface) => invoke("open", { surface }),
   act: (action) => invoke("act", { action }),
   browse: (post) => invoke("browse", { post }),
+  export: (identifiers, format) => invoke("export", { identifiers, format }),
   openLink: (address) => openUrl(address),
   setTheme: (theme) => invoke("set_theme", { theme }),
   setAccent: (accent) => invoke("set_accent", { accent }),

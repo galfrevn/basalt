@@ -262,6 +262,7 @@ version = "0.1.0"
 dependencies = [
  "basalt-model",
  "log",
+ "serde",
  "serde_json",
  "tauri",
  "thiserror 2.0.21",

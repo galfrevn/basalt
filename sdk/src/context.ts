@@ -6,6 +6,7 @@ import type { Destination, Route } from "./route";
 import type { Theme } from "./theme";
 
 export type Listener<Value> = (value: Value) => void;
+export type ExportFormat = "markdown" | "json";
 
 export interface Context {
   readonly snapshot: Snapshot;
@@ -40,6 +41,10 @@ export interface Context {
     toTop(): void;
     page(direction: "up" | "down"): void;
     toBottom(): void;
+  };
+  readonly share: {
+    export(identifiers: readonly PostIdentifier[], format: ExportFormat): Promise<string>;
+    copy(text: string | Promise<string>): Promise<void>;
   };
   readonly selection: {
     readonly current: EntryIdentifier | null;

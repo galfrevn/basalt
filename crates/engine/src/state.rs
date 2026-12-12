@@ -294,6 +294,28 @@ impl State {
             .find(|candidate| &candidate.identifier == post)
             .map(|found| found.permalink.clone())
     }
+
+    pub fn export(
+        &self,
+        identifiers: &[PostIdentifier],
+        format: crate::ExportFormat,
+    ) -> Result<String, crate::EngineError> {
+        let posts: Result<Vec<_>, _> = identifiers
+            .iter()
+            .map(|identifier| {
+                self.feeds
+                    .entries()
+                    .filter_map(|entry| match entry {
+                        Entry::Post(entry) => Some(&entry.post),
+                        _ => None,
+                    })
+                    .flat_map(|post| iter::once(post).chain(post.quote.as_deref()))
+                    .find(|post| &post.identifier == identifier)
+                    .ok_or(crate::EngineError::PostUnavailable)
+            })
+            .collect();
+        Ok(crate::export::render(&posts?, format)?)
+    }
 }
 
 #[cfg(test)]
@@ -445,6 +467,27 @@ mod tests {
         reopened.set_muted("author".into(), false).expect("unmuted");
         assert_eq!(identifiers(&reopened), vec!["1", "2"]);
         std::fs::remove_dir_all(folder).expect("removed test preferences");
+    }
+
+    #[test]
+    fn exporting_cached_posts_keeps_the_requested_order_and_rejects_missing_posts() {
+        let mut state = state();
+        state.receive(&page(&["1", "2"], None));
+        let identifiers = [PostIdentifier("2".into()), PostIdentifier("1".into())];
+        let output = state
+            .export(&identifiers, crate::ExportFormat::Json)
+            .unwrap();
+        assert!(
+            output.find("\"identifier\": \"2\"").unwrap()
+                < output.find("\"identifier\": \"1\"").unwrap()
+        );
+        assert!(matches!(
+            state.export(
+                &[PostIdentifier("missing".into())],
+                crate::ExportFormat::Markdown
+            ),
+            Err(crate::EngineError::PostUnavailable)
+        ));
     }
 
     fn status(state: &State) -> FeedStatus {

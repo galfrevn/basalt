@@ -21,7 +21,8 @@ const kinds: Readonly<Record<NotificationKind, { Icon: LucideIcon; tone: string 
 function plain(fragments: Fragment[]): string {
   return fragments
     .map((fragment) => {
-      if (fragment.kind === "text") return fragment.text;
+      if (fragment.kind === "text" || fragment.kind === "code" || fragment.kind === "codeBlock")
+        return fragment.text;
       if (fragment.kind === "link") return fragment.label;
       if (fragment.kind === "mention") return `@${fragment.handle}`;
       return `#${fragment.label}`;
@@ -71,7 +72,7 @@ function People({ people }: { people: Author[] }) {
         <Avatar
           key={person.identifier}
           className={classes(
-            "size-avatar-small! border-background! text-2xs!",
+            "size-avatar-small! border-background! bg-placeholder! text-2xs!",
             position > 0 && "-ml-space-1",
           )}
           name={person.name}

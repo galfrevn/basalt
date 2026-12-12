@@ -65,6 +65,7 @@ fn main() {
             commands::open,
             commands::act,
             commands::browse,
+            commands::export,
             commands::set_theme,
             commands::set_accent,
             commands::set_font,

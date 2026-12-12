@@ -13,6 +13,7 @@
     "allow-open",
     "allow-act",
     "allow-browse",
+    "allow-export",
     "allow-set-theme",
     "allow-set-accent",
     "allow-set-font",

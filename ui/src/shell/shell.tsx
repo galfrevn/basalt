@@ -1,7 +1,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { Alert } from "@/components/arc/alert/alert";
 import { Kbd } from "@/components/arc/kbd/kbd";
-import { useFailure, useHost, useLayout, useSnapshotValue } from "@/host/context";
+import { useCopied, useFailure, useHost, useLayout, useSnapshotValue } from "@/host/context";
 import { Composer } from "./composer";
 import { Filtered } from "./filtered";
 import { Frame } from "./frame";
@@ -38,6 +38,7 @@ export function Shell() {
   const session = useSnapshotValue((snapshot) => snapshot.session);
   const { width, density } = useLayout();
   const failure = useFailure();
+  const isCopied = useCopied();
   const [message, setMessage] = useState(failure);
   if (failure !== null && failure !== message) setMessage(failure);
   return (
@@ -67,6 +68,17 @@ export function Shell() {
         >
           Please try again.
         </Alert>
+      </div>
+      <div
+        className="pointer-events-none absolute inset-x-0 bottom-space-6 z-50 mx-auto flex w-full max-w-column justify-center"
+        role="status"
+        aria-live="polite"
+      >
+        {isCopied && (
+          <span className="rounded-pill bg-surface-raised px-space-4 py-space-2 text-sm text-foreground shadow-floating">
+            Copied
+          </span>
+        )}
       </div>
       <Filtered />
       <Shortcuts />

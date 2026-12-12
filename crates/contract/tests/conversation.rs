@@ -237,7 +237,9 @@ struct Totals {
 
 fn has_text(post: &Post) -> bool {
     post.text.iter().any(|fragment| match fragment {
-        Fragment::Text { text } => !text.trim().is_empty(),
+        Fragment::Text { text } | Fragment::Code { text } | Fragment::CodeBlock { text, .. } => {
+            !text.trim().is_empty()
+        }
         Fragment::Link { .. } | Fragment::Mention { .. } | Fragment::Tag { .. } => true,
     })
 }

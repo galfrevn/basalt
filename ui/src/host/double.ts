@@ -93,6 +93,7 @@ export function createTransport(): TransportDouble {
       acted.push(action);
     },
     browse: async () => {},
+    export: async () => "",
     openLink: async () => {},
     setTheme: async () => {},
     setAccent: async () => {},

@@ -137,6 +137,13 @@ export function createScope(plugin: Plugin, services: Services): Scope {
         if (!isStopped) host.media.open(...request);
       },
     },
+    share: {
+      export: (identifiers, format) =>
+        isStopped ? Promise.resolve("") : host.share.export(identifiers, format),
+      copy: async (text) => {
+        if (!isStopped) await host.share.copy(text);
+      },
+    },
     selection: {
       get current() {
         return host.selection.current;
