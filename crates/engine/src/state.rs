@@ -31,6 +31,10 @@ pub struct State {
 
 impl State {
     pub fn new(storage: PathBuf) -> Self {
+        let preferences = PreferencesFile::open(storage);
+        let mut rules = Rules::new();
+        rules.set_hidden(preferences.current().hidden_posts.clone());
+        rules.set_muted(preferences.current().muted_handles.clone());
         Self {
             session: Session::Starting,
             feeds: Cache::new(Surface::default()),
@@ -42,9 +46,23 @@ impl State {
             refresh_after: None,
             viewer: None,
             ledger: Ledger::default(),
-            rules: Rules::new(),
-            preferences: PreferencesFile::open(storage),
+            rules,
+            preferences,
         }
+    }
+
+    pub fn set_hidden(&mut self, identifier: String, is_hidden: bool) -> std::io::Result<()> {
+        self.preferences.set_hidden(identifier, is_hidden)?;
+        self.rules
+            .set_hidden(self.preferences.current().hidden_posts.clone());
+        Ok(())
+    }
+
+    pub fn set_muted(&mut self, handle: String, is_muted: bool) -> std::io::Result<()> {
+        self.preferences.set_muted(handle, is_muted)?;
+        self.rules
+            .set_muted(self.preferences.current().muted_handles.clone());
+        Ok(())
     }
 
     pub fn session(&self) -> Session {
@@ -396,6 +414,37 @@ mod tests {
         }
         state.receive(&page(&["1"], None));
         state
+    }
+
+    #[test]
+    fn quiet_rules_restore_from_disk_and_undo_updates_the_feed() {
+        let unique = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("clock")
+            .as_nanos();
+        let folder = std::env::temp_dir().join(format!(
+            "basalt-quiet-state-{}-{unique}",
+            std::process::id()
+        ));
+        std::fs::create_dir(&folder).expect("test folder created");
+        let mut state = State::new(folder.clone());
+        state.receive(&page(&["1", "2"], None));
+        state.set_hidden("1".into(), true).expect("hidden");
+        assert_eq!(identifiers(&state), vec!["2"]);
+        assert_eq!(
+            state.snapshot().feed.filtered[0].reason,
+            basalt_model::Reason::Hidden
+        );
+        state.set_muted("AUTHOR".into(), true).expect("muted");
+        assert!(identifiers(&state).is_empty());
+        let mut reopened = State::new(folder.clone());
+        reopened.receive(&page(&["1", "2"], None));
+        assert!(identifiers(&reopened).is_empty());
+        reopened.set_hidden("1".into(), false).expect("restored");
+        assert!(identifiers(&reopened).is_empty());
+        reopened.set_muted("author".into(), false).expect("unmuted");
+        assert_eq!(identifiers(&reopened), vec!["1", "2"]);
+        std::fs::remove_dir_all(folder).expect("removed test preferences");
     }
 
     fn status(state: &State) -> FeedStatus {

@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 
 use basalt_model::{Entry, Filtered, PostEntry, Reason};
 
@@ -7,11 +7,13 @@ use super::text::Words;
 
 type Rule = fn(&Rules, &PostEntry, &Words) -> Option<Reason>;
 
-const ORDER: &[Rule] = &[promoted, bait, words];
+const ORDER: &[Rule] = &[hidden, muted, promoted, bait, words];
 
 #[derive(Default)]
 pub struct Rules {
     contributed: BTreeMap<String, Vec<String>>,
+    hidden: HashSet<String>,
+    muted: HashSet<String>,
 }
 
 impl Rules {
@@ -25,6 +27,17 @@ impl Rules {
         } else {
             self.contributed.insert(source, words);
         }
+    }
+
+    pub fn set_hidden(&mut self, identifiers: Vec<String>) {
+        self.hidden = identifiers.into_iter().collect();
+    }
+
+    pub fn set_muted(&mut self, handles: Vec<String>) {
+        self.muted = handles
+            .into_iter()
+            .map(|handle| handle.to_lowercase())
+            .collect();
     }
 
     pub fn apply(&self, entry: &Entry) -> Option<Filtered> {
@@ -48,6 +61,20 @@ impl Rules {
         });
         built_in.chain(contributed)
     }
+}
+
+fn hidden(rules: &Rules, entry: &PostEntry, _: &Words) -> Option<Reason> {
+    rules
+        .hidden
+        .contains(&entry.post.identifier.0)
+        .then_some(Reason::Hidden)
+}
+
+fn muted(rules: &Rules, entry: &PostEntry, _: &Words) -> Option<Reason> {
+    rules
+        .muted
+        .contains(&entry.post.author.handle.to_lowercase())
+        .then_some(Reason::Muted)
 }
 
 fn promoted(_: &Rules, entry: &PostEntry, _: &Words) -> Option<Reason> {
@@ -202,5 +229,23 @@ mod tests {
     #[test]
     fn a_clean_entry_is_not_filtered() {
         assert_eq!(reason(&Rules::new(), "A quiet morning by the sea."), None);
+    }
+
+    #[test]
+    fn a_hidden_post_is_filtered_until_it_is_restored() {
+        let mut rules = Rules::new();
+        rules.set_hidden(vec![String::from("post")]);
+        assert_eq!(reason(&rules, "calm"), Some(Reason::Hidden));
+        rules.set_hidden(Vec::new());
+        assert_eq!(reason(&rules, "calm"), None);
+    }
+
+    #[test]
+    fn a_muted_author_is_filtered_without_case_sensitivity_until_unmuted() {
+        let mut rules = Rules::new();
+        rules.set_muted(vec![String::from("ADA")]);
+        assert_eq!(reason(&rules, "calm"), Some(Reason::Muted));
+        rules.set_muted(Vec::new());
+        assert_eq!(reason(&rules, "calm"), None);
     }
 }

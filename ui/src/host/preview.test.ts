@@ -3,6 +3,33 @@ import { plugins } from "@basalt/plugins";
 import type { Snapshot } from "@basalt/sdk";
 import { createHost } from "./host";
 import { createPreview } from "./preview";
+
+test("preview hiding and muting can be undone", async () => {
+  const preview = createPreview();
+  const before = await preview.snapshot();
+  const entry = before.feed.entries.find((item) => item.kind === "post");
+  if (!entry || entry.kind !== "post") throw new Error("missing post");
+  await preview.setHidden(entry.post.identifier, true);
+  expect(
+    (await preview.snapshot()).feed.filtered.some(
+      (item) => item.reason.kind === "hidden" && item.entry.identifier === entry.identifier,
+    ),
+  ).toBe(true);
+  await preview.setHidden(entry.post.identifier, false);
+  expect(
+    (await preview.snapshot()).feed.entries.some((item) => item.identifier === entry.identifier),
+  ).toBe(true);
+  await preview.setMuted(entry.post.author.handle, true);
+  expect(
+    (await preview.snapshot()).feed.filtered.some(
+      (item) => item.reason.kind === "muted" && item.entry.identifier === entry.identifier,
+    ),
+  ).toBe(true);
+  await preview.setMuted(entry.post.author.handle, false);
+  expect(
+    (await preview.snapshot()).feed.entries.some((item) => item.identifier === entry.identifier),
+  ).toBe(true);
+});
 import { sampleEntries, sampleMoreReplies } from "../preview/snapshot";
 
 test("preview post routes use the requested timeline post as focal", () => {

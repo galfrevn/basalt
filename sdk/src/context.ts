@@ -24,6 +24,8 @@ export interface Context {
   };
   readonly filter: {
     contribute(words: readonly string[]): Disposable;
+    setHidden(post: PostIdentifier, isHidden: boolean): Promise<void>;
+    setMuted(handle: string, isMuted: boolean): Promise<void>;
   };
   readonly actions: {
     like(post: PostIdentifier): Promise<void>;

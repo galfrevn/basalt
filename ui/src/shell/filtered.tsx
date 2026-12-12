@@ -5,12 +5,15 @@ import {
   MessageCircleWarning,
   Play,
   ShieldCheck,
+  UserRoundX,
+  EyeOff,
   WholeWord,
   type LucideIcon,
 } from "lucide-react";
 import { useId } from "react";
 import { Avatar } from "@/components/arc/avatar/avatar";
 import { Badge } from "@/components/arc/badge/badge";
+import { Button } from "@/components/arc/button/button";
 import { Drawer, DrawerContent } from "@/components/arc/drawer/drawer";
 import { EmptyState } from "@/components/arc/empty-state/empty-state";
 import { useHost, usePanel, useSnapshotValue } from "@/host/context";
@@ -19,6 +22,8 @@ import { relativeTime } from "@/timeline/time";
 import { useReturnFocus } from "./focus";
 
 const sections: readonly { kind: Reason["kind"]; title: string; icon: LucideIcon }[] = [
+  { kind: "hidden", title: "Hidden by you", icon: EyeOff },
+  { kind: "muted", title: "Muted author", icon: UserRoundX },
   { kind: "promoted", title: "Ads", icon: Megaphone },
   { kind: "bait", title: "Engagement bait", icon: MessageCircleWarning },
   { kind: "word", title: "Words", icon: WholeWord },
@@ -36,7 +41,8 @@ function postCount(count: number): string {
 }
 
 function ReasonDetail({ reason }: { reason: Reason }) {
-  if (reason.kind === "promoted") return null;
+  if (reason.kind === "promoted" || reason.kind === "hidden" || reason.kind === "muted")
+    return null;
   return (
     <div className="mt-space-2 flex min-w-0 items-center gap-space-2 text-secondary">
       <Badge size="sm" outline>{`“${reason.kind === "bait" ? reason.phrase : reason.word}”`}</Badge>
@@ -69,7 +75,7 @@ function Thumbnail({ entry }: { entry: PostEntry }) {
   );
 }
 
-function HiddenPost({ filtered }: { filtered: FilteredPost }) {
+export function HiddenPost({ filtered }: { filtered: FilteredPost }) {
   const host = useHost();
   if (filtered.entry.kind !== "post") return null;
   const { post } = filtered.entry;
@@ -111,6 +117,26 @@ function HiddenPost({ filtered }: { filtered: FilteredPost }) {
         </div>
         <Thumbnail entry={filtered.entry} />
       </button>
+      {filtered.reason.kind === "hidden" && (
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label={`Undo hiding post by ${post.author.name}`}
+          onClick={() => void host.filter.setHidden(post.identifier, false)}
+        >
+          Undo
+        </Button>
+      )}
+      {filtered.reason.kind === "muted" && (
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label={`Unmute ${post.author.name}`}
+          onClick={() => void host.filter.setMuted(post.author.handle, false)}
+        >
+          Unmute
+        </Button>
+      )}
     </li>
   );
 }
@@ -162,7 +188,7 @@ export function Filtered() {
       <DrawerContent
         {...focus}
         title={count ? `${postCount(count)} filtered` : "Filtered"}
-        description="Ads, engagement bait and muted words are hidden before they reach your timeline."
+        description="Ads, engagement bait, muted words and your quiet rules are hidden before they reach your timeline."
         side="right"
       >
         {count ? (

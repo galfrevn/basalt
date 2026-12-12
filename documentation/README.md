@@ -38,35 +38,38 @@ panel shows; Basalt remembers them between launches.
 The command palette finds commands and destinations, searches for text, opens profiles by handle,
 and switches themes. Recent commands appear first during the current session.
 
-| Key                             | Action                                 |
-| ------------------------------- | -------------------------------------- |
-| `j` / `k`                       | Next and previous post                 |
-| `Space` / `Shift Space`         | Page down or up                        |
-| `Enter`                         | Open the selected post                 |
-| `o`                             | Open the selected post in the browser  |
-| `v`                             | Open the selected post's media         |
-| `l`                             | Like or unlike the selected post       |
-| `r`                             | Reply to the selected post             |
-| `Shift R`                       | Repost or undo the repost              |
-| `b`                             | Bookmark or remove the bookmark        |
-| `.` / `g g`                     | Go to the top of the current feed      |
-| `Shift G`                       | Go to the end and load more            |
-| `u`                             | Go to the newest posts on Home         |
-| `/`                             | Search                                 |
-| `Command K` / `Command Shift P` | Open the command palette               |
-| `<` / `>` or `p` / `n`          | Previous and next tab                  |
-| `1` to `6`                      | Go to Home, Search, Notifications, ... |
-| `g h` / `g s` / `g n`           | Go to Home, Search or Notifications    |
-| `g b` / `g l` / `g p`           | Go to Bookmarks, Lists or Profile      |
-| `Command [` or Esc              | Go back; Esc also clears selection     |
-| `[` / `]`                       | Collapse the sidebar, show the context |
-| `Command ,`                     | Open the settings                      |
-| `t`                             | Switch between light and dark          |
-| `f`                             | Show what was filtered and why         |
-| `?`                             | Show and search the shortcuts          |
+| Key                             | Action                                            |
+| ------------------------------- | ------------------------------------------------- |
+| `j` / `k`                       | Next and previous post                            |
+| `Space` / `Shift Space`         | Page down or up                                   |
+| `Enter`                         | Open the selected post                            |
+| `o`                             | Open the selected post in the browser             |
+| `v`                             | Open the selected post's media                    |
+| `l`                             | Like or unlike the selected post                  |
+| `r`                             | Reply to the selected post                        |
+| `Shift R`                       | Repost or undo the repost                         |
+| `b`                             | Bookmark or remove the bookmark                   |
+| `x` / `m`                       | Hide the selected post or mute its author locally |
+| `.` / `g g`                     | Go to the top of the current feed                 |
+| `Shift G`                       | Go to the end and load more                       |
+| `u`                             | Go to the newest posts on Home                    |
+| `/`                             | Search                                            |
+| `Command K` / `Command Shift P` | Open the command palette                          |
+| `<` / `>` or `p` / `n`          | Previous and next tab                             |
+| `1` to `6`                      | Go to Home, Search, Notifications, ...            |
+| `g h` / `g s` / `g n`           | Go to Home, Search or Notifications               |
+| `g b` / `g l` / `g p`           | Go to Bookmarks, Lists or Profile                 |
+| `Command [` or Esc              | Go back; Esc also clears selection                |
+| `[` / `]`                       | Collapse the sidebar, show the context            |
+| `Command ,`                     | Open the settings                                 |
+| `t`                             | Switch between light and dark                     |
+| `f`                             | Show what was filtered and why                    |
+| `?`                             | Show and search the shortcuts                     |
 
-Ads, engagement bait and a short word list are filtered before they reach the screen. Plugins
-can add their own words; see [plugins.md](plugins.md).
+Ads, engagement bait, a short word list, hidden posts and muted authors are filtered before they
+reach the screen. Hidden posts and muted authors can be restored from the filtered panel and remain
+saved across launches. The Quiet plugin provides their shortcuts and can be disabled. Plugins can
+add their own words; see [plugins.md](plugins.md).
 
 ## Requirements
 

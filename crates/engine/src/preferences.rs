@@ -44,12 +44,33 @@ impl PreferencesFile {
         self.update(|preferences| preferences.layout = layout)
     }
 
+    pub fn set_hidden(&mut self, identifier: String, is_hidden: bool) -> io::Result<()> {
+        self.update(|preferences| change(&mut preferences.hidden_posts, identifier, is_hidden))
+    }
+
+    pub fn set_muted(&mut self, handle: String, is_muted: bool) -> io::Result<()> {
+        self.update(|preferences| {
+            change(
+                &mut preferences.muted_handles,
+                handle.to_lowercase(),
+                is_muted,
+            )
+        })
+    }
+
     fn update(&mut self, change: impl FnOnce(&mut Preferences)) -> io::Result<()> {
         let mut next = self.preferences.clone();
         change(&mut next);
         write(&self.path, &next)?;
         self.preferences = next;
         Ok(())
+    }
+}
+
+fn change(items: &mut Vec<String>, value: String, is_present: bool) {
+    items.retain(|item| item != &value);
+    if is_present {
+        items.push(value);
     }
 }
 
@@ -192,6 +213,34 @@ mod tests {
                 .disabled_plugins
                 .is_empty()
         );
+    }
+
+    #[test]
+    fn quiet_preferences_survive_reopening_and_can_be_undone() {
+        let location = folder("quiet");
+        let mut file = PreferencesFile::open(location.clone());
+        file.set_hidden("post".into(), true).expect("hidden");
+        file.set_muted("Reader".into(), true).expect("muted");
+        let mut reopened = PreferencesFile::open(location.clone());
+        assert_eq!(reopened.current().hidden_posts, vec!["post"]);
+        assert_eq!(reopened.current().muted_handles, vec!["reader"]);
+        reopened.set_hidden("post".into(), false).expect("restored");
+        reopened.set_muted("READER".into(), false).expect("unmuted");
+        let reopened = PreferencesFile::open(location);
+        assert!(reopened.current().hidden_posts.is_empty());
+        assert!(reopened.current().muted_handles.is_empty());
+    }
+
+    #[test]
+    fn older_preferences_have_no_hidden_posts_or_muted_handles() {
+        let location = folder("older-quiet");
+        fs::create_dir_all(&location).expect("the folder is created");
+        fs::write(location.join("preferences.json"), r#"{ "theme": "light" }"#)
+            .expect("the file is written");
+        let file = PreferencesFile::open(location);
+        assert_eq!(file.current().theme, "light");
+        assert!(file.current().hidden_posts.is_empty());
+        assert!(file.current().muted_handles.is_empty());
     }
 
     #[test]

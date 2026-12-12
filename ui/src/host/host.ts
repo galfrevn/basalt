@@ -79,6 +79,7 @@ export interface ApplicationHost {
     subscribe(listener: Listener<Route>): Disposable;
   };
   readonly layout: Context["layout"];
+  readonly filter: Pick<Context["filter"], "setHidden" | "setMuted">;
   readonly appearance: {
     setAccent(accent: string): Promise<void>;
     setFont(font: string): Promise<void>;
@@ -111,6 +112,8 @@ const initial: Snapshot = {
     font: "system",
     textSize: "medium",
     disabledPlugins: [],
+    hiddenPosts: [],
+    mutedHandles: [],
     layout: {
       isSidebarCollapsed: false,
       width: "comfortable",
@@ -265,6 +268,12 @@ export function createHost(transport: Transport, report: Report = () => {}): App
 
   const host: ApplicationHost = {
     transport,
+    filter: {
+      setHidden: (post, isHidden) =>
+        attempt(() => transport.setHidden(post, isHidden), "The filter could not be updated."),
+      setMuted: (handle, isMuted) =>
+        attempt(() => transport.setMuted(handle, isMuted), "The filter could not be updated."),
+    },
     failure,
     pendingKeys,
     get snapshot() {

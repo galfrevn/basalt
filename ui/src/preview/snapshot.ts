@@ -1273,6 +1273,8 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
       font: "system",
       textSize: "medium",
       disabledPlugins: [],
+      hiddenPosts: [],
+      mutedHandles: [],
       layout: {
         isSidebarCollapsed: false,
         width: "comfortable",

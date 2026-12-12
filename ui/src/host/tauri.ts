@@ -21,4 +21,6 @@ export const tauri: Transport = {
   setDisabledPlugins: (disabledPlugins) => invoke("set_disabled_plugins", { disabledPlugins }),
   setLayout: (layout) => invoke("set_layout", { layout }),
   setWords: (source, words) => invoke("set_words", { source, words }),
+  setHidden: (identifier, isHidden) => invoke("set_hidden", { identifier, isHidden }),
+  setMuted: (handle, isMuted) => invoke("set_muted", { handle, isMuted }),
 };

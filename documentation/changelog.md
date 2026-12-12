@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- hide selected posts and mute authors locally, with undo in the filtered panel
 - page through the reading column with space and shift space, or reach the end with shift g
 - two-key destination shortcuts show a waiting hint and the shortcuts sheet can be searched
 - use `g g` for the feed top, `u` for new home posts, `n` and `p` for tabs, and escape to clear selection

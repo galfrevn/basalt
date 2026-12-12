@@ -94,6 +94,43 @@ function withPosts(feed: Feed, change: (post: Post) => Post): Feed {
   return { ...feed, entries: changedPosts(feed.entries, change) };
 }
 
+function quieted(feed: Feed, preferences: Snapshot["preferences"]): Feed {
+  const retained = feed.filtered.filter(
+    ({ reason }) => reason.kind !== "hidden" && reason.kind !== "muted",
+  );
+  const candidates = [
+    ...feed.entries,
+    ...feed.filtered
+      .filter(({ reason }) => reason.kind === "hidden" || reason.kind === "muted")
+      .map(({ entry }) => entry),
+  ];
+  const entries: Entry[] = [];
+  const filtered = [...retained];
+  const seen = new Set(retained.map(({ entry }) => entry.identifier));
+  for (const entry of candidates) {
+    if (seen.has(entry.identifier)) continue;
+    seen.add(entry.identifier);
+    if (entry.kind === "post" && preferences.hiddenPosts.includes(entry.post.identifier))
+      filtered.push({ entry, reason: { kind: "hidden" } });
+    else if (
+      entry.kind === "post" &&
+      preferences.mutedHandles.includes(entry.post.author.handle.toLowerCase())
+    )
+      filtered.push({ entry, reason: { kind: "muted" } });
+    else entries.push(entry);
+  }
+  const isUnchanged =
+    entries.length === feed.entries.length &&
+    entries.every((entry, index) => entry === feed.entries[index]) &&
+    filtered.length === feed.filtered.length &&
+    filtered.every(
+      (item, index) =>
+        item.entry === feed.filtered[index]?.entry &&
+        item.reason.kind === feed.filtered[index]?.reason.kind,
+    );
+  return isUnchanged ? feed : { ...feed, entries, filtered };
+}
+
 function withReply(feed: Feed, parent: PostIdentifier, reply: Entry): Feed {
   const position = feed.entries.findIndex(
     (entry) => entry.kind === "post" && entry.post.identifier === parent,
@@ -120,7 +157,7 @@ export function createPreview(session: Session = "signedIn"): Transport {
   const replay = (entries: readonly Entry[]): Entry[] =>
     history.reduce((changed, touch) => changedPosts(changed, touch), [...entries]);
   const update = (next: Snapshot) => {
-    current = next;
+    current = { ...next, feed: quieted(next.feed, next.preferences) };
     feeds.set(surfaceKey(current.surface), current.feed);
     listeners.forEach((listener) => listener(current));
   };
@@ -155,7 +192,7 @@ export function createPreview(session: Session = "signedIn"): Transport {
     return current.surface.kind === "post" ? withReply(counted, parent, reply) : counted;
   };
   const settle = (surface: Snapshot["surface"], feed: Feed) => {
-    feeds.set(surfaceKey(surface), feed);
+    feeds.set(surfaceKey(surface), quieted(feed, current.preferences));
     if (isSameSurface(current.surface, surface)) update({ ...current, feed });
   };
   return {
@@ -260,5 +297,20 @@ export function createPreview(session: Session = "signedIn"): Transport {
     setLayout: async (layout) =>
       update({ ...current, preferences: { ...current.preferences, layout } }),
     setWords: async () => {},
+    setHidden: async (identifier, isHidden) => {
+      const hiddenPosts = current.preferences.hiddenPosts.filter((item) => item !== identifier);
+      if (isHidden) hiddenPosts.push(identifier);
+      const preferences = { ...current.preferences, hiddenPosts };
+      for (const [key, feed] of feeds) feeds.set(key, quieted(feed, preferences));
+      update({ ...current, preferences });
+    },
+    setMuted: async (handle, isMuted) => {
+      handle = handle.toLowerCase();
+      const mutedHandles = current.preferences.mutedHandles.filter((item) => item !== handle);
+      if (isMuted) mutedHandles.push(handle);
+      const preferences = { ...current.preferences, mutedHandles };
+      for (const [key, feed] of feeds) feeds.set(key, quieted(feed, preferences));
+      update({ ...current, preferences });
+    },
   };
 }

@@ -79,6 +79,12 @@ export function createScope(plugin: Plugin, services: Services): Scope {
       },
     },
     filter: {
+      setHidden: async (post, isHidden) => {
+        if (!isStopped) await host.filter.setHidden(post, isHidden);
+      },
+      setMuted: async (handle, isMuted) => {
+        if (!isStopped) await host.filter.setMuted(handle, isMuted);
+      },
       contribute(words) {
         if (isStopped) return inactive();
         const contribution = [...words];

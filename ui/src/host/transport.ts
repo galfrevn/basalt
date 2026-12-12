@@ -17,4 +17,6 @@ export interface Transport {
   setDisabledPlugins(disabledPlugins: readonly string[]): Promise<void>;
   setLayout(layout: Layout): Promise<void>;
   setWords(source: string, words: readonly string[]): Promise<void>;
+  setHidden(post: PostIdentifier, isHidden: boolean): Promise<void>;
+  setMuted(handle: string, isMuted: boolean): Promise<void>;
 }
