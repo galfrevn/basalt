@@ -110,6 +110,7 @@ const initial: Snapshot = {
     font: "system",
     textSize: "medium",
     disabledPlugins: [],
+    isBridgeEnabled: false,
     layout: {
       isSidebarCollapsed: false,
       width: "comfortable",

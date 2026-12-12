@@ -40,6 +40,10 @@ impl PreferencesFile {
         self.update(|preferences| preferences.disabled_plugins = disabled_plugins)
     }
 
+    pub fn set_bridge_enabled(&mut self, is_enabled: bool) -> io::Result<()> {
+        self.update(|preferences| preferences.is_bridge_enabled = is_enabled)
+    }
+
     pub fn set_layout(&mut self, layout: Layout) -> io::Result<()> {
         self.update(|preferences| preferences.layout = layout)
     }
@@ -192,6 +196,17 @@ mod tests {
                 .disabled_plugins
                 .is_empty()
         );
+    }
+
+    #[test]
+    fn the_bridge_is_off_for_older_files_and_its_choice_survives_reopening() {
+        let location = folder("bridge");
+        fs::create_dir_all(&location).unwrap();
+        fs::write(location.join("preferences.json"), r#"{"theme":"light"}"#).unwrap();
+        let mut file = PreferencesFile::open(location.clone());
+        assert!(!file.current().is_bridge_enabled);
+        file.set_bridge_enabled(true).unwrap();
+        assert!(PreferencesFile::open(location).current().is_bridge_enabled);
     }
 
     #[test]
