@@ -150,8 +150,11 @@ pub fn capture(address: String, body: String, engine: State<'_, Arc<Core>>) {
 mod tests {
     use super::*;
 
+    type ExportCommand =
+        fn(Vec<PostIdentifier>, ExportFormat, State<'_, Arc<Core>>) -> Result<String, String>;
+
     #[test]
-    fn every_engine_command_accepts_the_managed_core() {
+    fn every_command_accepts_its_managed_state() {
         let _: fn(State<'_, Arc<Core>>) -> Snapshot = snapshot;
         let _: fn(State<'_, Arc<Core>>) -> Outcome = sign_in;
         let _: fn(State<'_, Arc<Core>>) -> Outcome = cancel_sign_in;
@@ -159,16 +162,15 @@ mod tests {
         let _: fn(Surface, State<'_, Arc<Core>>) -> Outcome = open;
         let _: fn(Action, State<'_, Arc<Core>>) = act;
         let _: fn(PostIdentifier, State<'_, Arc<Core>>, AppHandle) -> Outcome = browse;
-        let _: fn(
-            Vec<PostIdentifier>,
-            ExportFormat,
-            State<'_, Arc<Core>>,
-        ) -> Result<String, String> = export;
+        let _: ExportCommand = export;
         let _: fn(String, State<'_, Arc<Core>>) -> Outcome = set_theme;
         let _: fn(String, State<'_, Arc<Core>>) -> Outcome = set_accent;
         let _: fn(String, State<'_, Arc<Core>>) -> Outcome = set_font;
         let _: fn(String, State<'_, Arc<Core>>) -> Outcome = set_text_size;
         let _: fn(Vec<String>, State<'_, Arc<Core>>) -> Outcome = set_disabled_plugins;
+        let _: fn(State<'_, Mutex<Bridge>>) -> Option<BridgeStatus> = bridge_status;
+        let _: fn(bool, State<'_, Mutex<Bridge>>) -> Outcome = set_bridge_enabled;
+        let _: fn(State<'_, Mutex<Bridge>>) -> Outcome = regenerate_bridge_token;
         let _: fn(Layout, State<'_, Arc<Core>>) -> Outcome = set_layout;
         let _: fn(String, Vec<String>, State<'_, Arc<Core>>) = set_words;
         let _: fn(String, bool, State<'_, Arc<Core>>) -> Outcome = set_hidden;
