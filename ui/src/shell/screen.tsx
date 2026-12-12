@@ -2,7 +2,11 @@ import { ArrowLeft } from "lucide-react";
 import { useEffect, useMemo, useRef, type ReactNode, type UIEvent } from "react";
 import { ScrollArea } from "@/components/arc/scroll-area/scroll-area";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
-import { ScrollerContext } from "@/components/feed/scroller";
+import {
+  ScrollDirectionContext,
+  ScrollerContext,
+  StickyHeaderContext,
+} from "@/components/feed/scroller";
 import { useHost, useLayout, useRouteValue } from "@/host/context";
 import { iconSize, stroke } from "@/styles/icons";
 
@@ -44,20 +48,16 @@ export function Screen({
   const hasBack = useRouteValue((route) => route.stack.length > 0);
   const { isFocusMode } = useLayout();
   const viewport = useRef<HTMLDivElement>(null);
-  const header = useRef<HTMLElement>(null);
+  const stickyHeader = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (isFocusMode) header.current?.removeAttribute("data-hidden");
+    if (isFocusMode) stickyHeader.current?.removeAttribute("data-hidden");
   }, [isFocusMode]);
-  const scroller = useMemo(
-    () => ({
-      viewport,
-      ...(isFocusMode
-        ? {
-            onDirectionChange: (isDescending: boolean) =>
-              header.current?.toggleAttribute("data-hidden", isDescending),
-          }
-        : {}),
-    }),
+  const onDirectionChange = useMemo(
+    () =>
+      isFocusMode
+        ? (isDescending: boolean) =>
+            void stickyHeader.current?.toggleAttribute("data-hidden", isDescending)
+        : null,
     [isFocusMode],
   );
   return (
@@ -74,7 +74,7 @@ export function Screen({
       </div>
       <div className="mx-auto flex min-h-full w-full max-w-column flex-col border-x border-border bg-background">
         <header
-          ref={header}
+          ref={stickyHeader}
           className="focus-header sticky top-0 z-20 shrink-0 border-b border-border bg-background"
         >
           <div
@@ -92,7 +92,11 @@ export function Screen({
         <div className="pointer-events-none sticky top-0 z-30 flex h-0 items-start justify-center px-space-4">
           {notice}
         </div>
-        <ScrollerContext value={scroller}>{children}</ScrollerContext>
+        <ScrollerContext value={viewport}>
+          <StickyHeaderContext value={stickyHeader}>
+            <ScrollDirectionContext value={onDirectionChange}>{children}</ScrollDirectionContext>
+          </StickyHeaderContext>
+        </ScrollerContext>
       </div>
     </ScrollArea>
   );

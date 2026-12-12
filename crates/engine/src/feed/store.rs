@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use basalt_model::{Cursor, Entry, EntryIdentifier, Page, PostIdentifier};
 
@@ -6,7 +6,9 @@ use basalt_model::{Cursor, Entry, EntryIdentifier, Page, PostIdentifier};
 pub struct Store {
     entries: Vec<Entry>,
     focal_position: Option<usize>,
-    known: HashSet<EntryIdentifier>,
+    ranks: HashMap<EntryIdentifier, i64>,
+    first_rank: i64,
+    next_rank: i64,
     top: Option<Cursor>,
     bottom: Option<Cursor>,
 }
@@ -28,8 +30,11 @@ impl Store {
         let arrival = self.arrival(page);
         match arrival {
             Arrival::Replace => {
-                self.known.clear();
+                self.ranks.clear();
                 self.entries = self.fresh(page);
+                self.first_rank = 0;
+                self.next_rank = self.entries.len() as i64;
+                self.assign_ranks(0..self.entries.len(), 0);
                 self.focal_position = page.focal_position.map(|position| {
                     page.entries[..position.min(page.entries.len())]
                         .iter()
@@ -42,7 +47,11 @@ impl Store {
             }
             Arrival::Append => {
                 let fresh = self.fresh(page);
+                let start = self.entries.len();
                 self.entries.extend(fresh);
+                let first = self.next_rank;
+                self.next_rank += (self.entries.len() - start) as i64;
+                self.assign_ranks(start..self.entries.len(), first);
                 if page.bottom.is_some() {
                     self.bottom = page.bottom.clone();
                 }
@@ -57,7 +66,10 @@ impl Store {
                 {
                     *focal_position += fresh.len();
                 }
+                let count = fresh.len();
                 self.entries.splice(position..position, fresh);
+                self.first_rank -= (position + count) as i64;
+                self.assign_ranks(0..position + count, self.first_rank);
                 if page.top.is_some() {
                     self.top = page.top.clone();
                 }
@@ -65,6 +77,10 @@ impl Store {
             Arrival::Ignored => {}
         }
         arrival
+    }
+
+    pub fn rank(&self, identifier: &EntryIdentifier) -> Option<i64> {
+        self.ranks.get(identifier).copied()
     }
 
     pub fn entries(&self) -> &[Entry] {
@@ -85,9 +101,15 @@ impl Store {
         ) else {
             return false;
         };
-        if !self.known.insert(entry.identifier().clone()) {
+        if self.ranks.contains_key(entry.identifier()) {
             return false;
         }
+        let rank = self
+            .ranks
+            .get(self.entries[position].identifier())
+            .copied()
+            .unwrap_or(self.next_rank);
+        self.ranks.insert(entry.identifier().clone(), rank);
         self.entries.insert(position + 1, entry);
         if let Some(focal_position) = &mut self.focal_position
             && position < *focal_position
@@ -107,12 +129,22 @@ impl Store {
         }
     }
 
-    fn fresh(&mut self, page: &Page) -> Vec<Entry> {
+    fn fresh(&self, page: &Page) -> Vec<Entry> {
+        let mut unique = HashSet::new();
         page.entries
             .iter()
-            .filter(|entry| self.known.insert(entry.identifier().clone()))
+            .filter(|entry| {
+                !self.ranks.contains_key(entry.identifier())
+                    && unique.insert(entry.identifier().clone())
+            })
             .cloned()
             .collect()
+    }
+
+    fn assign_ranks(&mut self, positions: std::ops::Range<usize>, first: i64) {
+        for (rank, entry) in (first..).zip(&self.entries[positions]) {
+            self.ranks.insert(entry.identifier().clone(), rank);
+        }
     }
 }
 
@@ -326,6 +358,46 @@ pub(crate) mod tests {
         store.receive(&first);
         store.receive(&make_page(&["newer"], Some("top"), None, None));
         assert_eq!(identifiers(&store), ["pinned", "newer", "older"]);
+    }
+
+    #[test]
+    fn ranks_follow_the_shown_order_after_every_kind_of_arrival() {
+        let mut pinned = make_entry("pinned");
+        if let Entry::Post(post) = &mut pinned {
+            post.is_pinned = true;
+        }
+        let mut first = make_page(&["middle"], None, Some("top"), Some("bottom"));
+        first.entries.insert(0, pinned);
+        let mut store = Store::new();
+        store.receive(&first);
+        store.receive(&make_page(
+            &["newer", "new"],
+            Some("top"),
+            Some("top-2"),
+            None,
+        ));
+        store.receive(&make_page(&["newest"], Some("top-2"), None, None));
+        store.receive(&make_page(&["older"], Some("bottom"), None, None));
+        let mut ranked: Vec<_> = store
+            .entries()
+            .iter()
+            .map(|entry| {
+                (
+                    store.rank(entry.identifier()).unwrap(),
+                    entry.identifier().0.as_str(),
+                )
+            })
+            .collect();
+        ranked.sort();
+        let order: Vec<_> = ranked
+            .into_iter()
+            .map(|(_, identifier)| identifier)
+            .collect();
+        assert_eq!(order, identifiers(&store));
+        assert_eq!(
+            order,
+            ["pinned", "newest", "newer", "new", "middle", "older"]
+        );
     }
 
     #[test]

@@ -3,7 +3,9 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use basalt_model::{Action, Layout, Location, PostIdentifier, Session, Site, Snapshot, Surface};
+use basalt_model::{
+    Action, Layout, Location, Position, PostIdentifier, Session, Site, Snapshot, Surface,
+};
 use tauri::utils::config::BackgroundThrottlingPolicy;
 use tauri::webview::WebviewBuilder;
 use tauri::{AppHandle, Emitter, LogicalSize, Manager, Runtime, Url, Webview, WebviewUrl, Window};
@@ -11,6 +13,7 @@ use tauri::{AppHandle, Emitter, LogicalSize, Manager, Runtime, Url, Webview, Web
 use crate::action::Step;
 use crate::error::EngineError;
 use crate::placement::Placement;
+use crate::position::Deadline;
 use crate::pursuit::{self, Pursuit};
 use crate::refresh::{self, Refresh};
 use crate::state::State;
@@ -44,6 +47,7 @@ struct Shared<S: Site, R: Runtime> {
     state: Mutex<State>,
     window: OnceLock<Window<R>>,
     webview: OnceLock<Webview<R>>,
+    position_deadline: Mutex<Deadline>,
 }
 
 pub struct Engine<S: Site, R: Runtime = tauri::Wry> {
@@ -59,6 +63,7 @@ impl<S: Site, R: Runtime> Engine<S, R> {
                 state: Mutex::new(State::new(storage)),
                 window: OnceLock::new(),
                 webview: OnceLock::new(),
+                position_deadline: Mutex::new(Deadline::default()),
             }),
         }
     }
@@ -252,14 +257,47 @@ impl<S: Site, R: Runtime> Engine<S, R> {
     }
 
     pub fn set_layout(&self, layout: Layout) -> Result<(), EngineError> {
-        Ok(self
+        Ok(self.shared.update(|state| state.set_layout(layout))?)
+    }
+
+    pub fn remember_position(&self, surface: Surface, positions: Vec<Position>) {
+        let mut deadline = self
             .shared
-            .update(|state| state.preferences.set_layout(layout))?)
+            .position_deadline
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let mut state = self.shared.state();
+        let Some(is_seen_changed) = state.remember_position(&surface, positions) else {
+            return;
+        };
+        if is_seen_changed {
+            self.shared.emit(&state);
+        }
+        drop(state);
+        let is_new = deadline.schedule(Instant::now());
+        drop(deadline);
+        if is_new {
+            let shared = Arc::downgrade(&self.shared);
+            thread::spawn(move || save_position(shared));
+        }
+    }
+
+    pub fn acknowledge_restore(&self, surface: Surface) {
+        self.shared
+            .update(|state| state.acknowledge_restore(&surface));
+    }
+
+    pub fn flush_positions(&self) -> Result<(), EngineError> {
+        let mut deadline = self
+            .shared
+            .position_deadline
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        Ok(deadline.flush(|| self.shared.state().preferences.save_positions())?)
     }
 
     pub fn set_words(&self, source: String, words: Vec<String>) {
-        self.shared
-            .update(|state| state.rules.set_words(source, words));
+        self.shared.update(|state| state.set_words(source, words));
     }
 
     pub fn set_hidden(&self, identifier: String, is_hidden: bool) -> Result<(), EngineError> {
@@ -276,6 +314,31 @@ impl<S: Site, R: Runtime> Engine<S, R> {
 
     pub fn resize(&self) -> Result<(), EngineError> {
         self.shared.place()
+    }
+}
+
+fn save_position<S: Site, R: Runtime>(shared: Weak<Shared<S, R>>) {
+    loop {
+        let Some(shared) = shared.upgrade() else {
+            return;
+        };
+        let mut deadline = shared
+            .position_deadline
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let Some(remaining) = deadline.remaining(Instant::now()) else {
+            return;
+        };
+        if remaining.is_zero() {
+            if shared.state().preferences.save_positions().is_err() {
+                log::warn!("reading position not saved");
+            }
+            deadline.clear();
+            return;
+        }
+        drop(deadline);
+        drop(shared);
+        thread::sleep(remaining);
     }
 }
 

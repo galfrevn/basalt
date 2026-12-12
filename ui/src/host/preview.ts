@@ -6,6 +6,7 @@ import {
   type Feed,
   type Post,
   type PostIdentifier,
+  type Position,
   type Session,
   type Snapshot,
   type Surface,
@@ -108,8 +109,80 @@ function wait(duration: number): Promise<void> {
   return new Promise<void>((resolve) => setTimeout(resolve, duration));
 }
 
-export function createPreview(session: Session = "signedIn"): Transport {
+function isPosition(value: unknown): value is Position {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "identifier" in value &&
+    "offset" in value &&
+    typeof value.identifier === "string" &&
+    typeof value.offset === "number"
+  );
+}
+
+export function createPreview(
+  session: Session = "signedIn",
+  storage?: Pick<Storage, "getItem" | "setItem">,
+): Transport {
+  storage ??= typeof window === "undefined" ? undefined : window.localStorage;
+  const loadReading = (tab: string): { positions: Position[]; seen: string | null } => {
+    try {
+      const saved: unknown = JSON.parse(storage?.getItem(`basalt-reading-${tab}`) ?? "null");
+      if (typeof saved !== "object" || saved === null) return { positions: [], seen: null };
+      return {
+        positions:
+          "positions" in saved && Array.isArray(saved.positions)
+            ? saved.positions.filter(isPosition)
+            : [],
+        seen: "seen" in saved && typeof saved.seen === "string" ? saved.seen : null,
+      };
+    } catch {
+      return { positions: [], seen: null };
+    }
+  };
+  const readings = { forYou: loadReading("forYou"), following: loadReading("following") };
+  const saveReading = (tab: "forYou" | "following") => {
+    try {
+      storage?.setItem(`basalt-reading-${tab}`, JSON.stringify(readings[tab]));
+    } catch {}
+  };
+  const candidates = {
+    forYou: readings.forYou.positions,
+    following: readings.following.positions,
+  };
+  const requests: Record<"forYou" | "following", Position | null> = {
+    forYou: null,
+    following: null,
+  };
+  const marker = (surface: Surface, feed: Feed) => {
+    if (surface.kind !== "home") return null;
+    const index = feed.entries.findIndex(
+      (entry) => entry.identifier === readings[surface.tab].seen,
+    );
+    return index > 0 && feed.entries.slice(0, index).some((entry) => entry.kind === "post")
+      ? (feed.entries[index]?.identifier ?? null)
+      : null;
+  };
   let current = { ...sampleSnapshot(), session };
+  try {
+    if (storage?.getItem("basalt-remember-position") === "false") {
+      current.preferences.layout.isReadingPositionRemembered = false;
+    }
+  } catch {}
+  const restore = (surface: Surface, feed: Feed): Position | null => {
+    if (surface.kind !== "home") return null;
+    if (requests[surface.tab]) return requests[surface.tab];
+    const saved = candidates[surface.tab];
+    candidates[surface.tab] = [];
+    if (!current.preferences.layout.isReadingPositionRemembered) return null;
+    requests[surface.tab] =
+      saved.find((position) =>
+        feed.entries.some((entry) => entry.identifier === position.identifier),
+      ) ?? null;
+    return requests[surface.tab];
+  };
+  current.restorePosition = restore(current.surface, current.feed);
+  current.leftOff = marker(current.surface, current.feed);
   const feeds = new Map<string, Feed>([[surfaceKey(current.surface), current.feed]]);
   const simulatedHidden = new Map<string, { entry: Entry; position: number; surface: string }>();
   const pages = new Map<string, number>();
@@ -135,6 +208,7 @@ export function createPreview(session: Session = "signedIn"): Transport {
         : [];
     current = {
       ...next,
+      leftOff: marker(next.surface, next.feed),
       thread:
         thread.length === identifiers.length &&
         thread.every((post, position) => post.identifier === identifiers[position])
@@ -176,7 +250,13 @@ export function createPreview(session: Session = "signedIn"): Transport {
   };
   const settle = (surface: Snapshot["surface"], feed: Feed) => {
     feeds.set(surfaceKey(surface), feed);
-    if (isSameSurface(current.surface, surface)) update({ ...current, feed });
+    if (isSameSurface(current.surface, surface))
+      update({
+        ...current,
+        feed,
+        restorePosition:
+          current.feed.status === "loading" ? restore(surface, feed) : current.restorePosition,
+      });
   };
   return {
     snapshot: async () => current,
@@ -196,6 +276,11 @@ export function createPreview(session: Session = "signedIn"): Transport {
       update({
         ...current,
         surface,
+        restorePosition: isSameSurface(current.surface, surface)
+          ? current.restorePosition
+          : cached
+            ? restore(surface, cached)
+            : null,
         header: sampleHeader(surface),
         feed: cached ?? { status: "loading", entries: [], filtered: [] },
       });
@@ -262,7 +347,35 @@ export function createPreview(session: Session = "signedIn"): Transport {
       if (entry?.kind === "post" && typeof window !== "undefined")
         window.open(entry.post.permalink, "_blank", "noopener,noreferrer");
     },
-    export: async () => "Preview output",
+    export: async (identifiers, format) => {
+      if (format !== "json") return "Preview output";
+      const posts = identifiers.map((identifier) => {
+        const entry = [
+          ...current.feed.entries,
+          ...current.feed.filtered.map((item) => item.entry),
+        ].find((item) => item.kind === "post" && item.post.identifier === identifier);
+        if (!entry || entry.kind !== "post") throw new Error("Post unavailable");
+        const post = entry.post;
+        return {
+          identifier: post.identifier,
+          author: { name: post.author.name, handle: post.author.handle },
+          text: post.text
+            .map((fragment) => {
+              if (fragment.kind === "link") return fragment.label;
+              if (fragment.kind === "mention") return `@${fragment.handle.replace(/^@+/, "")}`;
+              if (fragment.kind === "tag") return `#${fragment.label.replace(/^#+/, "")}`;
+              return fragment.text;
+            })
+            .join(""),
+          createdAt: post.createdAt,
+          counts: post.counts,
+          mediaUrls: post.media.map((media) => media.source),
+          links: post.text.flatMap((fragment) => ("target" in fragment ? [fragment.target] : [])),
+          quotedIdentifier: post.quote?.identifier ?? null,
+        };
+      });
+      return JSON.stringify(posts.length === 1 ? posts[0] : posts, null, 2);
+    },
     exportThread: async () => "Preview output",
     openLink: async (address) => {
       window.open(address, "_blank", "noopener,noreferrer");
@@ -289,8 +402,45 @@ export function createPreview(session: Session = "signedIn"): Transport {
     regenerateBridgeToken: async () => {
       bridgeToken += 1;
     },
-    setLayout: async (layout) =>
-      update({ ...current, preferences: { ...current.preferences, layout } }),
+    setLayout: async (layout) => {
+      if (!layout.isReadingPositionRemembered) {
+        candidates.forYou = [];
+        candidates.following = [];
+        requests.forYou = null;
+        requests.following = null;
+      }
+      try {
+        storage?.setItem("basalt-remember-position", String(layout.isReadingPositionRemembered));
+      } catch {}
+      update({
+        ...current,
+        preferences: { ...current.preferences, layout },
+        restorePosition: layout.isReadingPositionRemembered ? current.restorePosition : null,
+      });
+    },
+    rememberPosition: async (surface, positions) => {
+      if (surface.kind !== "home") return;
+      const feed = feeds.get(surfaceKey(surface));
+      const anchor = positions[0];
+      if (!feed || !anchor) return;
+      const index = feed.entries.findIndex((entry) => entry.identifier === anchor.identifier);
+      if (index < 0) return;
+      const reading = readings[surface.tab];
+      const previous = feed.entries.findIndex((entry) => entry.identifier === reading.seen);
+      const isSeenChanged = previous < 0 || index < previous;
+      if (isSeenChanged) reading.seen = anchor.identifier;
+      if (current.preferences.layout.isReadingPositionRemembered)
+        reading.positions = positions.slice(0, 3);
+      saveReading(surface.tab);
+      if (isSeenChanged && isSameSurface(current.surface, surface)) update(current);
+    },
+    acknowledgeRestore: async (surface) => {
+      if (surface.kind === "home") {
+        requests[surface.tab] = null;
+        candidates[surface.tab] = [];
+      }
+      if (isSameSurface(current.surface, surface)) update({ ...current, restorePosition: null });
+    },
     setWords: async () => {},
     setHidden: async (identifier, isHidden) => {
       const hiddenPosts = current.preferences.hiddenPosts.filter((item) => item !== identifier);

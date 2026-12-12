@@ -4,6 +4,86 @@ import type { Snapshot } from "@basalt/sdk";
 import { createHost } from "./host";
 import { createPreview } from "./preview";
 
+test("preview retains a pending restore across tab switches until acknowledged", async () => {
+  const values = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => void values.set(key, value),
+  };
+  const preview = createPreview("signedIn", storage);
+  const entry = (await preview.snapshot()).feed.entries[4];
+  if (!entry || entry.kind !== "post") throw new Error("missing post");
+  const position = { identifier: entry.identifier, offset: 22 };
+  await preview.rememberPosition({ kind: "home", tab: "forYou" }, [position]);
+  const reopened = createPreview("signedIn", storage);
+  expect((await reopened.snapshot()).restorePosition).toEqual(position);
+  await reopened.open({ kind: "home", tab: "following" });
+  await reopened.open({ kind: "home", tab: "forYou" });
+  expect((await reopened.snapshot()).restorePosition).toEqual(position);
+  await reopened.acknowledgeRestore({ kind: "home", tab: "forYou" });
+  await reopened.open({ kind: "home", tab: "following" });
+  await reopened.open({ kind: "home", tab: "forYou" });
+  expect((await reopened.snapshot()).restorePosition).toBeNull();
+});
+
+test("preview restores a saved home position after reopening", async () => {
+  const values = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      values.set(key, value);
+    },
+  } as Storage;
+  const first = createPreview("signedIn", storage);
+  const entry = (await first.snapshot()).feed.entries[4];
+  if (!entry || entry.kind !== "post") throw new Error("missing post");
+  await first.rememberPosition({ kind: "home", tab: "forYou" }, [
+    { identifier: entry.identifier, offset: 22 },
+  ]);
+  const reopened = createPreview("signedIn", storage);
+  expect((await reopened.snapshot()).restorePosition).toEqual({
+    identifier: entry.identifier,
+    offset: 22,
+  });
+  expect((await reopened.snapshot()).leftOff).toBe(entry.identifier);
+  await reopened.acknowledgeRestore({ kind: "home", tab: "forYou" });
+  expect((await reopened.snapshot()).restorePosition).toBeNull();
+});
+
+test("preview falls back to the next saved row when the first is missing", async () => {
+  const values = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => void values.set(key, value),
+  };
+  const preview = createPreview("signedIn", storage);
+  const entry = (await preview.snapshot()).feed.entries[4];
+  if (!entry) throw new Error("missing post");
+  const fallback = { identifier: entry.identifier, offset: -40 };
+  values.set(
+    "basalt-reading-forYou",
+    JSON.stringify({ positions: [{ identifier: "missing-row", offset: 12 }, fallback] }),
+  );
+  expect((await createPreview("signedIn", storage).snapshot()).restorePosition).toEqual(fallback);
+});
+
+test("preview keeps position restoration disabled after reopening", async () => {
+  const values = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      values.set(key, value);
+    },
+  } as Storage;
+  const preview = createPreview("signedIn", storage);
+  const layout = (await preview.snapshot()).preferences.layout;
+  await preview.setLayout({ ...layout, isReadingPositionRemembered: false });
+  expect(
+    (await createPreview("signedIn", storage).snapshot()).preferences.layout
+      .isReadingPositionRemembered,
+  ).toBe(false);
+});
+
 test("preview hiding and muting can be undone", async () => {
   const preview = createPreview();
   const before = await preview.snapshot();
@@ -59,12 +139,41 @@ test("preview exposes a five post author thread only on its conversation", async
   expect((await preview.snapshot()).thread).toBeNull();
 });
 
-test("preview exports a clearly marked sample instead of rendering posts", async () => {
+test("preview exports sample post data as json", async () => {
   const preview = createPreview();
   const entry = (await preview.snapshot()).feed.entries.find((item) => item.kind === "post");
   if (!entry || entry.kind !== "post") throw new Error("missing post");
-  expect(await preview.export([entry.post.identifier], "json")).toBe("Preview output");
+  expect(JSON.parse(await preview.export([entry.post.identifier], "json"))).toMatchObject({
+    identifier: entry.post.identifier,
+    author: { name: entry.post.author.name, handle: entry.post.author.handle },
+  });
   expect(await preview.export([entry.post.identifier], "markdown")).toBe("Preview output");
+});
+
+test("preview exports a selected post after it is filtered", async () => {
+  const preview = createPreview();
+  const entry = (await preview.snapshot()).feed.entries.find((item) => item.kind === "post");
+  if (!entry || entry.kind !== "post") throw new Error("Post unavailable");
+  await preview.setHidden(entry.post.identifier, true);
+  expect(JSON.parse(await preview.export([entry.post.identifier], "json"))).toMatchObject({
+    identifier: entry.post.identifier,
+  });
+});
+
+test("preview exports the current surface copy when a cached copy differs", async () => {
+  const preview = createPreview();
+  await preview.setHidden("just-now", true);
+  await preview.open({ kind: "post", identifier: "just-now" });
+  const before = postOf(await preview.snapshot(), "just-now");
+  await preview.act({ kind: "like", identifier: "just-now" });
+  const exported = JSON.parse(await preview.export(["just-now"], "json"));
+  expect(exported.counts.likes).toBe(before.counts.likes + 1);
+});
+
+test("preview does not export a post found only on another surface", async () => {
+  const preview = createPreview();
+  await preview.open({ kind: "lists" });
+  await expect(preview.export(["just-now"], "json")).rejects.toThrow("Post unavailable");
 });
 
 test("preview post routes use the requested timeline post as focal", () => {

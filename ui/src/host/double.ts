@@ -7,6 +7,8 @@ export const snapshot: Snapshot = {
   surface: { kind: "home", tab: "forYou" },
   header: null,
   viewer: null,
+  restorePosition: null,
+  leftOff: null,
   thread: null,
   preferences: {
     theme: "light",
@@ -16,12 +18,15 @@ export const snapshot: Snapshot = {
     disabledPlugins: [],
     hiddenPosts: [],
     mutedHandles: [],
+    forYouReading: { positions: [], seen: null },
+    followingReading: { positions: [], seen: null },
     layout: {
       isSidebarCollapsed: false,
       width: "comfortable",
       density: "comfortable",
       isContextOpen: false,
       isFocusMode: false,
+      isReadingPositionRemembered: true,
     },
   },
   feed: {
@@ -109,6 +114,8 @@ export function createTransport(): TransportDouble {
     setLayout: async (layout) => {
       layouts.push(layout);
     },
+    rememberPosition: async () => {},
+    acknowledgeRestore: async () => {},
     setWords: async (source, list) => {
       if (list.length === 0) words.delete(source);
       else words.set(source, list);

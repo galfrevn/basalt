@@ -17,6 +17,8 @@ const COMMANDS: &[&str] = &[
     "set_bridge_enabled",
     "regenerate_bridge_token",
     "set_layout",
+    "remember_position",
+    "acknowledge_restore",
     "set_words",
     "set_hidden",
     "set_muted",

@@ -53,6 +53,20 @@ test("the focus command preserves the context panel preference", async () => {
   });
 });
 
+test("the reading position switch shows the saved layout preference", async () => {
+  const host = createHost(createPreview());
+  await host.start();
+  const render = () =>
+    renderToStaticMarkup(
+      <HostProvider host={host}>
+        <Choices />
+      </HostProvider>,
+    );
+  expect(render()).toMatch(/aria-checked="true"[^>]*aria-label="Remember reading position"/);
+  await host.layout.update({ isReadingPositionRemembered: false });
+  expect(render()).toMatch(/aria-checked="false"[^>]*aria-label="Remember reading position"/);
+});
+
 test("settings show appearance layout and plugin sections with required switches disabled", async () => {
   const host = createHost(createPreview());
   await host.start();

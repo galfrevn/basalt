@@ -1,7 +1,7 @@
 import { PanelRight } from "lucide-react";
 import { motion } from "motion/react";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
-import { useHost, useLayout } from "@/host/context";
+import { useHost, useInspector, useLayout } from "@/host/context";
 import { iconSize, stroke } from "@/styles/icons";
 import { Aside } from "./aside";
 import { useGlide } from "./glide";
@@ -24,7 +24,11 @@ function ContextToggle({ isOpen }: { isOpen: boolean }) {
           aria-label={label}
           aria-expanded={isOpen}
           aria-controls="context"
-          onClick={() => void host.layout.update({ isContextOpen: !isOpen })}
+          onClick={() => {
+            if (host.inspector.isOpen) host.inspector.close();
+            if (host.snapshot.preferences.layout.isContextOpen || !isOpen)
+              void host.layout.update({ isContextOpen: !isOpen });
+          }}
         >
           <PanelRight size={iconSize.small} strokeWidth={stroke.regular} aria-hidden="true" />
         </button>
@@ -35,7 +39,8 @@ function ContextToggle({ isOpen }: { isOpen: boolean }) {
 
 export function Frame() {
   const { isContextOpen, isFocusMode } = useLayout();
-  const isAsideOpen = isContextOpen && !isFocusMode;
+  const isInspecting = useInspector();
+  const isAsideOpen = (isContextOpen || isInspecting) && !isFocusMode;
   const { region, offset } = useGlide();
   return (
     <div className="relative flex h-full min-h-0">

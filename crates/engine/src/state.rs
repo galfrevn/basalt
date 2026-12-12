@@ -4,8 +4,8 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use basalt_model::{
-    Action, ActionKind, Capture, Confirmation, Entry, Feed, FeedStatus, Location, Page,
-    PostIdentifier, Session, Snapshot, Surface, Trend,
+    Action, ActionKind, Capture, Confirmation, Entry, Feed, FeedStatus, HomeTab, Location, Page,
+    Position, PostIdentifier, Session, Snapshot, Surface, Trend,
 };
 
 use crate::action::{Ledger, Step, apply, inverse, is_sendable};
@@ -13,6 +13,15 @@ use crate::feed::{Arrival, Cache};
 use crate::filter::Rules;
 use crate::preferences::PreferencesFile;
 use crate::session::Watch;
+
+const RESTORE_CANDIDATES: usize = 3;
+
+fn home_index(tab: HomeTab) -> usize {
+    match tab {
+        HomeTab::ForYou => 0,
+        HomeTab::Following => 1,
+    }
+}
 
 pub struct State {
     session: Session,
@@ -26,6 +35,8 @@ pub struct State {
     refresh_after: Option<Instant>,
     viewer: Option<String>,
     ledger: Ledger,
+    restore_candidates: [Vec<Position>; 2],
+    restore_requests: [Option<Position>; 2],
     pub rules: Rules,
     pub preferences: PreferencesFile,
 }
@@ -34,6 +45,8 @@ impl State {
     pub fn new(storage: PathBuf) -> Self {
         let preferences = PreferencesFile::open(storage);
         let mut rules = Rules::new();
+        let restore_candidates = [HomeTab::ForYou, HomeTab::Following]
+            .map(|tab| preferences.current().reading(tab).positions.clone());
         rules.set_hidden(preferences.current().hidden_posts.clone());
         rules.set_muted(preferences.current().muted_handles.clone());
         Self {
@@ -48,6 +61,8 @@ impl State {
             refresh_after: None,
             viewer: None,
             ledger: Ledger::default(),
+            restore_candidates,
+            restore_requests: [None, None],
             rules,
             preferences,
         }
@@ -57,6 +72,16 @@ impl State {
         self.preferences.set_hidden(identifier, is_hidden)?;
         self.rules
             .set_hidden(self.preferences.current().hidden_posts.clone());
+        self.prune_restores();
+        Ok(())
+    }
+
+    pub fn set_layout(&mut self, layout: basalt_model::Layout) -> std::io::Result<()> {
+        self.preferences.set_layout(layout)?;
+        if !layout.is_reading_position_remembered {
+            self.restore_candidates = [Vec::new(), Vec::new()];
+            self.restore_requests = [None, None];
+        }
         Ok(())
     }
 
@@ -64,7 +89,31 @@ impl State {
         self.preferences.set_muted(handle, is_muted)?;
         self.rules
             .set_muted(self.preferences.current().muted_handles.clone());
+        self.prune_restores();
         Ok(())
+    }
+
+    pub fn set_words(&mut self, source: String, words: Vec<String>) {
+        self.rules.set_words(source, words);
+        self.prune_restores();
+    }
+
+    fn prune_restores(&mut self) {
+        for tab in [HomeTab::ForYou, HomeTab::Following] {
+            let index = home_index(tab);
+            let Some(position) = &self.restore_requests[index] else {
+                continue;
+            };
+            let surface = Surface::Home { tab };
+            let is_present = self.feeds.get(&surface).is_some_and(|slot| {
+                slot.store.entries().iter().any(|entry| {
+                    entry.identifier() == &position.identifier && self.rules.apply(entry).is_none()
+                })
+            });
+            if !is_present {
+                self.restore_requests[index] = None;
+            }
+        }
     }
 
     pub fn session(&self) -> Session {
@@ -136,7 +185,29 @@ impl State {
         };
         let arrival = self
             .feeds
-            .receive(surface, &capture.page, capture.header.as_ref());
+            .receive(surface.clone(), &capture.page, capture.header.as_ref());
+        if let Surface::Home { tab } = surface
+            && arrival == Arrival::Replace
+            && !capture.page.is_placeholder
+        {
+            let index = home_index(tab);
+            let candidates = std::mem::take(&mut self.restore_candidates[index]);
+            let is_remembered = self
+                .preferences
+                .current()
+                .layout
+                .is_reading_position_remembered;
+            self.restore_requests[index] = if is_remembered {
+                candidates.into_iter().find(|position| {
+                    capture.page.entries.iter().any(|entry| {
+                        entry.identifier() == &position.identifier
+                            && self.rules.apply(entry).is_none()
+                    })
+                })
+            } else {
+                None
+            };
+        }
         for action in self.ledger.actions() {
             let (identifier, kind) = (action.identifier(), action.kind());
             self.feeds.each_post(|post| {
@@ -288,6 +359,19 @@ impl State {
                 None => entries.push(entry.clone()),
             }
         }
+        let seen = match current.surface {
+            Surface::Home { tab } => self.preferences.current().reading(tab).seen.as_ref(),
+            _ => None,
+        };
+        let left_off = seen.and_then(|seen| {
+            let index = entries
+                .iter()
+                .position(|entry| entry.identifier() == seen)?;
+            entries[..index]
+                .iter()
+                .any(|entry| matches!(entry, Entry::Post(_)))
+                .then(|| entries[index].identifier().clone())
+        });
         Snapshot {
             session: self.session,
             surface: current.surface.clone(),
@@ -303,7 +387,62 @@ impl State {
             trends: self.trends.clone(),
             pending: self.ledger.identifiers(),
             notice: self.ledger.notice().cloned(),
+            restore_position: match current.surface {
+                Surface::Home { tab }
+                    if self
+                        .preferences
+                        .current()
+                        .layout
+                        .is_reading_position_remembered =>
+                {
+                    self.restore_requests[home_index(tab)].clone()
+                }
+                _ => None,
+            },
+            left_off,
         }
+    }
+
+    pub fn acknowledge_restore(&mut self, surface: &Surface) {
+        if let Surface::Home { tab } = surface {
+            self.restore_candidates[home_index(*tab)].clear();
+            self.restore_requests[home_index(*tab)] = None;
+        }
+    }
+
+    pub fn remember_position(
+        &mut self,
+        surface: &Surface,
+        mut positions: Vec<Position>,
+    ) -> Option<bool> {
+        let Surface::Home { tab } = surface else {
+            return None;
+        };
+        let store = &self.feeds.get(surface)?.store;
+        let anchor = positions.first()?;
+        let rank = store.rank(&anchor.identifier)?;
+        let is_seen_changed = self
+            .preferences
+            .current()
+            .reading(*tab)
+            .seen
+            .as_ref()
+            .and_then(|seen| store.rank(seen))
+            .is_none_or(|seen| rank < seen);
+        if is_seen_changed {
+            self.preferences
+                .remember_seen(*tab, anchor.identifier.clone());
+        }
+        let is_remembered = self
+            .preferences
+            .current()
+            .layout
+            .is_reading_position_remembered;
+        if is_remembered {
+            positions.truncate(RESTORE_CANDIDATES);
+            self.preferences.remember_positions(*tab, positions);
+        }
+        (is_seen_changed || is_remembered).then_some(is_seen_changed)
     }
 
     fn thread(&self) -> Option<Vec<basalt_model::Post>> {
@@ -649,6 +788,307 @@ mod tests {
         }
         state.receive(&page(&["1"], None));
         state
+    }
+
+    fn at(identifier: &str, offset: i32) -> Position {
+        Position {
+            identifier: EntryIdentifier(identifier.into()),
+            offset,
+        }
+    }
+
+    fn saved(preferences: &str) -> (tempfile::TempDir, State) {
+        let folder = tempfile::tempdir().unwrap();
+        std::fs::write(folder.path().join("preferences.json"), preferences).unwrap();
+        let state = State::new(folder.path().to_path_buf());
+        (folder, state)
+    }
+
+    #[test]
+    fn a_repost_row_is_remembered_by_its_own_entry_identifier() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut state = State::new(folder.path().to_path_buf());
+        let mut capture = page(&["original"], None);
+        let mut repost = entry("original");
+        if let Entry::Post(post) = &mut repost {
+            post.identifier = EntryIdentifier("repost-row".into());
+        }
+        capture.page.entries.push(repost);
+        state.receive(&capture);
+        state.remember_position(&Surface::default(), vec![at("repost-row", 12)]);
+        state.preferences.save_positions().unwrap();
+        let mut reopened = State::new(folder.path().to_path_buf());
+        reopened.receive(&capture);
+        assert_eq!(
+            reopened.snapshot().restore_position,
+            Some(at("repost-row", 12))
+        );
+    }
+
+    #[test]
+    fn a_missing_saved_row_falls_back_to_the_next_saved_row_present() {
+        let (_folder, mut state) = saved(
+            r#"{"theme":"dark","forYouReading":{"positions":[
+                {"identifier":"gone","offset":5},
+                {"identifier":"second","offset":-80},
+                {"identifier":"third","offset":-200}]}}"#,
+        );
+        state.receive(&page(&["first", "second", "third"], None));
+        assert_eq!(state.snapshot().restore_position, Some(at("second", -80)));
+    }
+
+    #[test]
+    fn a_hidden_saved_row_falls_back_to_the_next_visible_saved_row() {
+        let (_folder, mut state) = saved(
+            r#"{"theme":"dark","hiddenPosts":["second"],"forYouReading":{"positions":[
+                {"identifier":"second","offset":5},
+                {"identifier":"third","offset":-80}]}}"#,
+        );
+        state.receive(&page(&["first", "second", "third"], None));
+        assert_eq!(state.snapshot().restore_position, Some(at("third", -80)));
+    }
+
+    #[test]
+    fn no_saved_row_present_gives_up_without_a_later_restore() {
+        let (_folder, mut state) = saved(
+            r#"{"theme":"dark","forYouReading":{"positions":[
+                {"identifier":"gone","offset":5},
+                {"identifier":"older","offset":-80}]}}"#,
+        );
+        state.receive(&page(&["first"], None));
+        assert!(state.snapshot().restore_position.is_none());
+        state.receive(&page(&["older"], Some("bottom-after-first")));
+        assert!(state.snapshot().restore_position.is_none());
+    }
+
+    #[test]
+    fn only_the_first_three_reported_rows_are_saved() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut state = State::new(folder.path().to_path_buf());
+        state.receive(&page(&["first", "second", "third", "fourth"], None));
+        state.remember_position(
+            &Surface::default(),
+            vec![
+                at("first", 10),
+                at("second", -90),
+                at("third", -190),
+                at("fourth", -290),
+            ],
+        );
+        assert_eq!(
+            state.preferences.current().for_you_reading.positions,
+            [at("first", 10), at("second", -90), at("third", -190)]
+        );
+    }
+
+    #[test]
+    fn a_removed_restore_target_is_not_requested_when_it_returns() {
+        let (_folder, mut state) = saved(
+            r#"{"theme":"dark","forYouReading":{"positions":[{"identifier":"second","offset":1}]}}"#,
+        );
+        state.receive(&page(&["first", "second"], None));
+        assert!(state.snapshot().restore_position.is_some());
+        state.receive(&page(&["first"], None));
+        assert!(state.snapshot().restore_position.is_none());
+        state.receive(&page(&["first", "second"], None));
+        assert!(state.snapshot().restore_position.is_none());
+    }
+
+    #[test]
+    fn replacing_the_feed_cancels_a_pending_restore_even_when_its_row_remains() {
+        let (_folder, mut state) = saved(
+            r#"{"theme":"dark","forYouReading":{"positions":[{"identifier":"second","offset":1}]}}"#,
+        );
+        state.receive(&page(&["first", "second"], None));
+        assert!(state.snapshot().restore_position.is_some());
+        state.receive(&page(&["newer", "first", "second"], None));
+        assert!(state.snapshot().restore_position.is_none());
+    }
+
+    #[test]
+    fn a_scroll_before_the_restore_lands_cancels_it_for_later_pages() {
+        let (_folder, mut state) = saved(
+            r#"{"theme":"dark","forYouReading":{"positions":[{"identifier":"second","offset":1}]}}"#,
+        );
+        state.receive(&page(&["first", "second"], None));
+        assert!(state.snapshot().restore_position.is_some());
+        state.acknowledge_restore(&Surface::default());
+        state.receive(&page(&["older"], Some("bottom-after-first-second")));
+        assert!(state.snapshot().restore_position.is_none());
+    }
+
+    #[test]
+    fn replacing_the_other_tab_keeps_a_pending_restore() {
+        let (_folder, mut state) = saved(
+            r#"{"theme":"dark","forYouReading":{"positions":[{"identifier":"second","offset":1}]}}"#,
+        );
+        state.receive(&page(&["first", "second"], None));
+        state.receive(&captured(following(), &["other"], None));
+        assert_eq!(state.snapshot().restore_position, Some(at("second", 1)));
+    }
+
+    #[test]
+    fn hiding_a_restore_target_cancels_the_request_permanently() {
+        let (_folder, mut state) = saved(
+            r#"{"theme":"dark","forYouReading":{"positions":[{"identifier":"second","offset":1}]}}"#,
+        );
+        state.receive(&page(&["first", "second"], None));
+        assert!(state.snapshot().restore_position.is_some());
+        state.set_hidden("second".into(), true).unwrap();
+        assert!(state.snapshot().restore_position.is_none());
+        state.set_hidden("second".into(), false).unwrap();
+        assert!(state.snapshot().restore_position.is_none());
+    }
+
+    #[test]
+    fn acknowledging_a_scroll_before_the_first_page_cancels_the_restore() {
+        let (_folder, mut state) = saved(
+            r#"{"theme":"dark","forYouReading":{"positions":[{"identifier":"second","offset":1}]}}"#,
+        );
+        state.acknowledge_restore(&Surface::default());
+        state.receive(&page(&["first", "second"], None));
+        assert!(state.snapshot().restore_position.is_none());
+    }
+
+    #[test]
+    fn a_saved_position_is_requested_only_when_the_first_page_contains_the_post() {
+        let (_folder, mut state) = saved(
+            r#"{"theme":"dark","forYouReading":{"positions":[{"identifier":"second","offset":23}]}}"#,
+        );
+        assert!(state.snapshot().restore_position.is_none());
+        state.receive(&page(&["first", "second"], None));
+        assert_eq!(state.snapshot().restore_position, Some(at("second", 23)));
+        state.acknowledge_restore(&Surface::default());
+        assert!(state.snapshot().restore_position.is_none());
+    }
+
+    #[test]
+    fn each_home_tab_restores_its_own_saved_position() {
+        let (_folder, mut state) = saved(
+            r#"{"theme":"dark",
+                "forYouReading":{"positions":[{"identifier":"first","offset":1}]},
+                "followingReading":{"positions":[{"identifier":"second","offset":2}]}}"#,
+        );
+        state.receive(&page(&["first"], None));
+        state.receive(&captured(following(), &["second"], None));
+        assert_eq!(state.snapshot().restore_position, Some(at("first", 1)));
+        state.open(following());
+        assert_eq!(state.snapshot().restore_position, Some(at("second", 2)));
+    }
+
+    #[test]
+    fn disabling_position_restoration_still_records_the_newest_seen_post() {
+        let (_folder, mut state) = saved(
+            r#"{"theme":"dark","layout":{"isReadingPositionRemembered":false},
+                "forYouReading":{"positions":[{"identifier":"first","offset":1}]}}"#,
+        );
+        state.receive(&page(&["first"], None));
+        assert!(state.snapshot().restore_position.is_none());
+        assert_eq!(
+            state.remember_position(&Surface::default(), vec![at("first", 5)]),
+            Some(true)
+        );
+        assert_eq!(
+            state.preferences.current().for_you_reading.positions,
+            [at("first", 1)]
+        );
+    }
+
+    #[test]
+    fn disabling_restoration_cancels_a_pending_restore_request() {
+        let (_folder, mut state) = saved(
+            r#"{"theme":"dark","forYouReading":{"positions":[{"identifier":"first","offset":1}]}}"#,
+        );
+        state.receive(&page(&["first"], None));
+        assert!(state.snapshot().restore_position.is_some());
+        state
+            .set_layout(basalt_model::Layout {
+                is_reading_position_remembered: false,
+                ..basalt_model::Layout::default()
+            })
+            .unwrap();
+        state.set_layout(basalt_model::Layout::default()).unwrap();
+        assert!(state.snapshot().restore_position.is_none());
+    }
+
+    #[test]
+    fn unseen_posts_above_the_newest_seen_post_show_the_marker() {
+        let (_folder, mut state) = saved(r#"{"theme":"dark","forYouReading":{"seen":"seen"}}"#);
+        state.receive(&page(&["new", "seen", "older"], None));
+        assert_eq!(state.snapshot().left_off.unwrap().0, "seen");
+    }
+
+    #[test]
+    fn seeing_older_posts_does_not_move_the_newest_seen_marker_backwards() {
+        let mut state = state();
+        state.receive(&page(&["new", "seen", "older"], None));
+        for identifier in ["seen", "older"] {
+            state.remember_position(&Surface::default(), vec![at(identifier, 0)]);
+        }
+        assert_eq!(state.snapshot().left_off.unwrap().0, "seen");
+        state.remember_position(&Surface::default(), vec![at("new", 0)]);
+        assert!(state.snapshot().left_off.is_none());
+    }
+
+    #[test]
+    fn a_position_report_does_not_run_the_filter() {
+        let mut state = state();
+        state.receive(&page(&["new", "seen", "older"], None));
+        let before = state.rules.applications();
+        state.remember_position(&Surface::default(), vec![at("seen", 0), at("older", -90)]);
+        state.remember_position(&Surface::default(), vec![at("older", 0)]);
+        state.remember_position(&Surface::default(), vec![at("new", 0)]);
+        assert_eq!(state.rules.applications(), before);
+        assert_eq!(
+            state.preferences.current().for_you_reading.seen,
+            Some(EntryIdentifier("new".into()))
+        );
+    }
+
+    #[test]
+    fn newer_posts_loaded_above_move_the_seen_marker_up_when_read() {
+        let mut state = state();
+        state.receive(&page(&["first", "second"], None));
+        state.remember_position(&Surface::default(), vec![at("first", 0)]);
+        state.receive(&page(&["newer"], Some("top-after-first-second")));
+        state.remember_position(&Surface::default(), vec![at("second", 0)]);
+        assert_eq!(state.snapshot().left_off.unwrap().0, "first");
+        state.remember_position(&Surface::default(), vec![at("newer", 0)]);
+        assert!(state.snapshot().left_off.is_none());
+    }
+
+    #[test]
+    fn a_missing_or_first_seen_post_has_no_marker() {
+        let (_folder, mut state) = saved(r#"{"theme":"dark","forYouReading":{"seen":"seen"}}"#);
+        state.receive(&page(&["seen", "older"], None));
+        assert!(state.snapshot().left_off.is_none());
+        state.receive(&page(&["other"], None));
+        assert!(state.snapshot().left_off.is_none());
+    }
+
+    #[test]
+    fn filtered_posts_above_the_seen_post_do_not_create_a_marker() {
+        let (_folder, mut state) = saved(r#"{"theme":"dark","forYouReading":{"seen":"seen"}}"#);
+        state.rules.set_hidden(vec!["new".into()]);
+        state.receive(&page(&["new", "seen"], None));
+        assert!(state.snapshot().left_off.is_none());
+    }
+
+    #[test]
+    fn each_home_tab_keeps_its_own_seen_post_after_reopening() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut state = State::new(folder.path().to_path_buf());
+        state.receive(&page(&["first"], None));
+        state.receive(&captured(following(), &["second"], None));
+        state.remember_position(&Surface::default(), vec![at("first", 0)]);
+        state.remember_position(&following(), vec![at("second", 0)]);
+        state.preferences.save_positions().unwrap();
+        let mut reopened = State::new(folder.path().to_path_buf());
+        reopened.receive(&page(&["new-first", "first"], None));
+        reopened.receive(&captured(following(), &["new-second", "second"], None));
+        assert_eq!(reopened.snapshot().left_off.unwrap().0, "first");
+        reopened.open(following());
+        assert_eq!(reopened.snapshot().left_off.unwrap().0, "second");
     }
 
     #[test]

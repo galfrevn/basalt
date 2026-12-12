@@ -2,18 +2,23 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use basalt_model::{Layout, Preferences};
+use basalt_model::{EntryIdentifier, HomeTab, Layout, Position, Preferences};
 
 pub struct PreferencesFile {
     path: PathBuf,
     preferences: Preferences,
+    persisted: Preferences,
 }
 
 impl PreferencesFile {
     pub fn open(folder: PathBuf) -> Self {
         let path = folder.join("preferences.json");
         let preferences = read(&path).unwrap_or_default();
-        Self { path, preferences }
+        Self {
+            path,
+            persisted: preferences.clone(),
+            preferences,
+        }
     }
 
     pub fn current(&self) -> &Preferences {
@@ -41,7 +46,28 @@ impl PreferencesFile {
     }
 
     pub fn set_layout(&mut self, layout: Layout) -> io::Result<()> {
-        self.update(|preferences| preferences.layout = layout)
+        self.update(|preferences| preferences.layout = layout)?;
+        if !layout.is_reading_position_remembered {
+            for tab in [HomeTab::ForYou, HomeTab::Following] {
+                self.preferences.reading_mut(tab).positions =
+                    self.persisted.reading(tab).positions.clone();
+            }
+        }
+        Ok(())
+    }
+
+    pub fn remember_positions(&mut self, tab: HomeTab, positions: Vec<Position>) {
+        self.preferences.reading_mut(tab).positions = positions;
+    }
+
+    pub fn save_positions(&mut self) -> io::Result<()> {
+        write(&self.path, &self.preferences)?;
+        self.persisted = self.preferences.clone();
+        Ok(())
+    }
+
+    pub fn remember_seen(&mut self, tab: HomeTab, identifier: EntryIdentifier) {
+        self.preferences.reading_mut(tab).seen = Some(identifier);
     }
 
     pub fn set_hidden(&mut self, identifier: String, is_hidden: bool) -> io::Result<()> {
@@ -61,8 +87,12 @@ impl PreferencesFile {
     fn update(&mut self, change: impl FnOnce(&mut Preferences)) -> io::Result<()> {
         let mut next = self.preferences.clone();
         change(&mut next);
-        write(&self.path, &next)?;
+        let mut persisted = next.clone();
+        persisted.for_you_reading = self.persisted.for_you_reading.clone();
+        persisted.following_reading = self.persisted.following_reading.clone();
+        write(&self.path, &persisted)?;
         self.preferences = next;
+        self.persisted = persisted;
         Ok(())
     }
 }
@@ -86,6 +116,14 @@ fn read(path: &Path) -> Option<Preferences> {
             preferences.disabled_plugins.push(String::from("bridge"));
         }
     }
+    if stored.inspector_plugin_version.is_none()
+        && !preferences
+            .disabled_plugins
+            .iter()
+            .any(|identifier| identifier == "inspector")
+    {
+        preferences.disabled_plugins.push(String::from("inspector"));
+    }
     Some(preferences)
 }
 
@@ -98,6 +136,8 @@ struct StoredPreferences {
     is_bridge_enabled: Option<bool>,
     #[serde(default)]
     bridge_plugin_version: Option<u8>,
+    #[serde(default)]
+    inspector_plugin_version: Option<u8>,
 }
 
 fn write(path: &Path, preferences: &Preferences) -> io::Result<()> {
@@ -108,6 +148,7 @@ fn write(path: &Path, preferences: &Preferences) -> io::Result<()> {
         preferences: preferences.clone(),
         is_bridge_enabled: None,
         bridge_plugin_version: Some(1),
+        inspector_plugin_version: Some(1),
     })
     .map_err(io::Error::other)?;
     fs::write(path, content)
@@ -118,6 +159,29 @@ mod tests {
     use basalt_model::{Density, Width};
 
     use super::*;
+
+    #[test]
+    fn the_inspector_is_disabled_for_existing_preferences_until_enabled() {
+        let folder = tempfile::tempdir().unwrap();
+        fs::write(
+            folder.path().join("preferences.json"),
+            r#"{"theme":"dark","disabledPlugins":[],"bridgePluginVersion":1}"#,
+        )
+        .unwrap();
+        let mut file = PreferencesFile::open(folder.path().to_path_buf());
+        assert!(
+            file.current()
+                .disabled_plugins
+                .contains(&"inspector".into())
+        );
+        file.set_disabled_plugins(vec![]).unwrap();
+        assert!(
+            !PreferencesFile::open(folder.path().to_path_buf())
+                .current()
+                .disabled_plugins
+                .contains(&"inspector".into())
+        );
+    }
 
     fn folder(name: &str) -> PathBuf {
         let folder = std::env::temp_dir().join(format!("basalt-{name}-{}", std::process::id()));
@@ -158,6 +222,111 @@ mod tests {
         assert_eq!(file.current(), &Preferences::default());
     }
 
+    fn position(identifier: &str, offset: i32) -> basalt_model::Position {
+        basalt_model::Position {
+            identifier: basalt_model::EntryIdentifier(identifier.into()),
+            offset,
+        }
+    }
+
+    #[test]
+    fn an_older_layout_enables_remembering_the_reading_position() {
+        let location = tempfile::tempdir().unwrap();
+        fs::write(
+            location.path().join("preferences.json"),
+            r#"{"theme":"light","layout":{}}"#,
+        )
+        .unwrap();
+        let file = PreferencesFile::open(location.path().to_path_buf());
+        assert!(file.current().layout.is_reading_position_remembered);
+        assert!(file.current().for_you_reading.positions.is_empty());
+        assert!(file.current().following_reading.positions.is_empty());
+    }
+
+    #[test]
+    fn reading_positions_for_home_tabs_survive_reopening() {
+        use basalt_model::HomeTab;
+
+        let location = tempfile::tempdir().unwrap();
+        let mut file = PreferencesFile::open(location.path().to_path_buf());
+        file.remember_positions(
+            HomeTab::ForYou,
+            vec![position("first", 31), position("next", -90)],
+        );
+        file.remember_positions(HomeTab::Following, vec![position("second", 7)]);
+        file.save_positions().unwrap();
+        let reopened = PreferencesFile::open(location.path().to_path_buf());
+        assert_eq!(
+            reopened.current().for_you_reading.positions,
+            [position("first", 31), position("next", -90)]
+        );
+        assert_eq!(
+            reopened.current().following_reading.positions,
+            [position("second", 7)]
+        );
+    }
+
+    #[test]
+    fn pending_positions_are_saved_together_without_early_writes() {
+        use basalt_model::HomeTab;
+
+        let location = tempfile::tempdir().unwrap();
+        let mut file = PreferencesFile::open(location.path().to_path_buf());
+        file.remember_positions(HomeTab::ForYou, vec![position("first", 12)]);
+        assert!(!location.path().join("preferences.json").exists());
+        file.save_positions().unwrap();
+        assert_eq!(
+            PreferencesFile::open(location.path().to_path_buf())
+                .current()
+                .for_you_reading
+                .positions,
+            [position("first", 12)]
+        );
+    }
+
+    #[test]
+    fn another_preference_does_not_flush_a_pending_reading_position() {
+        use basalt_model::HomeTab;
+
+        let location = tempfile::tempdir().unwrap();
+        let mut file = PreferencesFile::open(location.path().to_path_buf());
+        file.remember_positions(HomeTab::ForYou, vec![position("first", 12)]);
+        file.set_theme("light".into()).unwrap();
+        let reopened = PreferencesFile::open(location.path().to_path_buf());
+        assert_eq!(reopened.current().theme, "light");
+        assert!(reopened.current().for_you_reading.positions.is_empty());
+        file.save_positions().unwrap();
+        assert_eq!(
+            PreferencesFile::open(location.path().to_path_buf())
+                .current()
+                .for_you_reading
+                .positions,
+            [position("first", 12)]
+        );
+    }
+
+    #[test]
+    fn disabling_the_setting_discards_a_pending_reading_position() {
+        use basalt_model::HomeTab;
+
+        let location = tempfile::tempdir().unwrap();
+        let mut file = PreferencesFile::open(location.path().to_path_buf());
+        file.remember_positions(HomeTab::ForYou, vec![position("first", 12)]);
+        file.set_layout(Layout {
+            is_reading_position_remembered: false,
+            ..Layout::default()
+        })
+        .unwrap();
+        file.save_positions().unwrap();
+        assert!(
+            PreferencesFile::open(location.path().to_path_buf())
+                .current()
+                .for_you_reading
+                .positions
+                .is_empty()
+        );
+    }
+
     #[test]
     fn focus_mode_is_saved_and_restored_in_layout_preferences() {
         let location = folder("focus");
@@ -176,6 +345,7 @@ mod tests {
         let layout: Layout = serde_json::from_str(r#"{"isContextOpen":true}"#)
             .expect("the older layout is readable");
         assert!(!layout.is_focus_mode);
+        assert!(layout.is_reading_position_remembered);
         assert!(layout.is_context_open);
     }
 
@@ -249,14 +419,14 @@ mod tests {
     }
 
     #[test]
-    fn an_older_file_disables_only_the_bridge_plugin() {
+    fn an_older_file_disables_the_bridge_and_inspector_plugins() {
         let location = folder("older-plugins");
         fs::create_dir_all(&location).expect("the folder is created");
         fs::write(location.join("preferences.json"), r#"{ "theme": "light" }"#)
             .expect("the file is written");
         assert_eq!(
             PreferencesFile::open(location).current().disabled_plugins,
-            ["bridge"]
+            ["inspector", "bridge"]
         );
     }
 
@@ -266,7 +436,7 @@ mod tests {
         fs::create_dir_all(&location).unwrap();
         fs::write(location.join("preferences.json"), r#"{"theme":"light"}"#).unwrap();
         let mut file = PreferencesFile::open(location.clone());
-        assert_eq!(file.current().disabled_plugins, ["bridge"]);
+        assert_eq!(file.current().disabled_plugins, ["inspector", "bridge"]);
         file.set_disabled_plugins(vec![]).unwrap();
         assert!(
             PreferencesFile::open(location)
@@ -351,7 +521,8 @@ mod tests {
             width: Width::Wide,
             density: Density::Compact,
             is_context_open: true,
-            is_focus_mode: false,
+            is_focus_mode: true,
+            is_reading_position_remembered: false,
         };
         PreferencesFile::open(location.clone())
             .set_layout(layout)
@@ -388,6 +559,6 @@ mod tests {
         assert_eq!(file.current().accent, "blue");
         assert_eq!(file.current().font, "system");
         assert_eq!(file.current().text_size, "medium");
-        assert_eq!(file.current().disabled_plugins, ["bridge"]);
+        assert_eq!(file.current().disabled_plugins, ["inspector", "bridge"]);
     }
 }

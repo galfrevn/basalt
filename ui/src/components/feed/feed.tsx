@@ -12,8 +12,9 @@ import { prefersReducedMotion } from "@/host/document";
 import { useHost, useLatest } from "@/host/context";
 import { createEndTracker } from "./layout";
 import { createReading } from "./reading";
-import { ScrollerContext } from "./scroller";
+import { ScrollDirectionContext, ScrollerContext, StickyHeaderContext } from "./scroller";
 import { createVirtualizer } from "./virtualizer";
+import { useReadingPosition } from "@/timeline/position";
 
 const overscanRatio = 1;
 
@@ -102,20 +103,24 @@ export function Feed<Item>({
   const revealTop = useLatest();
   const [reading] = useState(() => createReading(revealTop));
   const scroller = useContext(ScrollerContext);
+  const stickyHeader = useContext(StickyHeaderContext);
+  const onDirectionChange = useContext(ScrollDirectionContext);
   const host = useHost();
   const headerElement = useRef<HTMLDivElement>(null);
 
   useEffect(
     () =>
-      virtualizer.attachScroller(
-        scroller?.viewport.current ?? null,
-        headerElement.current,
-        scroller?.onDirectionChange,
-      ),
-    [virtualizer, scroller],
+      virtualizer.attachScroller(scroller?.current ?? null, {
+        header: headerElement.current,
+        sticky: stickyHeader?.current ?? null,
+        onDirectionChange,
+      }),
+    [virtualizer, scroller, stickyHeader, onDirectionChange],
   );
 
   useLayoutEffect(() => virtualizer.place());
+
+  useReadingPosition(virtualizer, scroller, headerElement, stickyHeader, items, identify, isActive);
 
   const selectedIndex =
     selected === null
@@ -129,14 +134,18 @@ export function Feed<Item>({
     const rowKey = items[selectedIndex] === undefined ? null : identify(items[selectedIndex]);
     const wasClicked = clicked.current === rowKey;
     clicked.current = null;
-    if (selectedIndex < 0 || wasClicked) return;
+    if (selectedIndex < 0 || wasClicked) {
+      virtualizer.cancelReveal();
+      return;
+    }
     if (!keyboardFocus.current) virtualizer.reveal(selectedIndex, prefersReducedMotion());
     if (rowKey !== null) virtualizer.focusRow(rowKey, isFocusRequired || keyboardFocus.current);
     keyboardFocus.current = false;
   });
   useLayoutEffect(() => {
     if (selected !== null) reveal();
-  }, [selected]);
+    else virtualizer.cancelReveal();
+  }, [selected, virtualizer]);
 
   const reachEnd = useEffectEvent(() => onEndReached());
   useEffect(() => {

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { createVirtualizer } from "./virtualizer";
+import { createVirtualizer, type ScrollerSurroundings } from "./virtualizer";
 
 test("a selected list row can take focus from outside the scroller", () => {
   const previousElement = Object.getOwnPropertyDescriptor(globalThis, "HTMLElement");
@@ -72,6 +72,8 @@ test("a selected list row can take focus from outside the scroller", () => {
 
 function nothing() {}
 
+const unsurrounded: ScrollerSurroundings = { header: null, sticky: null, onDirectionChange: null };
+
 test("the virtualizer reports scroll direction using its own offset", () => {
   const previous = globalThis.ResizeObserver;
   globalThis.ResizeObserver = class {
@@ -91,14 +93,81 @@ test("the virtualizer reports scroll direction using its own offset", () => {
     };
     const movements: boolean[] = [];
     const virtualizer = createVirtualizer(100, 0);
-    virtualizer.attachScroller(scroller as unknown as HTMLElement, null, (isDescending) => {
-      movements.push(isDescending);
+    virtualizer.attachScroller(scroller as unknown as HTMLElement, {
+      ...unsurrounded,
+      onDirectionChange: (isDescending) => {
+        movements.push(isDescending);
+      },
     });
     scroller.scrollTop = 60;
     onScroll();
     scroller.scrollTop = 20;
     onScroll();
     expect(movements).toEqual([true, false]);
+  } finally {
+    globalThis.ResizeObserver = previous;
+  }
+});
+
+test("the anchor excludes rows obscured by the sticky screen header", () => {
+  const previous = globalThis.ResizeObserver;
+  globalThis.ResizeObserver = class {
+    observe() {}
+    disconnect() {}
+    unobserve() {}
+  } as unknown as typeof ResizeObserver;
+  try {
+    const scroller = {
+      scrollTop: 60,
+      clientHeight: 200,
+      addEventListener: nothing,
+      removeEventListener: nothing,
+    };
+    const sticky = { offsetHeight: 60 };
+    const virtualizer = createVirtualizer(200, 0);
+    virtualizer.setItems(["first", "second", "third"], [100, 100, 100]);
+    virtualizer.attachScroller(scroller as unknown as HTMLElement, {
+      ...unsurrounded,
+      sticky: sticky as HTMLElement,
+    });
+    expect(virtualizer.span.anchor).toBe(1);
+    expect(virtualizer.span.isAtTop).toBe(false);
+  } finally {
+    globalThis.ResizeObserver = previous;
+  }
+});
+
+test("a selected row is revealed when its scroller attaches after the request", () => {
+  const previous = globalThis.ResizeObserver;
+  globalThis.ResizeObserver = class {
+    observe() {}
+    disconnect() {}
+    unobserve() {}
+  } as unknown as typeof ResizeObserver;
+  try {
+    let request: ScrollToOptions | undefined;
+    const scroller = {
+      scrollTop: 0,
+      clientHeight: 100,
+      scrollHeight: 500,
+      addEventListener: nothing,
+      removeEventListener: nothing,
+      scrollTo: (options: ScrollToOptions) => {
+        request = options;
+      },
+    };
+    const virtualizer = createVirtualizer(100, 0);
+    virtualizer.setItems(["first", "second", "third"], [100, 100, 100]);
+    virtualizer.reveal(2, true);
+    virtualizer.attachScroller(scroller as unknown as HTMLElement, unsurrounded);
+    expect(request).toEqual({ top: 200, behavior: "instant" });
+    request = undefined;
+    const cancelled = createVirtualizer(100, 0);
+    cancelled.setItems(["first", "second", "third"], [100, 100, 100]);
+    cancelled.reveal(2, true);
+    cancelled.cancelReveal();
+    cancelled.attachScroller(scroller as unknown as HTMLElement, unsurrounded);
+    expect(request).toBeUndefined();
   } finally {
     globalThis.ResizeObserver = previous;
   }
@@ -125,7 +194,7 @@ test("paging scrolls a viewport and selects the first fully visible row", () => 
     };
     const virtualizer = createVirtualizer(200, 0);
     virtualizer.setItems(["a", "b", "c", "d", "e"], [100, 100, 100, 100, 100]);
-    virtualizer.attachScroller(scroller as unknown as HTMLElement, null);
+    virtualizer.attachScroller(scroller as unknown as HTMLElement, unsurrounded);
     expect(virtualizer.page(1, false)).toBe(3);
     expect(request).toEqual({ top: 250, behavior: "smooth" });
     expect(virtualizer.page(-1, true)).toBe(0);
@@ -157,7 +226,7 @@ test("the newest posts request scrolls smoothly from far away", () => {
     };
     const virtualizer = createVirtualizer(100, 1);
     virtualizer.setItems(["first", "second"], [5000, 5000]);
-    virtualizer.attachScroller(scroller as unknown as HTMLElement, null);
+    virtualizer.attachScroller(scroller as unknown as HTMLElement, unsurrounded);
     onScroll();
     virtualizer.reveal(0, false, true);
     expect(request).toEqual({ top: 0, behavior: "smooth" });
@@ -200,7 +269,7 @@ test("the newest posts request reaches the scroller top above a feed header", ()
     const virtualizer = createVirtualizer(100, 0);
     virtualizer.setItems(["first", "second"], [500, 500]);
     virtualizer.attachContainer(container as unknown as HTMLElement);
-    virtualizer.attachScroller(scroller as unknown as HTMLElement, null);
+    virtualizer.attachScroller(scroller as unknown as HTMLElement, unsurrounded);
     virtualizer.reveal(0, false, true);
     expect(scroller.request).toEqual({ top: 0, behavior: "smooth" });
   } finally {

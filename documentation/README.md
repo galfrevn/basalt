@@ -14,6 +14,13 @@ pill at the top of the column says how many, and clicking it or pressing `.` tak
 them. Names, avatars and mentions open the profile, and a post opens with its replies, inside the
 app; going back is instant.
 
+Each Home tab remembers the first few rows at the top of the reading area and their offsets. On
+reopening, Basalt returns to the first of them present in the first page, and stays at the top
+when none is. Settings → Layout can turn this
+off; it is on by default. A “You left off here” divider marks the newest post you had seen when
+newer posts appear above it. This marker is remembered separately for each tab, even when position
+restoration is off.
+
 When an open post has a connected thread by its author, choose Read as article or press
 `Shift U` to read it in a wider column. Escape returns to the conversation. Copy as Markdown
 or `Command Shift C` copies the author thread, including links, code, media and quotes. Only
@@ -27,6 +34,11 @@ falls back to the link when the image host does not permit copying.
 
 The command palette can copy the loaded conversation as markdown. The JSON fields are described in
 [export.md](export.md).
+
+Developers can enable the Inspector plugin in Settings, then select a post and press `i` or choose
+Inspect post. The context panel shows the core's JSON export and post facts; its copy controls copy
+the export, identifiers or post address. The inspector follows selection and closes with `i` or Escape.
+The browser preview uses invented sample data. Language is shown as unknown when unavailable.
 
 The optional, off-by-default [local bridge](bridge.md) lets agents and scripts read already cached
 posts without navigating the site or performing actions.
@@ -46,7 +58,7 @@ and folds into a rail of icons. The reading column sits in the middle, and a con
 open on the right. Settings, at the foot of the sidebar, choose among six themes and accent colors,
 four fonts and four text sizes, which optional plugins are enabled, whether the sidebar is
 collapsed, a comfortable or wide column, a comfortable or compact density and whether the context
-panel shows; Basalt remembers them between launches.
+panel shows, and whether the reading position is restored; Basalt remembers them between launches.
 
 Focus mode hides the sidebar and context panel, centers the reading column and keeps post actions
 quiet until hovered or selected. Turn it on in Layout settings or with `z`; press `z` or Escape to
@@ -63,6 +75,7 @@ Press `?` to open the shortcuts sheet and type immediately to filter its command
 | `Enter`                         | Open the selected post                                     |
 | `o`                             | Open the selected post in the browser                      |
 | `v`                             | Open the selected post's media                             |
+| `i`                             | Toggle the developer inspector when enabled                |
 | `c`                             | Copy the selected post link                                |
 | `Shift c`                       | Copy the selected post as markdown                         |
 | `Command Shift c`               | Copy the selected post as json, or the article as markdown |
