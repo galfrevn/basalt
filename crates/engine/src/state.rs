@@ -1,12 +1,12 @@
 use std::collections::{HashMap, HashSet};
 use std::iter;
 use std::path::PathBuf;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use basalt_model::{
-    Action, ActionKind, Capture, Confirmation, DigestRules, Entry, Feed, FeedStatus, HomeTab,
-    Location, Page, Portrait, Position, PostEntry, PostIdentifier, Session, Snapshot, Surface,
-    Trend,
+    Action, ActionKind, Author, Capture, Confirmation, DigestRules, Entry, Feed, FeedStatus,
+    HomeTab, Location, Page, Portrait, Position, Post, PostEntry, PostIdentifier, Session,
+    Snapshot, Surface, Trend, Visit,
 };
 
 use crate::action::{Ledger, Step, apply, inverse, is_sendable};
@@ -14,12 +14,14 @@ use crate::conversation::Outline;
 use crate::digest::{self, Selection};
 use crate::feed::{Arrival, Cache};
 use crate::filter::Rules;
+use crate::history::History;
 use crate::home::window;
 use crate::portrait;
 use crate::preferences::PreferencesFile;
 use crate::session::Watch;
 
 const RESTORE_CANDIDATES: usize = 3;
+const HISTORY_PLUGIN: &str = "history";
 const CONVERSATION_PLUGIN: &str = "conversation";
 const DIGEST_PLUGIN: &str = "digest";
 const DIGEST_TABS: [HomeTab; 2] = [HomeTab::Following, HomeTab::ForYou];
@@ -55,6 +57,9 @@ pub struct State {
     viewer: Option<String>,
     ledger: Ledger,
     restore_candidates: [Vec<Position>; 2],
+    pending_visit: Option<Surface>,
+    history_query: String,
+    pub history: History,
     visit_baseline: Option<String>,
     digest: Option<Selection>,
     pub rules: Rules,
@@ -63,6 +68,7 @@ pub struct State {
 
 impl State {
     pub fn new(storage: PathBuf) -> Self {
+        let history = History::open(&storage);
         let preferences = PreferencesFile::open(storage);
         let mut rules = Rules::new();
         let restore_candidates = [HomeTab::ForYou, HomeTab::Following]
@@ -82,6 +88,9 @@ impl State {
             viewer: None,
             ledger: Ledger::default(),
             restore_candidates,
+            pending_visit: None,
+            history_query: String::new(),
+            history,
             visit_baseline: preferences.current().caught_up_at.clone(),
             digest: None,
             rules,
@@ -224,6 +233,15 @@ impl State {
         if is_changed {
             self.refresh_generation += 1;
         }
+        let is_visit = match &surface {
+            Surface::Post { .. } | Surface::Profile { .. } => true,
+            Surface::Search { query, .. } => !query.trim().is_empty(),
+            _ => false,
+        };
+        self.pending_visit = (is_visit && self.is_recording()).then(|| surface.clone());
+        if self.pending_visit.is_some() || surface == Surface::History {
+            self.history.load();
+        }
         self.feeds.open(surface);
         let current = self.feeds.current_mut();
         if is_changed
@@ -232,6 +250,108 @@ impl State {
         {
             current.restore = Some(position);
         }
+        self.settle_visit();
+    }
+
+    pub fn record_article(&mut self) -> bool {
+        let Surface::Post { identifier } = self.surface() else {
+            return false;
+        };
+        let thread = self.thread().unwrap_or_default();
+        let Some(post) = thread.iter().find(|post| &post.identifier == identifier) else {
+            return false;
+        };
+        if !self.is_recording() {
+            return false;
+        }
+        let visit = Visit::Article {
+            post: post.clone(),
+            parts: u32::try_from(thread.len()).unwrap_or(u32::MAX),
+        };
+        self.history.record(visit, SystemTime::now());
+        true
+    }
+
+    pub fn filter_history(&mut self, query: String) {
+        self.history_query = query;
+    }
+
+    pub fn clear_history(&mut self) {
+        self.pending_visit = None;
+        self.history.clear();
+    }
+
+    pub fn set_history_paused(&mut self, is_paused: bool) -> std::io::Result<()> {
+        self.preferences.set_history_paused(is_paused)?;
+        if is_paused {
+            self.pending_visit = None;
+        }
+        Ok(())
+    }
+
+    fn is_recording(&self) -> bool {
+        let preferences = self.preferences.current();
+        !preferences.is_history_paused
+            && !preferences
+                .disabled_plugins
+                .iter()
+                .any(|identifier| identifier == HISTORY_PLUGIN)
+    }
+
+    fn settle_visit(&mut self) {
+        if !self.is_recording() {
+            self.pending_visit = None;
+        }
+        let visit = match &self.pending_visit {
+            Some(Surface::Post { identifier }) => {
+                self.known_post(identifier).map(|post| Visit::Post { post })
+            }
+            Some(Surface::Profile { handle, .. }) => self
+                .known_author(handle)
+                .map(|author| Visit::Profile { author }),
+            Some(Surface::Search { query, .. }) => Some(Visit::Search {
+                query: query.clone(),
+            }),
+            _ => None,
+        };
+        if let Some(visit) = visit {
+            self.pending_visit = None;
+            self.history.record(visit, SystemTime::now());
+        }
+    }
+
+    fn known_post(&self, identifier: &PostIdentifier) -> Option<Post> {
+        self.feeds
+            .entries()
+            .find_map(|entry| {
+                let post = match entry {
+                    Entry::Post(entry) => Some(&entry.post),
+                    Entry::Notification(entry) => entry.notification.post.as_ref(),
+                    _ => None,
+                }?;
+                iter::once(post)
+                    .chain(post.quote.as_deref())
+                    .find(|candidate| &candidate.identifier == identifier)
+            })
+            .or_else(|| self.history.post(identifier))
+            .cloned()
+    }
+
+    fn known_author(&self, handle: &str) -> Option<Author> {
+        let Some(profile) = self
+            .feeds
+            .profiles()
+            .find(|profile| profile.handle.eq_ignore_ascii_case(handle))
+        else {
+            return self.history.author(handle).cloned();
+        };
+        Some(Author {
+            identifier: profile.identifier.clone(),
+            name: profile.name.clone(),
+            handle: profile.handle.clone(),
+            avatar: profile.avatar.clone(),
+            is_verified: profile.is_verified,
+        })
     }
 
     pub fn receive(&mut self, capture: &Capture) -> Arrival {
@@ -273,6 +393,7 @@ impl State {
                 }
             });
         }
+        self.settle_visit();
         arrival
     }
 
@@ -380,7 +501,7 @@ impl State {
 
     pub fn begin_load_more(&mut self) -> Option<u64> {
         let current = self.feeds.current_mut();
-        if current.status != FeedStatus::Ready {
+        if current.status != FeedStatus::Ready || current.surface == Surface::History {
             return None;
         }
         current.status = FeedStatus::LoadingMore;
@@ -530,6 +651,60 @@ impl State {
 
     pub fn snapshot(&self) -> Snapshot {
         let current = self.feeds.current();
+        let feed = self.feed();
+        let entries = &feed.entries;
+        let seen = match current.surface {
+            Surface::Home { tab } => self.preferences.current().reading(tab).seen.as_ref(),
+            _ => None,
+        };
+        let left_off = seen.and_then(|seen| {
+            let index = entries
+                .iter()
+                .position(|entry| entry.identifier() == seen)?;
+            entries[..index]
+                .iter()
+                .any(|entry| matches!(entry, Entry::Post(_)))
+                .then(|| entries[index].identifier().clone())
+        });
+        Snapshot {
+            session: self.session,
+            surface: current.surface.clone(),
+            header: self.feeds.header().cloned(),
+            viewer: self.viewer.clone(),
+            feed,
+            thread: self.thread(),
+            preferences: self.preferences.current().clone(),
+            trends: self.trends.clone(),
+            pending: self.ledger.identifiers(),
+            notice: self.ledger.notice().cloned(),
+            restore_position: current.restore.clone(),
+            left_off,
+            missed: (matches!(current.surface, Surface::Home { .. }) && self.is_digest_enabled())
+                .then(|| self.missed_since_visit().len())
+                .filter(|count| *count >= digest::OFFER_THRESHOLD)
+                .map(|count| u32::try_from(count).unwrap_or(u32::MAX)),
+            digest: self
+                .digest
+                .as_ref()
+                .filter(|_| self.is_digest_enabled())
+                .map(|selection| selection.materialize(self.home_entries().flatten(), &self.rules)),
+        }
+    }
+
+    fn feed(&self) -> Feed {
+        let current = self.feeds.current();
+        if current.surface == Surface::History {
+            return Feed {
+                status: FeedStatus::Ready,
+                entries: self
+                    .history
+                    .search(&self.history_query)
+                    .cloned()
+                    .map(Entry::Visit)
+                    .collect(),
+                filtered: Vec::new(),
+            };
+        }
         let mut entries = Vec::new();
         let mut filtered = Vec::new();
         for entry in current.store.entries() {
@@ -552,45 +727,10 @@ impl State {
             }
             .arrange(current.store.entries(), entries);
         }
-        let seen = match current.surface {
-            Surface::Home { tab } => self.preferences.current().reading(tab).seen.as_ref(),
-            _ => None,
-        };
-        let left_off = seen.and_then(|seen| {
-            let index = entries
-                .iter()
-                .position(|entry| entry.identifier() == seen)?;
-            entries[..index]
-                .iter()
-                .any(|entry| matches!(entry, Entry::Post(_)))
-                .then(|| entries[index].identifier().clone())
-        });
-        Snapshot {
-            session: self.session,
-            surface: current.surface.clone(),
-            header: self.feeds.header().cloned(),
-            viewer: self.viewer.clone(),
-            feed: Feed {
-                status: current.status,
-                entries,
-                filtered,
-            },
-            thread: self.thread(),
-            preferences: self.preferences.current().clone(),
-            trends: self.trends.clone(),
-            pending: self.ledger.identifiers(),
-            notice: self.ledger.notice().cloned(),
-            restore_position: current.restore.clone(),
-            left_off,
-            missed: (matches!(current.surface, Surface::Home { .. }) && self.is_digest_enabled())
-                .then(|| self.missed_since_visit().len())
-                .filter(|count| *count >= digest::OFFER_THRESHOLD)
-                .map(|count| u32::try_from(count).unwrap_or(u32::MAX)),
-            digest: self
-                .digest
-                .as_ref()
-                .filter(|_| self.is_digest_enabled())
-                .map(|selection| selection.materialize(self.home_entries().flatten(), &self.rules)),
+        Feed {
+            status: current.status,
+            entries,
+            filtered,
         }
     }
 
@@ -2720,6 +2860,158 @@ mod tests {
         assert!(state.can_refresh(generation, Instant::now()));
         state.act(like("1"));
         assert!(!state.can_refresh(generation, Instant::now()));
+    }
+
+    fn visited(state: &State) -> Vec<String> {
+        state
+            .history
+            .visits()
+            .iter()
+            .map(|visit| visit.identifier.0.clone())
+            .collect()
+    }
+
+    fn post_surface(identifier: &str) -> Surface {
+        Surface::Post {
+            identifier: PostIdentifier(identifier.into()),
+        }
+    }
+
+    fn search_surface(query: &str) -> Surface {
+        Surface::Search {
+            query: query.into(),
+            tab: basalt_model::SearchTab::Top,
+        }
+    }
+
+    fn recording() -> (tempfile::TempDir, State) {
+        let (folder, mut state) = saved(r#"{"theme":"dark"}"#);
+        state.receive(&captured(Surface::default(), &["1", "2"], None));
+        (folder, state)
+    }
+
+    #[test]
+    fn opening_a_post_already_on_screen_records_it_at_once() {
+        let (_folder, mut state) = recording();
+        state.open(post_surface("2"));
+        assert_eq!(visited(&state), ["visit-post-2"]);
+        assert!(state.history.is_unsaved());
+    }
+
+    #[test]
+    fn a_post_opened_before_its_page_arrives_is_recorded_when_the_page_lands() {
+        let (_folder, mut state) = recording();
+        state.open(post_surface("9"));
+        assert!(visited(&state).is_empty());
+        state.receive(&captured(post_surface("9"), &["9"], None));
+        assert_eq!(visited(&state), ["visit-post-9"]);
+    }
+
+    #[test]
+    fn nothing_is_recorded_while_history_is_paused() {
+        let (_folder, mut state) = recording();
+        state.open(post_surface("9"));
+        state.set_history_paused(true).unwrap();
+        state.receive(&captured(post_surface("9"), &["9"], None));
+        state.open(post_surface("1"));
+        state.open(search_surface("calm"));
+        assert!(visited(&state).is_empty());
+        assert!(state.preferences.current().is_history_paused);
+        state.set_history_paused(false).unwrap();
+        state.open(search_surface("calm"));
+        assert_eq!(visited(&state), ["visit-search-calm"]);
+    }
+
+    #[test]
+    fn nothing_is_recorded_while_the_history_plugin_is_off() {
+        let (_folder, mut state) = recording();
+        state
+            .preferences
+            .set_disabled_plugins(vec![String::from("history")])
+            .unwrap();
+        state.open(post_surface("1"));
+        state.open(search_surface("calm"));
+        assert!(visited(&state).is_empty());
+        assert!(!state.record_article());
+    }
+
+    #[test]
+    fn an_empty_search_or_a_feed_is_not_a_visit() {
+        let (_folder, mut state) = recording();
+        state.open(search_surface("   "));
+        state.open(Surface::Bookmarks);
+        state.open(following());
+        assert!(visited(&state).is_empty());
+    }
+
+    #[test]
+    fn the_history_surface_shows_visits_newest_first_and_filters_their_text() {
+        let (_folder, mut state) = recording();
+        state.open(post_surface("1"));
+        state.open(search_surface("Rust"));
+        state.open(post_surface("2"));
+        state.open(Surface::History);
+        assert_eq!(
+            identifiers(&state),
+            ["visit-post-2", "visit-search-rust", "visit-post-1"]
+        );
+        assert_eq!(state.snapshot().feed.status, FeedStatus::Ready);
+        state.filter_history(String::from("rust"));
+        assert_eq!(identifiers(&state), ["visit-search-rust"]);
+        state.filter_history(String::new());
+        assert_eq!(identifiers(&state).len(), 3);
+    }
+
+    #[test]
+    fn the_history_surface_never_asks_the_page_for_more() {
+        let (_folder, mut state) = recording();
+        state.open(Surface::History);
+        assert_eq!(state.begin_load_more(), None);
+    }
+
+    #[test]
+    fn hidden_posts_still_show_in_history() {
+        let (_folder, mut state) = recording();
+        state.open(post_surface("1"));
+        state.rules.set_hidden(vec![String::from("1")]);
+        state.open(Surface::History);
+        assert_eq!(identifiers(&state), ["visit-post-1"]);
+        assert!(state.snapshot().feed.filtered.is_empty());
+    }
+
+    #[test]
+    fn reading_an_open_post_records_it_as_an_article_with_its_length() {
+        let (_folder, mut state) = recording();
+        let surface = post_surface("focal");
+        let mut capture = captured(surface.clone(), &["focal", "reply"], None);
+        if let Entry::Post(post) = &mut capture.page.entries[1] {
+            post.reply_to = Some(PostIdentifier("focal".into()));
+        }
+        state.open(surface);
+        state.receive(&capture);
+        assert!(state.record_article());
+        assert_eq!(visited(&state), ["visit-post-focal"]);
+        assert!(matches!(
+            state.history.visits()[0].visit,
+            Visit::Article { parts: 2, .. }
+        ));
+    }
+
+    #[test]
+    fn reading_is_not_recorded_without_an_open_post() {
+        let (_folder, mut state) = recording();
+        assert!(!state.record_article());
+        assert!(visited(&state).is_empty());
+    }
+
+    #[test]
+    fn clearing_history_also_drops_a_visit_still_waiting_for_its_page() {
+        let (_folder, mut state) = recording();
+        state.open(post_surface("1"));
+        state.open(post_surface("9"));
+        state.clear_history();
+        state.receive(&captured(post_surface("9"), &["9"], None));
+        assert!(visited(&state).is_empty());
     }
 
     fn dated(identifier: &str, minute: u32) -> Entry {

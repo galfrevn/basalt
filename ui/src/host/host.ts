@@ -97,7 +97,12 @@ export interface ApplicationHost {
     readonly isOpen: boolean;
     close(): void;
     copy(): Promise<void>;
+    request(): void;
     subscribe(listener: Listener<boolean>): Disposable;
+  };
+  readonly history: Context["history"] & {
+    readonly query: string;
+    filter(query: string): Promise<void>;
   };
   readonly inspector: Context["inspector"] & {
     readonly isOpen: boolean;
@@ -157,6 +162,7 @@ const initial: Snapshot = {
     disabledPlugins: ["bridge", "inspector", "assistant"],
     hiddenPosts: [],
     mutedHandles: [],
+    isHistoryPaused: false,
     forYouReading: { positions: [], seen: null },
     followingReading: { positions: [], seen: null },
     digest: {
@@ -234,6 +240,8 @@ export function createHost(transport: Transport, report: Report = () => {}): App
   let pluginVersion = 0;
   let writingPluginVersion = 0;
   let opened: Surface | null = null;
+  let readerRequest: Surface | null = null;
+  let historyQuery = "";
   let isDigestOpen = false;
   let recentCommands: readonly string[] = [];
 
@@ -265,6 +273,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
     next = { ...next, preferences: { ...next.preferences, disabledPlugins: [...disabledPlugins] } };
     if (!next.thread || disabledPlugins.has("reader")) reader.set(false);
     if (disabledPlugins.has("inspector")) inspector.set(false);
+    if (disabledPlugins.has("history")) leaveHistory();
     if (disabledPlugins.has("digest")) leaveDigest();
     if (disabledPlugins.has("links")) linked.close();
     if (disabledPlugins.has("assistant") && assistant.current.phase !== "closed")
@@ -275,6 +284,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
     }
     applyFonts(next.preferences.font, next.preferences.codeFont);
     snapshot.set(reconcile(snapshot.value, next));
+    fulfillReader();
     if (disabledPlugins.has("focus") && snapshot.value.preferences.layout.isFocusMode)
       void host.layout.update({ isFocusMode: false });
     for (const record of registeredPlugins.values()) {
@@ -328,7 +338,33 @@ export function createHost(transport: Transport, report: Report = () => {}): App
     opened = surface;
     void attempt(() => transport.open(surface), "That page could not be opened.");
   };
+  const openReader = () => {
+    reader.set(true);
+    void transport
+      .recordArticle()
+      .catch((cause: unknown) => report("The article could not be added to history.", cause));
+  };
+  const fulfillReader = () => {
+    const { thread, surface, preferences } = snapshot.value;
+    if (
+      readerRequest === null ||
+      thread === null ||
+      preferences.disabledPlugins.includes("reader") ||
+      !isSameSurface(surface, readerRequest) ||
+      !isSameSurface(shownSurface(navigation.route.value), readerRequest)
+    )
+      return;
+    readerRequest = null;
+    openReader();
+  };
+  const leaveHistory = () => {
+    if (navigation.route.value.destination === "history") navigation.go("home");
+  };
   navigation.route.subscribe(openShown);
+  navigation.route.subscribe((route) => {
+    reader.set(false);
+    if (!isSameSurface(shownSurface(route), readerRequest)) readerRequest = null;
+  });
   navigation.route.subscribe(() => {
     const isShown = navigation.route.value.destination === "digest";
     if (isShown === isDigestOpen) return;
@@ -337,7 +373,6 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       ? attempt(() => transport.openDigest(), "What you missed could not be opened.")
       : attempt(() => transport.closeDigest(), "What you missed could not be closed."));
   });
-  navigation.route.subscribe(() => reader.set(false));
   navigation.route.subscribe(() => linked.close());
   const hover = createHover((handle) => transport.portrait(handle));
   navigation.route.subscribe(() => hover.dismiss());
@@ -419,8 +454,37 @@ export function createHost(transport: Transport, report: Report = () => {}): App
           : Promise.resolve(),
       toggle: () => {
         const surface = shownSurface(navigation.route.value);
-        if (snapshot.value.thread && isSameSurface(surface, snapshot.value.surface))
-          reader.set(!reader.value);
+        if (!snapshot.value.thread || !isSameSurface(surface, snapshot.value.surface)) return;
+        if (reader.value) reader.set(false);
+        else openReader();
+      },
+      request: () => {
+        readerRequest = shownSurface(navigation.route.value);
+        fulfillReader();
+      },
+    },
+    history: {
+      get isPaused() {
+        return snapshot.value.preferences.isHistoryPaused;
+      },
+      get query() {
+        return historyQuery;
+      },
+      filter(query) {
+        historyQuery = query;
+        return attempt(() => transport.filterHistory(query), "History could not be searched.");
+      },
+      clear: () => attempt(() => transport.clearHistory(), "History could not be cleared."),
+      async setPaused(isPaused) {
+        const { preferences } = snapshot.value;
+        snapshot.set({
+          ...snapshot.value,
+          preferences: { ...preferences, isHistoryPaused: isPaused },
+        });
+        await attempt(
+          () => transport.setHistoryPaused(isPaused),
+          "The history setting could not be saved.",
+        );
       },
     },
     bridge: {
@@ -759,6 +823,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
         if (!isEnabled) {
           if (identifier === "reader") reader.set(false);
           if (identifier === "inspector") inspector.set(false);
+          if (identifier === "history") leaveHistory();
           if (identifier === "digest") leaveDigest();
           if (identifier === "links") linked.close();
           if (identifier === "assistant") void assistant.close();

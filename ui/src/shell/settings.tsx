@@ -413,6 +413,14 @@ export function Choices() {
             {plugin.identifier === "bridge" && (
               <BridgeRow isEnabled={!preferences.disabledPlugins.includes(plugin.identifier)} />
             )}
+            {plugin.identifier === "history" &&
+              !preferences.disabledPlugins.includes(plugin.identifier) && (
+                <Toggle
+                  label="Pause history"
+                  isOn={preferences.isHistoryPaused}
+                  onChange={(isPaused) => void host.history.setPaused(isPaused)}
+                />
+              )}
             {plugin.identifier === "digest" &&
               !preferences.disabledPlugins.includes(plugin.identifier) && <DigestRow />}
             {plugin.identifier === "assistant" &&

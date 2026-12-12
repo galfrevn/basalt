@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- history lists the posts, profiles, searches and articles you opened, by day, with a search box,
+  pause and clear; it stays on your computer and its plugin can be turned off
 - tabs on home, profiles, search and notifications are plain text with a short accent underline that
   slides to the chosen tab, and stays still with reduce motion
 - choose the text font and the code font from a suggested set or any font installed on the mac,

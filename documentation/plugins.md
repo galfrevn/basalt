@@ -113,6 +113,9 @@ before anything goes to a remote provider; see
 | `context.reader.toggle()`                                             | opens or closes the article reader when the current post has an author thread                                |
 | `context.conversation.setCollapsed(post, isCollapsed)`                | folds or shows the replies under a reply in the open post                                                    |
 | `context.inspector.toggle()`                                          | opens or closes the inspector for the selected post when the plugin is enabled                               |
+| `context.history.isPaused`                                            | whether history recording is paused                                                                          |
+| `context.history.setPaused(isPaused)`                                 | pauses or resumes history recording when the History plugin is enabled                                       |
+| `context.history.clear()`                                             | removes every visit from history when the History plugin is enabled                                          |
 | `context.links.toggle()`                                              | reads the selected post's web link inside the app, or closes the article when it is open                     |
 | `context.links.copy()`                                                | copies the open linked article as markdown with its source                                                   |
 | `context.assistant.run(task)`                                         | starts an assistant task, such as `{ kind: "missed", tab: "forYou" }`, when the Assistant plugin is enabled  |
@@ -121,7 +124,7 @@ before anything goes to a remote provider; see
 | `context.selection.set(entry)`                                        | selects an entry, or clears with `null`                                                                      |
 | `context.panels.toggle(panel)`                                        | opens or closes `"filtered"`, `"shortcuts"` or `"settings"`                                                  |
 | `context.navigation.current`                                          | the destination, its surface and the surfaces stacked on it                                                  |
-| `context.navigation.go(destination)`                                  | shows a destination, such as `"home"`, `"search"` or `"digest"`                                              |
+| `context.navigation.go(destination)`                                  | shows a destination, such as `"home"`, `"search"`, `"digest"` or `"history"`                                 |
 | `context.navigation.open(surface)`                                    | stacks a surface, such as a profile or a post, on the current                                                |
 | `context.navigation.select(surface)`                                  | replaces the surface shown, such as another tab, without a step                                              |
 | `context.navigation.back()`                                           | returns from the last stacked surface                                                                        |
@@ -129,6 +132,9 @@ before anything goes to a remote provider; see
 | `context.hover.start()`                                               | shows cards for people and links under the pointer or keyboard focus until disposed                          |
 | `context.digest.markSeen()`                                           | marks everything on Home as seen and returns there, when the digest plugin is enabled                        |
 | `context.digest.summarize(summarizer)`                                | offers a summary for the top of the digest; see below                                                        |
+
+The built-in History plugin in `plugins/history` is a short example of a destination with its own
+keys and commands. Turning it off in Settings also stops the core from recording history.
 
 `register`, `contribute`, `subscribe` and `summarize` return a `Disposable`. The types live in `sdk/src`; the
 model types are generated from the Rust model by `bun run generate`.

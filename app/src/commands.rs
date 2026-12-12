@@ -245,6 +245,26 @@ pub fn set_muted(handle: String, is_muted: bool, engine: State<'_, Arc<Core>>) -
 }
 
 #[tauri::command]
+pub fn record_article(engine: State<'_, Arc<Core>>) {
+    engine.record_article();
+}
+
+#[tauri::command]
+pub fn filter_history(query: String, engine: State<'_, Arc<Core>>) {
+    engine.filter_history(query);
+}
+
+#[tauri::command(async)]
+pub fn clear_history(engine: State<'_, Arc<Core>>) -> Outcome {
+    engine.clear_history().map_err(describe)
+}
+
+#[tauri::command]
+pub fn set_history_paused(is_paused: bool, engine: State<'_, Arc<Core>>) -> Outcome {
+    engine.set_history_paused(is_paused).map_err(describe)
+}
+
+#[tauri::command]
 pub fn set_assistant(settings: AssistantSettings, engine: State<'_, Arc<Core>>) -> Outcome {
     engine.set_assistant(settings).map_err(describe)
 }
@@ -355,6 +375,10 @@ mod tests {
         let _: fn(String, Vec<String>, State<'_, Arc<Core>>) = set_words;
         let _: fn(String, bool, State<'_, Arc<Core>>) -> Outcome = set_hidden;
         let _: fn(String, bool, State<'_, Arc<Core>>) -> Outcome = set_muted;
+        let _: fn(State<'_, Arc<Core>>) = record_article;
+        let _: fn(String, State<'_, Arc<Core>>) = filter_history;
+        let _: fn(State<'_, Arc<Core>>) -> Outcome = clear_history;
+        let _: fn(bool, State<'_, Arc<Core>>) -> Outcome = set_history_paused;
         let _: fn(PostIdentifier, bool, State<'_, Arc<Core>>) = set_collapsed;
         let _: fn(AssistantSettings, State<'_, Arc<Core>>) -> Outcome = set_assistant;
         let _: fn(State<'_, Arc<Core>>) -> Outcome = consent_assistant;
@@ -393,6 +417,10 @@ mod tests {
             "allow-set-collapsed",
             "allow-remember-position",
             "allow-acknowledge-restore",
+            "allow-record-article",
+            "allow-filter-history",
+            "allow-clear-history",
+            "allow-set-history-paused",
             "allow-open-digest",
             "allow-close-digest",
             "allow-set-digest-rules",

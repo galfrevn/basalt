@@ -65,6 +65,11 @@ export interface Context {
   readonly inspector: {
     toggle(): void;
   };
+  readonly history: {
+    readonly isPaused: boolean;
+    setPaused(isPaused: boolean): Promise<void>;
+    clear(): Promise<void>;
+  };
   readonly links: {
     toggle(): void;
     copy(): Promise<void>;

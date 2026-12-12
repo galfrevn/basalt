@@ -9,6 +9,7 @@ mod export;
 mod feed;
 mod filter;
 mod font;
+mod history;
 mod home;
 mod image;
 mod metadata;

@@ -8,6 +8,7 @@ import { conversation } from "./conversation";
 import { destinations } from "./destinations";
 import { digest } from "./digest";
 import { focus } from "./focus";
+import { history } from "./history";
 import { hover } from "./hover";
 import { inspector } from "./inspector";
 import { layout } from "./layout";
@@ -28,6 +29,7 @@ export const plugins: readonly Plugin[] = [
   palette,
   actions,
   destinations,
+  history,
   focus,
   inspector,
   search,

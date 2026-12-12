@@ -42,6 +42,7 @@ pub(crate) fn navigation(surface: &Surface) -> Result<Navigation, ContractError>
         Surface::Bookmarks => String::from("/i/bookmarks"),
         Surface::Lists => String::from("/i/lists"),
         Surface::List { identifier } => format!("/i/lists/{}", valid_number(identifier)?),
+        Surface::History => return Err(ContractError::Unreachable("a local surface")),
     };
     Ok(Navigation::Path { path })
 }
@@ -123,6 +124,11 @@ mod tests {
             }),
             "/i/lists/1960000000000000004"
         );
+    }
+
+    #[test]
+    fn the_local_history_has_no_place_in_the_site() {
+        assert!(navigation(&Surface::History).is_err());
     }
 
     #[test]

@@ -50,6 +50,7 @@ pub enum Surface {
     Bookmarks,
     Lists,
     List { identifier: String },
+    History,
 }
 
 impl Default for Surface {

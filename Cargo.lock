@@ -320,6 +320,7 @@ dependencies = [
  "tauri",
  "tempfile",
  "thiserror 2.0.21",
+ "time",
  "url",
 ]
 

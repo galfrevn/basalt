@@ -52,6 +52,7 @@ struct Shared<S: Site, R: Runtime> {
     window: OnceLock<Window<R>>,
     webview: OnceLock<Webview<R>>,
     position_deadline: Mutex<Deadline>,
+    history_deadline: Mutex<Deadline>,
     home: Mutex<HomeFile>,
     home_deadline: Mutex<Deadline>,
 }
@@ -82,6 +83,7 @@ impl<S: Site, R: Runtime> Engine<S, R> {
                 window: OnceLock::new(),
                 webview: OnceLock::new(),
                 position_deadline: Mutex::new(Deadline::default()),
+                history_deadline: Mutex::new(Deadline::default()),
                 home: Mutex::new(home),
                 home_deadline: Mutex::new(Deadline::default()),
             }),
@@ -126,7 +128,47 @@ impl<S: Site, R: Runtime> Engine<S, R> {
 
     pub fn open(&self, surface: Surface) -> Result<(), EngineError> {
         self.shared.update(|state| state.open(surface));
+        self.shared.schedule_history();
         self.shared.navigate()
+    }
+
+    pub fn record_article(&self) {
+        if self.shared.update(State::record_article) {
+            self.shared.schedule_history();
+        }
+    }
+
+    pub fn filter_history(&self, query: String) {
+        self.shared.update(|state| state.filter_history(query));
+    }
+
+    pub fn clear_history(&self) -> Result<(), EngineError> {
+        let mut deadline = self
+            .shared
+            .history_deadline
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        self.shared.update(State::clear_history);
+        let outcome = self.shared.write_history();
+        deadline.clear();
+        outcome
+    }
+
+    pub fn set_history_paused(&self, is_paused: bool) -> Result<(), EngineError> {
+        Ok(self
+            .shared
+            .update(|state| state.set_history_paused(is_paused))?)
+    }
+
+    fn flush_history(&self) -> Result<(), EngineError> {
+        let mut deadline = self
+            .shared
+            .history_deadline
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let outcome = self.shared.write_history();
+        deadline.clear();
+        outcome
     }
 
     pub fn act(&self, action: Action) {
@@ -180,6 +222,7 @@ impl<S: Site, R: Runtime> Engine<S, R> {
                     capture.page.entries.len(),
                     started.elapsed().as_millis()
                 );
+                self.shared.schedule_history();
                 if arrival != Arrival::Ignored && matches!(capture.surface, Surface::Home { .. }) {
                     self.shared.save_home_later();
                 }
@@ -404,8 +447,10 @@ impl<S: Site, R: Runtime> Engine<S, R> {
             .unwrap_or_else(PoisonError::into_inner)
             .clear();
         let home = self.shared.save_home();
+        let history = self.flush_history();
         positions?;
-        Ok(home?)
+        home?;
+        history
     }
 
     pub fn open_digest(&self) {
@@ -456,6 +501,31 @@ impl<S: Site, R: Runtime> Engine<S, R> {
 
     pub fn resize(&self) -> Result<(), EngineError> {
         self.shared.place()
+    }
+}
+
+fn save_history<S: Site, R: Runtime>(shared: Weak<Shared<S, R>>) {
+    loop {
+        let Some(shared) = shared.upgrade() else {
+            return;
+        };
+        let mut deadline = shared
+            .history_deadline
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let Some(remaining) = deadline.remaining(Instant::now()) else {
+            return;
+        };
+        if remaining.is_zero() {
+            if shared.write_history().is_err() {
+                log::warn!("history not saved");
+            }
+            deadline.clear();
+            return;
+        }
+        drop(deadline);
+        drop(shared);
+        thread::sleep(remaining);
     }
 }
 
@@ -579,6 +649,35 @@ impl<S: Site, R: Runtime> Shared<S, R> {
         }
     }
 
+    fn schedule_history(self: &Arc<Self>) {
+        if !self.state().history.is_unsaved() {
+            return;
+        }
+        let is_new = self
+            .history_deadline
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .schedule(Instant::now());
+        if is_new {
+            let shared = Arc::downgrade(self);
+            thread::spawn(move || save_history(shared));
+        }
+    }
+
+    fn write_history(&self) -> Result<(), EngineError> {
+        let Some(unsaved) = self.state().history.unsaved() else {
+            return Ok(());
+        };
+        let started = Instant::now();
+        let bytes = unsaved.write()?;
+        self.state().history.saved(unsaved.revision);
+        log::info!(
+            "history saved bytes={bytes} elapsed_ms={}",
+            started.elapsed().as_millis()
+        );
+        Ok(())
+    }
+
     fn webview(&self) -> Result<&Webview<R>, EngineError> {
         self.webview.get().ok_or(EngineError::Unattached)
     }
@@ -641,7 +740,7 @@ impl<S: Site, R: Runtime> Shared<S, R> {
             let state = self.state();
             (state.surface().clone(), state.session())
         };
-        if session != Session::SignedIn {
+        if session != Session::SignedIn || surface == Surface::History {
             return Ok(());
         }
         let Ok(navigation) = self.site.navigation(&surface) else {

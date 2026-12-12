@@ -107,6 +107,10 @@ impl PreferencesFile {
         self.preferences.reading_mut(tab).seen = Some(identifier);
     }
 
+    pub fn set_history_paused(&mut self, is_paused: bool) -> io::Result<()> {
+        self.update(|preferences| preferences.is_history_paused = is_paused)
+    }
+
     pub fn remember_caught_up(&mut self, created_at: &str) {
         let caught_up_at = &mut self.preferences.caught_up_at;
         if caught_up_at

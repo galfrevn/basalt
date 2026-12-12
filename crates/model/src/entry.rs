@@ -5,11 +5,13 @@ mod list;
 mod notification;
 mod person;
 mod post;
+mod visit;
 
 pub use list::ListEntry;
 pub use notification::NotificationEntry;
 pub use person::PersonEntry;
 pub use post::PostEntry;
+pub use visit::VisitEntry;
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -23,6 +25,7 @@ pub enum Entry {
     Person(PersonEntry),
     Notification(NotificationEntry),
     List(ListEntry),
+    Visit(VisitEntry),
 }
 
 impl Entry {
@@ -32,6 +35,7 @@ impl Entry {
             Self::Person(entry) => &entry.identifier,
             Self::Notification(entry) => &entry.identifier,
             Self::List(entry) => &entry.identifier,
+            Self::Visit(entry) => &entry.identifier,
         }
     }
 }
