@@ -51,8 +51,15 @@ before or after. Tooltip renders while scrolling a profile fell from 410 to none
 profile header from 42 renders to none. A probe that measured the uncovered area of the viewport
 on every frame found none, at normal or fast scrolling speed.
 
-Search people still has about 7 tasks over 8.3 ms, from mounting its rows. Switching tabs remounts
-the screen, so a switch still has one or two frames over 8.3 ms. The first opening of the settings,
-palette and shortcut dialogs has one frame of 26 to 46 ms, from loading and mounting arc
-components. Tooltips in the sidebar, the title bar and the media viewer still use arc's
-tooltip directly.
+Search people still has about 7 tasks over 8.3 ms, from mounting its rows. Switching the tabs of a
+profile, search or notifications remounts the screen, so a switch still has one or two frames over
+8.3 ms. Keying the screen without its tab was measured in the production preview, three alternating
+runs per side of opening a profile and switching its tabs nine times, then six notification tab
+switches. Profile tasks over 8.3 ms went from 9, 9 and 10 to 7, 6 and 9, and their time from 135,
+128 and 144 ms to 92, 80 and 98 ms; notifications showed no consistent difference. Most switches
+still had a task over 8.3 ms from mounting the rows of the new tab, and a kept screen would carry
+the scroll offset and the end of feed tracker of one tab into the next, which skips loading more
+when both tabs are near their end with the same number of entries. The screen stays keyed by its
+tab. The first opening of the settings, palette and shortcut dialogs has one frame of 26 to 46 ms,
+from loading and mounting arc components. Tooltips in the sidebar, the title bar and the media
+viewer still use arc's tooltip directly.
