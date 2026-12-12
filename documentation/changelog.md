@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- an optional local bridge lets agents and scripts read cached posts with a private token
 - photos remain visible without cross-origin access, and the viewer has a quieter backdrop and icon controls
 - media viewer copying, zoomed panning, keyboard controls and reduced-motion playback are more reliable
 - a full-window media viewer with navigation, zoom, panning, alternative text and copy controls
