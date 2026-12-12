@@ -439,11 +439,9 @@ impl State {
             )
         });
         let is_seen_changed = previous.is_none_or(|previous| index < previous);
-        if is_seen_changed {
-            if let Entry::Post(post) = entries[index] {
-                self.preferences
-                    .remember_seen(*tab, post.post.identifier.clone());
-            }
+        if is_seen_changed && let Entry::Post(post) = entries[index] {
+            self.preferences
+                .remember_seen(*tab, post.post.identifier.clone());
         }
         let is_remembered = self
             .preferences
