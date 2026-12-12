@@ -2,16 +2,20 @@ import { PanelRight } from "lucide-react";
 import { motion } from "motion/react";
 import { lazy, Suspense, useState, type ReactNode } from "react";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
+import { shownSurface } from "@basalt/sdk";
 import { CoveredContext } from "@/components/feed/scroller";
 import { Spinner } from "@/components/spinner";
-import { useHost, useIsLinkShown, useLayoutValue } from "@/host/context";
+import { columnOf, splitOf } from "@/host/arrangement";
+import { useHost, useIsLinkShown, useLayoutValue, useRoute } from "@/host/context";
 import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
 import { Aside, useIsAsideOpen } from "./aside";
+import { Deck } from "./deck";
 import { useGlide } from "./glide";
 import { Hint } from "./row";
-import { Screens } from "./screens";
+import { Screens, ScreensProvider } from "./screens";
 import { Sidebar } from "./sidebar";
+import { Split } from "./split";
 import { Toast } from "./toast";
 
 function ContextToggle() {
@@ -59,6 +63,19 @@ function FocusHint({ isFocusMode }: { isFocusMode: boolean }) {
       )}
     </div>
   );
+}
+
+function Arranged() {
+  const route = useRoute();
+  const arrangement = useLayoutValue((layout) => layout.arrangement);
+  const columns = useLayoutValue((layout) => layout.columns);
+  const shown = shownSurface(route);
+  const focused = arrangement === "columns" ? columnOf(route, columns) : -1;
+  if (focused >= 0 && shown !== null)
+    return <Deck columns={columns} focused={focused} shown={shown} depth={route.stack.length} />;
+  const split = arrangement === "split" ? splitOf(route) : null;
+  if (split !== null) return <Split split={split} />;
+  return <Screens surface={shown} depth={route.stack.length} />;
 }
 
 const LinkedScreen = lazy(() =>
@@ -111,7 +128,9 @@ export function Frame() {
         style={{ x: offset }}
       >
         <Covered>
-          <Screens />
+          <ScreensProvider>
+            <Arranged />
+          </ScreensProvider>
         </Covered>
         <Toast />
         <FocusHint isFocusMode={isFocusMode} />

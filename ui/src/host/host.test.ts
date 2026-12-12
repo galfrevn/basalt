@@ -322,6 +322,7 @@ describe("host", () => {
       exports[0]!("post text");
       await post;
       expect(await (await writes[0]!).text()).toBe("post text");
+      host.navigation.open({ kind: "post", identifier: "first" });
       connection.emit({ ...snapshot, surface: { kind: "post", identifier: "first" } });
       const conversation = host.commands.run("share.conversation");
       expect(writes).toHaveLength(2);
@@ -432,6 +433,7 @@ describe("host", () => {
       await host.commands.run("share.link");
       await host.commands.run("share.markdown");
       await host.commands.run("share.json");
+      host.navigation.open({ kind: "post", identifier: "first" });
       connection.emit({ ...snapshot, surface: { kind: "post", identifier: "first" } });
       await host.commands.run("share.conversation");
       expect(host.copied.value).toBe(true);

@@ -33,7 +33,8 @@ the text of a script.
 - The engine navigates only while signed in, and again whenever the session becomes signed in.
   A surface that brings no page within eight seconds is shown as ready and empty.
 - Each captured response names its surface. Pages go to that surface's feed in a cache of the
-  eight most recent surfaces; only the current surface reaches the snapshot.
+  eight most recent surfaces; only the current surface reaches the snapshot, along with the
+  cached feeds of the surfaces the interface keeps on screen (see `arrangements.md`).
 - A profile is several surfaces, one per tab, that share one header. The header operation answers
   with the handle and the profile; the engine files that header under the handle, so any tab of
   that handle reads it, and reads it before the page that made it current. A timeline operation

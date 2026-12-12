@@ -5,14 +5,14 @@ use std::time::{Duration, Instant, SystemTime};
 
 use basalt_model::{
     Action, ActionKind, Author, Capture, Confirmation, DigestRules, Entry, Feed, FeedStatus,
-    HomeTab, Location, Page, Portrait, Position, Post, PostEntry, PostIdentifier, Session,
-    Snapshot, Surface, Trend, Visit,
+    HomeTab, KeptFeed, Location, Page, Portrait, Position, Post, PostEntry, PostIdentifier,
+    Session, Snapshot, Surface, Trend, Visit,
 };
 
 use crate::action::{Ledger, Step, apply, inverse, is_sendable};
 use crate::conversation::Outline;
 use crate::digest::{self, Selection};
-use crate::feed::{Arrival, Cache};
+use crate::feed::{Arrival, Cache, Slot};
 use crate::filter::Rules;
 use crate::history::History;
 use crate::home::window;
@@ -149,8 +149,9 @@ impl State {
     }
 
     pub fn set_layout(&mut self, layout: basalt_model::Layout) -> std::io::Result<()> {
+        let is_remembered = layout.is_reading_position_remembered;
         self.preferences.set_layout(layout)?;
-        if !layout.is_reading_position_remembered {
+        if !is_remembered {
             self.restore_candidates = [Vec::new(), Vec::new()];
             for slot in self.feeds.slots_mut() {
                 slot.restore = None;
@@ -224,12 +225,13 @@ impl State {
     }
 
     fn forget(&mut self) {
-        self.feeds = Cache::new(self.surface().clone());
+        self.feeds = self.feeds.emptied();
         self.ledger = Ledger::default();
     }
 
     pub fn open(&mut self, surface: Surface) {
         let is_changed = self.surface() != &surface;
+        let are_both_shown = self.feeds.is_kept(self.surface()) && self.feeds.is_kept(&surface);
         if is_changed {
             self.refresh_generation += 1;
         }
@@ -245,6 +247,7 @@ impl State {
         self.feeds.open(surface);
         let current = self.feeds.current_mut();
         if is_changed
+            && !are_both_shown
             && let Some(position) =
                 first_visible(&self.rules, current.store.entries(), &current.positions)
         {
@@ -352,6 +355,10 @@ impl State {
             avatar: profile.avatar.clone(),
             is_verified: profile.is_verified,
         })
+    }
+
+    pub fn keep(&mut self, surfaces: Vec<Surface>) {
+        self.feeds.keep(surfaces);
     }
 
     pub fn receive(&mut self, capture: &Capture) -> Arrival {
@@ -649,9 +656,51 @@ impl State {
         self.preferences.save_positions()
     }
 
+    fn feed(&self, slot: &Slot) -> Feed {
+        if slot.surface == Surface::History {
+            return Feed {
+                status: FeedStatus::Ready,
+                entries: self
+                    .history
+                    .search(&self.history_query)
+                    .cloned()
+                    .map(Entry::Visit)
+                    .collect(),
+                filtered: Vec::new(),
+            };
+        }
+        let mut entries = Vec::new();
+        let mut filtered = Vec::new();
+        for entry in slot.store.entries() {
+            match self.rules.apply(entry) {
+                Some(hidden) => filtered.push(hidden),
+                None => entries.push(entry.clone()),
+            }
+        }
+        if let Surface::Post { identifier } = &slot.surface {
+            entries = Outline {
+                focal: identifier,
+                focal_position: slot.store.focal_position(),
+                collapsed: &slot.collapsed,
+                is_nested: !self
+                    .preferences
+                    .current()
+                    .disabled_plugins
+                    .iter()
+                    .any(|plugin| plugin == CONVERSATION_PLUGIN),
+            }
+            .arrange(slot.store.entries(), entries);
+        }
+        Feed {
+            status: slot.status,
+            entries,
+            filtered,
+        }
+    }
+
     pub fn snapshot(&self) -> Snapshot {
         let current = self.feeds.current();
-        let feed = self.feed();
+        let feed = self.feed(current);
         let entries = &feed.entries;
         let seen = match current.surface {
             Surface::Home { tab } => self.preferences.current().reading(tab).seen.as_ref(),
@@ -679,6 +728,21 @@ impl State {
             notice: self.ledger.notice().cloned(),
             restore_position: current.restore.clone(),
             left_off,
+            kept: self
+                .feeds
+                .kept()
+                .filter_map(|slot| {
+                    Some(KeptFeed {
+                        surface: slot.surface.clone(),
+                        feed: self.feed(slot),
+                        updated_at: slot
+                            .updated_at?
+                            .duration_since(std::time::UNIX_EPOCH)
+                            .ok()?
+                            .as_secs(),
+                    })
+                })
+                .collect(),
             missed: (matches!(current.surface, Surface::Home { .. }) && self.is_digest_enabled())
                 .then(|| self.missed_since_visit().len())
                 .filter(|count| *count >= digest::OFFER_THRESHOLD)
@@ -688,49 +752,6 @@ impl State {
                 .as_ref()
                 .filter(|_| self.is_digest_enabled())
                 .map(|selection| selection.materialize(self.home_entries().flatten(), &self.rules)),
-        }
-    }
-
-    fn feed(&self) -> Feed {
-        let current = self.feeds.current();
-        if current.surface == Surface::History {
-            return Feed {
-                status: FeedStatus::Ready,
-                entries: self
-                    .history
-                    .search(&self.history_query)
-                    .cloned()
-                    .map(Entry::Visit)
-                    .collect(),
-                filtered: Vec::new(),
-            };
-        }
-        let mut entries = Vec::new();
-        let mut filtered = Vec::new();
-        for entry in current.store.entries() {
-            match self.rules.apply(entry) {
-                Some(hidden) => filtered.push(hidden),
-                None => entries.push(entry.clone()),
-            }
-        }
-        if let Surface::Post { identifier } = &current.surface {
-            entries = Outline {
-                focal: identifier,
-                focal_position: current.store.focal_position(),
-                collapsed: &current.collapsed,
-                is_nested: !self
-                    .preferences
-                    .current()
-                    .disabled_plugins
-                    .iter()
-                    .any(|plugin| plugin == CONVERSATION_PLUGIN),
-            }
-            .arrange(current.store.entries(), entries);
-        }
-        Feed {
-            status: current.status,
-            entries,
-            filtered,
         }
     }
 
@@ -1484,6 +1505,39 @@ mod tests {
         assert_eq!(state.snapshot().restore_position, Some(at("saved", 30)));
     }
 
+    fn bookmarks_left_at_second(state: &mut State) {
+        state.open(Surface::Bookmarks);
+        state.receive(&captured(
+            Surface::Bookmarks,
+            &["first", "second", "third"],
+            None,
+        ));
+        state.remember_position(&Surface::Bookmarks, vec![at("second", -40)]);
+    }
+
+    #[test]
+    fn moving_between_surfaces_shown_side_by_side_requests_no_restore() {
+        let mut state = ready();
+        state.keep(vec![Surface::default(), Surface::Bookmarks]);
+        bookmarks_left_at_second(&mut state);
+        state.open(Surface::default());
+        state.open(Surface::Bookmarks);
+        assert!(state.snapshot().restore_position.is_none());
+    }
+
+    #[test]
+    fn a_column_returns_to_its_place_after_a_screen_covered_every_column() {
+        let mut state = ready();
+        let columns = vec![Surface::default(), Surface::Bookmarks];
+        state.keep(columns.clone());
+        bookmarks_left_at_second(&mut state);
+        state.keep(Vec::new());
+        state.open(opened_post("second"));
+        state.keep(columns);
+        state.open(Surface::Bookmarks);
+        assert_eq!(state.snapshot().restore_position, Some(at("second", -40)));
+    }
+
     #[test]
     fn the_posts_above_the_newest_seen_post_are_what_the_reader_missed() {
         let (_folder, mut state) = saved(r#"{"theme":"dark","forYouReading":{"seen":"seen"}}"#);
@@ -1761,6 +1815,51 @@ mod tests {
             state.cached_post(&PostIdentifier("1".into())),
             Some(basalt_model::CachedPost::Conversation(_))
         ));
+    }
+
+    #[test]
+    fn a_kept_surface_shows_its_filtered_cached_feed_beside_the_open_one() {
+        let mut state = ready();
+        let mut capture = captured(following(), &["kept", "promoted"], None);
+        if let Entry::Post(post) = &mut capture.page.entries[1] {
+            post.is_promoted = true;
+        }
+        state.receive(&capture);
+        state.keep(vec![Surface::default(), following(), Surface::Bookmarks]);
+        let snapshot = state.snapshot();
+        assert_eq!(snapshot.kept.len(), 1);
+        let kept = &snapshot.kept[0];
+        assert_eq!(kept.surface, following());
+        assert_eq!(kept.feed.status, FeedStatus::Ready);
+        assert_eq!(
+            kept.feed
+                .entries
+                .iter()
+                .map(|entry| entry.identifier().0.as_str())
+                .collect::<Vec<_>>(),
+            ["kept"]
+        );
+        assert_eq!(kept.feed.filtered.len(), 1);
+        assert!(kept.updated_at > 0);
+    }
+
+    #[test]
+    fn opening_a_kept_surface_makes_it_the_live_feed_and_keeps_the_previous_one() {
+        let mut state = ready();
+        state.receive(&captured(following(), &["other"], None));
+        state.keep(vec![Surface::default(), following()]);
+        state.open(following());
+        let snapshot = state.snapshot();
+        assert_eq!(snapshot.surface, following());
+        assert_eq!(snapshot.kept.len(), 1);
+        assert_eq!(snapshot.kept[0].surface, Surface::default());
+    }
+
+    #[test]
+    fn nothing_is_kept_until_the_interface_asks() {
+        let mut state = ready();
+        state.receive(&captured(following(), &["other"], None));
+        assert!(state.snapshot().kept.is_empty());
     }
 
     #[test]

@@ -3,6 +3,7 @@ import type { Width } from "@basalt/sdk";
 export const avatarSize = {
   regular: 40,
   small: 20,
+  compact: 28,
   preview: 32,
   profile: 134,
   hovercard: 56,

@@ -15,7 +15,7 @@ export const DigestPill = memo(function DigestPill() {
       onClick={() => host.navigation.go("digest")}
     >
       <Newspaper size={iconSize.small} strokeWidth={stroke.strong} aria-hidden="true" />
-      What I missed
+      <span className="@max-pill-label:hidden">What I missed</span>
       <span className="tabular-nums">{missed}</span>
     </button>
   );

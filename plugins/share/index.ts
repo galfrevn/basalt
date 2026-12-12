@@ -1,4 +1,11 @@
-import { definePlugin, selectedPost, type Context, type ExportFormat } from "@basalt/sdk";
+import {
+  definePlugin,
+  feedOf,
+  selectedPost,
+  shownSurface,
+  type Context,
+  type ExportFormat,
+} from "@basalt/sdk";
 
 async function copyPost(context: Context, format: ExportFormat) {
   const post = selectedPost(context);
@@ -34,8 +41,9 @@ export const share = definePlugin({
       identifier: "share.conversation",
       title: "Copy conversation as Markdown",
       run: async () => {
-        if (context.snapshot.surface.kind !== "post") return;
-        const identifiers = context.snapshot.feed.entries.flatMap((entry) =>
+        const shown = shownSurface(context.navigation.current);
+        if (shown?.kind !== "post") return;
+        const identifiers = (feedOf(context.snapshot, shown)?.entries ?? []).flatMap((entry) =>
           entry.kind === "post" ? [entry.post.identifier] : [],
         );
         if (identifiers.length)

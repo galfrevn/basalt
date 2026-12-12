@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
-import { reconcile } from "./reconcile";
+import { snapshot } from "./double";
+import { reconcile, reconcileSnapshot } from "./reconcile";
 
 describe("reconcile", () => {
   test("an equal value keeps every previous reference", () => {
@@ -35,5 +36,24 @@ describe("reconcile", () => {
     const merged = reconcile(previous, { first: 1 });
     expect(merged).toEqual({ first: 1 });
     expect(merged).not.toBe(previous);
+  });
+
+  test("a feed keeps its entries when it moves between the open page and a kept column", () => {
+    const home = snapshot.surface;
+    const post = { kind: "post" as const, identifier: "first" };
+    const opened = reconcileSnapshot(snapshot, {
+      ...structuredClone(snapshot),
+      surface: post,
+      feed: { status: "loading", entries: [], filtered: [] },
+      kept: [{ surface: home, feed: structuredClone(snapshot.feed), updatedAt: 1 }],
+    });
+    expect(opened.kept[0]?.feed.entries[0]).toBe(snapshot.feed.entries[0]);
+    const back = reconcileSnapshot(opened, {
+      ...structuredClone(opened),
+      surface: home,
+      feed: structuredClone(snapshot.feed),
+      kept: [],
+    });
+    expect(back.feed.entries[1]).toBe(snapshot.feed.entries[1]);
   });
 });

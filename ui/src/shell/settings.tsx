@@ -1,4 +1,4 @@
-import type { Density, DigestRules, FontCatalog, Layout, Width } from "@basalt/sdk";
+import type { Arrangement, Density, DigestRules, FontCatalog, Layout, Width } from "@basalt/sdk";
 import { lazy, Suspense, useEffect, useState, type CSSProperties } from "react";
 import { Dialog, DialogContent } from "@/components/arc/dialog/dialog";
 import { Kbd } from "@/components/arc/kbd/kbd";
@@ -26,6 +26,16 @@ const densities: readonly { value: Density; label: string }[] = [
   { value: "comfortable", label: "Comfortable" },
   { value: "compact", label: "Compact" },
 ];
+
+const arrangements: readonly { value: Arrangement; label: string }[] = [
+  { value: "single", label: "Single" },
+  { value: "split", label: "Split" },
+  { value: "columns", label: "Columns" },
+];
+
+function isArrangement(value: string): value is Arrangement {
+  return arrangements.some((arrangement) => arrangement.value === value);
+}
 
 const textSizes: readonly { value: string; label: string }[] = [
   { value: "small", label: "Small" },
@@ -344,6 +354,14 @@ export function Choices() {
               onChange={(isFocusMode) => update({ isFocusMode })}
             />
           )}
+        <Setting
+          label="Arrangement"
+          value={layout.arrangement}
+          options={arrangements}
+          onChange={(arrangement) => {
+            if (isArrangement(arrangement)) update({ arrangement });
+          }}
+        />
         <Setting
           label="Sidebar"
           value={layout.isSidebarCollapsed ? "collapsed" : "expanded"}

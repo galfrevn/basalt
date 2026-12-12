@@ -18,17 +18,19 @@ import type {
   Surface,
   Theme,
 } from "@basalt/sdk";
-import { digestEntries, isSameSurface, shownSurface, surfaceKey } from "@basalt/sdk";
+import { digestEntries, feedOf, isSameSurface, shownSurface, surfaceKey } from "@basalt/sdk";
 
+import { columnOf } from "./arrangement";
 import { createAssistant, type Assistant } from "./assistant";
 import { createCommands, type ListedCommand } from "./commands";
 import { applyFonts, applyTheme } from "./document";
 import { createHover, type Hover } from "./hover";
 import { createLinked, readableLink, type LinkedArticle } from "./linked";
+import { createLive } from "./live";
 import { createNavigation } from "./navigation";
 import { findPost } from "./posts";
 import { createNotices, type Notices } from "./notice";
-import { reconcile } from "./reconcile";
+import { reconcileSnapshot } from "./reconcile";
 import type { Report } from "./report";
 import { createScope } from "./scope";
 import { createStore, type Store } from "./store";
@@ -76,12 +78,13 @@ export interface ApplicationHost {
     subscribe(listener: Listener<EntryIdentifier | null>): Disposable;
     forSurface(surface: Surface): EntryIdentifier | null;
   };
+  readonly expanded: Store<ReadonlySet<EntryIdentifier>>;
+  readonly pane: Store<PostIdentifier | null>;
   readonly panels: Context["panels"] & {
     readonly open: Panel | null;
     subscribe(listener: Listener<Panel | null>): Disposable;
   };
   readonly navigation: Context["navigation"] & {
-    go(destination: Destination, surface?: Surface): void;
     subscribe(listener: Listener<Route>): Disposable;
   };
   readonly layout: Context["layout"];
@@ -181,6 +184,11 @@ const initial: Snapshot = {
       isContextOpen: false,
       isFocusMode: false,
       isReadingPositionRemembered: true,
+      arrangement: "single",
+      columns: [
+        { kind: "home", tab: "forYou" },
+        { kind: "notifications", tab: "all" },
+      ],
     },
     assistant: {
       provider: "local",
@@ -192,6 +200,7 @@ const initial: Snapshot = {
     },
     assistantConsent: null,
   },
+  kept: [],
 };
 
 type Toggle = { flag: (post: Post) => boolean; on: Action["kind"]; off: Action["kind"] };
@@ -209,6 +218,7 @@ function clamp(position: number, length: number): number {
 export function createHost(transport: Transport, report: Report = () => {}): ApplicationHost {
   const snapshot = createStore<Snapshot>(initial);
   const selections = createStore<ReadonlyMap<string, EntryIdentifier | null>>(new Map());
+  const expanded = createStore<ReadonlySet<EntryIdentifier>>(new Set());
   const latest = createStore(0);
   const reading = new Set<Listener<"up" | "down" | "bottom">>();
   const panel = createStore<Panel | null>(null);
@@ -239,7 +249,6 @@ export function createHost(transport: Transport, report: Report = () => {}): App
   let bridgeTransition = Promise.resolve();
   let pluginVersion = 0;
   let writingPluginVersion = 0;
-  let opened: Surface | null = null;
   let readerRequest: Surface | null = null;
   let historyQuery = "";
   let isDigestOpen = false;
@@ -247,15 +256,27 @@ export function createHost(transport: Transport, report: Report = () => {}): App
 
   const isDigestShown = () =>
     navigation.route.value.destination === "digest" && navigation.route.value.stack.length === 0;
-  const selectionKey = () => (isDigestShown() ? "digest" : surfaceKey(snapshot.value.surface));
-  const listedEntries = () =>
-    isDigestShown() ? digestEntries(snapshot.value) : snapshot.value.feed.entries;
-  const selected = () => selections.value.get(selectionKey()) ?? null;
+  const focusedKey = () => {
+    if (isDigestShown()) return "digest";
+    const surface = shownSurface(navigation.route.value);
+    return surface === null ? null : surfaceKey(surface);
+  };
+  const focusedEntries = () =>
+    isDigestShown()
+      ? digestEntries(snapshot.value)
+      : (feedOf(snapshot.value, shownSurface(navigation.route.value))?.entries ?? []);
+  const selectionOf = (surface: Surface) => selections.value.get(surfaceKey(surface)) ?? null;
+  const selected = () => {
+    const key = focusedKey();
+    return key === null ? null : (selections.value.get(key) ?? null);
+  };
   const isCovered = () => reader.value || linked.current.value !== null;
   const isLinksEnabled = () => !snapshot.value.preferences.disabledPlugins.includes("links");
   const chooseSelection = (value: EntryIdentifier | null) => {
+    const key = focusedKey();
+    if (key === null || (selections.value.get(key) ?? null) === value) return;
     const next = new Map(selections.value);
-    next.set(selectionKey(), value);
+    next.set(key, value);
     selections.set(next);
   };
   const leaveDigest = () => {
@@ -283,7 +304,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       document.documentElement.dataset.textSize = next.preferences.textSize;
     }
     applyFonts(next.preferences.font, next.preferences.codeFont);
-    snapshot.set(reconcile(snapshot.value, next));
+    snapshot.set(reconcileSnapshot(snapshot.value, next));
     fulfillReader();
     if (disabledPlugins.has("focus") && snapshot.value.preferences.layout.isFocusMode)
       void host.layout.update({ isFocusMode: false });
@@ -332,12 +353,21 @@ export function createHost(transport: Transport, report: Report = () => {}): App
   const publishWords = (source: string, words: readonly string[]) =>
     void attempt(() => transport.setWords(source, words), "The filter could not be updated.");
 
-  const openShown = () => {
-    const surface = shownSurface(navigation.route.value);
-    if (surface === null || isSameSurface(surface, opened)) return;
-    opened = surface;
-    void attempt(() => transport.open(surface), "That page could not be opened.");
-  };
+  const live = createLive({
+    route: () => navigation.route.value,
+    snapshot: () => snapshot.value,
+    selection: selectionOf,
+    open: (surface) =>
+      void attempt(() => transport.open(surface), "That page could not be opened."),
+    keep: (surfaces) => void transport.keep(surfaces).catch(() => {}),
+    schedule: (run, delay) => {
+      const timer = setTimeout(run, delay);
+      return () => clearTimeout(timer);
+    },
+  });
+  navigation.route.subscribe(live.navigate);
+  snapshot.subscribe(live.refresh);
+  selections.subscribe(live.follow);
   const openReader = () => {
     reader.set(true);
     void transport
@@ -360,7 +390,6 @@ export function createHost(transport: Transport, report: Report = () => {}): App
   const leaveHistory = () => {
     if (navigation.route.value.destination === "history") navigation.go("home");
   };
-  navigation.route.subscribe(openShown);
   navigation.route.subscribe((route) => {
     reader.set(false);
     if (!isSameSurface(shownSurface(route), readerRequest)) readerRequest = null;
@@ -434,7 +463,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       toggle: () => {
         if (inspector.value) inspector.set(false);
         else if (
-          listedEntries().some((entry) => entry.identifier === selected() && entry.kind === "post")
+          focusedEntries().some((entry) => entry.identifier === selected() && entry.kind === "post")
         )
           inspector.set(true);
       },
@@ -585,7 +614,10 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       },
     },
     feed: {
-      loadMore: () => attempt(() => transport.loadMore(), "More posts could not be loaded."),
+      loadMore: () => {
+        live.hold();
+        return attempt(() => transport.loadMore(), "More posts could not be loaded.");
+      },
       browse: (post) => attempt(() => transport.browse(post), "The post could not be opened."),
       toTop() {
         latest.set(latest.value + 1);
@@ -655,7 +687,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
           return;
         }
         if (reader.value) return;
-        const entry = listedEntries().find((candidate) => candidate.identifier === selected());
+        const entry = focusedEntries().find((candidate) => candidate.identifier === selected());
         const address = entry?.kind === "post" ? readableLink(entry.post) : null;
         if (address !== null) host.links.read(address);
       },
@@ -677,10 +709,16 @@ export function createHost(transport: Transport, report: Report = () => {}): App
         if (!isCovered()) chooseSelection(value);
       },
       subscribe: (listener) => selections.subscribe(() => listener(selected())),
-      forSurface: (surface) => selections.value.get(surfaceKey(surface)) ?? null,
+      forSurface: selectionOf,
+      isExpanded: (entry) => expanded.value.has(entry),
+      toggleExpanded(entry) {
+        const next = new Set(expanded.value);
+        if (!next.delete(entry)) next.add(entry);
+        expanded.set(next);
+      },
       move(offset) {
         if (isCovered()) return;
-        const entries = listedEntries();
+        const entries = focusedEntries();
         if (entries.length === 0) return;
         const current = entries.findIndex((entry) => entry.identifier === selected());
         const origin = offset < 0 ? entries.length : -1;
@@ -696,6 +734,8 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       toggle: (next) => panel.set(panel.value === next ? null : next),
       subscribe: panel.subscribe,
     },
+    expanded,
+    pane: live.pane,
     navigation: {
       get current() {
         return navigation.route.value;
@@ -709,7 +749,17 @@ export function createHost(transport: Transport, report: Report = () => {}): App
         navigation.go(destination, surface);
       },
       open: navigation.open,
-      select: navigation.select,
+      select(surface) {
+        const route = navigation.route.value;
+        const { arrangement, columns } = snapshot.value.preferences.layout;
+        const position =
+          arrangement === "columns" && route.stack.length === 0 ? columnOf(route, columns) : -1;
+        navigation.select(surface);
+        if (position >= 0)
+          void host.layout.update({
+            columns: columns.map((column, index) => (index === position ? surface : column)),
+          });
+      },
       back: navigation.back,
       subscribe: navigation.route.subscribe,
     },
@@ -886,7 +936,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
         const first = await transport.snapshot();
         if (!received) publish(first);
       }, "Basalt could not reach its core. Restart the app.");
-      openShown();
+      live.navigate();
     },
   };
   return host;

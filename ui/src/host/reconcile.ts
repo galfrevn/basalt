@@ -1,3 +1,5 @@
+import { surfaceKey, type Feed, type Snapshot, type Surface } from "@basalt/sdk";
+
 type Plain = Readonly<Record<string, unknown>>;
 
 function isPlain(value: unknown): value is Plain {
@@ -46,4 +48,23 @@ function reconcileValue(previous: unknown, next: unknown): unknown {
 
 export function reconcile<Value>(previous: Value, next: Value): Value {
   return reconcileValue(previous, next) as Value;
+}
+
+function feedsBySurface(snapshot: Snapshot): Map<string, Feed> {
+  const feeds = new Map(snapshot.kept.map((kept) => [surfaceKey(kept.surface), kept.feed]));
+  feeds.set(surfaceKey(snapshot.surface), snapshot.feed);
+  return feeds;
+}
+
+export function reconcileSnapshot(previous: Snapshot, next: Snapshot): Snapshot {
+  const feeds = feedsBySurface(previous);
+  const share = (surface: Surface, feed: Feed) => {
+    const before = feeds.get(surfaceKey(surface));
+    return before === undefined ? feed : reconcile(before, feed);
+  };
+  return reconcile(previous, {
+    ...next,
+    feed: share(next.surface, next.feed),
+    kept: next.kept.map((kept) => ({ ...kept, feed: share(kept.surface, kept.feed) })),
+  });
 }

@@ -110,6 +110,7 @@ fn main() {
             commands::cancel_sign_in,
             commands::load_more,
             commands::open,
+            commands::keep,
             commands::act,
             commands::browse,
             commands::portrait,

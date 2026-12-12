@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- choose how screens are arranged in layout settings or the command palette: single, split with a
+  reading pane beside the feed, or two to three columns
+- the reading pane shows the selected post with its replies as `j` and `k` move, `Enter` moves into
+  it and `Escape` comes back
+- columns show a home tab, a list, notifications, bookmarks, a search or a profile side by side;
+  `Control 1` to `Control 3` focus a column, which loads fresh posts while the others say when
+  they were last updated
+- add the shown screen as a column or remove the focused one from the command palette; switching
+  tabs inside a column keeps that tab
+- compact density shows each post on one line, and `Enter` or `Space` expands it in place
 - history lists the posts, profiles, searches and articles you opened, by day, with a search box,
   pause and clear; it stays on your computer and its plugin can be turned off
 - tabs on home, profiles, search and notifications are plain text with a short accent underline that

@@ -59,6 +59,7 @@ async function reading(next: Snapshot) {
   const host = createHost(transport);
   await host.start();
   host.activate(plugins);
+  host.navigation.open(next.surface);
   transport.emit(next);
   const target = new EventTarget();
   const keyboard = installKeyboard(host, target);
@@ -66,6 +67,16 @@ async function reading(next: Snapshot) {
 }
 
 describe("conversation", () => {
+  test("fold keys leave a conversation alone while another screen is shown", async () => {
+    const { transport, host, target, keyboard } = await reading(conversation());
+    host.navigation.go("home");
+    host.selection.set("answer");
+    press(target, "h");
+    press(target, "ArrowRight");
+    expect(transport.collapsed).toEqual([]);
+    keyboard.dispose();
+  });
+
   test("the fold key hides the replies of the selected reply, then steps to its parent", async () => {
     const { transport, host, target, keyboard } = await reading(conversation());
     host.selection.set("answer");

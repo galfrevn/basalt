@@ -11,7 +11,7 @@ import type {
   Summarizer,
   Surface,
 } from "@basalt/sdk";
-import { isSameSurface } from "@basalt/sdk";
+import { feedOf, isSameSurface } from "@basalt/sdk";
 import { createContext, useContext, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import type { AssistantView } from "./assistant";
@@ -58,9 +58,7 @@ export function useFeed(): Feed {
 
 export function useSurfaceFeed(surface: Surface): Feed | null {
   const host = useHost();
-  const shown = useObserved(host.subscribe, () =>
-    isSameSurface(host.snapshot.surface, surface) ? host.snapshot.feed : null,
-  );
+  const shown = useObserved(host.subscribe, () => feedOf(host.snapshot, surface));
   const [kept, setKept] = useState<{ surface: Surface; feed: Feed } | null>(null);
   if (shown !== null && (kept?.feed !== shown || !isSameSurface(kept.surface, surface)))
     setKept({ surface, feed: shown });
@@ -101,6 +99,16 @@ export function useRouteValue<Value>(select: (route: Route) => Value): Value {
 export function useSelection(surface: Surface): EntryIdentifier | null {
   const host = useHost();
   return useObserved(host.selection.subscribe, () => host.selection.forSurface(surface));
+}
+
+export function useIsExpanded(entry: EntryIdentifier): boolean {
+  const { expanded } = useHost();
+  return useObserved(expanded.subscribe, () => expanded.value.has(entry));
+}
+
+export function usePane(): PostIdentifier | null {
+  const { pane } = useHost();
+  return useObserved(pane.subscribe, () => pane.value);
 }
 
 export function useCurrentSelection(): EntryIdentifier | null {

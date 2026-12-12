@@ -122,13 +122,15 @@ before anything goes to a remote provider; see
 | `context.selection.current`                                           | the selected entry, or `null`                                                                                |
 | `context.selection.move(offset)`                                      | moves the selection by `offset` entries                                                                      |
 | `context.selection.set(entry)`                                        | selects an entry, or clears with `null`                                                                      |
+| `context.selection.isExpanded(entry)`                                 | whether a one line post of the compact density is expanded                                                   |
+| `context.selection.toggleExpanded(entry)`                             | expands or folds a one line post of the compact density                                                      |
 | `context.panels.toggle(panel)`                                        | opens or closes `"filtered"`, `"shortcuts"` or `"settings"`                                                  |
 | `context.navigation.current`                                          | the destination, its surface and the surfaces stacked on it                                                  |
-| `context.navigation.go(destination)`                                  | shows a destination, such as `"home"`, `"search"`, `"digest"` or `"history"`                                 |
+| `context.navigation.go(destination, surface?)`                        | shows a destination, such as `"digest"` or `"history"`, optionally on one of its surfaces                    |
 | `context.navigation.open(surface)`                                    | stacks a surface, such as a profile or a post, on the current                                                |
 | `context.navigation.select(surface)`                                  | replaces the surface shown, such as another tab, without a step                                              |
 | `context.navigation.back()`                                           | returns from the last stacked surface                                                                        |
-| `context.layout.update(change)`                                       | changes the sidebar, column width, density or context panel                                                  |
+| `context.layout.update(change)`                                       | changes the sidebar, column width, density, context panel, arrangement or columns                            |
 | `context.hover.start()`                                               | shows cards for people and links under the pointer or keyboard focus until disposed                          |
 | `context.digest.markSeen()`                                           | marks everything on Home as seen and returns there, when the digest plugin is enabled                        |
 | `context.digest.summarize(summarizer)`                                | offers a summary for the top of the digest; see below                                                        |

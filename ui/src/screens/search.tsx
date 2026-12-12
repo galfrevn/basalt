@@ -1,4 +1,4 @@
-import { isSameSurface, type Entry, type Feed as SurfaceFeed, type Surface } from "@basalt/sdk";
+import { feedOf, type Entry, type Feed as SurfaceFeed, type Surface } from "@basalt/sdk";
 import { Images, Play, Search, Users } from "lucide-react";
 import { memo, useEffect, useRef, useState, type ReactNode } from "react";
 import { Feed, type FeedRow } from "@/components/feed/feed";
@@ -182,8 +182,8 @@ function emptyState(tab: Search["tab"]): ReactNode {
 function Results({ surface }: { surface: Search }) {
   const host = useHost();
   const feed = useSurfaceFeed(surface) ?? loading;
-  const isShown = useSnapshotValue((snapshot) => isSameSurface(surface, snapshot.surface));
-  const isActive = useRouteValue((route) => isActiveSurface(route, surface)) && isShown;
+  const isAvailable = useSnapshotValue((snapshot) => feedOf(snapshot, surface) !== null);
+  const isActive = useRouteValue((route) => isActiveSurface(route, surface)) && isAvailable;
   const selection = useSelection(surface);
   const [grid, setGrid] = useState<{
     entries: Entry[] | null;

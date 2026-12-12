@@ -1,4 +1,5 @@
 export type { Action } from "./generated/Action";
+export type { Arrangement } from "./generated/Arrangement";
 export type { Article } from "./generated/Article";
 export type { AssistantEvent } from "./generated/AssistantEvent";
 export type { AssistantFailure } from "./generated/AssistantFailure";
@@ -25,6 +26,7 @@ export type { FontGroup } from "./generated/FontGroup";
 export type { Fragment } from "./generated/Fragment";
 export type { HomeTab } from "./generated/HomeTab";
 export type { Header } from "./generated/Header";
+export type { KeptFeed } from "./generated/KeptFeed";
 export type { Inline } from "./generated/Inline";
 export type { Layout } from "./generated/Layout";
 export type { Line } from "./generated/Line";
