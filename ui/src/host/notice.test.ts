@@ -66,6 +66,22 @@ test("a reader at the top sees new posts without a notice", () => {
   expect(notices.current.count).toBe(0);
 });
 
+test("posts that arrive above a reader at the top count until the feed shows the top again", () => {
+  let entries = ["a", "b"].map((identifier) => post(identifier));
+  const notices = reading(
+    () => entries,
+    () => home,
+  );
+  notices.report({ surface: home, firstVisible: "a", isAtTop: true });
+  entries = [post("x"), post("y"), ...entries];
+  notices.sync();
+  expect(notices.current.count).toBe(2);
+  notices.report({ surface: home, firstVisible: "a", isAtTop: false });
+  expect(notices.current.count).toBe(2);
+  notices.report({ surface: home, firstVisible: "x", isAtTop: true });
+  expect(notices.current.count).toBe(0);
+});
+
 test("scrolling further down keeps the count of the posts above", () => {
   let entries = ["a", "b", "c", "d"].map((identifier) => post(identifier));
   const notices = reading(
