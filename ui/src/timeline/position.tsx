@@ -1,5 +1,7 @@
-import { createContext, useContext, useEffect, useRef, useState, type RefObject } from "react";
+import { isSameSurface, type Surface } from "@basalt/sdk";
+import { createContext, useContext, useEffect, useMemo, useState, type RefObject } from "react";
 import type { Virtualizer } from "@/components/feed/virtualizer";
+import { useHost, useSnapshotValue } from "@/host/context";
 import { watchReports } from "./report";
 import { createRestorer } from "./restore";
 
@@ -11,47 +13,53 @@ export interface ReadingPosition {
 
 export const PositionContext = createContext<ReadingPosition | null>(null);
 
+export function useSurfacePosition(surface: Surface): ReadingPosition {
+  const host = useHost();
+  const restore = useSnapshotValue((snapshot) =>
+    isSameSurface(snapshot.surface, surface) ? snapshot.restorePosition : null,
+  );
+  return useMemo(
+    () => ({
+      restore: restore ? { key: restore.identifier, offset: restore.offset } : null,
+      report: (rows) => {
+        void host.transport.rememberPosition(
+          surface,
+          rows.map(({ key, offset }) => ({ identifier: key, offset })),
+        );
+      },
+      acknowledge: () => {
+        void host.transport.acknowledgeRestore(surface);
+      },
+    }),
+    [surface, restore, host],
+  );
+}
+
 function rowStart(transform: string): number {
   return Number.parseFloat(transform.slice("translateY(".length)) || 0;
 }
 
-export function positionOffset(top: number, feedTop: number, transform: string): number {
-  return Math.round(top - feedTop - rowStart(transform));
-}
-
-export function restoredTop(feedTop: number, transform: string, offset: number): number {
-  return feedTop + rowStart(transform) + offset;
+export function positionOffset(top: number, transform: string): number {
+  return Math.round(top - rowStart(transform));
 }
 
 export function useReadingPosition<Item>(
   virtualizer: Virtualizer,
   scroller: RefObject<HTMLElement | null> | null,
-  header: RefObject<HTMLDivElement | null>,
-  stickyHeader: RefObject<HTMLElement | null> | null,
   items: readonly Item[],
   identify: (item: Item) => string,
   isActive: boolean,
 ) {
   const position = useContext(PositionContext);
-  const feedTop = useRef(0);
   const [restorer] = useState(createRestorer);
 
   useEffect(() => {
+    if (isActive) return () => restorer.leave();
+  }, [isActive, restorer]);
+
+  useEffect(() => {
     const element = scroller?.current;
-    const heading = header.current;
-    if (!element || !heading || !position || !isActive) return;
-    const measure = () => {
-      feedTop.current =
-        heading.getBoundingClientRect().bottom -
-        element.getBoundingClientRect().top +
-        element.scrollTop -
-        (stickyHeader?.current?.offsetHeight ?? 0);
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    observer.observe(heading);
-    if (stickyHeader?.current) observer.observe(stickyHeader.current);
+    if (!element || !position || !isActive) return;
     const request = position.restore;
     const acknowledge = () => position.acknowledge();
     const cancel = () => restorer.cancel(acknowledge);
@@ -69,23 +77,18 @@ export function useReadingPosition<Item>(
     restorer.restore(
       request !== null && items.some((item) => identify(item) === request.key),
       () => {
-        if (!request) return;
-        element.scrollTo({
-          top: restoredTop(feedTop.current, virtualizer.positionOf(request.key), request.offset),
-          behavior: "instant",
-        });
+        if (request) virtualizer.restoreRow(request.key, request.offset);
       },
       acknowledge,
     );
     return () => {
-      observer.disconnect();
       restorer.release();
       element.removeEventListener("wheel", cancel);
       element.removeEventListener("touchmove", cancel);
       element.removeEventListener("keydown", cancelOnKey);
       element.removeEventListener("pointerdown", cancelOnPointer);
     };
-  }, [scroller, header, stickyHeader, position, isActive, items, identify, virtualizer, restorer]);
+  }, [scroller, position, isActive, items, identify, virtualizer, restorer]);
 
   useEffect(() => {
     const element = scroller?.current;
@@ -95,10 +98,7 @@ export function useReadingPosition<Item>(
       const { anchor, last } = virtualizer.span;
       const rows = items.slice(anchor, last + 1).map((item) => {
         const key = identify(item);
-        return {
-          key,
-          offset: positionOffset(element.scrollTop, feedTop.current, virtualizer.positionOf(key)),
-        };
+        return { key, offset: positionOffset(virtualizer.top, virtualizer.positionOf(key)) };
       });
       if (rows.length > 0) position.report(rows);
     });

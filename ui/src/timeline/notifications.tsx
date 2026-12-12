@@ -13,6 +13,7 @@ import { Screen } from "@/shell/screen";
 import { isActiveSurface } from "./activity";
 import { NotificationRow } from "./notification";
 import { Placeholder } from "./placeholder";
+import { PositionContext, useSurfacePosition } from "./position";
 import { Post } from "./post";
 
 const placeholders = 8;
@@ -57,6 +58,7 @@ export const NotificationTimeline = memo(function NotificationTimeline({
   const isAvailable = useSnapshotValue((snapshot) => feedOf(snapshot, surface) !== null);
   const isActive = useRouteValue((route) => isActiveSurface(route, surface)) && isAvailable;
   const selection = useSelection(surface);
+  const readingPosition = useSurfacePosition(surface);
   const pending = useRef(false);
   function loadMore() {
     if (!isActive || feed.status !== "ready" || pending.current) return;
@@ -68,32 +70,34 @@ export const NotificationTimeline = memo(function NotificationTimeline({
   const isLoading = feed.status === "loading" && !feed.entries.length;
   return (
     <Screen title={title} label={title} tabs={tabs}>
-      <Feed
-        label={title}
-        items={feed.entries}
-        identify={identify}
-        estimate={estimate}
-        renderRow={renderRow}
-        selected={isActive ? selection : null}
-        isBusy={feed.status !== "ready"}
-        isActive={isActive}
-        onEndReached={loadMore}
-      >
-        {isLoading && (
-          <div role="status">
-            <span className="sr-only">Loading notifications</span>
-            {Array.from({ length: placeholders }, (_, position) => (
-              <Placeholder key={position} position={position} />
-            ))}
-          </div>
-        )}
-        {feed.status === "ready" && !feed.entries.length && empty}
-        {feed.status === "loadingMore" && (
-          <div className="grid place-items-center py-space-8">
-            <Spinner label="Loading more notifications" />
-          </div>
-        )}
-      </Feed>
+      <PositionContext value={readingPosition}>
+        <Feed
+          label={title}
+          items={feed.entries}
+          identify={identify}
+          estimate={estimate}
+          renderRow={renderRow}
+          selected={isActive ? selection : null}
+          isBusy={feed.status !== "ready"}
+          isActive={isActive}
+          onEndReached={loadMore}
+        >
+          {isLoading && (
+            <div role="status">
+              <span className="sr-only">Loading notifications</span>
+              {Array.from({ length: placeholders }, (_, position) => (
+                <Placeholder key={position} position={position} />
+              ))}
+            </div>
+          )}
+          {feed.status === "ready" && !feed.entries.length && empty}
+          {feed.status === "loadingMore" && (
+            <div className="grid place-items-center py-space-8">
+              <Spinner label="Loading more notifications" />
+            </div>
+          )}
+        </Feed>
+      </PositionContext>
     </Screen>
   );
 });
