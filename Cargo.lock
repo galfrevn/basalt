@@ -245,6 +245,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "basalt-bridge"
+version = "0.1.0"
+dependencies = [
+ "getrandom 0.3.4",
+ "tempfile",
+]
+
+[[package]]
 name = "basalt-contract"
 version = "0.1.0"
 dependencies = [
