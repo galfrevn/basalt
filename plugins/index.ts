@@ -2,6 +2,7 @@ import type { Plugin } from "@basalt/sdk";
 
 import { actions } from "./actions";
 import { appearance } from "./appearance";
+import { assistant } from "./assistant";
 import { bridge } from "./bridge";
 import { destinations } from "./destinations";
 import { focus } from "./focus";
@@ -36,4 +37,5 @@ export const plugins: readonly Plugin[] = [
   quiet,
   reader,
   hover,
+  assistant,
 ];

@@ -1,4 +1,13 @@
-import type { Action, Layout, Snapshot, Surface } from "@basalt/sdk";
+import type {
+  Action,
+  AssistantEvent,
+  AssistantFailure,
+  AssistantSettings,
+  AssistantTask,
+  Layout,
+  Snapshot,
+  Surface,
+} from "@basalt/sdk";
 
 import type { Transport } from "./transport";
 
@@ -28,6 +37,15 @@ export const snapshot: Snapshot = {
       isFocusMode: false,
       isReadingPositionRemembered: true,
     },
+    assistant: {
+      provider: "local",
+      localAddress: "http://127.0.0.1:11434/v1",
+      localModel: "small-model",
+      remoteAddress: "https://router.example.com/api/v1",
+      remoteModel: "",
+      language: "English",
+    },
+    assistantConsent: null,
   },
   feed: {
     status: "ready",
@@ -66,6 +84,14 @@ export interface TransportDouble extends Transport {
   readonly acted: Action[];
   readonly hidden: [string, boolean][];
   readonly muted: [string, boolean][];
+  readonly assistant: {
+    readonly tasks: AssistantTask[];
+    readonly settings: AssistantSettings[];
+    refusal: AssistantFailure | null;
+    consents: number;
+    cancels: number;
+    send(event: AssistantEvent): void;
+  };
   emit(next: Snapshot): void;
 }
 
@@ -77,8 +103,18 @@ export function createTransport(): TransportDouble {
   const hidden: [string, boolean][] = [];
   const muted: [string, boolean][] = [];
   const listeners = new Set<(next: Snapshot) => void>();
+  let assistantListener: ((event: AssistantEvent) => void) | null = null;
+  const assistant: TransportDouble["assistant"] = {
+    tasks: [],
+    settings: [],
+    refusal: null,
+    consents: 0,
+    cancels: 0,
+    send: (event) => assistantListener?.(event),
+  };
   return {
     words,
+    assistant,
     layouts,
     opened,
     acted,
@@ -126,6 +162,24 @@ export function createTransport(): TransportDouble {
     },
     setMuted: async (handle, isMuted) => {
       muted.push([handle, isMuted]);
+    },
+    setAssistant: async (settings) => {
+      assistant.settings.push(settings);
+    },
+    consentAssistant: async () => {
+      assistant.consents += 1;
+      assistant.refusal = null;
+    },
+    assistantKey: async () => false,
+    saveAssistantKey: async () => {},
+    deleteAssistantKey: async () => {},
+    runAssistant: async (task, listener) => {
+      assistant.tasks.push(task);
+      if (assistant.refusal) throw assistant.refusal;
+      assistantListener = listener;
+    },
+    cancelAssistant: async () => {
+      assistant.cancels += 1;
     },
   };
 }

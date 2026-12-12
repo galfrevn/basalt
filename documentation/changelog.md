@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- an optional assistant, off by default, explains a post, summarizes a conversation, translates a
+  post and sums up what you missed, with a model on this mac or a remote provider whose key stays
+  in the keychain and which is shown what it will receive before the first request
 - point at or tab to an author, mention or link to see a card with what basalt already knows,
   from an optional hover cards plugin that is on by default
 - voiceover announces the focus mode hint once and stops reading it after it fades
