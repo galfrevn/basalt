@@ -35,6 +35,7 @@ export default {
         "documentation",
         "repo",
         "ci",
+        "mcp",
       ],
     ],
     "scope-empty": [2, "never"],
