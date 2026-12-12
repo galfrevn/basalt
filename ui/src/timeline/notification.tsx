@@ -134,7 +134,7 @@ export const NotificationRow = memo(function NotificationRow({
     <article
       className={classes(
         "cursor-pointer border-b border-border px-space-4 pt-post-top pb-post-bottom transition-colors ease-standard motion-reduce:transition-none [--focus-outline-offset:var(--focus-outline-inset)]",
-        isSelected ? "bg-selection shadow-selected" : "hover:bg-hover",
+        isSelected && "bg-selection shadow-selected",
       )}
       data-selected={isSelected || undefined}
       aria-label={[message || "Notification", created].filter(Boolean).join(", ")}
