@@ -30,6 +30,7 @@ pub struct Preferences {
     pub digest: DigestRules,
     #[serde(default)]
     pub caught_up_at: Option<String>,
+    #[serde(default)]
     pub assistant: AssistantSettings,
     #[serde(default)]
     pub assistant_consent: Option<String>,
