@@ -1,6 +1,6 @@
 use basalt_model::{Capture, Confirmation, Location, Navigation, Site, Surface};
 
-use crate::address::{is_viewer, locate, operation};
+use crate::address::{diagnosis, is_viewer, locate, operation};
 use crate::error::ContractError;
 use crate::mutation;
 use crate::operation::{find, names};
@@ -71,6 +71,19 @@ impl Site for Contract {
 
     fn confirm(&self, address: &str, body: &str) -> Option<Confirmation> {
         mutation::confirm(address, body)
+    }
+
+    fn operation(&self, address: &str) -> Option<String> {
+        operation(address).map(|(name, _)| name)
+    }
+
+    fn diagnosis(&self, address: &str) -> Option<String> {
+        diagnosis(address)
+    }
+
+    fn shape(&self, address: &str, body: &str) -> String {
+        let request = operation(address).map(|(_, request)| request);
+        crate::shape::shape(request.as_ref().and_then(|request| request.text()), body)
     }
 
     fn image(&self, address: &str, pixels: u32) -> Option<String> {

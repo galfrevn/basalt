@@ -121,6 +121,10 @@ impl<S: Site, R: Runtime> Engine<S, R> {
         let Some(generation) = self.shared.state().capture_generation() else {
             return;
         };
+        if let Some(diagnosis) = self.shared.site.diagnosis(address) {
+            log::info!("site diagnosis {diagnosis}");
+            return;
+        }
         if let Some(viewer) = self.shared.site.viewer(address, body) {
             self.shared.update(|state| {
                 if state.capture_generation() == Some(generation) {
@@ -147,14 +151,30 @@ impl<S: Site, R: Runtime> Engine<S, R> {
                     .shared
                     .update(|state| state.receive_capture(generation, &capture));
                 log::info!(
-                    "captured page arrival={arrival:?} entries={} elapsed_ms={}",
+                    "captured page operation={} arrival={arrival:?} entries={} elapsed_ms={}",
+                    self.operation_name(address),
                     capture.page.entries.len(),
                     started.elapsed().as_millis()
                 );
             }
-            Ok(None) => {}
-            Err(_) => log::warn!("captured page unreadable"),
+            Ok(None) => log::info!(
+                "captured response not read operation={} {}",
+                self.operation_name(address),
+                self.shared.site.shape(address, body)
+            ),
+            Err(_) => log::warn!(
+                "captured page unreadable operation={} {}",
+                self.operation_name(address),
+                self.shared.site.shape(address, body)
+            ),
         }
+    }
+
+    fn operation_name(&self, address: &str) -> String {
+        self.shared
+            .site
+            .operation(address)
+            .unwrap_or_else(|| "unknown".into())
     }
 
     pub fn load_more(&self) {

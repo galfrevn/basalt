@@ -23,5 +23,11 @@ pub trait Site: Send + Sync + 'static {
 
     fn confirm(&self, address: &str, body: &str) -> Option<Confirmation>;
 
+    fn operation(&self, address: &str) -> Option<String>;
+
+    fn diagnosis(&self, address: &str) -> Option<String>;
+
+    fn shape(&self, address: &str, body: &str) -> String;
+
     fn image(&self, address: &str, pixels: u32) -> Option<String>;
 }
