@@ -4,6 +4,8 @@
 
 - images download once at the smallest size that covers their place on screen and come from a
   512 MB disk cache afterwards, and the media viewer frees full-size photos when it closes
+- point at or tab to an author, mention or link to see a card with what basalt already knows,
+  from an optional hover cards plugin that is on by default
 - voiceover announces the focus mode hint once and stops reading it after it fades
 - tab moves once per post author instead of stopping on both the avatar and the name
 - with reduce motion on, the command palette and delayed spinners appear and leave without fading

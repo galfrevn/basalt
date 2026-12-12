@@ -4,7 +4,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use basalt_model::{
-    Action, Layout, Location, Position, PostIdentifier, Session, Site, Snapshot, Surface,
+    Action, Layout, Location, Portrait, Position, PostIdentifier, Session, Site, Snapshot, Surface,
 };
 use tauri::utils::config::BackgroundThrottlingPolicy;
 use tauri::webview::WebviewBuilder;
@@ -199,6 +199,10 @@ impl<S: Site, R: Runtime> Engine<S, R> {
 
     pub fn permalink(&self, post: &PostIdentifier) -> Option<String> {
         self.shared.state().permalink(post)
+    }
+
+    pub fn portrait(&self, handle: &str) -> Option<Portrait> {
+        self.shared.state().portrait(handle)
     }
 
     pub fn export(

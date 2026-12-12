@@ -3,6 +3,7 @@ import { BadgeCheck } from "lucide-react";
 import { Avatar } from "@/components/arc/avatar/avatar";
 import { LazyTooltip } from "@/components/tooltip";
 import { useHost } from "@/host/context";
+import { personAnchor } from "@/host/hover";
 import { classes } from "@/styles/classes";
 import { stroke } from "@/styles/icons";
 import { fullTime, relativeTime } from "./time";
@@ -27,6 +28,7 @@ export function AuthorAvatar({
   const openProfile = useOpenProfile(author);
   return (
     <button
+      {...personAnchor(author.handle)}
       className="shrink-0 cursor-pointer rounded-pill"
       type="button"
       aria-label={`Open the profile of ${author.name}`}
@@ -53,6 +55,7 @@ export function Byline({ author, createdAt }: { author: Author; createdAt: strin
     <div className="flex min-w-0 items-center gap-space-1 whitespace-nowrap text-base">
       <span className="flex min-w-0 items-center gap-badge-gap">
         <button
+          {...personAnchor(author.handle)}
           className="min-w-0 cursor-pointer truncate rounded-control font-bold text-foreground underline-offset-2 hover:underline"
           type="button"
           aria-label={`Open the profile of ${author.name}`}
