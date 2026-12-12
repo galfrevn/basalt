@@ -1,4 +1,4 @@
-import { Fragment, useId, useState } from "react";
+import { Fragment, useId, useRef, useState } from "react";
 import { Dialog, DialogContent } from "@/components/arc/dialog/dialog";
 import { Input } from "@/components/arc/input/input";
 import { Kbd } from "@/components/arc/kbd/kbd";
@@ -44,8 +44,8 @@ function ShortcutGroup({ title, commands }: { title: string; commands: readonly 
             className="flex min-h-shortcut-row items-center justify-between gap-space-4 border-b border-border-subtle last:border-b-0"
             key={command.identifier}
           >
-            <dt className="min-w-0 truncate text-base text-foreground">{command.title}</dt>
-            <dd className="flex shrink-0 items-center gap-space-2 text-muted">
+            <dt className="min-w-0 flex-1 text-base text-foreground">{command.title}</dt>
+            <dd className="flex shrink-0 items-center gap-space-2 whitespace-nowrap text-muted">
               {command.keys.map((key, position) => (
                 <Fragment key={key}>
                   {position > 0 && <span>or</span>}
@@ -63,6 +63,7 @@ function ShortcutGroup({ title, commands }: { title: string; commands: readonly 
 export function Shortcuts() {
   const host = useHost();
   const focus = useReturnFocus();
+  const filter = useRef<HTMLInputElement>(null);
   const panel = usePanel();
   const [query, setQuery] = useState("");
   return (
@@ -74,10 +75,17 @@ export function Shortcuts() {
     >
       <DialogContent
         {...focus}
+        className="w-shortcuts! max-w-[calc(100vw-var(--space-8))]!"
+        onOpenAutoFocus={(event) => {
+          focus.onOpenAutoFocus();
+          event.preventDefault();
+          filter.current?.focus();
+        }}
         title="Shortcuts"
         description="Move through your timeline without leaving the keyboard."
       >
         <Input
+          ref={filter}
           label="Filter shortcuts"
           value={query}
           onChange={(event) => setQuery(event.target.value)}

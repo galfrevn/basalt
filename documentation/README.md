@@ -45,6 +45,7 @@ panel shows; Basalt remembers them between launches.
 
 The command palette finds commands and destinations, searches for text, opens profiles by handle,
 and switches themes. Recent commands appear first during the current session.
+Press `?` to open the shortcuts sheet and type immediately to filter its commands; `Esc` closes it.
 
 | Key                             | Action                                            |
 | ------------------------------- | ------------------------------------------------- |

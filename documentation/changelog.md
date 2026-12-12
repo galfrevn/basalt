@@ -3,10 +3,11 @@
 ## Unreleased
 
 - the local bridge follows its plugin switch, including when plugins are disabled
-
 - the local bridge refuses reads while signed out and clears cached feeds on sign-out
 - invalid bridge tokens recover automatically, and tokens can be regenerated while the bridge is off
 - an optional local bridge lets agents and scripts read cached posts with a private token
+- the shortcuts sheet is wider, wraps long titles and focuses its filter when opened
+- the filtered count aligns with its label, and shortcut selection avoids an extra focus ring
 - restore saved hidden posts and muted authors even when their posts are not loaded
 - quiet rules cover quoted posts and notification previews, and reading shortcuts follow focus across feeds
 - hide selected posts and mute authors locally, with undo in the filtered panel
