@@ -28,7 +28,11 @@ export function Quote({ post }: { post: Post }) {
     >
       <div className={classes("px-space-3 pt-space-3", !isMediaShown && "pb-space-3")}>
         <div className="flex min-w-0 items-center gap-space-1">
-          <AuthorAvatar author={post.author} className="size-avatar-small! text-2xs!" />
+          <AuthorAvatar
+            author={post.author}
+            className="size-avatar-small! text-2xs!"
+            isBesideName
+          />
           <Byline author={post.author} createdAt={post.createdAt} />
         </div>
         {isTextShown && (
