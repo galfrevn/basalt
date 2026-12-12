@@ -100,7 +100,7 @@ export const Timeline = memo(function Timeline({
         identify={identify}
         estimate={estimate}
         renderRow={renderRow}
-        selected={isActive ? selection : null}
+        selected={selection}
         isBusy={feed.status !== "ready"}
         isActive={isActive}
         onEndReached={loadMore}
