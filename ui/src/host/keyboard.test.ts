@@ -3,6 +3,7 @@ import { definePlugin } from "@basalt/sdk";
 import { destinations } from "../../../plugins/destinations";
 import { navigation } from "../../../plugins/navigation";
 import { tabs } from "../../../plugins/tabs";
+import { plugins } from "@basalt/plugins";
 
 import { createTransport, snapshot } from "./double";
 import { createHost } from "./host";
@@ -55,6 +56,29 @@ function recording() {
 }
 
 describe("keyboard", () => {
+  test("the article copy shortcut uses the thread export instead of the selected post", async () => {
+    const connection = createTransport();
+    connection.exportThread = async () => "thread markdown";
+    const host = createHost(connection);
+    host.activate(plugins);
+    await host.start();
+    host.navigation.open({ kind: "post", identifier: "first" });
+    const thread = snapshot.feed.entries.flatMap((entry) =>
+      entry.kind === "post" ? [entry.post] : [],
+    );
+    connection.emit({ ...snapshot, surface: { kind: "post", identifier: "first" }, thread });
+    host.reader.toggle();
+    let copied = "";
+    host.share.copy = async (text) => {
+      copied = await text;
+    };
+    const target = new EventTarget();
+    const keyboard = installKeyboard(host, target);
+    expect(press(target, { key: "C", metaKey: true, shiftKey: true }).defaultPrevented).toBe(true);
+    await Promise.resolve();
+    expect(copied).toBe("thread markdown");
+    keyboard.dispose();
+  });
   test("escape returns from the article without leaving its post", async () => {
     const connection = createTransport();
     const host = createHost(connection);

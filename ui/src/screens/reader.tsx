@@ -1,5 +1,6 @@
 import type { Post } from "@basalt/sdk";
 import { memo } from "react";
+import { Button } from "@/components/arc/button/button";
 import { Feed } from "@/components/feed/feed";
 import { useHost } from "@/host/context";
 import { Screen } from "@/shell/screen";
@@ -37,7 +38,17 @@ export function Reader({ posts }: { posts: Post[] }) {
   const first = posts[0];
   if (!first) return null;
   return (
-    <Screen title="Article" label="Article" isArticle onBack={host.reader.close}>
+    <Screen
+      title="Article"
+      label="Article"
+      isArticle
+      onBack={host.reader.close}
+      actions={
+        <Button variant="ghost" size="sm" onClick={() => void host.reader.copy()}>
+          Copy as Markdown
+        </Button>
+      }
+    >
       <Feed
         label="Article"
         items={posts}

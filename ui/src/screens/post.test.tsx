@@ -20,6 +20,14 @@ test("a post with an author thread offers an article reader", async () => {
     </HostProvider>,
   );
   expect(html).toContain("Read as article");
+  host.reader.toggle();
+  const article = renderToStaticMarkup(
+    <HostProvider host={host}>
+      <PostScreen surface={surface} />
+    </HostProvider>,
+  );
+  expect(article).toContain("Copy as Markdown");
+  expect(article).toContain("Open in browser");
   await host.plugins.setEnabled("reader", false);
   const disabled = renderToStaticMarkup(
     <HostProvider host={host}>

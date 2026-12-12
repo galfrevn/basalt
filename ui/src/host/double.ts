@@ -95,6 +95,7 @@ export function createTransport(): TransportDouble {
     },
     browse: async () => {},
     export: async () => "",
+    exportThread: async () => "",
     openLink: async () => {},
     setTheme: async () => {},
     setAccent: async () => {},

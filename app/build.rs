@@ -7,6 +7,7 @@ const COMMANDS: &[&str] = &[
     "act",
     "browse",
     "export",
+    "export_thread",
     "set_theme",
     "set_accent",
     "set_font",

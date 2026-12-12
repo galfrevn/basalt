@@ -84,6 +84,7 @@ export interface ApplicationHost {
   readonly reader: Context["reader"] & {
     readonly isOpen: boolean;
     close(): void;
+    copy(): Promise<void>;
     subscribe(listener: Listener<boolean>): Disposable;
   };
   readonly bridge: NonNullable<Context["bridge"]> & { settled(): Promise<void> };
@@ -298,6 +299,11 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       },
       subscribe: reader.subscribe,
       close: () => reader.set(false),
+      copy: () =>
+        attempt(
+          () => host.share.copy(transport.exportThread()),
+          "The article could not be copied.",
+        ),
       toggle: () => {
         const surface = shownSurface(navigation.route.value);
         if (snapshot.value.thread && isSameSurface(surface, snapshot.value.surface))

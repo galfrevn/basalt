@@ -70,6 +70,12 @@ export function installKeyboard(host: ApplicationHost, target: EventTarget = win
       clear();
       return;
     }
+    if (host.reader.isOpen && chord === "mod+shift+c") {
+      clear();
+      event.preventDefault();
+      void host.reader.copy();
+      return;
+    }
     if (chord === undefined) return;
     const sequence = host.pendingKeys.value === null ? chord : `${host.pendingKeys.value} ${chord}`;
     const match = host.commands.bound(sequence);

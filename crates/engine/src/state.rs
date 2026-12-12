@@ -395,6 +395,15 @@ impl State {
         Ok(crate::export::render(&posts?, format)?)
     }
 
+    pub fn export_thread(&self) -> Result<String, crate::EngineError> {
+        let posts = self.thread().ok_or(crate::EngineError::PostUnavailable)?;
+        let posts = posts.iter().collect::<Vec<_>>();
+        Ok(crate::export::render(
+            &posts,
+            crate::ExportFormat::Markdown,
+        )?)
+    }
+
     pub fn cached_feed(&self, surface: &Surface) -> Option<Vec<basalt_model::Post>> {
         self.cached_posts(surface)
             .map(|posts| posts.into_iter().cloned().collect())
@@ -686,6 +695,36 @@ mod tests {
         );
         assert_eq!(state.surface(), &Surface::default());
         assert!(state.cached_feed(&Surface::Bookmarks).is_none());
+    }
+
+    #[test]
+    fn exporting_the_author_thread_excludes_other_replies_and_keeps_reading_order() {
+        let mut state = state();
+        let surface = Surface::Post {
+            identifier: PostIdentifier("focal".into()),
+        };
+        let mut capture = captured(surface.clone(), &["focal", "other", "reply"], None);
+        for (position, body) in [
+            (0, "first passage"),
+            (1, "other passage"),
+            (2, "second passage"),
+        ] {
+            if let Entry::Post(post) = &mut capture.page.entries[position] {
+                post.post.text = vec![Fragment::Text { text: body.into() }];
+                if position > 0 {
+                    post.reply_to = Some(PostIdentifier("focal".into()));
+                }
+                if position == 1 {
+                    post.post.author.identifier = AuthorIdentifier("other".into());
+                }
+            }
+        }
+        state.receive(&capture);
+        assert!(state.export_thread().is_err());
+        state.open(surface);
+        let output = state.export_thread().unwrap();
+        assert!(output.find("first passage").unwrap() < output.find("second passage").unwrap());
+        assert!(!output.contains("other passage"));
     }
 
     #[test]
