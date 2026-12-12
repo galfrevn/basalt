@@ -6,6 +6,7 @@ use tauri_plugin_opener::OpenerExt;
 
 use crate::Core;
 use crate::bridge::{Bridge, BridgeStatus};
+use crate::startup::Startup;
 
 type Outcome = Result<(), String>;
 
@@ -161,6 +162,11 @@ pub fn capture(address: String, body: String, engine: State<'_, Arc<Core>>) {
     engine.capture(&address, &body);
 }
 
+#[tauri::command]
+pub fn painted(startup: State<'_, Startup>) {
+    startup.painted();
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -193,6 +199,7 @@ mod tests {
         let _: fn(String, bool, State<'_, Arc<Core>>) -> Outcome = set_hidden;
         let _: fn(String, bool, State<'_, Arc<Core>>) -> Outcome = set_muted;
         let _: fn(String, String, State<'_, Arc<Core>>) = capture;
+        let _: fn(State<'_, Startup>) = painted;
     }
 
     #[test]
@@ -208,6 +215,7 @@ mod tests {
             "allow-set-muted",
             "allow-remember-position",
             "allow-acknowledge-restore",
+            "allow-painted",
         ] {
             assert!(interface.contains(permission));
             assert!(!site.contains(permission));

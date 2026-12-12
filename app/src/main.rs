@@ -3,10 +3,13 @@
 mod bridge;
 mod cache;
 mod commands;
+mod startup;
 
 use basalt_contract::Contract;
 use basalt_engine::Engine;
+use startup::Startup;
 use std::sync::{Arc, Mutex};
+use std::time::Instant;
 use tauri::utils::config::WindowEffectsConfig;
 use tauri::webview::WebviewBuilder;
 use tauri::window::{Effect, EffectState, EffectsBuilder, WindowBuilder};
@@ -26,12 +29,16 @@ fn effects() -> WindowEffectsConfig {
         .build()
 }
 
-fn open(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
+fn open(app: &mut App, startup: Startup) -> Result<(), Box<dyn std::error::Error>> {
+    startup.mark("setup started");
+    app.manage(startup);
+    let startup = app.state::<Startup>();
     let engine = Arc::new(Core::new(
         Contract,
         app.handle().clone(),
         app.path().app_data_dir()?,
     ));
+    startup.mark("engine ready");
     let bridge = bridge::Bridge::new(
         app.path().app_data_dir()?,
         4747,
@@ -56,11 +63,14 @@ fn open(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         LogicalPosition::new(0.0, 0.0),
         LogicalSize::new(WIDTH, HEIGHT),
     )?;
+    startup.mark("interface created");
     app.state::<Arc<Core>>().attach(&window)?;
+    startup.mark("site attached");
     Ok(())
 }
 
 fn main() {
+    let started = Instant::now();
     let outcome = tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(
@@ -68,7 +78,7 @@ fn main() {
                 .level(log::LevelFilter::Info)
                 .build(),
         )
-        .setup(open)
+        .setup(move |app| open(app, Startup::new(started)))
         .invoke_handler(tauri::generate_handler![
             commands::snapshot,
             commands::sign_in,
@@ -94,6 +104,7 @@ fn main() {
             commands::set_hidden,
             commands::set_muted,
             commands::capture,
+            commands::painted,
         ])
         .on_window_event(|window, event| {
             if matches!(event, WindowEvent::CloseRequested { .. })

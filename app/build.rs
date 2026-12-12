@@ -23,6 +23,7 @@ const COMMANDS: &[&str] = &[
     "set_hidden",
     "set_muted",
     "capture",
+    "painted",
 ];
 
 fn main() {
