@@ -6,6 +6,7 @@ import { classes } from "@/styles/classes";
 import { stroke } from "@/styles/icons";
 import { Byline } from "./author";
 import { PostActions } from "./counts";
+import { PostLink } from "./link";
 import { PostMedia } from "./media";
 import { compactNumber } from "./number";
 import { Quote } from "./quote";
@@ -116,6 +117,7 @@ export const FocalPost = memo(function FocalPost({
           <PostText identifier={post.identifier} fragments={post.text} className="text-lg!" />
         </div>
       </div>
+      <PostLink post={post} />
       <PostMedia media={post.media} />
       {post.quote && <Quote post={post.quote} />}
       <div className="pb-post-bottom">

@@ -2,11 +2,14 @@ import type { Plugin } from "@basalt/sdk";
 
 import { actions } from "./actions";
 import { appearance } from "./appearance";
+import { assistant } from "./assistant";
 import { bridge } from "./bridge";
 import { destinations } from "./destinations";
 import { focus } from "./focus";
+import { hover } from "./hover";
 import { inspector } from "./inspector";
 import { layout } from "./layout";
+import { links } from "./links";
 import { media } from "./media";
 import { navigation } from "./navigation";
 import { palette } from "./palette";
@@ -34,4 +37,7 @@ export const plugins: readonly Plugin[] = [
   panels,
   quiet,
   reader,
+  links,
+  hover,
+  assistant,
 ];

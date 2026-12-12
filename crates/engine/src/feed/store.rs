@@ -11,11 +11,13 @@ pub struct Store {
     next_rank: i64,
     top: Option<Cursor>,
     bottom: Option<Cursor>,
+    is_merging: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Arrival {
     Replace,
+    Merge,
     Append,
     Prepend,
     Ignored,
@@ -24,6 +26,13 @@ pub enum Arrival {
 impl Store {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    pub fn merging() -> Self {
+        Self {
+            is_merging: true,
+            ..Self::default()
+        }
     }
 
     pub fn receive(&mut self, page: &Page) -> Arrival {
@@ -56,20 +65,16 @@ impl Store {
                     self.bottom = page.bottom.clone();
                 }
             }
+            Arrival::Merge => {
+                self.refresh_known(page);
+                let fresh = self.fresh(page);
+                self.insert_above(fresh);
+                self.top = page.top.clone();
+                self.bottom = page.bottom.clone();
+            }
             Arrival::Prepend => {
                 let fresh = self.fresh(page);
-                let position = usize::from(
-                    matches!(self.entries.first(), Some(Entry::Post(post)) if post.is_pinned),
-                );
-                if let Some(focal_position) = &mut self.focal_position
-                    && position <= *focal_position
-                {
-                    *focal_position += fresh.len();
-                }
-                let count = fresh.len();
-                self.entries.splice(position..position, fresh);
-                self.first_rank -= (position + count) as i64;
-                self.assign_ranks(0..position + count, self.first_rank);
+                self.insert_above(fresh);
                 if page.top.is_some() {
                     self.top = page.top.clone();
                 }
@@ -122,10 +127,38 @@ impl Store {
     fn arrival(&self, page: &Page) -> Arrival {
         match &page.requested {
             _ if page.is_placeholder && !self.entries.is_empty() => Arrival::Ignored,
+            None if self.is_merging && !self.entries.is_empty() => Arrival::Merge,
             None => Arrival::Replace,
             Some(cursor) if self.top.as_ref() == Some(cursor) => Arrival::Prepend,
             Some(cursor) if self.bottom.as_ref() == Some(cursor) => Arrival::Append,
             Some(_) => Arrival::Ignored,
+        }
+    }
+
+    fn insert_above(&mut self, fresh: Vec<Entry>) {
+        let position =
+            usize::from(matches!(self.entries.first(), Some(Entry::Post(post)) if post.is_pinned));
+        if let Some(focal_position) = &mut self.focal_position
+            && position <= *focal_position
+        {
+            *focal_position += fresh.len();
+        }
+        let count = fresh.len();
+        self.entries.splice(position..position, fresh);
+        self.first_rank -= (position + count) as i64;
+        self.assign_ranks(0..position + count, self.first_rank);
+    }
+
+    fn refresh_known(&mut self, page: &Page) {
+        let arrived: HashMap<&EntryIdentifier, &Entry> = page
+            .entries
+            .iter()
+            .map(|entry| (entry.identifier(), entry))
+            .collect();
+        for entry in &mut self.entries {
+            if let Some(&arrived) = arrived.get(entry.identifier()) {
+                *entry = arrived.clone();
+            }
         }
     }
 
@@ -415,6 +448,77 @@ pub(crate) mod tests {
         let parent = PostIdentifier(String::from("missing"));
         assert!(!store.insert_after(&parent, make_entry("reply")));
         assert_eq!(identifiers(&store), ["1"]);
+    }
+
+    fn merged(identifiers: &[&str]) -> Store {
+        let mut store = Store::merging();
+        store.receive(&make_page(identifiers, None, None, None));
+        store
+    }
+
+    fn liked(identifier: &str) -> Entry {
+        let mut entry = make_entry(identifier);
+        if let Entry::Post(post) = &mut entry {
+            post.post.is_liked = true;
+        }
+        entry
+    }
+
+    #[test]
+    fn an_empty_merging_feed_is_replaced_by_its_first_page() {
+        let mut store = Store::merging();
+        let arrival = store.receive(&make_page(&["1"], None, Some("top"), Some("bottom")));
+        assert_eq!(arrival, Arrival::Replace);
+        assert_eq!(identifiers(&store), ["1"]);
+    }
+
+    #[test]
+    fn a_first_page_merges_above_the_entries_already_shown() {
+        let mut store = merged(&["shown", "kept", "older"]);
+        let arrival = store.receive(&make_page(
+            &["newer", "kept", "newest"],
+            None,
+            Some("live-top"),
+            Some("live-bottom"),
+        ));
+        assert_eq!(arrival, Arrival::Merge);
+        assert_eq!(
+            identifiers(&store),
+            ["newer", "newest", "shown", "kept", "older"]
+        );
+        assert_eq!(store.top, Some(Cursor("live-top".into())));
+        assert_eq!(store.bottom, Some(Cursor("live-bottom".into())));
+    }
+
+    #[test]
+    fn a_merged_page_refreshes_the_entries_it_shares_in_place() {
+        let mut store = merged(&["first", "second"]);
+        let mut page = make_page(&["new"], None, None, None);
+        page.entries.push(liked("second"));
+        store.receive(&page);
+        assert_eq!(store.entries()[2], liked("second"));
+        assert_eq!(store.entries()[1], make_entry("first"));
+    }
+
+    #[test]
+    fn a_merged_feed_continues_from_the_live_cursors_in_the_shown_order() {
+        let mut store = merged(&["shown"]);
+        store.receive(&make_page(&["live"], None, Some("top"), Some("bottom")));
+        assert_eq!(
+            store.receive(&make_page(&["older"], Some("bottom"), None, None)),
+            Arrival::Append
+        );
+        assert_eq!(
+            store.receive(&make_page(&["polled"], Some("top"), None, None)),
+            Arrival::Prepend
+        );
+        assert_eq!(identifiers(&store), ["polled", "live", "shown", "older"]);
+        let ranks: Vec<_> = store
+            .entries()
+            .iter()
+            .map(|entry| store.rank(entry.identifier()).unwrap())
+            .collect();
+        assert!(ranks.is_sorted());
     }
 
     #[test]
