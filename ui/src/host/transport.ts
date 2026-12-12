@@ -51,4 +51,5 @@ export interface Transport {
   deleteAssistantKey(): Promise<void>;
   runAssistant(task: AssistantTask, listener: (event: AssistantEvent) => void): Promise<void>;
   cancelAssistant(): Promise<void>;
+  painted(): Promise<void>;
 }
