@@ -1,5 +1,13 @@
 import { ArrowLeft } from "lucide-react";
-import { useEffect, useMemo, useRef, type ReactNode, type UIEvent } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  type ReactNode,
+  type UIEvent,
+} from "react";
 import { ScrollArea } from "@/components/arc/scroll-area/scroll-area";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
 import {
@@ -7,8 +15,10 @@ import {
   ScrollerContext,
   StickyHeaderContext,
 } from "@/components/feed/scroller";
-import { useHost, useLayout, useRouteValue } from "@/host/context";
+import { useHost, useLayout } from "@/host/context";
 import { iconSize, stroke } from "@/styles/icons";
+
+export const DepthContext = createContext(0);
 
 function Back({ onBack }: { onBack?: () => void }) {
   const host = useHost();
@@ -45,7 +55,7 @@ export function Screen({
   onScroll?: (event: UIEvent<HTMLDivElement>) => void;
   children: ReactNode;
 }) {
-  const hasBack = useRouteValue((route) => route.stack.length > 0);
+  const hasBack = useContext(DepthContext) > 0;
   const { isFocusMode } = useLayout();
   const viewport = useRef<HTMLDivElement>(null);
   const stickyHeader = useRef<HTMLElement>(null);

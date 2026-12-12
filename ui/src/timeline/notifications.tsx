@@ -1,4 +1,4 @@
-import { isSameSurface, type Entry, type Feed as SurfaceFeed, type Surface } from "@basalt/sdk";
+import { feedOf, type Entry, type Feed as SurfaceFeed, type Surface } from "@basalt/sdk";
 import { memo, useRef, type ReactNode } from "react";
 import { Feed, type FeedRow } from "@/components/feed/feed";
 import { Spinner } from "@/components/spinner";
@@ -54,8 +54,8 @@ export const NotificationTimeline = memo(function NotificationTimeline({
 }) {
   const host = useHost();
   const feed = useSurfaceFeed(surface) ?? loading;
-  const isShown = useSnapshotValue((snapshot) => isSameSurface(surface, snapshot.surface));
-  const isActive = useRouteValue((route) => isActiveSurface(route, surface)) && isShown;
+  const isAvailable = useSnapshotValue((snapshot) => feedOf(snapshot, surface) !== null);
+  const isActive = useRouteValue((route) => isActiveSurface(route, surface)) && isAvailable;
   const selection = useSelection(surface);
   const pending = useRef(false);
   function loadMore() {

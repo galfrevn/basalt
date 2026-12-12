@@ -2,13 +2,17 @@ import { PanelRight } from "lucide-react";
 import { motion } from "motion/react";
 import { useState } from "react";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
-import { useHost, useInspector, useLayout } from "@/host/context";
+import { shownSurface } from "@basalt/sdk";
+import { columnOf, splitOf } from "@/host/arrangement";
+import { useHost, useInspector, useLayout, useRoute } from "@/host/context";
 import { iconSize, stroke } from "@/styles/icons";
 import { Aside } from "./aside";
+import { Deck } from "./deck";
 import { useGlide } from "./glide";
 import { Hint } from "./row";
-import { Screens } from "./screens";
+import { Screens, ScreensProvider } from "./screens";
 import { Sidebar } from "./sidebar";
+import { Split } from "./split";
 import { Toast } from "./toast";
 
 function ContextToggle({ isOpen }: { isOpen: boolean }) {
@@ -56,6 +60,18 @@ function FocusHint({ isFocusMode }: { isFocusMode: boolean }) {
   );
 }
 
+function Arranged() {
+  const route = useRoute();
+  const { arrangement, columns } = useLayout();
+  const shown = shownSurface(route);
+  const focused = arrangement === "columns" ? columnOf(route, columns) : -1;
+  if (focused >= 0 && shown !== null)
+    return <Deck columns={columns} focused={focused} shown={shown} depth={route.stack.length} />;
+  const split = arrangement === "split" ? splitOf(route) : null;
+  if (split !== null) return <Split split={split} />;
+  return <Screens surface={shown} depth={route.stack.length} />;
+}
+
 export function Frame() {
   const { isContextOpen, isFocusMode } = useLayout();
   const isInspecting = useInspector();
@@ -71,7 +87,9 @@ export function Frame() {
         ref={region}
         style={{ x: offset }}
       >
-        <Screens />
+        <ScreensProvider>
+          <Arranged />
+        </ScreensProvider>
         <Toast />
         <FocusHint isFocusMode={isFocusMode} />
       </motion.div>

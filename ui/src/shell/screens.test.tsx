@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { HostProvider } from "../host/context";
 import { createHost } from "../host/host";
 import { createPreview } from "../host/preview";
-import { prefetchChunks, Screens } from "./screens";
+import { prefetchChunks, Screens, ScreensProvider } from "./screens";
 
 test("a non home screen can show a loading state while its code arrives", async () => {
   const host = createHost(createPreview());
@@ -11,7 +11,9 @@ test("a non home screen can show a loading state while its code arrives", async 
   host.navigation.go("search");
   const html = renderToStaticMarkup(
     <HostProvider host={host}>
-      <Screens />
+      <ScreensProvider>
+        <Screens surface={host.navigation.current.surface} depth={0} />
+      </ScreensProvider>
     </HostProvider>,
   );
   expect(html).toContain('role="status"');
