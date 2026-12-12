@@ -3,6 +3,7 @@ import { Alert } from "@/components/arc/alert/alert";
 import { useFailure, useHost, useLayout, useSnapshotValue } from "@/host/context";
 import { Filtered } from "./filtered";
 import { Frame } from "./frame";
+import { Palette } from "./palette";
 import { Shortcuts } from "./shortcuts";
 import { Signin } from "./signin";
 import { Starting } from "./starting";
@@ -45,6 +46,7 @@ export function Shell() {
       </div>
       <Filtered />
       <Shortcuts />
+      <Palette />
     </div>
   );
 }

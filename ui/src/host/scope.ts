@@ -56,6 +56,7 @@ export function createScope(plugin: Plugin, services: Services): Scope {
     commands: {
       register: (command) => track(commands.register(command, plugin.title)),
     },
+    palette: host.palette,
     themes: {
       get current() {
         return host.themes.current;

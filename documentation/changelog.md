@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- a command palette finds commands, searches, profiles and themes, with recent commands first
 - list headers load independently, list pagination continues correctly, and keyboard selection and
   scrolling stay aligned on list screens
 - post conversations keep their replies when the single-post response arrives late, and enter opens the focal post in the browser

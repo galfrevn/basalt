@@ -167,6 +167,16 @@
   }
 }
 
+.palette-shortcuts [role="option"] > span:first-child:has(> kbd) {
+  order: 1;
+  width: auto;
+  height: auto;
+}
+
+.palette-shortcuts [role="option"]:has(> span:first-child > kbd) > span:last-child {
+  @apply sr-only;
+}
+
 html[data-native] img[data-loading] {
   opacity: 1;
   filter: none;
