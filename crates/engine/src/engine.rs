@@ -9,7 +9,6 @@ use tauri::webview::WebviewBuilder;
 use tauri::{AppHandle, Emitter, LogicalSize, Manager, Runtime, Url, Webview, WebviewUrl, Window};
 
 use crate::error::EngineError;
-use crate::feed::Arrival;
 use crate::placement::Placement;
 use crate::pursuit::{self, Pursuit};
 use crate::refresh::{self, Refresh};
@@ -36,7 +35,6 @@ const WATCH_INTERVAL: Duration = Duration::from_millis(500);
 const LOAD_MORE_PATIENCE: Duration = Duration::from_secs(4);
 const OPEN_PATIENCE: Duration = Duration::from_secs(8);
 const REFRESH_INTERVAL: Duration = Duration::from_secs(20);
-const SETTLE_BACK: Duration = Duration::from_secs(2);
 
 struct Shared<S: Site, R: Runtime> {
     site: S,
@@ -108,16 +106,7 @@ impl<S: Site, R: Runtime> Engine<S, R> {
         let started = Instant::now();
         match self.shared.site.read(address, body) {
             Ok(Some(capture)) => {
-                let (arrival, previous) = self.shared.update(|state| {
-                    let previous = state.session();
-                    (state.receive(&capture), previous)
-                });
-                if previous != Session::SignedIn {
-                    self.shared.arrive();
-                }
-                if arrival == Arrival::Append {
-                    settle_back(Arc::downgrade(&self.shared));
-                }
+                let arrival = self.shared.update(|state| state.receive(&capture));
                 log::info!(
                     "captured page arrival={arrival:?} entries={} elapsed_ms={}",
                     capture.page.entries.len(),
@@ -139,7 +128,14 @@ impl<S: Site, R: Runtime> Engine<S, R> {
             generation,
             started: Instant::now(),
         };
-        thread::spawn(move || pursuit::pursue(&request));
+        thread::spawn(move || {
+            pursuit::pursue(&request);
+            if let Some(shared) = request.shared.upgrade() {
+                shared
+                    .state()
+                    .finish_pursuit(request.generation, Instant::now());
+            }
+        });
     }
 
     pub fn permalink(&self, post: &PostIdentifier) -> Option<String> {
@@ -289,21 +285,31 @@ impl<S: Site, R: Runtime> Shared<S, R> {
     }
 }
 
-impl<S: Site, R: Runtime> Refresh for Shared<S, R> {
+struct Tick<'a, S: Site, R: Runtime> {
+    shared: &'a Shared<S, R>,
+    generation: u64,
+}
+
+impl<S: Site, R: Runtime> Refresh for Tick<'_, S, R> {
     fn is_signed_in(&self) -> bool {
-        self.state().session() == Session::SignedIn
+        self.shared.state().session() == Session::SignedIn
     }
 
     fn is_home(&self) -> bool {
-        matches!(self.state().surface(), Surface::Home { .. })
+        self.shared
+            .state()
+            .can_refresh(self.generation, Instant::now())
     }
 
     fn is_visible(&self) -> bool {
-        self.is_window_visible()
+        self.shared.is_window_visible()
     }
 
     fn scroll_to_top(&self) -> bool {
-        self.scroll_to_top().is_ok()
+        let state = self.shared.state();
+        state.can_refresh(self.generation, Instant::now())
+            && self.shared.is_window_visible()
+            && self.shared.scroll_to_top().is_ok()
     }
 }
 
@@ -377,23 +383,20 @@ fn watch<S: Site, R: Runtime>(shared: Weak<Shared<S, R>>) {
 
 fn poll<S: Site, R: Runtime>(shared: Weak<Shared<S, R>>) {
     thread::spawn(move || {
-        loop {
+        while let Some(generation) = shared
+            .upgrade()
+            .map(|shared| shared.state().refresh_generation())
+        {
             thread::sleep(REFRESH_INTERVAL);
             let Some(shared) = shared.upgrade() else {
                 break;
             };
-            if refresh::refresh(&*shared) {
+            if refresh::refresh(&Tick {
+                shared: &*shared,
+                generation,
+            }) {
                 log::info!("refresh asked the site for newer posts");
             }
-        }
-    });
-}
-
-fn settle_back<S: Site, R: Runtime>(shared: Weak<Shared<S, R>>) {
-    thread::spawn(move || {
-        thread::sleep(SETTLE_BACK);
-        if let Some(shared) = shared.upgrade() {
-            let _ = refresh::refresh(&*shared);
         }
     });
 }
