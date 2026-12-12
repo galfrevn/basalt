@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- videos play inline and in the viewer again: the core fetches them in ranges, at the size the
+  player needs inline and the largest in the viewer, and keeps only a little in memory
+- like, repost and bookmark fill and count at once and stay that way through the round trip; they
+  revert with a notice only when the site says no or does not answer, and a second tap before
+  the first is sent cancels it
+- a sent reply shows at once under its post as sending, then becomes the real reply, or says it
+  was not sent
+
 - loading more posts sends the interface only what changed, at most once per frame, and the filter
   remembers each post's verdict until a rule changes
 - scrolling a feed forces less layout, and search people rows no longer redraw when a page loads

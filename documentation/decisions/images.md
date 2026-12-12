@@ -66,7 +66,8 @@ larger than the pixels they covered, and every launch fetched them again from th
 - The column width is an upper bound, so a slot narrower than the column can take one variant
   larger than it needs: a single portrait photo drawn 516 pixels wide asks for the original
   instead of large.
-- Video files still stream from the site's video host; only their posters are cached.
+- Video files stream through the `video` protocol described in `video.md`; only their posters are
+  cached here.
 - A variant the host does not offer fails like any missing image, and the avatar falls back to
   its initials. The variant names are verified only by the contract tests.
 - The cache folder can be deleted at any time; the next request downloads again.
