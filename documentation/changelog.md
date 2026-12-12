@@ -4,6 +4,8 @@
 
 - history lists the posts, profiles, searches and articles you opened, by day, with a search box,
   pause and clear; it stays on your computer and its plugin can be turned off
+- returning to a feed keeps your place: home, its tabs, profiles, lists, bookmarks,
+  notifications and search go back to the row you left, and newer posts wait behind the pill
 - read a post's linked article inside the app with `Shift O`, Read here on its link card, or
   Option-click on the link; it shows the title, author, date and reading time, copies as markdown,
   and offers the browser when the page cannot be read

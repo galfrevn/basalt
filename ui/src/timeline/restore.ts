@@ -2,6 +2,7 @@ export interface Restorer {
   restore(isRequested: boolean, place: () => void, acknowledge: () => void): void;
   cancel(acknowledge: () => void): void;
   release(): void;
+  leave(): void;
 }
 
 export function createRestorer(): Restorer {
@@ -28,5 +29,9 @@ export function createRestorer(): Restorer {
       acknowledge();
     },
     release,
+    leave() {
+      release();
+      isSettled = false;
+    },
   };
 }

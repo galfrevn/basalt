@@ -33,8 +33,8 @@ position of each tab.
 - A Home feed is never replaced while it shows entries. A first page, one that answers no cursor,
   merges into it: entries it does not hold go above, entries it shares are refreshed in place, and
   the feed takes its cursors. The interface keeps the row under the top of the viewport where it
-  is and the new posts pill counts what arrived above; at the very top new posts appear, as they
-  always did. A pending restore stays valid because its row stays. The feed takes the page's
+  is, even at the very top, and the new posts pill counts what arrived above. A pending restore
+  stays valid because its row stays. The feed takes the page's
   cursors because the site page asks for the next page from its own, so loading more after a merge
   may first bring posts already shown, which are dropped.
 - Loading more waits for the live page, because a cached feed has no cursors. Like, repost,
