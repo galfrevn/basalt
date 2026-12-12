@@ -22,7 +22,7 @@ The MVP is a demo that looks great in a short video. It is not v0.1.
 - The home timeline with its two tabs (For you and Following), switched from the app, and a notice for new posts that shows them without moving what the reader is looking at.
 - Profiles (header and the posts, replies and media tabs), a post with its replies, search (posts and people), notifications, bookmarks and lists.
 - A layout of our own: a navigation sidebar and a reading column, customizable by the reader. Cards with author, avatar, text with expanded links, date, photos, video, counts, repost and quote.
-- Themes (light, dark and more), accent colors, fonts and text size, chosen by the reader. Integrated title bar and translucent macOS background.
+- Themes (light, dark and more), accent colors, fonts and text size, chosen by the reader. Integrated title bar on a solid theme background.
 - Plugins the reader can turn on and off, and a command palette (`Command K`) that reaches every command.
 - A slop filter with fixed rules: ads, engagement bait and a word list. Every hidden post keeps its reason, and a counter shows how many were filtered.
 - Shortcuts: `j` and `k` to move, `Enter` to open the post, `o` to open it in the browser, `t` to switch theme, `f` to show what was filtered.

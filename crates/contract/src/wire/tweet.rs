@@ -1,4 +1,6 @@
+use super::card::WireCard;
 use super::entities::{WireEntitySet, WireHashtag, WireMention, WireUrl};
+use super::lenient::Lenient;
 use super::media::WireMedia;
 use super::user::WireUserResults;
 
@@ -47,6 +49,8 @@ pub(crate) struct WireTweet {
     pub mention_entities: Vec<WireMention>,
     #[serde(rename = "media_entities2", default)]
     pub media_entities: Vec<WireMedia>,
+    #[serde(default)]
+    pub card: Option<Lenient<WireCard>>,
     #[serde(default)]
     pub legacy: Option<WireLegacy>,
     #[serde(default)]

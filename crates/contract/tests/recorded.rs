@@ -17,6 +17,8 @@ struct Totals {
     reposts: usize,
     quotes: usize,
     media: usize,
+    previews: usize,
+    portraits: usize,
 }
 
 fn has_text(post: &Post) -> bool {
@@ -68,6 +70,7 @@ fn every_recorded_response_yields_readable_entries() {
             .expect("the response parses")
             .expect("the response is a timeline page")
             .page;
+        totals.portraits += contract.portraits(&body).len();
         assert!(!page.entries.is_empty(), "no entries in {response}");
         assert!(page.bottom.is_some(), "no bottom cursor in {response}");
         for entry in &page.entries {
@@ -81,6 +84,7 @@ fn every_recorded_response_yields_readable_entries() {
             totals.reposts += usize::from(entry.reposted_by.is_some());
             totals.quotes += usize::from(entry.post.quote.is_some());
             totals.media += entry.post.media.len();
+            totals.previews += usize::from(entry.post.preview.is_some());
         }
         totals.responses += 1;
     }

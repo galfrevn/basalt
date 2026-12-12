@@ -123,6 +123,7 @@ fn post(identifier: &str, text: &str) -> Post {
         created_at: "2026-01-01T00:00:00Z".into(),
         text: vec![Fragment::Text { text: text.into() }],
         media: vec![],
+        preview: None,
         counts: Counts::default(),
         quote: None,
         permalink: String::new(),

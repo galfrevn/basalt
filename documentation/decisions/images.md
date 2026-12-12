@@ -18,15 +18,17 @@ larger than the pixels they covered, and every launch fetched them again from th
   from the slot: avatars and thumbnails use their token sizes, mirrored in
   `ui/src/styles/images.ts` and checked against `globals.css` by a test; photos and posters use the
   length that covers their grid cell with `object-fit: cover`, measured against the column width,
-  which is an upper bound of the media box in every context, so a slot is never under-served. The
-  viewer asks for the photo's natural size.
+  which is an upper bound of the media box in every context, so a slot is never under-served.
+  Profile and list banners span the content area, which grows with the window, so they ask for
+  the screen width, the widest that area can be. The viewer asks for the photo's natural size.
 - In the app the address becomes `media://localhost/?address=…&size=…&density=…`, served by a
   Tauri asynchronous URI scheme. In the browser preview, which has no Tauri, it stays the plain
   address.
 - The engine multiplies the size by the device pixel ratio. The contract owns the media hosts and
   their variants: only `https` addresses on its two media hosts are accepted, and it picks the
   smallest variant whose bound covers the pixels (photo and poster sizes small, medium, large and
-  orig; avatar squares from 24 to 400 pixels; banner widths from 300 to 1500 pixels). Any other
+  orig; avatar squares from 24 to 400 pixels; banner widths from 300 to 1500 pixels). Link
+  preview images keep the variant their card chose, see [previews.md](previews.md). Any other
   address is refused before a request is made.
 - The engine's `ImageCache` stores each variant once in `images/` under the app cache folder,
   named by a 128-bit FNV-1a hash of its address. Concurrent requests for one variant share a single

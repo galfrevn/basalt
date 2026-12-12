@@ -13,7 +13,7 @@ function Bar({ className }: { className: string }) {
 export function Placeholder({ position }: { position: number }) {
   return (
     <div
-      className="flex items-start gap-space-2 border-b border-border px-space-4 pt-post-top pb-post-bottom motion-safe:animate-pulse"
+      className="flex items-start gap-space-2 border-b border-border reading-padding pt-post-top pb-post-bottom motion-safe:animate-pulse"
       aria-hidden="true"
     >
       <span className="size-avatar shrink-0 rounded-pill bg-placeholder" />

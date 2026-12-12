@@ -89,7 +89,7 @@ export const NotificationTimeline = memo(function NotificationTimeline({
           )}
           {feed.status === "ready" && !feed.entries.length && empty}
           {feed.status === "loadingMore" && (
-            <div className="grid place-items-center py-space-8">
+            <div className="grid max-w-reading place-items-center py-space-8">
               <Spinner label="Loading more notifications" />
             </div>
           )}

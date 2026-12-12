@@ -1,10 +1,13 @@
-use basalt_model::{Author, AuthorIdentifier, Counts, Fragment, Post, PostIdentifier};
+use basalt_model::{Author, AuthorIdentifier, Counts, Fragment, Post, PostIdentifier, Preview};
 
 use crate::date::format_milliseconds;
 use crate::entities::Entities;
 use crate::media::parse_media;
+use crate::preview::build_preview;
 use crate::text::{ORIGIN, fragments};
-use crate::wire::tweet::{TweetResult, WireCounts, WireDetails, WirePerspective, WireTweet};
+use crate::wire::tweet::{
+    TweetResult, WireCounts, WireDetails, WireNote, WirePerspective, WireTweet,
+};
 use crate::wire::user::WireUser;
 
 pub(crate) fn build_post(tweet: &WireTweet, includes_quote: bool) -> Option<Post> {
@@ -42,6 +45,7 @@ pub(crate) fn build_post(tweet: &WireTweet, includes_quote: bool) -> Option<Post
             .unwrap_or_default(),
         text: text_of(tweet, details),
         media: parse_media(&tweet.media_entities),
+        preview: preview_of(tweet),
         counts: counts_of(tweet),
         quote,
         permalink,
@@ -81,13 +85,26 @@ pub(crate) fn build_author(user: &WireUser) -> Option<Author> {
     })
 }
 
-fn text_of(tweet: &WireTweet, details: &WireDetails) -> Vec<Fragment> {
-    let note = tweet
+fn note_of(tweet: &WireTweet) -> Option<&WireNote> {
+    tweet
         .note_tweet
+        .as_ref()?
+        .note_tweet_results
+        .as_ref()?
+        .result
         .as_ref()
-        .and_then(|note_tweet| note_tweet.note_tweet_results.as_ref())
-        .and_then(|results| results.result.as_ref());
-    if let Some(note) = note {
+}
+
+fn preview_of(tweet: &WireTweet) -> Option<Preview> {
+    let card = tweet.card.as_ref()?.0.as_ref()?.legacy.as_ref()?;
+    let noted = note_of(tweet)
+        .and_then(|note| note.entity_set.as_ref())
+        .map_or(&[][..], |set| &set.urls);
+    build_preview(card, tweet.url_entities.iter().chain(noted))
+}
+
+fn text_of(tweet: &WireTweet, details: &WireDetails) -> Vec<Fragment> {
+    if let Some(note) = note_of(tweet) {
         let entities = note
             .entity_set
             .as_ref()

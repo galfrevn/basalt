@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::{Author, AuthorIdentifier, Fragment, Person, Profile};
+use crate::{Author, AuthorIdentifier, Fragment, Profile};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -11,8 +11,10 @@ pub struct Portrait {
     pub name: String,
     pub handle: String,
     pub avatar: Option<String>,
+    pub banner: Option<String>,
     pub is_verified: bool,
     pub bio: Vec<Fragment>,
+    pub location: Option<String>,
     pub followers: Option<u32>,
     pub following: Option<u32>,
     pub is_following_reader: Option<bool>,
@@ -25,27 +27,13 @@ impl From<&Profile> for Portrait {
             name: profile.name.clone(),
             handle: profile.handle.clone(),
             avatar: profile.avatar.clone(),
+            banner: profile.banner.clone(),
             is_verified: profile.is_verified,
             bio: profile.bio.clone(),
+            location: profile.location.clone(),
             followers: Some(profile.followers),
             following: Some(profile.following),
             is_following_reader: profile.is_following_reader,
-        }
-    }
-}
-
-impl From<&Person> for Portrait {
-    fn from(person: &Person) -> Self {
-        Self {
-            identifier: person.identifier.clone(),
-            name: person.name.clone(),
-            handle: person.handle.clone(),
-            avatar: person.avatar.clone(),
-            is_verified: person.is_verified,
-            bio: person.bio.clone(),
-            followers: person.followers,
-            following: None,
-            is_following_reader: None,
         }
     }
 }
@@ -57,8 +45,10 @@ impl From<&Author> for Portrait {
             name: author.name.clone(),
             handle: author.handle.clone(),
             avatar: author.avatar.clone(),
+            banner: None,
             is_verified: author.is_verified,
             bio: Vec::new(),
+            location: None,
             followers: None,
             following: None,
             is_following_reader: None,

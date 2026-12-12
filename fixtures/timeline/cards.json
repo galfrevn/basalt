@@ -1,0 +1,958 @@
+{
+  "data": {
+    "home": {
+      "home_timeline_urt": {
+        "id": "for_you",
+        "instructions": [
+          {
+            "__typename": "TimelineAddEntries",
+            "entries": [
+              {
+                "content": {
+                  "__typename": "TimelineTimelineCursor",
+                  "cursor_type": "Top",
+                  "value": "DAABCgABCardsTop0001"
+                },
+                "entry_id": "cursor-top-1930000000000000099",
+                "sort_index": "1930000000000000099"
+              },
+              {
+                "content": {
+                  "__typename": "TimelineTimelineItem",
+                  "client_event_info": {
+                    "component": "for_you",
+                    "element": "tweet"
+                  },
+                  "content": {
+                    "__typename": "TimelineTweet",
+                    "display_type": "Tweet",
+                    "tweet_results": {
+                      "rest_id": "1930000000000000001",
+                      "result": {
+                        "__typename": "Tweet",
+                        "rest_id": "1930000000000000001",
+                        "core": {
+                          "user_results": {
+                            "result": {
+                              "__typename": "User",
+                              "id": "VXNlcjo4100000001",
+                              "rest_id": "4100000001",
+                              "avatar": {
+                                "image_url": "https://media.example.com/profile/adaquill_normal.jpg"
+                              },
+                              "core": {
+                                "name": "Ada Quill",
+                                "screen_name": "adaquill"
+                              },
+                              "is_followed_by": true,
+                              "is_following": false,
+                              "identity_profile_labels_highlighted_label": {},
+                              "legacy": {
+                                "needs_phone_verification": false
+                              },
+                              "location": {
+                                "location": "Lisbon, Portugal"
+                              },
+                              "pinned_items": {
+                                "tweet_ids_str": []
+                              },
+                              "privacy": {
+                                "protected": false
+                              },
+                              "professional": {
+                                "professional_type": "Creator",
+                                "rest_id": "94100000001"
+                              },
+                              "profile_bio": {
+                                "description": "Field notes on slow software. Essays at https://short.example/b1 and walks with @marlowe",
+                                "entities": {
+                                  "description": {
+                                    "urls": [
+                                      {
+                                        "display_url": "notes.example.org",
+                                        "expanded_url": "https://notes.example.org",
+                                        "indices": [40, 64],
+                                        "url": "https://short.example/b1"
+                                      }
+                                    ],
+                                    "user_mentions": [
+                                      {
+                                        "id_str": "4100000002",
+                                        "indices": [80, 88],
+                                        "screen_name": "marlowe"
+                                      }
+                                    ],
+                                    "hashtags": []
+                                  }
+                                }
+                              },
+                              "relationship_counts": {
+                                "followers": 18400,
+                                "following": 210
+                              },
+                              "relationship_perspectives": {
+                                "blocked_by": false,
+                                "blocking": false,
+                                "followed_by": true,
+                                "following": false,
+                                "muting": false,
+                                "notifications_enabled": false,
+                                "can_dm": true
+                              },
+                              "verification": {
+                                "is_blue_verified": true
+                              }
+                            }
+                          }
+                        },
+                        "counts": {
+                          "favorite_count": 12,
+                          "quote_count": 0,
+                          "reply_count": 2,
+                          "retweet_count": 1,
+                          "bookmark_count": 0
+                        },
+                        "details": {
+                          "created_at_ms": 1765400000000,
+                          "display_text_range": [0, 55],
+                          "full_text": "A long read worth your evening https://short.example/c1",
+                          "hashtag_entities": []
+                        },
+                        "legacy": {
+                          "conversation_id_str": "1930000000000000001"
+                        },
+                        "media_entities2": [],
+                        "mention_entities": [],
+                        "url_entities": [
+                          {
+                            "__typename": "UrlsEntity",
+                            "display_url": "essays.example.org/quiet-craft",
+                            "expanded_url": "https://essays.example.org/quiet-craft",
+                            "indices": [31, 55],
+                            "url": "https://short.example/c1"
+                          }
+                        ],
+                        "views": {
+                          "count": "300"
+                        },
+                        "card": {
+                          "rest_id": "card://c1",
+                          "legacy": {
+                            "name": "summary_large_image",
+                            "url": "https://short.example/c1",
+                            "binding_values": [
+                              {
+                                "key": "title",
+                                "value": {
+                                  "string_value": "The quiet craft of small tools",
+                                  "type": "STRING"
+                                }
+                              },
+                              {
+                                "key": "description",
+                                "value": {
+                                  "string_value": "Why the best software waits for you, and how to build it.",
+                                  "type": "STRING"
+                                }
+                              },
+                              {
+                                "key": "domain",
+                                "value": {
+                                  "string_value": "essays.example.org",
+                                  "type": "STRING"
+                                }
+                              },
+                              {
+                                "key": "vanity_url",
+                                "value": {
+                                  "string_value": "essays.example.org",
+                                  "type": "STRING"
+                                }
+                              },
+                              {
+                                "key": "summary_photo_image_alt_text",
+                                "value": {
+                                  "string_value": "A desk by a window",
+                                  "type": "STRING"
+                                }
+                              },
+                              {
+                                "key": "thumbnail_image_color",
+                                "value": {
+                                  "image_color_value": {
+                                    "palette": []
+                                  },
+                                  "type": "IMAGE_COLOR"
+                                }
+                              },
+                              {
+                                "key": "thumbnail_image_small",
+                                "value": {
+                                  "image_value": {
+                                    "url": "https://media.example.com/card_img/large-thumbnail?format=jpg&name=144x75",
+                                    "width": 144,
+                                    "height": 75
+                                  },
+                                  "type": "IMAGE"
+                                }
+                              },
+                              {
+                                "key": "thumbnail_image",
+                                "value": {
+                                  "image_value": {
+                                    "url": "https://media.example.com/card_img/large-thumbnail?format=jpg&name=280x150",
+                                    "width": 280,
+                                    "height": 150
+                                  },
+                                  "type": "IMAGE"
+                                }
+                              },
+                              {
+                                "key": "thumbnail_image_large",
+                                "value": {
+                                  "image_value": {
+                                    "url": "https://media.example.com/card_img/large-thumbnail?format=jpg&name=420x220",
+                                    "width": 420,
+                                    "height": 220
+                                  },
+                                  "type": "IMAGE"
+                                }
+                              },
+                              {
+                                "key": "thumbnail_image_x_large",
+                                "value": {
+                                  "image_value": {
+                                    "url": "https://media.example.com/card_img/large-thumbnail?format=jpg&name=800x419",
+                                    "width": 800,
+                                    "height": 419
+                                  },
+                                  "type": "IMAGE"
+                                }
+                              },
+                              {
+                                "key": "thumbnail_image_original",
+                                "value": {
+                                  "image_value": {
+                                    "url": "https://media.example.com/card_img/large-thumbnail?format=jpg&name=1600x838",
+                                    "width": 1600,
+                                    "height": 838
+                                  },
+                                  "type": "IMAGE"
+                                }
+                              },
+                              {
+                                "key": "summary_photo_image_small",
+                                "value": {
+                                  "image_value": {
+                                    "url": "https://media.example.com/card_img/large-summary?format=jpg&name=386x202",
+                                    "width": 386,
+                                    "height": 202
+                                  },
+                                  "type": "IMAGE"
+                                }
+                              },
+                              {
+                                "key": "summary_photo_image",
+                                "value": {
+                                  "image_value": {
+                                    "url": "https://media.example.com/card_img/large-summary?format=jpg&name=600x314",
+                                    "width": 600,
+                                    "height": 314
+                                  },
+                                  "type": "IMAGE"
+                                }
+                              },
+                              {
+                                "key": "summary_photo_image_large",
+                                "value": {
+                                  "image_value": {
+                                    "url": "https://media.example.com/card_img/large-summary?format=jpg&name=800x419",
+                                    "width": 800,
+                                    "height": 419
+                                  },
+                                  "type": "IMAGE"
+                                }
+                              },
+                              {
+                                "key": "summary_photo_image_x_large",
+                                "value": {
+                                  "image_value": {
+                                    "url": "https://media.example.com/card_img/large-summary?format=jpg&name=1200x628",
+                                    "width": 1200,
+                                    "height": 628
+                                  },
+                                  "type": "IMAGE"
+                                }
+                              },
+                              {
+                                "key": "summary_photo_image_original",
+                                "value": {
+                                  "image_value": {
+                                    "url": "https://media.example.com/card_img/large-summary?format=jpg&name=1600x838",
+                                    "width": 1600,
+                                    "height": 838
+                                  },
+                                  "type": "IMAGE"
+                                }
+                              },
+                              {
+                                "key": "photo_image_full_size_small",
+                                "value": {
+                                  "image_value": {
+                                    "url": "https://media.example.com/card_img/large-full?format=jpg&name=386x202",
+                                    "width": 386,
+                                    "height": 202
+                                  },
+                                  "type": "IMAGE"
+                                }
+                              },
+                              {
+                                "key": "photo_image_full_size",
+                                "value": {
+                                  "image_value": {
+                                    "url": "https://media.example.com/card_img/large-full?format=jpg&name=600x314",
+                                    "width": 600,
+                                    "height": 314
+                                  },
+                                  "type": "IMAGE"
+                                }
+                              },
+                              {
+                                "key": "photo_image_full_size_large",
+                                "value": {
+                                  "image_value": {
+                                    "url": "https://media.example.com/card_img/large-full?format=jpg&name=800x419",
+                                    "width": 800,
+                                    "height": 419
+                                  },
+                                  "type": "IMAGE"
+                                }
+                              },
+                              {
+                                "key": "photo_image_full_size_x_large",
+                                "value": {
+                                  "image_value": {
+                                    "url": "https://media.example.com/card_img/large-full?format=jpg&name=1200x628",
+                                    "width": 1200,
+                                    "height": 628
+                                  },
+                                  "type": "IMAGE"
+                                }
+                              },
+                              {
+                                "key": "photo_image_full_size_original",
+                                "value": {
+                                  "image_value": {
+                                    "url": "https://media.example.com/card_img/large-full?format=jpg&name=1600x838",
+                                    "width": 1600,
+                                    "height": 838
+                                  },
+                                  "type": "IMAGE"
+                                }
+                              },
+                              {
+                                "key": "card_url",
+                                "value": {
+                                  "string_value": "https://short.example/c1",
+                                  "type": "STRING"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "entry_id": "tweet-1930000000000000001",
+                "sort_index": "1930000000000000098"
+              },
+              {
+                "content": {
+                  "__typename": "TimelineTimelineItem",
+                  "client_event_info": {
+                    "component": "for_you",
+                    "element": "tweet"
+                  },
+                  "content": {
+                    "__typename": "TimelineTweet",
+                    "display_type": "Tweet",
+                    "tweet_results": {
+                      "rest_id": "1930000000000000002",
+                      "result": {
+                        "__typename": "Tweet",
+                        "rest_id": "1930000000000000002",
+                        "core": {
+                          "user_results": {
+                            "result": {
+                              "__typename": "User",
+                              "id": "VXNlcjo4100000002",
+                              "rest_id": "4100000002",
+                              "avatar": {
+                                "image_url": "https://media.example.com/profile/marlowe_normal.jpg"
+                              },
+                              "core": {
+                                "name": "Marlowe Finch",
+                                "screen_name": "marlowe"
+                              },
+                              "is_followed_by": false,
+                              "is_following": false,
+                              "identity_profile_labels_highlighted_label": {},
+                              "legacy": {
+                                "needs_phone_verification": false
+                              },
+                              "location": {
+                                "location": ""
+                              },
+                              "pinned_items": {
+                                "tweet_ids_str": []
+                              },
+                              "privacy": {
+                                "protected": false
+                              },
+                              "professional": {
+                                "professional_type": "Creator",
+                                "rest_id": "94100000002"
+                              },
+                              "profile_bio": {
+                                "description": "",
+                                "entities": {
+                                  "description": {
+                                    "urls": [],
+                                    "user_mentions": [],
+                                    "hashtags": []
+                                  }
+                                }
+                              },
+                              "relationship_counts": {
+                                "followers": 1200,
+                                "following": 300
+                              },
+                              "relationship_perspectives": {
+                                "blocked_by": false,
+                                "blocking": false,
+                                "followed_by": false,
+                                "following": false,
+                                "muting": false,
+                                "notifications_enabled": false,
+                                "can_dm": true
+                              },
+                              "verification": {
+                                "is_blue_verified": false
+                              }
+                            }
+                          }
+                        },
+                        "counts": {
+                          "favorite_count": 12,
+                          "quote_count": 0,
+                          "reply_count": 2,
+                          "retweet_count": 1,
+                          "bookmark_count": 0
+                        },
+                        "details": {
+                          "created_at_ms": 1765400000000,
+                          "display_text_range": [0, 50],
+                          "full_text": "Pinned this to the fridge https://short.example/c2",
+                          "hashtag_entities": []
+                        },
+                        "legacy": {
+                          "conversation_id_str": "1930000000000000002"
+                        },
+                        "media_entities2": [],
+                        "mention_entities": [],
+                        "url_entities": [
+                          {
+                            "__typename": "UrlsEntity",
+                            "display_url": "birds.example.net/winter",
+                            "expanded_url": "https://www.birds.example.net/winter",
+                            "indices": [26, 50],
+                            "url": "https://short.example/c2"
+                          }
+                        ],
+                        "views": {
+                          "count": "300"
+                        },
+                        "card": {
+                          "rest_id": "card://c2",
+                          "legacy": {
+                            "name": "summary",
+                            "url": "https://short.example/c2",
+                            "binding_values": [
+                              {
+                                "key": "title",
+                                "value": {
+                                  "string_value": "Field guide to winter birds",
+                                  "type": "STRING"
+                                }
+                              },
+                              {
+                                "key": "description",
+                                "value": {
+                                  "string_value": "Forty species you can spot from a kitchen window.",
+                                  "type": "STRING"
+                                }
+                              },
+                              {
+                                "key": "vanity_url",
+                                "value": {
+                                  "string_value": "birds.example.net",
+                                  "type": "STRING"
+                                }
+                              },
+                              {
+                                "key": "thumbnail_image_small",
+                                "value": {
+                                  "image_value": {
+                                    "url": "https://media.example.com/card_img/summary-thumbnail?format=jpg&name=100x100",
+                                    "width": 100,
+                                    "height": 100
+                                  },
+                                  "type": "IMAGE"
+                                }
+                              },
+                              {
+                                "key": "thumbnail_image",
+                                "value": {
+                                  "image_value": {
+                                    "url": "https://media.example.com/card_img/summary-thumbnail?format=jpg&name=144x144",
+                                    "width": 144,
+                                    "height": 144
+                                  },
+                                  "type": "IMAGE"
+                                }
+                              },
+                              {
+                                "key": "thumbnail_image_large",
+                                "value": {
+                                  "image_value": {
+                                    "url": "https://media.example.com/card_img/summary-thumbnail?format=jpg&name=280x280",
+                                    "width": 280,
+                                    "height": 280
+                                  },
+                                  "type": "IMAGE"
+                                }
+                              },
+                              {
+                                "key": "thumbnail_image_x_large",
+                                "value": {
+                                  "image_value": {
+                                    "url": "https://media.example.com/card_img/summary-thumbnail?format=jpg&name=420x420",
+                                    "width": 420,
+                                    "height": 420
+                                  },
+                                  "type": "IMAGE"
+                                }
+                              },
+                              {
+                                "key": "thumbnail_image_original",
+                                "value": {
+                                  "image_value": {
+                                    "url": "https://media.example.com/card_img/summary-thumbnail?format=jpg&name=600x600",
+                                    "width": 600,
+                                    "height": 600
+                                  },
+                                  "type": "IMAGE"
+                                }
+                              },
+                              {
+                                "key": "card_url",
+                                "value": {
+                                  "string_value": "https://short.example/c2",
+                                  "type": "STRING"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "entry_id": "tweet-1930000000000000002",
+                "sort_index": "1930000000000000097"
+              },
+              {
+                "content": {
+                  "__typename": "TimelineTimelineItem",
+                  "client_event_info": {
+                    "component": "for_you",
+                    "element": "tweet"
+                  },
+                  "content": {
+                    "__typename": "TimelineTweet",
+                    "display_type": "Tweet",
+                    "tweet_results": {
+                      "rest_id": "1930000000000000003",
+                      "result": {
+                        "__typename": "Tweet",
+                        "rest_id": "1930000000000000003",
+                        "core": {
+                          "user_results": {
+                            "result": {
+                              "__typename": "User",
+                              "id": "VXNlcjo4100000001",
+                              "rest_id": "4100000001",
+                              "avatar": {
+                                "image_url": "https://media.example.com/profile/adaquill_normal.jpg"
+                              },
+                              "core": {
+                                "name": "Ada Quill",
+                                "screen_name": "adaquill"
+                              },
+                              "is_followed_by": true,
+                              "is_following": false,
+                              "identity_profile_labels_highlighted_label": {},
+                              "legacy": {
+                                "needs_phone_verification": false
+                              },
+                              "location": {
+                                "location": "Lisbon, Portugal"
+                              },
+                              "pinned_items": {
+                                "tweet_ids_str": []
+                              },
+                              "privacy": {
+                                "protected": false
+                              },
+                              "professional": {
+                                "professional_type": "Creator",
+                                "rest_id": "94100000001"
+                              },
+                              "profile_bio": {
+                                "description": "Field notes on slow software. Essays at https://short.example/b1 and walks with @marlowe",
+                                "entities": {
+                                  "description": {
+                                    "urls": [
+                                      {
+                                        "display_url": "notes.example.org",
+                                        "expanded_url": "https://notes.example.org",
+                                        "indices": [40, 64],
+                                        "url": "https://short.example/b1"
+                                      }
+                                    ],
+                                    "user_mentions": [
+                                      {
+                                        "id_str": "4100000002",
+                                        "indices": [80, 88],
+                                        "screen_name": "marlowe"
+                                      }
+                                    ],
+                                    "hashtags": []
+                                  }
+                                }
+                              },
+                              "relationship_counts": {
+                                "followers": 18400,
+                                "following": 210
+                              },
+                              "relationship_perspectives": {
+                                "blocked_by": false,
+                                "blocking": false,
+                                "followed_by": true,
+                                "following": false,
+                                "muting": false,
+                                "notifications_enabled": false,
+                                "can_dm": true
+                              },
+                              "verification": {
+                                "is_blue_verified": true
+                              }
+                            }
+                          }
+                        },
+                        "counts": {
+                          "favorite_count": 12,
+                          "quote_count": 0,
+                          "reply_count": 2,
+                          "retweet_count": 1,
+                          "bookmark_count": 0
+                        },
+                        "details": {
+                          "created_at_ms": 1765400000000,
+                          "display_text_range": [0, 37],
+                          "full_text": "Morning walk https://short.example/c3",
+                          "hashtag_entities": []
+                        },
+                        "legacy": {
+                          "conversation_id_str": "1930000000000000003"
+                        },
+                        "media_entities2": [],
+                        "mention_entities": [],
+                        "url_entities": [
+                          {
+                            "__typename": "UrlsEntity",
+                            "display_url": "video.example.com/watch/walk",
+                            "expanded_url": "https://video.example.com/watch/walk",
+                            "indices": [13, 37],
+                            "url": "https://short.example/c3"
+                          }
+                        ],
+                        "views": {
+                          "count": "300"
+                        },
+                        "card": {
+                          "rest_id": "card://c3",
+                          "legacy": {
+                            "name": "player",
+                            "url": "https://short.example/c3",
+                            "binding_values": [
+                              {
+                                "key": "title",
+                                "value": {
+                                  "string_value": "A walk through the old town",
+                                  "type": "STRING"
+                                }
+                              },
+                              {
+                                "key": "description",
+                                "value": {
+                                  "string_value": "Twelve minutes of morning light.",
+                                  "type": "STRING"
+                                }
+                              },
+                              {
+                                "key": "domain",
+                                "value": {
+                                  "string_value": "video.example.com",
+                                  "type": "STRING"
+                                }
+                              },
+                              {
+                                "key": "player_url",
+                                "value": {
+                                  "string_value": "https://video.example.com/embed/walk",
+                                  "type": "STRING"
+                                }
+                              },
+                              {
+                                "key": "player_image_small",
+                                "value": {
+                                  "image_value": {
+                                    "url": "https://media.example.com/card_img/player?format=jpg&name=386x202",
+                                    "width": 386,
+                                    "height": 202
+                                  },
+                                  "type": "IMAGE"
+                                }
+                              },
+                              {
+                                "key": "player_image",
+                                "value": {
+                                  "image_value": {
+                                    "url": "https://media.example.com/card_img/player?format=jpg&name=600x314",
+                                    "width": 600,
+                                    "height": 314
+                                  },
+                                  "type": "IMAGE"
+                                }
+                              },
+                              {
+                                "key": "player_image_large",
+                                "value": {
+                                  "image_value": {
+                                    "url": "https://media.example.com/card_img/player?format=jpg&name=800x419",
+                                    "width": 800,
+                                    "height": 419
+                                  },
+                                  "type": "IMAGE"
+                                }
+                              },
+                              {
+                                "key": "player_image_x_large",
+                                "value": {
+                                  "image_value": {
+                                    "url": "https://media.example.com/card_img/player?format=jpg&name=1200x628",
+                                    "width": 1200,
+                                    "height": 628
+                                  },
+                                  "type": "IMAGE"
+                                }
+                              },
+                              {
+                                "key": "player_image_original",
+                                "value": {
+                                  "image_value": {
+                                    "url": "https://media.example.com/card_img/player?format=jpg&name=1600x838",
+                                    "width": 1600,
+                                    "height": 838
+                                  },
+                                  "type": "IMAGE"
+                                }
+                              },
+                              {
+                                "key": "card_url",
+                                "value": {
+                                  "string_value": "https://short.example/c3",
+                                  "type": "STRING"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "entry_id": "tweet-1930000000000000003",
+                "sort_index": "1930000000000000096"
+              },
+              {
+                "content": {
+                  "__typename": "TimelineTimelineItem",
+                  "client_event_info": {
+                    "component": "for_you",
+                    "element": "tweet"
+                  },
+                  "content": {
+                    "__typename": "TimelineTweet",
+                    "display_type": "Tweet",
+                    "tweet_results": {
+                      "rest_id": "1930000000000000004",
+                      "result": {
+                        "__typename": "Tweet",
+                        "rest_id": "1930000000000000004",
+                        "core": {
+                          "user_results": {
+                            "result": {
+                              "__typename": "User",
+                              "id": "VXNlcjo4100000002",
+                              "rest_id": "4100000002",
+                              "avatar": {
+                                "image_url": "https://media.example.com/profile/marlowe_normal.jpg"
+                              },
+                              "core": {
+                                "name": "Marlowe Finch",
+                                "screen_name": "marlowe"
+                              },
+                              "is_followed_by": false,
+                              "is_following": false,
+                              "identity_profile_labels_highlighted_label": {},
+                              "legacy": {
+                                "needs_phone_verification": false
+                              },
+                              "location": {
+                                "location": ""
+                              },
+                              "pinned_items": {
+                                "tweet_ids_str": []
+                              },
+                              "privacy": {
+                                "protected": false
+                              },
+                              "professional": {
+                                "professional_type": "Creator",
+                                "rest_id": "94100000002"
+                              },
+                              "profile_bio": {
+                                "description": "",
+                                "entities": {
+                                  "description": {
+                                    "urls": [],
+                                    "user_mentions": [],
+                                    "hashtags": []
+                                  }
+                                }
+                              },
+                              "relationship_counts": {
+                                "followers": 1200,
+                                "following": 300
+                              },
+                              "relationship_perspectives": {
+                                "blocked_by": false,
+                                "blocking": false,
+                                "followed_by": false,
+                                "following": false,
+                                "muting": false,
+                                "notifications_enabled": false,
+                                "can_dm": true
+                              },
+                              "verification": {
+                                "is_blue_verified": false
+                              }
+                            }
+                          }
+                        },
+                        "counts": {
+                          "favorite_count": 12,
+                          "quote_count": 0,
+                          "reply_count": 2,
+                          "retweet_count": 1,
+                          "bookmark_count": 0
+                        },
+                        "details": {
+                          "created_at_ms": 1765400000000,
+                          "display_text_range": [0, 36],
+                          "full_text": "Settle this https://short.example/c4",
+                          "hashtag_entities": []
+                        },
+                        "legacy": {
+                          "conversation_id_str": "1930000000000000004"
+                        },
+                        "media_entities2": [],
+                        "mention_entities": [],
+                        "url_entities": [
+                          {
+                            "__typename": "UrlsEntity",
+                            "display_url": "polls.example.com/4",
+                            "expanded_url": "https://polls.example.com/4",
+                            "indices": [12, 36],
+                            "url": "https://short.example/c4"
+                          }
+                        ],
+                        "views": {
+                          "count": "300"
+                        },
+                        "card": {
+                          "rest_id": "card://c4",
+                          "legacy": {
+                            "name": "poll2choice_text_only",
+                            "url": "https://short.example/c4",
+                            "binding_values": [
+                              {
+                                "key": "choice1_label",
+                                "value": {
+                                  "string_value": "Tea",
+                                  "type": "STRING"
+                                }
+                              },
+                              {
+                                "key": "choice2_label",
+                                "value": {
+                                  "string_value": "Coffee",
+                                  "type": "STRING"
+                                }
+                              },
+                              {
+                                "key": "card_url",
+                                "value": {
+                                  "string_value": "https://short.example/c4",
+                                  "type": "STRING"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "entry_id": "tweet-1930000000000000004",
+                "sort_index": "1930000000000000095"
+              },
+              {
+                "content": {
+                  "__typename": "TimelineTimelineCursor",
+                  "cursor_type": "Bottom",
+                  "value": "DAABCgABCardsBottom0001"
+                },
+                "entry_id": "cursor-bottom-1930000000000000090",
+                "sort_index": "1930000000000000090"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -158,7 +158,7 @@ const GridRow = memo(function GridRow({
     (snapshot) => columnWidth[snapshot.preferences.layout.width] / columns,
   );
   return (
-    <div className="grid grid-cols-3 gap-media-gap p-media-gap">
+    <div className="grid max-w-column grid-cols-3 gap-media-gap p-media-gap">
       {row.map((post) => (
         <GridCell
           key={post.identifier}
@@ -222,7 +222,7 @@ function Results({ surface }: { surface: Search }) {
       )}
       {feed.status === "ready" && !items.length && emptyState(surface.tab)}
       {feed.status === "loadingMore" && (
-        <div className="grid place-items-center py-space-8">
+        <div className="grid max-w-reading place-items-center py-space-8">
           <Spinner label="Loading more results" />
         </div>
       )}
@@ -304,7 +304,7 @@ function Field({ surface }: { surface: Search | null }) {
   }
   return (
     <form
-      className="px-space-4 pb-space-2"
+      className="reading-padding pb-space-2"
       role="search"
       onSubmit={(event) => {
         event.preventDefault();

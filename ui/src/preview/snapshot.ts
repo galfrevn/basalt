@@ -13,6 +13,7 @@ import type {
   Portrait,
   Post,
   PostEntry,
+  Preview,
   Profile,
   Snapshot,
   Surface,
@@ -123,6 +124,7 @@ type Draft = {
   age: number;
   text?: Fragment[];
   media?: Media[];
+  preview?: Preview;
   counts?: Counts;
   quote?: Post;
   isLiked?: boolean;
@@ -137,6 +139,7 @@ function compose(draft: Draft, now: number): Post {
     createdAt: new Date(now - draft.age).toISOString(),
     text: draft.text ?? [],
     media: draft.media ?? [],
+    preview: draft.preview ?? null,
     counts: draft.counts ?? counts(0, 0, 0, 0),
     quote: draft.quote ?? null,
     permalink: `${site}/${draft.author.handle}/status/${draft.identifier}`,
@@ -507,6 +510,46 @@ function timeline(now: number): Entry[] {
         counts: counts(12, 48, 999, 15400, 3, 61),
         isLiked: true,
         isBookmarked: true,
+      }),
+    ),
+    entry(
+      at({
+        identifier: "large-card",
+        author: people.noa,
+        age: 6 * minute,
+        text: [
+          text("The best thing I read this month, about why slow software feels calm: "),
+          link("example.org/essays/the-quiet-int…", "essays/the-quiet-interface"),
+        ],
+        preview: {
+          target: `${site}/essays/the-quiet-interface`,
+          domain: "example.org",
+          title: "The quiet interface",
+          description:
+            "Why software that waits for you feels calmer than software that chases you, and how to build it.",
+          image: { kind: "large", address: "https://picsum.photos/seed/quietinterface/1200/628" },
+        },
+        counts: counts(33, 190, 2700, 88000, 41, 920),
+      }),
+    ),
+    entry(
+      at({
+        identifier: "summary-card",
+        author: people.ellis,
+        age: 7 * minute,
+        text: [
+          text("Pinned this to the fridge for the winter: "),
+          link("example.org/birds/winter", "birds/winter"),
+        ],
+        preview: {
+          target: `${site}/birds/winter`,
+          domain: "example.org",
+          title: "A field guide to winter birds",
+          description:
+            "Forty species you can spot from a kitchen window, and where they spend the cold months.",
+          image: { kind: "thumbnail", address: "https://picsum.photos/seed/winterbirds/280/280" },
+        },
+        counts: counts(4, 12, 310, 5200),
       }),
     ),
     entry(
@@ -1202,6 +1245,8 @@ type PersonDraft = {
   following: number;
   isFollowed: boolean;
   isFollowingReader: boolean;
+  location?: string;
+  hasBanner?: boolean;
 };
 
 const samplePeople: readonly PersonDraft[] = [
@@ -1212,6 +1257,8 @@ const samplePeople: readonly PersonDraft[] = [
     following: 312,
     isFollowed: true,
     isFollowingReader: true,
+    location: "Lisbon, Portugal",
+    hasBanner: true,
   },
   {
     author: people.ellis,
@@ -1228,6 +1275,7 @@ const samplePeople: readonly PersonDraft[] = [
     following: 96,
     isFollowed: true,
     isFollowingReader: true,
+    location: "Copenhagen",
   },
   {
     author: people.ines,
@@ -1296,7 +1344,9 @@ export function samplePortrait(handle: string): Portrait | null {
   const draft = samplePeople.find((candidate) => candidate.author === author);
   return {
     ...author,
+    banner: draft?.hasBanner ? `https://picsum.photos/seed/${author.handle}-banner/1500/500` : null,
     bio: draft ? [text(draft.bio)] : [],
+    location: draft?.location ?? null,
     followers: draft?.followers ?? null,
     following: draft?.following ?? null,
     isFollowingReader: draft?.isFollowingReader ?? null,

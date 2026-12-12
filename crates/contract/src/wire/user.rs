@@ -1,3 +1,5 @@
+use super::entities::WireEntitySet;
+
 #[derive(serde::Deserialize)]
 pub(crate) struct WireUserResults {
     #[serde(default)]
@@ -34,4 +36,40 @@ pub(crate) struct WireAvatar {
 pub(crate) struct WireVerification {
     #[serde(default)]
     pub is_blue_verified: bool,
+}
+
+#[derive(serde::Deserialize)]
+pub(crate) struct WireBio {
+    #[serde(default)]
+    pub description: String,
+    #[serde(default)]
+    pub entities: Option<WireBioEntities>,
+}
+
+#[derive(serde::Deserialize)]
+pub(crate) struct WireBioEntities {
+    #[serde(default)]
+    pub description: Option<WireEntitySet>,
+}
+
+#[derive(serde::Deserialize)]
+pub(crate) struct WirePerspectives {
+    #[serde(default)]
+    pub following: bool,
+    #[serde(default)]
+    pub followed_by: Option<bool>,
+}
+
+#[derive(serde::Deserialize)]
+pub(crate) struct WireRelationshipCounts {
+    #[serde(default)]
+    pub followers: Option<u32>,
+    #[serde(default)]
+    pub following: Option<u32>,
+}
+
+#[derive(serde::Deserialize)]
+pub(crate) struct WireLocation {
+    #[serde(default)]
+    pub location: String,
 }

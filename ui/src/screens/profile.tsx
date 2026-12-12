@@ -4,26 +4,25 @@ import { memo } from "react";
 import { Avatar } from "@/components/arc/avatar/avatar";
 import { Badge } from "@/components/arc/badge/badge";
 import { SizedImage } from "@/components/image";
-import { useHost, useProfile, useSnapshotValue, useSurfaceFeed } from "@/host/context";
+import { useHost, useProfile, useSurfaceFeed } from "@/host/context";
 import { Timeline } from "@/timeline/timeline";
 import { compactNumber } from "@/timeline/number";
 import { Fragments } from "@/timeline/text";
 import { monthAndYear } from "@/timeline/time";
 import { classes } from "@/styles/classes";
 import { stroke } from "@/styles/icons";
-import { avatarSize, columnWidth } from "@/styles/images";
+import { avatarSize, widestPane } from "@/styles/images";
 import { Empty, Unopened } from "./empty";
 import { SurfaceTabs } from "./tabs";
 
 function Banner({ profile }: { profile: Profile }) {
-  const width = useSnapshotValue((snapshot) => columnWidth[snapshot.preferences.layout.width]);
   return (
     <div className="aspect-profile-banner w-full overflow-hidden bg-surface-muted">
       {profile.banner && (
         <SizedImage
           className="size-full object-cover"
           address={profile.banner}
-          size={width}
+          size={widestPane()}
           alt=""
         />
       )}
@@ -102,7 +101,7 @@ const ProfileHeader = memo(function ProfileHeader({ profile }: { profile: Profil
   return (
     <div className="border-b border-border">
       <Banner profile={profile} />
-      <div className="px-space-4 pb-space-4">
+      <div className="reading-padding pb-space-4">
         <div className="-mt-[calc(var(--spacing-avatar-profile)/2)] flex items-end justify-between">
           <Face profile={profile} />
         </div>
@@ -147,7 +146,7 @@ function ProfilePlaceholder() {
     <div className="border-b border-border" role="status">
       <span className="sr-only">Loading profile</span>
       <div className="aspect-profile-banner w-full bg-placeholder motion-safe:animate-pulse" />
-      <div className="px-space-4 pb-space-4">
+      <div className="reading-padding pb-space-4">
         <div className="-mt-[calc(var(--spacing-avatar-profile)/2)]">
           <div className="w-fit rounded-pill bg-background p-avatar-ring">
             <div className="size-avatar-profile rounded-pill bg-placeholder motion-safe:animate-pulse" />

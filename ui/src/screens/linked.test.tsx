@@ -68,7 +68,10 @@ test("a post with a web link shows a card that reads it here while the plugin is
   const host = await previewHost();
   const post = host.snapshot.feed.entries
     .flatMap((entry) => (entry.kind === "post" ? [entry.post] : []))
-    .find((candidate) => candidate.text.some((fragment) => fragment.kind === "link"));
+    .find(
+      (candidate) =>
+        candidate.preview === null && candidate.text.some((fragment) => fragment.kind === "link"),
+    );
   if (!post) throw new Error("missing linked post");
   const card = () =>
     renderToStaticMarkup(
@@ -79,4 +82,22 @@ test("a post with a web link shows a card that reads it here while the plugin is
   expect(card()).toContain("Read here");
   await host.plugins.setEnabled("links", false);
   expect(card()).toBe("");
+});
+
+test("a post with a preview keeps its card without the plugin but stops offering to read it", async () => {
+  const host = await previewHost();
+  const post = host.snapshot.feed.entries
+    .flatMap((entry) => (entry.kind === "post" ? [entry.post] : []))
+    .find((candidate) => candidate.preview !== null);
+  if (!post?.preview) throw new Error("missing previewed post");
+  const card = () =>
+    renderToStaticMarkup(
+      <HostProvider host={host}>
+        <PostLink post={post} />
+      </HostProvider>,
+    );
+  expect(card()).toContain("Read here");
+  await host.plugins.setEnabled("links", false);
+  expect(card()).toContain(post.preview.title);
+  expect(card()).not.toContain("Read here");
 });

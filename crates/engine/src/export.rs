@@ -208,6 +208,7 @@ mod tests {
                 height: 1,
                 description: None,
             })],
+            preview: None,
             counts: Counts::default(),
             is_liked: false,
             is_reposted: false,

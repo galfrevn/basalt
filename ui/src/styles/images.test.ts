@@ -3,9 +3,13 @@ import {
   avatarSize,
   bannerRatio,
   columnWidth,
+  hovercardWidth,
   mediaRatio,
   mediaTallHeight,
+  previewRatio,
+  previewThumbnailSize,
   thumbnailSize,
+  widestPane,
 } from "./images";
 
 const stylesheet = await Bun.file(`${import.meta.dir}/globals.css`).text();
@@ -40,6 +44,20 @@ test("requested media slots match the layout tokens they render in", () => {
   expect(mediaTallHeight).toBe(pixels("spacing-media-tall"));
   expect(mediaRatio).toBe(ratio("aspect-media"));
   expect(bannerRatio).toBe(ratio("aspect-banner"));
+  expect(previewRatio).toBe(ratio("aspect-preview"));
+  expect(previewThumbnailSize).toBe(pixels("spacing-preview-thumbnail"));
+  expect(hovercardWidth).toBe(pixels("hovercard-width", ":root"));
   expect(columnWidth.comfortable).toBe(pixels("column-width", ":root"));
   expect(columnWidth.wide).toBe(pixels("column-width", '[data-width="wide"]'));
+});
+
+test("a banner spans the pane, so it is requested at the width of the screen", () => {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, "screen");
+  Object.defineProperty(globalThis, "screen", { configurable: true, value: { width: 1728 } });
+  try {
+    expect(widestPane()).toBe(1728);
+  } finally {
+    if (descriptor) Object.defineProperty(globalThis, "screen", descriptor);
+    else Reflect.deleteProperty(globalThis, "screen");
+  }
 });

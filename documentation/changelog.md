@@ -8,6 +8,15 @@
   a quick reader rarely meets the loading spinner at the bottom
 - while you scroll, the photos and avatars of the next screen of posts in that direction download
   quietly in the background, so a fast scroll or a jump finds them ready
+- the sidebar keeps its width and sits right against the content, which takes the rest of the
+  window; a wider window widens the rows, header and banners while text stays at the reading width
+- the title bar strip, the sidebar and the window are solid in the theme color, with no
+  translucent material showing through
+- tooltips are small, take the theme's colors and show only their label
+- posts with a link show its preview card: a large photo card or a compact card with a thumbnail,
+  the title, description and domain; clicking opens the browser and read here opens it in the app
+- hover cards show the bio, counts, location and whether they follow you for any author on screen,
+  not only after a search or a profile visit, and the banner of profiles you have visited
 - loading more posts sends the interface only what changed, at most once per frame, and the filter
   remembers each post's verdict until a rule changes
 - scrolling a feed forces less layout, and search people rows no longer redraw when a page loads

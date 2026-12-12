@@ -82,6 +82,7 @@ export const snapshot: Snapshot = {
         createdAt: "2026-01-01T00:00:00Z",
         text: [],
         media: [],
+        preview: null,
         counts: { replies: 0, reposts: 0, quotes: 0, likes: 0, bookmarks: 0, views: null },
         quote: null,
         permalink: "https://example.com",

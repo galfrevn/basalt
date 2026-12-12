@@ -18,6 +18,7 @@ const unexplained = "The page could not be read here.";
 const webAddress = /^https?:\/\//i;
 
 export function readableLink(post: Post): string | null {
+  if (post.preview !== null) return post.preview.target;
   for (const fragment of post.text)
     if (fragment.kind === "link" && webAddress.test(fragment.target)) return fragment.target;
   return null;

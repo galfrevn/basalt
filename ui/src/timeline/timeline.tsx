@@ -20,6 +20,7 @@ import { Placeholder } from "./placeholder";
 import { Post } from "./post";
 import { PositionContext, useSurfacePosition } from "./position";
 import { postSources } from "./sources";
+import { previewHeight } from "./preview";
 
 const placeholders = 8;
 const estimatedHeight = { base: 100, line: 20, charactersPerLine: 60, media: 300, quote: 110 };
@@ -43,6 +44,7 @@ export function estimatePost(entry: Entry): number {
     (repostedBy ? estimatedHeight.line : 0) +
     Math.ceil(characters / estimatedHeight.charactersPerLine) * estimatedHeight.line +
     (post.media.length ? estimatedHeight.media : 0) +
+    previewHeight(post.preview) +
     (post.quote ? estimatedHeight.quote : 0)
   );
 }
@@ -193,7 +195,7 @@ export const Timeline = memo(function Timeline({
           )}
           {feed.status === "ready" && !feed.entries.length && empty}
           {feed.status === "loadingMore" && (
-            <div className="grid place-items-center py-space-8">
+            <div className="grid max-w-reading place-items-center py-space-8">
               <Spinner label="Loading more posts" />
             </div>
           )}

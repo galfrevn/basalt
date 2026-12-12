@@ -175,6 +175,7 @@ mod tests {
                     text: String::from(text),
                 }],
                 media: Vec::new(),
+                preview: None,
                 counts: Counts::default(),
                 quote: None,
                 permalink: String::from("https://example.com/post"),

@@ -103,6 +103,7 @@ fn post(identifier: &str, text: &str) -> Post {
         created_at: String::from("2026-01-01T00:00:00Z"),
         text: vec![Fragment::Text { text: text.into() }],
         media: Vec::new(),
+        preview: None,
         counts: Counts {
             replies: 0,
             reposts: 0,

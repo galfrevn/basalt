@@ -76,12 +76,12 @@ const ListRow = memo(function ListRow({
       }}
     >
       {isSectionStart && entry.section !== null && (
-        <h2 className="px-space-4 pt-space-4 pb-space-1 text-lg font-bold text-foreground">
+        <h2 className="reading-padding pt-space-4 pb-space-1 text-lg font-bold text-foreground">
           {entry.section}
         </h2>
       )}
       <button
-        className="flex w-full cursor-pointer items-start gap-space-3 px-space-4 py-space-3 text-left transition-colors ease-standard hover:bg-hover active:bg-row-hover motion-reduce:transition-none [--focus-outline-offset:var(--focus-outline-inset)]"
+        className="flex w-full cursor-pointer items-start gap-space-3 reading-padding py-space-3 text-left transition-colors ease-standard hover:bg-hover active:bg-row-hover motion-reduce:transition-none [--focus-outline-offset:var(--focus-outline-inset)]"
         type="button"
         aria-label={`Open the list ${list.name}${list.isPrivate ? ", private" : ""}`}
         onClick={() => host.navigation.open({ kind: "list", identifier: list.identifier })}

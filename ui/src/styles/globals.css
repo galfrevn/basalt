@@ -64,6 +64,7 @@
   --aspect-media: 16 / 9;
   --aspect-banner: 3 / 1;
   --aspect-profile-banner: 16 / 3;
+  --aspect-preview: 1.91 / 1;
   --shadow-resting: var(--shadow-resting);
   --shadow-raised: var(--shadow-raised);
   --shadow-floating: var(--shadow-floating);
@@ -91,6 +92,9 @@
   --viewer-pan-step: 48px;
   --spacing-column: var(--column-width);
   --container-column: var(--column-width);
+  --container-reading: calc(
+    var(--column-width) + var(--spacing-avatar) + var(--space-2) + 2 * var(--space-4)
+  );
   --container-pill-label: 512px;
   --spacing-sidebar: 240px;
   --spacing-rail: calc(var(--spacing-row) + 2 * var(--space-2));
@@ -148,6 +152,7 @@
   --spacing-divider: 1px;
   --spacing-avatar-preview: 32px;
   --spacing-thumbnail: 48px;
+  --spacing-preview-thumbnail: 112px;
   --spacing-shortcut-row: 36px;
   --spacing-mark: 56px;
   --spacing-icon-control: 44px;
@@ -209,17 +214,13 @@
     line-height: var(--leading-body);
     letter-spacing: var(--tracking-body);
     color: var(--foreground);
-  }
-
-  html[data-native],
-  html[data-native] body,
-  html[data-native] #root {
-    background: transparent;
-  }
-
-  html:not([data-native]) body {
     background: var(--background);
   }
+}
+
+@utility reading-padding {
+  padding-left: var(--space-4);
+  padding-right: max(var(--space-4), calc(100cqi - var(--container-reading) + var(--space-4)));
 }
 
 .palette-shortcuts [role="option"] > span:first-child:has(> kbd) {
@@ -294,6 +295,7 @@ html[data-native] img[data-loading] {
   --duration-hover-open: 500ms;
   --duration-hover-grace: 200ms;
   --hovercard-width: 300px;
+  --radius-tooltip: 6px;
   --focus-header-height: 40px;
   --focus-actions-opacity: 0.3;
   --font-choice-system:

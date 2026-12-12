@@ -6,6 +6,7 @@ const SECURE_SCHEME: &str = "https";
 const HOSTS: [&str; 2] = ["pbs.twimg.com", "abs.twimg.com"];
 const AVATAR_PATH: &str = "/profile_images/";
 const BANNER_PATH: &str = "/profile_banners/";
+const CARD_PATH: &str = "/card_img/";
 const SIZE_PARAMETER: &str = "name";
 
 struct Variant {
@@ -85,6 +86,9 @@ pub(crate) fn image_variant(address: &str, pixels: u32) -> Option<String> {
         return None;
     }
     let path = parsed.path();
+    if path.starts_with(CARD_PATH) {
+        return Some(address.to_owned());
+    }
     if path.starts_with(AVATAR_PATH) {
         return Some(avatar_variant(&parsed, pixels).unwrap_or_else(|| address.to_owned()));
     }
@@ -219,6 +223,12 @@ mod tests {
             image_variant(BANNER, 1000).as_deref(),
             Some("https://pbs.twimg.com/profile_banners/42/1765000000/1080x360")
         );
+    }
+
+    #[test]
+    fn a_link_preview_image_keeps_the_size_its_card_offered() {
+        let card = "https://pbs.twimg.com/card_img/7/Card123?format=jpg&name=1200x628";
+        assert_eq!(image_variant(card, 300).as_deref(), Some(card));
     }
 
     #[test]

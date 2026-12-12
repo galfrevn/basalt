@@ -23,6 +23,7 @@ import { isActiveSurface } from "@/timeline/activity";
 import { FocalPost } from "@/timeline/focal";
 import { Post } from "@/timeline/post";
 import { Placeholder } from "@/timeline/placeholder";
+import { previewHeight } from "@/timeline/preview";
 import { createAnchor, Progress } from "@/timeline/progress";
 import { Empty } from "./empty";
 import { createPager } from "@/host/pager";
@@ -66,6 +67,7 @@ function estimate(entry: Entry): number {
     ) *
       estimatedHeight.line +
     (post.media.length ? (isFocal ? estimatedHeight.focalMedia : estimatedHeight.media) : 0) +
+    previewHeight(post.preview) +
     (post.quote ? estimatedHeight.quote : 0) +
     (entry.line?.isCollapsed || entry.line?.hasMore ? estimatedHeight.continuation : 0)
   );
@@ -163,7 +165,7 @@ export function PostScreen({ surface }: { surface: Extract<Surface, { kind: "pos
           />
         )}
         {feed.status === "loadingMore" && (
-          <div className="grid place-items-center py-space-8">
+          <div className="grid max-w-reading place-items-center py-space-8">
             <Spinner label="Loading more replies" />
           </div>
         )}
