@@ -1,7 +1,10 @@
 pub(crate) mod entities;
+pub(crate) mod instructions;
 pub(crate) mod lenient;
 pub(crate) mod media;
 pub(crate) mod response;
+pub(crate) mod search;
 pub(crate) mod timeline;
+pub(crate) mod trend;
 pub(crate) mod tweet;
 pub(crate) mod user;

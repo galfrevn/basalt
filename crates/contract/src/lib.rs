@@ -6,8 +6,11 @@ mod date;
 mod entities;
 mod entry;
 mod error;
+pub mod explore;
 mod media;
+mod person;
 mod post;
+pub mod search;
 mod text;
 mod wire;
 

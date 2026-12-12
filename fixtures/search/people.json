@@ -1,0 +1,202 @@
+{
+  "data": {
+    "search_by_raw_query": {
+      "id": "U2VhcmNoUXVlcnk6ZXhhbXBsZQ==",
+      "search_timeline": {
+        "id": "U2VhcmNoVGltZWxpbmU6ZXhhbXBsZQ==",
+        "timeline": {
+          "id": "VGltZWxpbmU6ZXhhbXBsZQ==",
+          "instructions": [
+            {
+              "__typename": "TimelineClearCache"
+            },
+            {
+              "__typename": "TimelineAddEntries",
+              "entries": [
+                {
+                  "content": {
+                    "__typename": "TimelineTimelineCursor",
+                    "cursor_type": "Bottom",
+                    "value": "DAACCgACPeopleBottom0001"
+                  },
+                  "entry_id": "cursor-bottom-0",
+                  "sort_index": "0"
+                },
+                {
+                  "content": {
+                    "__typename": "TimelineTimelineCursor",
+                    "cursor_type": "Top",
+                    "value": "DAACCgACPeopleTop0001"
+                  },
+                  "entry_id": "cursor-top-2100000000000000096",
+                  "sort_index": "9223372036854775807"
+                },
+                {
+                  "content": {
+                    "__typename": "TimelineTimelineItem",
+                    "client_event_info": {
+                      "component": "result",
+                      "element": "user"
+                    },
+                    "content": {
+                      "__isTimelineTimelineItemContent": "TimelineUser",
+                      "__typename": "TimelineUser",
+                      "user_display_type": "User",
+                      "user_results": {
+                        "id": "VXNlcjo4200000001",
+                        "rest_id": "4200000001",
+                        "result": {
+                          "__typename": "User",
+                          "avatar": {
+                            "image_url": "https://media.example.com/profile/wrenatlas_normal.jpg"
+                          },
+                          "core": {
+                            "name": "Wren Atlas",
+                            "screen_name": "wrenatlas"
+                          },
+                          "follow_request_sent": false,
+                          "grok_translated_bio_with_availability": {
+                            "is_available": false
+                          },
+                          "id": "VXNlcjo4200000001",
+                          "is_followed_by": false,
+                          "is_following": true,
+                          "privacy": {
+                            "protected": false
+                          },
+                          "profile_bio": {
+                            "description": "Maps and tea at https://short.example/m1 with @tidewell #cartography",
+                            "entities": {
+                              "description": {
+                                "urls": [
+                                  {
+                                    "display_url": "example.com/maps",
+                                    "expanded_url": "https://example.com/maps",
+                                    "indices": [16, 40],
+                                    "url": "https://short.example/m1"
+                                  }
+                                ],
+                                "user_mentions": [
+                                  {
+                                    "indices": [46, 55],
+                                    "is_unmentioned": false,
+                                    "screen_name": "tidewell"
+                                  }
+                                ],
+                                "hashtags": [
+                                  {
+                                    "indices": [56, 68],
+                                    "text": "cartography"
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          "profile_image_shape": "Circle",
+                          "relationship_perspectives": {
+                            "blocking": false,
+                            "followed_by": false,
+                            "following": true,
+                            "muting": false
+                          },
+                          "rest_id": "4200000001",
+                          "super_follow_eligible": false,
+                          "super_followed_by": false,
+                          "super_following": false,
+                          "verification": {
+                            "is_blue_verified": true,
+                            "verified_type": "Business"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "entry_id": "user-4200000001",
+                  "sort_index": "2100000000000000001"
+                },
+                {
+                  "content": {
+                    "__typename": "TimelineTimelineItem",
+                    "client_event_info": {
+                      "component": "result",
+                      "element": "user"
+                    },
+                    "content": {
+                      "__isTimelineTimelineItemContent": "TimelineUser",
+                      "__typename": "TimelineUser",
+                      "user_display_type": "User",
+                      "user_results": {
+                        "id": "VXNlcjo4200000002",
+                        "rest_id": "4200000002",
+                        "result": {
+                          "__typename": "User",
+                          "avatar": {
+                            "image_url": "https://media.example.com/profile/odofennel_normal.jpg"
+                          },
+                          "core": {
+                            "name": "Odo Fennel",
+                            "screen_name": "odofennel"
+                          },
+                          "follow_request_sent": false,
+                          "grok_translated_bio_with_availability": {
+                            "is_available": false
+                          },
+                          "id": "VXNlcjo4200000002",
+                          "is_followed_by": false,
+                          "is_following": false,
+                          "privacy": {
+                            "protected": false
+                          },
+                          "profile_bio": {
+                            "description": "Quiet notes &amp; long walks",
+                            "entities": {
+                              "description": {}
+                            }
+                          },
+                          "profile_image_shape": "Circle",
+                          "relationship_perspectives": {
+                            "blocking": false,
+                            "followed_by": false,
+                            "following": false,
+                            "muting": false
+                          },
+                          "rest_id": "4200000002",
+                          "super_follow_eligible": false,
+                          "super_followed_by": false,
+                          "super_following": false,
+                          "relationship_counts": {
+                            "followers": 5400,
+                            "following": 120
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "entry_id": "user-4200000002",
+                  "sort_index": "2100000000000000002"
+                },
+                {
+                  "content": {
+                    "__typename": "TimelineTimelineItem",
+                    "content": {
+                      "__typename": "TimelineUser",
+                      "user_display_type": "User",
+                      "user_results": {
+                        "result": {
+                          "__typename": "UserUnavailable",
+                          "reason": "Suspended"
+                        }
+                      }
+                    }
+                  },
+                  "entry_id": "user-4200000003",
+                  "sort_index": "2100000000000000003"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  }
+}

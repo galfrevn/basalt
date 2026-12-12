@@ -1,0 +1,575 @@
+{
+  "data": {
+    "search_by_raw_query": {
+      "id": "U2VhcmNoUXVlcnk6ZXhhbXBsZQ==",
+      "search_timeline": {
+        "id": "U2VhcmNoVGltZWxpbmU6ZXhhbXBsZQ==",
+        "timeline": {
+          "id": "VGltZWxpbmU6ZXhhbXBsZQ==",
+          "instructions": [
+            {
+              "__typename": "TimelineAddEntries",
+              "entries": [
+                {
+                  "content": {
+                    "__typename": "TimelineTimelineCursor",
+                    "cursor_type": "Bottom",
+                    "value": "DAACCgACSearchBottom0001"
+                  },
+                  "entry_id": "cursor-bottom-0",
+                  "sort_index": "0"
+                },
+                {
+                  "content": {
+                    "__typename": "TimelineTimelineCursor",
+                    "cursor_type": "Top",
+                    "value": "DAACCgACSearchTop0001"
+                  },
+                  "entry_id": "cursor-top-2100000000000000099",
+                  "sort_index": "9223372036854775807"
+                },
+                {
+                  "content": {
+                    "__typename": "TimelineTimelineItem",
+                    "client_event_info": {
+                      "component": "result",
+                      "element": "tweet"
+                    },
+                    "content": {
+                      "__isTimelineTimelineItemContent": "TimelineTweet",
+                      "__typename": "TimelineTweet",
+                      "display_type": "Tweet",
+                      "tweet_results": {
+                        "id": "VHdlZXQ62100000000000000001",
+                        "rest_id": "2100000000000000001",
+                        "result": {
+                          "__isTweetResult": "TweetWithVisibilityResults",
+                          "__typename": "TweetWithVisibilityResults",
+                          "limited_action_results": {
+                            "limited_actions": [
+                              {
+                                "action": "Reply"
+                              }
+                            ]
+                          },
+                          "tweet": {
+                            "__isTweetResult": "Tweet",
+                            "__typename": "Tweet",
+                            "cashtag_attachments": [],
+                            "conversation_muted": false,
+                            "core": {
+                              "user_results": {
+                                "id": "VXNlcjo4100000001",
+                                "result": {
+                                  "__typename": "User",
+                                  "id": "VXNlcjo4100000001",
+                                  "rest_id": "4100000001",
+                                  "avatar": {
+                                    "image_url": "https://media.example.com/profile/adaquill_normal.jpg"
+                                  },
+                                  "core": {
+                                    "name": "Ada Quill",
+                                    "screen_name": "adaquill"
+                                  },
+                                  "follow_request_sent": false,
+                                  "is_following": false,
+                                  "parody_commentary_fan_label": "None",
+                                  "privacy": {
+                                    "protected": false
+                                  },
+                                  "profile_image_shape": "Circle",
+                                  "relationship_counts": {
+                                    "followers": 1200,
+                                    "following": 300
+                                  },
+                                  "verification": {
+                                    "is_blue_verified": true
+                                  }
+                                }
+                              }
+                            },
+                            "counts": {
+                              "favorite_count": 42,
+                              "quote_count": 2,
+                              "reply_count": 5,
+                              "retweet_count": 10,
+                              "bookmark_count": 3
+                            },
+                            "details": {
+                              "cashtag_entities": [],
+                              "created_at_ms": 1765400000000,
+                              "display_text_range": [0, 87],
+                              "full_text": "Reading the field notes from @marlowe today, worth it https://short.example/a1 #slowweb",
+                              "hashtag_entities": [
+                                {
+                                  "indices": [79, 87],
+                                  "text": "slowweb"
+                                }
+                              ],
+                              "smarttags": []
+                            },
+                            "edit_control": {
+                              "__typename": "EditControlInitial",
+                              "edit_tweet_ids": ["1900000000000000001"],
+                              "editable_until_msecs": "1765403600000",
+                              "edits_remaining": "5",
+                              "is_edit_eligible": true
+                            },
+                            "id": "VHdlZXQ62100000000000000001",
+                            "legacy": {
+                              "conversation_id_str": "1900000000000000001",
+                              "entities": {
+                                "urls": [
+                                  {
+                                    "expanded_url": "https://example.com/field-notes/winter"
+                                  }
+                                ]
+                              },
+                              "lang": "en",
+                              "possibly_sensitive": false
+                            },
+                            "media_entities2": [],
+                            "mention_entities": [
+                              {
+                                "id_str": "4100000002",
+                                "indices": [29, 37],
+                                "screen_name": "marlowe"
+                              }
+                            ],
+                            "quick_promote_eligibility": {
+                              "eligibility": "IneligibleNotProfessional"
+                            },
+                            "rest_id": "2100000000000000001",
+                            "unmention_data": {
+                              "id": "VW5tZW50aW9uRGF0YTo1900000000000000001"
+                            },
+                            "url_entities": [
+                              {
+                                "__typename": "UrlsEntity",
+                                "display_url": "example.com/field-notes/wi…",
+                                "expanded_url": "https://example.com/field-notes/winter",
+                                "indices": [54, 78],
+                                "url": "https://short.example/a1"
+                              }
+                            ],
+                            "views": {
+                              "count": "1567"
+                            }
+                          }
+                        }
+                      },
+                      "promotedMetadata": {
+                        "adMetadataContainer": {
+                          "renderLegacyWebsiteCard": false
+                        },
+                        "advertiser_results": {
+                          "result": {
+                            "__typename": "User",
+                            "rest_id": "4100009999"
+                          }
+                        },
+                        "click_tracking_info": {
+                          "urlParams": []
+                        },
+                        "impression_id": "1a2b3c4d5e6f"
+                      }
+                    },
+                    "feedback_info": {
+                      "feedback_keys": ["3000001"]
+                    }
+                  },
+                  "entry_id": "promoted-tweet-2100000000000000001-7f3a9c1e5b",
+                  "sort_index": "2100000000000000001"
+                },
+                {
+                  "content": {
+                    "__typename": "TimelineTimelineItem",
+                    "client_event_info": {
+                      "component": "relevance_prompt",
+                      "element": "relevance_prompt"
+                    },
+                    "content": {
+                      "__isTimelineTimelineItemContent": "TimelinePrompt",
+                      "__typename": "TimelinePrompt",
+                      "content": {
+                        "__typename": "TimelineRelevancePrompt",
+                        "confirmation": "Thanks",
+                        "is_relevant_callback": {
+                          "endpoint": "/relevant"
+                        },
+                        "is_relevant_text": "Yes",
+                        "not_relevant_callback": {
+                          "endpoint": "/not-relevant"
+                        },
+                        "not_relevant_text": "No",
+                        "title": "Are these results relevant?"
+                      }
+                    }
+                  },
+                  "entry_id": "relevanceprompt-0",
+                  "sort_index": "2100000000000000050"
+                },
+                {
+                  "content": {
+                    "__typename": "TimelineTimelineItem",
+                    "client_event_info": {
+                      "component": "result",
+                      "element": "tweet"
+                    },
+                    "content": {
+                      "__isTimelineTimelineItemContent": "TimelineTweet",
+                      "__typename": "TimelineTweet",
+                      "display_type": "Tweet",
+                      "tweet_results": {
+                        "id": "VHdlZXQ62100000000000000002",
+                        "rest_id": "2100000000000000002",
+                        "result": {
+                          "__isTweetResult": "Tweet",
+                          "__typename": "Tweet",
+                          "cashtag_attachments": [],
+                          "conversation_muted": false,
+                          "core": {
+                            "user_results": {
+                              "id": "VXNlcjo4100000004",
+                              "result": {
+                                "__typename": "User",
+                                "id": "VXNlcjo4100000004",
+                                "rest_id": "4100000004",
+                                "avatar": {
+                                  "image_url": "https://media.example.com/profile/tobias_reed_normal.jpg"
+                                },
+                                "core": {
+                                  "name": "Tobias Reed",
+                                  "screen_name": "tobias_reed"
+                                },
+                                "follow_request_sent": false,
+                                "is_following": false,
+                                "parody_commentary_fan_label": "None",
+                                "privacy": {
+                                  "protected": false
+                                },
+                                "profile_image_shape": "Circle",
+                                "relationship_counts": {
+                                  "followers": 1200,
+                                  "following": 300
+                                },
+                                "verification": {
+                                  "is_blue_verified": false
+                                }
+                              }
+                            }
+                          },
+                          "counts": {
+                            "favorite_count": 0,
+                            "quote_count": 0,
+                            "reply_count": 0,
+                            "retweet_count": 50,
+                            "bookmark_count": 0
+                          },
+                          "details": {
+                            "cashtag_entities": [],
+                            "created_at_ms": 1765340000000,
+                            "display_text_range": [0, 73],
+                            "full_text": "RT @wren_okafor: A short guide to quiet software https://short.example/o1",
+                            "hashtag_entities": [],
+                            "smarttags": []
+                          },
+                          "edit_control": {
+                            "__typename": "EditControlInitial",
+                            "edit_tweet_ids": ["1900000000000000008"],
+                            "editable_until_msecs": "1765343600000",
+                            "edits_remaining": "5",
+                            "is_edit_eligible": true
+                          },
+                          "id": "VHdlZXQ62100000000000000002",
+                          "legacy": {
+                            "conversation_id_str": "1900000000000000008",
+                            "entities": {
+                              "urls": [
+                                {
+                                  "expanded_url": "https://example.com/quiet"
+                                }
+                              ]
+                            },
+                            "lang": "en",
+                            "possibly_sensitive": false,
+                            "retweeted_status_results": {
+                              "id": "VHdlZXQ61900000000000000080",
+                              "rest_id": "1900000000000000080",
+                              "result": {
+                                "__isTweetResult": "Tweet",
+                                "__typename": "Tweet",
+                                "cashtag_attachments": [],
+                                "conversation_muted": false,
+                                "core": {
+                                  "user_results": {
+                                    "id": "VXNlcjo4100000005",
+                                    "result": {
+                                      "__typename": "User",
+                                      "id": "VXNlcjo4100000005",
+                                      "rest_id": "4100000005",
+                                      "avatar": {
+                                        "image_url": "https://media.example.com/profile/wren_okafor_normal.jpg"
+                                      },
+                                      "core": {
+                                        "name": "Wren Okafor",
+                                        "screen_name": "wren_okafor"
+                                      },
+                                      "follow_request_sent": false,
+                                      "is_following": false,
+                                      "parody_commentary_fan_label": "None",
+                                      "privacy": {
+                                        "protected": false
+                                      },
+                                      "profile_image_shape": "Circle",
+                                      "relationship_counts": {
+                                        "followers": 1200,
+                                        "following": 300
+                                      },
+                                      "verification": {
+                                        "is_blue_verified": true
+                                      }
+                                    }
+                                  }
+                                },
+                                "counts": {
+                                  "favorite_count": 120,
+                                  "quote_count": 1,
+                                  "reply_count": 3,
+                                  "retweet_count": 50,
+                                  "bookmark_count": 9
+                                },
+                                "details": {
+                                  "cashtag_entities": [],
+                                  "created_at_ms": 1765200000000,
+                                  "display_text_range": [0, 56],
+                                  "full_text": "A short guide to quiet software https://short.example/o1",
+                                  "hashtag_entities": [],
+                                  "smarttags": []
+                                },
+                                "edit_control": {
+                                  "__typename": "EditControlInitial",
+                                  "edit_tweet_ids": ["1900000000000000080"],
+                                  "editable_until_msecs": "1765203600000",
+                                  "edits_remaining": "5",
+                                  "is_edit_eligible": true
+                                },
+                                "id": "VHdlZXQ61900000000000000080",
+                                "legacy": {
+                                  "conversation_id_str": "1900000000000000080",
+                                  "entities": {
+                                    "urls": [
+                                      {
+                                        "expanded_url": "https://example.com/quiet"
+                                      }
+                                    ]
+                                  },
+                                  "lang": "en",
+                                  "possibly_sensitive": false
+                                },
+                                "media_entities2": [],
+                                "mention_entities": [],
+                                "quick_promote_eligibility": {
+                                  "eligibility": "IneligibleNotProfessional"
+                                },
+                                "rest_id": "1900000000000000080",
+                                "unmention_data": {
+                                  "id": "VW5tZW50aW9uRGF0YTo1900000000000000080"
+                                },
+                                "url_entities": [
+                                  {
+                                    "__typename": "UrlsEntity",
+                                    "display_url": "example.com/quiet",
+                                    "expanded_url": "https://example.com/quiet",
+                                    "indices": [32, 56],
+                                    "url": "https://short.example/o1"
+                                  }
+                                ],
+                                "views": {
+                                  "count": "12000"
+                                }
+                              }
+                            }
+                          },
+                          "media_entities2": [],
+                          "mention_entities": [
+                            {
+                              "id_str": "4100000005",
+                              "indices": [3, 15],
+                              "screen_name": "wren_okafor"
+                            }
+                          ],
+                          "quick_promote_eligibility": {
+                            "eligibility": "IneligibleNotProfessional"
+                          },
+                          "rest_id": "2100000000000000002",
+                          "unmention_data": {
+                            "id": "VW5tZW50aW9uRGF0YTo1900000000000000008"
+                          },
+                          "url_entities": [
+                            {
+                              "__typename": "UrlsEntity",
+                              "display_url": "example.com/quiet",
+                              "expanded_url": "https://example.com/quiet",
+                              "indices": [49, 73],
+                              "url": "https://short.example/o1"
+                            }
+                          ],
+                          "views": {
+                            "state": "Enabled"
+                          }
+                        }
+                      },
+                      "highlights": {
+                        "text_highlights": [
+                          {
+                            "end_index": 12,
+                            "start_index": 4
+                          }
+                        ]
+                      }
+                    },
+                    "feedback_info": {
+                      "feedback_keys": ["3000001"]
+                    }
+                  },
+                  "entry_id": "tweet-2100000000000000002",
+                  "sort_index": "2100000000000000002"
+                },
+                {
+                  "content": {
+                    "__typename": "TimelineTimelineItem",
+                    "client_event_info": {
+                      "component": "result",
+                      "element": "tweet"
+                    },
+                    "content": {
+                      "__isTimelineTimelineItemContent": "TimelineTweet",
+                      "__typename": "TimelineTweet",
+                      "display_type": "Tweet",
+                      "tweet_results": {
+                        "id": "VHdlZXQ62100000000000000003",
+                        "rest_id": "2100000000000000003",
+                        "result": {
+                          "__isTweetResult": "Tweet",
+                          "__typename": "Tweet",
+                          "cashtag_attachments": [],
+                          "conversation_muted": false,
+                          "core": {
+                            "user_results": {
+                              "id": "VXNlcjo4100000007",
+                              "result": {
+                                "__typename": "User",
+                                "id": "VXNlcjo4100000007",
+                                "rest_id": "4100000007",
+                                "avatar": {
+                                  "image_url": "https://media.example.com/profile/orenvale_normal.jpg"
+                                },
+                                "core": {
+                                  "name": "Oren Vale",
+                                  "screen_name": "orenvale"
+                                },
+                                "follow_request_sent": false,
+                                "is_following": false,
+                                "parody_commentary_fan_label": "None",
+                                "privacy": {
+                                  "protected": false
+                                },
+                                "profile_image_shape": "Circle",
+                                "relationship_counts": {
+                                  "followers": 1200,
+                                  "following": 300
+                                },
+                                "verification": {
+                                  "is_blue_verified": false
+                                }
+                              }
+                            }
+                          },
+                          "counts": {
+                            "favorite_count": 61,
+                            "quote_count": 0,
+                            "reply_count": 2,
+                            "retweet_count": 4,
+                            "bookmark_count": 5
+                          },
+                          "details": {
+                            "cashtag_entities": [],
+                            "created_at_ms": 1765390000000,
+                            "display_text_range": [0, 29],
+                            "full_text": "Morning light over the harbor https://short.example/p1",
+                            "hashtag_entities": [],
+                            "smarttags": []
+                          },
+                          "edit_control": {
+                            "__typename": "EditControlInitial",
+                            "edit_tweet_ids": ["1900000000000000003"],
+                            "editable_until_msecs": "1765393600000",
+                            "edits_remaining": "5",
+                            "is_edit_eligible": true
+                          },
+                          "id": "VHdlZXQ62100000000000000003",
+                          "legacy": {
+                            "conversation_id_str": "1900000000000000003",
+                            "entities": {
+                              "media": [
+                                {
+                                  "expanded_url": "https://site.example/status/1900000000000000003/photo/1"
+                                }
+                              ]
+                            },
+                            "lang": "en",
+                            "possibly_sensitive": false
+                          },
+                          "media_entities2": [
+                            {
+                              "__typename": "ApiMediaEntity",
+                              "display_url": "pic.example.com/harbor",
+                              "expanded_url": "https://site.example/status/1900000000000000003/photo/1",
+                              "ext_media_availability": {
+                                "status": "Available"
+                              },
+                              "ext_playlists": [],
+                              "features": {},
+                              "id_str": "1900000000000000903",
+                              "indices": [30, 54],
+                              "media_url_https": "https://media.example.com/media/harbor.jpg",
+                              "original_info": {
+                                "height": 1365,
+                                "width": 2048
+                              },
+                              "type": "photo",
+                              "url": "https://short.example/p1",
+                              "ext_alt_text": "Fishing boats at dawn"
+                            }
+                          ],
+                          "mention_entities": [],
+                          "quick_promote_eligibility": {
+                            "eligibility": "IneligibleNotProfessional"
+                          },
+                          "rest_id": "2100000000000000003",
+                          "unmention_data": {
+                            "id": "VW5tZW50aW9uRGF0YTo1900000000000000003"
+                          },
+                          "url_entities": [],
+                          "views": {
+                            "count": "2400"
+                          }
+                        }
+                      }
+                    },
+                    "feedback_info": {
+                      "feedback_keys": ["3000001"]
+                    }
+                  },
+                  "entry_id": "tweet-2100000000000000003",
+                  "sort_index": "2100000000000000003"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  }
+}
