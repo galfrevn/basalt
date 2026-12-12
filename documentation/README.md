@@ -11,8 +11,9 @@ session stays on your computer between launches. Home has a For you and a Follow
 reaching the end of any feed loads more. Inline and fenced code stays readable in a monospaced
 surface, and code blocks have a copy button. When newer posts arrive while you read further down, a
 pill at the top of the column says how many, and clicking it or pressing `.` takes you back to
-them. Names, avatars and mentions open the profile, and a post opens with its replies, inside the
-app; going back is instant.
+them; newer posts never move what you are reading, even at the very top. Going back to a feed you
+opened earlier in the session returns to the row you left. Names, avatars and mentions open the
+profile, and a post opens with its replies, inside the app; going back is instant.
 
 Home opens at once with the posts you were reading, at your reading position, while the site
 connects in the background; a Catching up pill shows until the newest posts arrive, and they arrive
@@ -71,8 +72,10 @@ key is kept only in the Keychain. Before the first remote request, the panel sho
 sent and where. Answers stream into the context panel; Escape stops them and Copy copies them. See
 [decisions/assistant.md](decisions/assistant.md).
 
-Long posts can be expanded in place with Show more. Feed images use variants sized for their
-display, and other screens are prepared after Home appears.
+Long posts can be expanded in place with Show more. Each image is downloaded once, at the smallest
+size the media host offers that covers its place on the screen, and kept in a disk cache of at
+most 512 MB, so scrolling back or reopening the app shows it without another download. Other
+screens are prepared after Home appears.
 
 Under each post you can like, repost, bookmark and reply. The change shows at once and settles
 when the site confirms it; if the site refuses or does not answer, the post goes back to how it

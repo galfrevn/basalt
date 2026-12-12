@@ -1,7 +1,9 @@
-import type { Ref } from "react";
+import { type RefObject, useEffect } from "react";
+import { SizedImage } from "@/components/image";
 
 export function Picture({
   address,
+  size,
   description,
   width,
   height,
@@ -10,27 +12,27 @@ export function Picture({
   ref,
 }: {
   address: string;
+  size: number;
   description: string | null;
   width: number;
   height: number;
   isZoomed: boolean;
   onZoom: () => void;
-  ref?: Ref<HTMLImageElement>;
+  ref: RefObject<HTMLImageElement | null>;
 }) {
+  useEffect(() => {
+    const picture = ref.current;
+    return () => picture?.removeAttribute("src");
+  }, [ref]);
   return (
-    <img
+    <SizedImage
       ref={ref}
-      src={address}
+      address={address}
+      size={size}
       alt={description ?? "Image"}
       width={width || undefined}
       height={height || undefined}
-      draggable={false}
-      decoding="async"
-      className={
-        isZoomed
-          ? "max-w-none cursor-grab bg-placeholder"
-          : "max-h-full max-w-full bg-placeholder object-contain"
-      }
+      className={isZoomed ? "max-w-none cursor-grab" : "max-h-full max-w-full object-contain"}
       style={
         isZoomed ? { width: width || undefined, height: "auto" } : { width: "auto", height: "auto" }
       }

@@ -7,6 +7,10 @@
 - the context panel slides in over the reading column instead of pushing it aside
 - the collapsed sidebar is only as wide as its icons
 - hovering, clicking and collapsing the sidebar and toggling the context panel redraw far less
+- returning to a feed keeps your place: home, its tabs, profiles, lists, bookmarks,
+  notifications and search go back to the row you left, and newer posts wait behind the pill
+- images download once at the smallest size that covers their place on screen and come from a
+  512 MB disk cache afterwards, and the media viewer frees full-size photos when it closes
 - read a post's linked article inside the app with `Shift O`, Read here on its link card, or
   Option-click on the link; it shows the title, author, date and reading time, copies as markdown,
   and offers the browser when the page cannot be read

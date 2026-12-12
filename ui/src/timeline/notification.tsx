@@ -5,6 +5,7 @@ import { Avatar } from "@/components/arc/avatar/avatar";
 import { LazyTooltip } from "@/components/tooltip";
 import { useHost } from "@/host/context";
 import { classes } from "@/styles/classes";
+import { avatarSize } from "@/styles/images";
 import { iconSize, stroke } from "@/styles/icons";
 import { Fragments } from "./text";
 import { fullTime, relativeTime } from "./time";
@@ -67,6 +68,7 @@ function markedNames(value: string, people: Author[]): ReactNode[] {
 }
 
 function People({ people }: { people: Author[] }) {
+  const host = useHost();
   if (people.length === 0) return null;
   return (
     <div className="mb-space-1 flex items-center" aria-hidden="true">
@@ -78,7 +80,7 @@ function People({ people }: { people: Author[] }) {
             position > 0 && "-ml-space-1",
           )}
           name={person.name}
-          {...(person.avatar ? { src: person.avatar } : {})}
+          {...(person.avatar ? { src: host.transport.image(person.avatar, avatarSize.small) } : {})}
         />
       ))}
     </div>

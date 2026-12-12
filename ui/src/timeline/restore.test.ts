@@ -81,3 +81,17 @@ test("a replaced feed without the target drops the pending correction", () => {
   runFrames();
   expect(counted).toEqual({ placed: 1, acknowledged: 0 });
 });
+
+test("each visit to a feed lands its own restore", () => {
+  const restorer = createRestorer();
+  const { counted, place, acknowledge } = counters();
+  restorer.cancel(acknowledge);
+  restorer.leave();
+  restorer.restore(true, place, acknowledge);
+  runFrames();
+  expect(counted).toEqual({ placed: 2, acknowledged: 2 });
+  restorer.leave();
+  restorer.restore(true, place, acknowledge);
+  runFrames();
+  expect(counted).toEqual({ placed: 4, acknowledged: 3 });
+});

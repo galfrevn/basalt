@@ -3,6 +3,7 @@ import { Spinner } from "@/components/spinner";
 import { useHost } from "@/host/context";
 import type { Unseen } from "@/host/notice";
 import { classes } from "@/styles/classes";
+import { avatarSize } from "@/styles/images";
 
 export function CatchingUp() {
   return (
@@ -38,7 +39,9 @@ export function Notice({ unseen }: { unseen: Unseen }) {
               position > 0 && "-ml-space-2",
             )}
             name={author.name}
-            {...(author.avatar ? { src: author.avatar } : {})}
+            {...(author.avatar
+              ? { src: host.transport.image(author.avatar, avatarSize.small) }
+              : {})}
           />
         ))}
       </span>

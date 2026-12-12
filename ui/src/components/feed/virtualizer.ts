@@ -27,6 +27,7 @@ export interface ScrollerSurroundings {
 
 export interface Virtualizer {
   readonly span: Span;
+  readonly top: number;
   positionOf(key: string): string;
   subscribe(listener: () => void): () => void;
   setItems(keys: readonly string[], estimates: readonly number[]): void;
@@ -39,6 +40,7 @@ export interface Virtualizer {
   place(): void;
   reveal(index: number, isMotionReduced: boolean, isTopRequest?: boolean): void;
   cancelReveal(): void;
+  restoreRow(key: string, offsetWithinRow: number): void;
   page(direction: number, isMotionReduced: boolean): number;
   bottom(isMotionReduced: boolean): number;
   focusRow(key: string, isFocusRequired: boolean): void;
@@ -106,6 +108,9 @@ export function createVirtualizer(initialHeight: number, overscanRatio: number):
     get span() {
       return layout.span;
     },
+    get top() {
+      return layout.top;
+    },
     positionOf,
     subscribe(listener) {
       listeners.add(listener);
@@ -171,6 +176,12 @@ export function createVirtualizer(initialHeight: number, overscanRatio: number):
     reveal,
     cancelReveal() {
       pendingReveal = null;
+    },
+    restoreRow(key, offsetWithinRow) {
+      scroller?.scrollTo({
+        top: scrollerTop((layout.startOf(key) ?? 0) + offsetWithinRow, offset),
+        behavior: "instant",
+      });
     },
     page(direction, isMotionReduced) {
       if (!scroller) return -1;

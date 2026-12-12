@@ -86,14 +86,14 @@ export function createNotices(
     return fresh;
   };
 
-  const refresh = () => {
+  const refresh = (isTopReported: boolean) => {
     const { surface, entries } = read();
     if (surface.kind !== "home") {
       publish(nothing);
       return;
     }
     const position = positionFor(surface, entries);
-    if (position.isAtTop) {
+    if (position.isAtTop && isTopReported) {
       position.known = new Set(entries.map((entry) => entry.identifier));
       position.unseen.clear();
       publish(nothing);
@@ -124,15 +124,15 @@ export function createNotices(
       if (surface.kind !== "home" || !isSameSurface(visibility.surface, surface)) return;
       const position = positionFor(surface, entries);
       position.isAtTop = visibility.isAtTop;
-      refresh();
+      refresh(true);
     },
-    sync: refresh,
+    sync: () => refresh(false),
     clear() {
       const { surface, entries } = read();
       if (surface.kind !== "home") return;
       const position = positionFor(surface, entries);
       position.isAtTop = true;
-      refresh();
+      refresh(true);
     },
   };
 }
