@@ -1,5 +1,6 @@
 import type { Plugin } from "@basalt/sdk";
 
+import { actions } from "./actions";
 import { appearance } from "./appearance";
 import { destinations } from "./destinations";
 import { layout } from "./layout";
@@ -10,6 +11,7 @@ import { tabs } from "./tabs";
 
 export const plugins: readonly Plugin[] = [
   navigation,
+  actions,
   destinations,
   search,
   tabs,
