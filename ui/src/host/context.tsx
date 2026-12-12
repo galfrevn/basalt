@@ -13,6 +13,7 @@ import { isSameSurface } from "@basalt/sdk";
 import { createContext, useContext, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import type { ApplicationHost } from "./host";
+import type { Unseen } from "./notice";
 
 const HostContext = createContext<ApplicationHost | null>(null);
 
@@ -82,9 +83,19 @@ export function useRoute(): Route {
   return useObserved(host.navigation.subscribe, () => host.navigation.current);
 }
 
-export function useSelection(): EntryIdentifier | null {
+export function useSelection(surface: Surface): EntryIdentifier | null {
   const host = useHost();
-  return useObserved(host.selection.subscribe, () => host.selection.current);
+  return useObserved(host.selection.subscribe, () => host.selection.forSurface(surface));
+}
+
+export function useUnseen(): Unseen {
+  const host = useHost();
+  return useObserved(host.notice.subscribe, () => host.notice.current);
+}
+
+export function useLatest(): number {
+  const host = useHost();
+  return useObserved(host.feed.subscribe, () => host.feed.request);
 }
 
 export function usePanel(): Panel | null {

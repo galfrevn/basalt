@@ -20,6 +20,7 @@ export function HomeScreen({ surface }: { surface: Extract<Surface, { kind: "hom
       title="Home"
       tabs={<SurfaceTabs surface={surface} label="Home timeline" />}
       empty={<Nothing />}
+      notice
     />
   );
 }

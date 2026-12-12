@@ -930,6 +930,31 @@ const pageTexts = [
 
 const pageAuthors = [people.kit, people.sage, people.ari, people.noa, people.jules, people.tess];
 
+const arrivalTexts = [
+  "Just posted this from the road. Signal is better than expected.",
+  "The light this morning was worth the early start.",
+  "New notes are up. Same place, a little quieter this time.",
+];
+
+const arrivalAuthors = [people.mara, people.rowan, people.sage];
+
+export function sampleArrivals(sequence: number, now = Date.now()): Entry[] {
+  return arrivalTexts.map((value, position) =>
+    entry(
+      compose(
+        {
+          identifier: `arrival-${sequence}-${position}`,
+          author: arrivalAuthors[position] ?? people.mara,
+          age: 5 * second + position * 40 * second,
+          text: [text(value)],
+          counts: counts(position, position * 3, 4 + position * 11, null),
+        },
+        now,
+      ),
+    ),
+  );
+}
+
 export function sampleNextPage(surface: Surface, page: number, now = Date.now()): Entry[] {
   if (surface.kind === "search" && surface.tab === "people")
     return samplePeople.map((draft) => {

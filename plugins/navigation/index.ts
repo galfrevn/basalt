@@ -45,5 +45,11 @@ export const navigation = definePlugin({
         return post ? context.feed.browse(post.identifier) : undefined;
       },
     });
+    context.commands.register({
+      identifier: "feed.toTop",
+      title: "Go to the newest posts",
+      keys: ["."],
+      run: () => context.feed.toTop(),
+    });
   },
 });

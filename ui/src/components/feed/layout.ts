@@ -2,9 +2,11 @@ export interface Span {
   first: number;
   last: number;
   isNearEnd: boolean;
+  anchor: number;
+  isAtTop: boolean;
 }
 
-const empty: Span = { first: 0, last: -1, isNearEnd: false };
+const empty: Span = { first: 0, last: -1, isNearEnd: false, anchor: 0, isAtTop: true };
 const negligible = 0.01;
 
 export function feedTop(top: number, offset: number): number {
@@ -56,6 +58,7 @@ export function spanOf(
   top: number,
   height: number,
   overscan: number,
+  offset = 0,
 ): Span {
   if (starts.length < 2) return empty;
   const bottom = top + height + overscan;
@@ -63,6 +66,8 @@ export function spanOf(
     first: indexAt(starts, top - overscan),
     last: indexAt(starts, bottom),
     isNearEnd: bottom >= (starts.at(-1) ?? 0),
+    anchor: indexAt(starts, top),
+    isAtTop: top + offset <= negligible,
   };
 }
 
@@ -86,7 +91,7 @@ export interface Layout {
   readonly height: number;
   startOf(key: string): number | undefined;
   setItems(keys: readonly string[], estimates: readonly number[]): void;
-  scrolled(top: number): void;
+  scrolled(top: number, offset?: number): void;
   resized(height: number): void;
   measured(sizes: readonly { key: string; size: number }[]): void;
   takeCorrectedTop(): number | null;
@@ -98,14 +103,21 @@ export function createLayout(initialHeight: number, overscanRatio: number): Layo
   let indexes = new Map<string, number>();
   let starts = [0];
   let top = 0;
+  let offset = 0;
   let height = initialHeight;
   let span = empty;
   let correctedTop: number | null = null;
   const measured = new Map<string, number>();
 
   const refresh = () => {
-    const next = spanOf(starts, top, height, height * overscanRatio);
-    if (next.first !== span.first || next.last !== span.last || next.isNearEnd !== span.isNearEnd)
+    const next = spanOf(starts, top, height, height * overscanRatio, offset);
+    if (
+      next.first !== span.first ||
+      next.last !== span.last ||
+      next.isNearEnd !== span.isNearEnd ||
+      next.anchor !== span.anchor ||
+      next.isAtTop !== span.isAtTop
+    )
       span = next;
   };
 
@@ -139,7 +151,7 @@ export function createLayout(initialHeight: number, overscanRatio: number): Layo
         )
       )
         return;
-      const anchor = keys.length ? indexAt(starts, top) : -1;
+      const anchor = keys.length && top > negligible ? indexAt(starts, top) : -1;
       const anchorKey = keys[anchor];
       const anchorOffset = top - (starts[anchor] ?? 0);
       keys = nextKeys;
@@ -152,8 +164,9 @@ export function createLayout(initialHeight: number, overscanRatio: number): Layo
       top = anchoredTop;
       refresh();
     },
-    scrolled(nextTop) {
+    scrolled(nextTop, nextOffset = 0) {
       top = nextTop;
+      offset = nextOffset;
       refresh();
     },
     resized(nextHeight) {

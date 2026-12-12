@@ -1,9 +1,18 @@
-import { isSameSurface, type Entry, type Feed as SurfaceFeed, type Surface } from "@basalt/sdk";
-import { memo, useRef, type ReactNode } from "react";
-import { Feed, type FeedRow } from "@/components/feed/feed";
+import type { Entry, Feed as SurfaceFeed, Surface } from "@basalt/sdk";
+import { memo, useEffectEvent, useRef, type ReactNode } from "react";
+import { Feed, type FeedAnchor, type FeedRow } from "@/components/feed/feed";
 import { Spinner } from "@/components/spinner";
-import { useHost, useSelection, useSnapshotValue, useSurfaceFeed } from "@/host/context";
+import {
+  useHost,
+  useLatest,
+  useSelection,
+  useRoute,
+  useSurfaceFeed,
+  useUnseen,
+} from "@/host/context";
 import { Screen } from "@/shell/screen";
+import { isActiveSurface } from "./activity";
+import { Notice } from "./notice";
 import { Placeholder } from "./placeholder";
 import { Post } from "./post";
 
@@ -48,6 +57,7 @@ export const Timeline = memo(function Timeline({
   renderRow = renderPost,
   estimate = estimatePost,
   isFocusRequired = false,
+  notice = false,
 }: {
   surface: Surface;
   title: string;
@@ -57,11 +67,14 @@ export const Timeline = memo(function Timeline({
   renderRow?: (entry: Entry, row: FeedRow) => ReactNode;
   estimate?: (entry: Entry) => number;
   isFocusRequired?: boolean;
+  notice?: boolean;
 }) {
   const host = useHost();
   const feed = useSurfaceFeed(surface) ?? loading;
-  const isActive = useSnapshotValue((snapshot) => isSameSurface(surface, snapshot.surface));
-  const selection = useSelection();
+  const isActive = isActiveSurface(useRoute(), surface);
+  const selection = useSelection(surface);
+  const unseen = useUnseen();
+  const request = useLatest();
   const pending = useRef(false);
   function loadMore() {
     if (!isActive || feed.status !== "ready" || pending.current) return;
@@ -70,9 +83,17 @@ export const Timeline = memo(function Timeline({
       pending.current = false;
     });
   }
+  const reportAnchor = useEffectEvent((anchor: FeedAnchor) => {
+    host.notice.report({ surface, ...anchor });
+  });
   const isLoading = feed.status === "loading" && !feed.entries.length;
   return (
-    <Screen title={title} label={title} tabs={tabs}>
+    <Screen
+      title={title}
+      label={title}
+      tabs={tabs}
+      notice={notice && isActive && unseen.count > 0 ? <Notice unseen={unseen} /> : null}
+    >
       <Feed
         label={title}
         items={feed.entries}
@@ -81,9 +102,12 @@ export const Timeline = memo(function Timeline({
         renderRow={renderRow}
         selected={isActive ? selection : null}
         isBusy={feed.status !== "ready"}
+        isActive={isActive}
         onEndReached={loadMore}
         header={header}
         isFocusRequired={isFocusRequired}
+        revealTop={request}
+        {...(notice ? { onAnchorChange: reportAnchor } : {})}
       >
         {isLoading && (
           <div role="status" aria-label="Loading posts">

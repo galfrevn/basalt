@@ -46,3 +46,84 @@ test("a selected list row can take focus from outside the scroller", () => {
     }
   }
 });
+
+function nothing() {}
+
+test("the newest posts request scrolls smoothly from far away", () => {
+  const previous = globalThis.ResizeObserver;
+  globalThis.ResizeObserver = class {
+    observe() {}
+    disconnect() {}
+    unobserve() {}
+  } as unknown as typeof ResizeObserver;
+  try {
+    let onScroll = nothing;
+    let request: ScrollToOptions | undefined;
+    const scroller = {
+      scrollTop: 5000,
+      addEventListener: (_type: string, listener: () => void) => {
+        onScroll = listener;
+      },
+      removeEventListener: () => {},
+      scrollTo: (options: ScrollToOptions) => {
+        request = options;
+      },
+    };
+    const virtualizer = createVirtualizer(100, 1);
+    virtualizer.setItems(["first", "second"], [5000, 5000]);
+    virtualizer.attachScroller(scroller as unknown as HTMLElement, null);
+    onScroll();
+    virtualizer.reveal(0, false, true);
+    expect(request).toEqual({ top: 0, behavior: "smooth" });
+    virtualizer.reveal(0, true, true);
+    expect(request).toEqual({ top: 0, behavior: "instant" });
+  } finally {
+    globalThis.ResizeObserver = previous;
+  }
+});
+
+test("the newest posts request reaches the scroller top above a feed header", () => {
+  const previousElement = Object.getOwnPropertyDescriptor(globalThis, "HTMLElement");
+  const previousObserver = Object.getOwnPropertyDescriptor(globalThis, "ResizeObserver");
+  class ElementDouble {
+    offsetTop = 0;
+    offsetParent: ElementDouble | null = null;
+    scrollTop = 500;
+    clientHeight = 100;
+    request: ScrollToOptions | undefined;
+    addEventListener() {}
+    removeEventListener() {}
+    scrollTo(options: ScrollToOptions) {
+      this.request = options;
+    }
+  }
+  Object.defineProperty(globalThis, "HTMLElement", { configurable: true, value: ElementDouble });
+  Object.defineProperty(globalThis, "ResizeObserver", {
+    configurable: true,
+    value: class {
+      observe() {}
+      disconnect() {}
+      unobserve() {}
+    },
+  });
+  try {
+    const scroller = new ElementDouble();
+    const container = new ElementDouble();
+    container.offsetTop = 120;
+    container.offsetParent = scroller;
+    const virtualizer = createVirtualizer(100, 0);
+    virtualizer.setItems(["first", "second"], [500, 500]);
+    virtualizer.attachContainer(container as unknown as HTMLElement);
+    virtualizer.attachScroller(scroller as unknown as HTMLElement, null);
+    virtualizer.reveal(0, false, true);
+    expect(scroller.request).toEqual({ top: 0, behavior: "smooth" });
+  } finally {
+    for (const [key, descriptor] of [
+      ["HTMLElement", previousElement],
+      ["ResizeObserver", previousObserver],
+    ] as const) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else Reflect.deleteProperty(globalThis, key);
+    }
+  }
+});

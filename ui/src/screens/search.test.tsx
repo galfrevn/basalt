@@ -4,7 +4,39 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { HostProvider } from "../host/context";
 import { createHost } from "../host/host";
 import { createPreview } from "../host/preview";
+import { NotificationTimeline } from "../timeline/notifications";
+import { PostScreen } from "./post";
 import { SearchScreen } from "./search";
+
+test("a post conversation renders with its own surface selection", async () => {
+  const surface = { kind: "post", identifier: "just-now" } as const;
+  const preview = createPreview();
+  const host = createHost(preview);
+  await host.start();
+  await preview.open(surface);
+  host.navigation.open(surface);
+  const html = renderToStaticMarkup(
+    <HostProvider host={host}>
+      <PostScreen surface={surface} />
+    </HostProvider>,
+  );
+  expect(html).toContain('aria-label="Post"');
+});
+
+test("notifications render with their own surface selection", async () => {
+  const surface = { kind: "notifications", tab: "all" } as const;
+  const preview = createPreview();
+  const host = createHost(preview);
+  await host.start();
+  await preview.open(surface);
+  host.navigation.go("notifications");
+  const html = renderToStaticMarkup(
+    <HostProvider host={host}>
+      <NotificationTimeline surface={surface} title="Notifications" empty={null} />
+    </HostProvider>,
+  );
+  expect(html).toContain('aria-label="Notifications"');
+});
 
 test("media selection moves by tile, marks it, and opens the selected post", async () => {
   const surface = { kind: "search", query: "calm", tab: "media" } as const;

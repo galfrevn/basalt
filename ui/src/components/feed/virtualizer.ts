@@ -21,7 +21,7 @@ export interface Virtualizer {
   attachContainer(element: HTMLElement | null): void;
   attachRow(element: HTMLElement | null): (() => void) | undefined;
   place(): void;
-  reveal(index: number, isMotionReduced: boolean): void;
+  reveal(index: number, isMotionReduced: boolean, isTopRequest?: boolean): void;
   focusRow(key: string, isFocusRequired: boolean): void;
 }
 
@@ -78,13 +78,13 @@ export function createVirtualizer(initialHeight: number, overscanRatio: number):
       scroller = element;
       const scrolled = () => {
         const before = layout.span;
-        layout.scrolled(feedTop(element.scrollTop, offset));
+        layout.scrolled(feedTop(element.scrollTop, offset), offset);
         notifyIfMoved(before);
       };
       const measureViewport = () => {
         offset = container ? documentOffset(container) - documentOffset(element) : 0;
         const before = layout.span;
-        layout.scrolled(feedTop(element.scrollTop, offset));
+        layout.scrolled(feedTop(element.scrollTop, offset), offset);
         layout.resized(element.clientHeight);
         notifyIfMoved(before);
       };
@@ -112,15 +112,17 @@ export function createVirtualizer(initialHeight: number, overscanRatio: number):
         if (rows.get(key) === element) rows.delete(key);
       };
     },
-    reveal(index, isMotionReduced) {
+    reveal(index, isMotionReduced, isTopRequest = false) {
       if (!scroller) return;
-      const target = revealedTop(layout.starts, index, layout.top, layout.height);
-      const distance = Math.abs(target - layout.top);
+      const target = isTopRequest
+        ? 0
+        : scrollerTop(revealedTop(layout.starts, index, layout.top, layout.height), offset);
+      const distance = Math.abs(target - scroller.scrollTop);
       if (distance === 0) return;
       const isNear = distance <= layout.height * smoothDistanceRatio;
       scroller.scrollTo({
-        top: scrollerTop(target, offset),
-        behavior: isNear && !isMotionReduced ? "smooth" : "instant",
+        top: target,
+        behavior: (isNear || isTopRequest) && !isMotionReduced ? "smooth" : "instant",
       });
     },
     focusRow(key, isFocusRequired) {

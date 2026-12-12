@@ -36,6 +36,7 @@ const keyNames = new Map<string, string>([
   ["pageup", "pageup"],
   ["pagedown", "pagedown"],
   ["plus", "+"],
+  [".", "."],
 ]);
 
 const physicalLetter = new RegExp("^Key([A-Z])$");
@@ -55,8 +56,10 @@ function isLetter(character: string): boolean {
 
 function canonicalKey(key: string): string | undefined {
   if (key === " ") return "space";
+  const named = keyNames.get(key.toLowerCase());
+  if (named !== undefined) return named;
   if (key.length === 1) return isLetter(key) ? key.toLowerCase() : key;
-  return keyNames.get(key.toLowerCase());
+  return undefined;
 }
 
 function implicitlyShifted(key: string): boolean {

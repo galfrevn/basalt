@@ -24,6 +24,7 @@ export interface Context {
   readonly feed: {
     loadMore(): Promise<void>;
     browse(post: PostIdentifier): Promise<void>;
+    toTop(): void;
   };
   readonly selection: {
     readonly current: EntryIdentifier | null;
