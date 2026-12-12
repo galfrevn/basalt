@@ -2,7 +2,7 @@
 
 Basalt is a calm, fast, native-feeling desktop reader for your social timeline. It runs the
 site in a hidden webview with your own session and shows posts in its own interface. There are
-no API keys and no server: everything stays on your computer.
+no API keys or remote server: everything stays on your computer.
 
 ## Using it
 
@@ -22,6 +22,9 @@ falls back to the link when the image host does not permit copying.
 
 The command palette can copy the loaded conversation as markdown. The JSON fields are described in
 [export.md](export.md).
+
+The optional, off-by-default [local bridge](bridge.md) lets agents and scripts read already cached
+posts without navigating the site or performing actions.
 
 Long posts can be expanded in place with Show more. Feed images use variants sized for their
 display, and other screens are prepared after Home appears.
@@ -113,6 +116,7 @@ To check the contract against real recorded responses, point `BASALT_RECORDED` a
 - `crates/model` the stable types
 - `crates/contract` the site's responses turned into the model
 - `crates/engine` the site webview, the feed, the filter and the session
+- `crates/bridge` the authenticated, read-only local listener
 - `fixtures` synthetic responses for tests, in the site's real shape; real recordings stay in the
   git-ignored `fixtures/recorded`
 - `documentation` the guide, the changelog and the decisions

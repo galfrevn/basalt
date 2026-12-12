@@ -1,9 +1,12 @@
 #![deny(unused, dead_code)]
 
+mod bridge;
+mod cache;
 mod commands;
 
 use basalt_contract::Contract;
 use basalt_engine::Engine;
+use std::sync::{Arc, Mutex};
 use tauri::utils::config::WindowEffectsConfig;
 use tauri::webview::WebviewBuilder;
 use tauri::window::{Effect, EffectState, EffectsBuilder, WindowBuilder};
@@ -22,11 +25,18 @@ fn effects() -> WindowEffectsConfig {
 }
 
 fn open(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
-    app.manage(Core::new(
+    let engine = Arc::new(Core::new(
         Contract,
         app.handle().clone(),
         app.path().app_data_dir()?,
     ));
+    let bridge = bridge::Bridge::new(
+        app.path().app_data_dir()?,
+        4747,
+        Arc::new(cache::Cached(Arc::clone(&engine))),
+    );
+    app.manage(engine);
+    app.manage(Mutex::new(bridge));
     let window = WindowBuilder::new(app, "main")
         .title("Basalt")
         .inner_size(WIDTH, HEIGHT)
@@ -44,7 +54,7 @@ fn open(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         LogicalPosition::new(0.0, 0.0),
         LogicalSize::new(WIDTH, HEIGHT),
     )?;
-    app.state::<Core>().attach(&window)?;
+    app.state::<Arc<Core>>().attach(&window)?;
     Ok(())
 }
 
@@ -71,6 +81,9 @@ fn main() {
             commands::set_font,
             commands::set_text_size,
             commands::set_disabled_plugins,
+            commands::bridge_status,
+            commands::set_bridge_enabled,
+            commands::regenerate_bridge_token,
             commands::set_layout,
             commands::set_words,
             commands::set_hidden,
@@ -79,7 +92,7 @@ fn main() {
         ])
         .on_window_event(|window, event| {
             if let WindowEvent::Resized(_) = event
-                && let Some(engine) = window.try_state::<Core>()
+                && let Some(engine) = window.try_state::<Arc<Core>>()
                 && engine.resize().is_err()
             {
                 log::warn!("site placement failed after a resize");

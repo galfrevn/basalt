@@ -100,6 +100,9 @@ export function createTransport(): TransportDouble {
     setFont: async () => {},
     setTextSize: async () => {},
     setDisabledPlugins: async () => {},
+    bridgeStatus: async () => null,
+    setBridgeEnabled: async () => {},
+    regenerateBridgeToken: async () => {},
     setLayout: async (layout) => {
       layouts.push(layout);
     },

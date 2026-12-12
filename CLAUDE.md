@@ -113,7 +113,7 @@ These rules come from [galfrevn/blossom](https://github.com/galfrevn/blossom), a
 ### Commits
 
 - Conventional Commits, checked by commitlint in the `commit-msg` hook: `type(scope): subject`, all lowercase, English, imperative, 72 characters at most, no trailing period. The body is lowercase too and explains why.
-- Types: `feat`, `fix`, `refactor`, `perf`, `style`, `docs`, `test`, `build`, `ci`, `chore`, `revert`. Scopes: `app`, `ui`, `engine`, `contract`, `model`, `theme`, `filter`, `documentation`, `repo`, `ci`. A new workspace adds its scope to `commitlint.config.ts`.
+- Types: `feat`, `fix`, `refactor`, `perf`, `style`, `docs`, `test`, `build`, `ci`, `chore`, `revert`. Scopes: `app`, `bridge`, `ui`, `engine`, `contract`, `model`, `theme`, `filter`, `sdk`, `plugins`, `documentation`, `repo`, `ci`. A new workspace adds its scope to `commitlint.config.ts`.
 - Never credit a co-author or a tool, in a commit or in a pull request.
 - Merge, never rebase or force-push. A merge commit reads `chore(repo): merge main into <branch>`.
 

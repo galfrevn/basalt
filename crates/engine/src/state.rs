@@ -16,6 +16,7 @@ use crate::session::Watch;
 
 pub struct State {
     session: Session,
+    session_generation: u64,
     feeds: Cache,
     trends: Vec<Trend>,
     watch: Watch,
@@ -37,6 +38,7 @@ impl State {
         rules.set_muted(preferences.current().muted_handles.clone());
         Self {
             session: Session::Starting,
+            session_generation: 0,
             feeds: Cache::new(Surface::default()),
             trends: Vec::new(),
             watch: Watch::default(),
@@ -79,6 +81,12 @@ impl State {
 
     pub fn choose(&mut self, session: Session) {
         self.watch.restart();
+        if session != self.session && session == Session::SignedOut {
+            self.session_generation = self.session_generation.wrapping_add(1);
+        }
+        if session == Session::SignedOut {
+            self.feeds = Cache::new(self.surface().clone());
+        }
         self.session = session;
     }
 
@@ -87,7 +95,10 @@ impl State {
         if next == self.session {
             return false;
         }
-        if next == Session::SignedOut && location == Location::SignIn {
+        if next == Session::SignedOut {
+            self.session_generation = self.session_generation.wrapping_add(1);
+        }
+        if next == Session::SignedOut {
             self.feeds = Cache::new(self.surface().clone());
         }
         self.session = next;
@@ -135,6 +146,17 @@ impl State {
             });
         }
         arrival
+    }
+
+    pub fn capture_generation(&self) -> Option<u64> {
+        (self.session != Session::SignedOut).then_some(self.session_generation)
+    }
+
+    pub fn receive_capture(&mut self, generation: u64, capture: &Capture) -> Arrival {
+        if self.capture_generation() != Some(generation) {
+            return Arrival::Ignored;
+        }
+        self.receive(capture)
     }
 
     pub fn act(&mut self, action: Action) -> bool {
@@ -316,6 +338,109 @@ impl State {
             .collect();
         Ok(crate::export::render(&posts?, format)?)
     }
+
+    pub fn cached_feed(&self, surface: &Surface) -> Option<Vec<basalt_model::Post>> {
+        self.cached_posts(surface)
+            .map(|posts| posts.into_iter().cloned().collect())
+    }
+
+    pub fn cached_feed_metadata(&self, surface: &Surface) -> Option<crate::FeedMetadata> {
+        let updated_at = self.feeds.get(surface)?.updated_at?;
+        let count = self.cached_posts(surface)?.len();
+        Some(crate::FeedMetadata {
+            count,
+            updated_at: updated_at
+                .duration_since(std::time::UNIX_EPOCH)
+                .ok()?
+                .as_secs(),
+        })
+    }
+
+    fn cached_posts(&self, surface: &Surface) -> Option<Vec<&basalt_model::Post>> {
+        let slot = self.feeds.get(surface)?;
+        slot.updated_at?;
+        let posts = slot
+            .store
+            .entries()
+            .iter()
+            .filter_map(|entry| self.visible_post(entry))
+            .collect::<Vec<_>>();
+        Some(posts)
+    }
+
+    fn visible_post<'a>(&self, entry: &'a Entry) -> Option<&'a basalt_model::Post> {
+        if self.rules.apply(entry).is_some() {
+            return None;
+        }
+        match entry {
+            Entry::Post(entry) => Some(&entry.post),
+            Entry::Notification(entry) => {
+                let post = entry.notification.post.as_ref()?;
+                let candidate = Entry::Post(basalt_model::PostEntry {
+                    identifier: entry.identifier.clone(),
+                    post: post.clone(),
+                    reposted_by: None,
+                    is_promoted: false,
+                    is_pinned: false,
+                    line: None,
+                });
+                self.rules.apply(&candidate).is_none().then_some(post)
+            }
+            _ => None,
+        }
+    }
+
+    pub fn cached_post(&self, identifier: &PostIdentifier) -> Option<basalt_model::CachedPost> {
+        let post = self
+            .feeds
+            .entries()
+            .filter_map(|entry| self.visible_post(entry).map(|post| (entry, post)))
+            .flat_map(|(entry, post)| {
+                let quote = post.quote.as_deref().filter(|quote| {
+                    let candidate = Entry::Post(basalt_model::PostEntry {
+                        identifier: entry.identifier().clone(),
+                        post: (*quote).clone(),
+                        reposted_by: None,
+                        is_promoted: false,
+                        is_pinned: false,
+                        line: None,
+                    });
+                    self.rules.apply(&candidate).is_none()
+                });
+                iter::once(post).chain(quote)
+            })
+            .find(|post| &post.identifier == identifier);
+        let post = post?;
+        let surface = Surface::Post {
+            identifier: identifier.clone(),
+        };
+        if self
+            .feeds
+            .get(&surface)
+            .is_some_and(|slot| slot.has_conversation)
+            && let Some(mut conversation) = self.cached_posts(&surface)
+        {
+            if !conversation
+                .iter()
+                .any(|candidate| &candidate.identifier == identifier)
+            {
+                let slot = self.feeds.get(&surface).expect("cached conversation");
+                let position = slot.store.focal_position().unwrap_or(0);
+                let visible_ancestors = slot
+                    .store
+                    .entries()
+                    .iter()
+                    .take(position)
+                    .filter(|entry| self.visible_post(entry).is_some())
+                    .count();
+                conversation.insert(visible_ancestors, post);
+            }
+            return Some(basalt_model::CachedPost::Conversation(
+                conversation.into_iter().cloned().collect(),
+            ));
+        }
+        Some(basalt_model::CachedPost::Post(Box::new(post.clone())))
+    }
 }
 
 #[cfg(test)]
@@ -403,6 +528,7 @@ mod tests {
             header: None,
             profile_identifier: None,
             page: Page {
+                focal_position: None,
                 entries: identifiers.iter().map(|value| entry(value)).collect(),
                 is_placeholder: false,
                 requested: requested.map(|value| Cursor(value.to_string())),
@@ -436,6 +562,245 @@ mod tests {
         }
         state.receive(&page(&["1"], None));
         state
+    }
+
+    #[test]
+    fn a_capture_that_arrives_while_the_session_is_starting_is_kept() {
+        let mut state = state();
+        let generation = state.capture_generation().unwrap();
+        state.receive_capture(generation, &page(&["first"], None));
+        assert_eq!(identifiers(&state), ["first"]);
+        state.choose(Session::SignedIn);
+        assert_eq!(state.capture_generation(), Some(generation));
+    }
+
+    #[test]
+    fn a_capture_started_before_sign_out_cannot_restore_the_cache_after_sign_in() {
+        let mut state = ready();
+        let generation = state.capture_generation().unwrap();
+        state.choose(Session::SignedOut);
+        state.receive_capture(generation, &page(&["late"], None));
+        assert!(identifiers(&state).is_empty());
+        state.choose(Session::SignedIn);
+        state.receive_capture(generation, &page(&["late"], None));
+        assert!(identifiers(&state).is_empty());
+        let generation = state.capture_generation().unwrap();
+        state.receive_capture(generation, &page(&["current"], None));
+        assert_eq!(identifiers(&state), ["current"]);
+    }
+
+    #[test]
+    fn a_single_post_placeholder_is_not_a_cached_conversation() {
+        let mut state = ready();
+        let surface = Surface::Post {
+            identifier: PostIdentifier("1".into()),
+        };
+        let mut placeholder = captured(surface.clone(), &["1"], None);
+        placeholder.page.is_placeholder = true;
+        state.receive(&placeholder);
+        assert!(matches!(
+            state.cached_post(&PostIdentifier("1".into())),
+            Some(basalt_model::CachedPost::Post(_))
+        ));
+        state.receive(&captured(surface, &["1", "reply"], None));
+        assert!(matches!(
+            state.cached_post(&PostIdentifier("1".into())),
+            Some(basalt_model::CachedPost::Conversation(_))
+        ));
+    }
+
+    #[test]
+    fn a_cached_feed_export_excludes_filtered_entries_without_changing_the_open_surface() {
+        let mut state = state();
+        let mut capture = captured(following(), &["visible", "hidden"], None);
+        if let Entry::Post(post) = &mut capture.page.entries[1] {
+            post.is_promoted = true;
+        }
+        state.receive(&capture);
+        let output = state.cached_feed(&following()).unwrap();
+        assert_eq!(
+            output
+                .iter()
+                .map(|post| post.identifier.0.as_str())
+                .collect::<Vec<_>>(),
+            ["visible"]
+        );
+        assert_eq!(state.surface(), &Surface::default());
+        assert!(state.cached_feed(&Surface::Bookmarks).is_none());
+    }
+
+    #[test]
+    fn an_unanswered_surface_is_not_a_cached_feed() {
+        let mut state = state();
+        assert!(state.give_up_opening(&Surface::default()));
+        assert!(state.cached_feed(&Surface::default()).is_none());
+        state.receive(&page(&[], None));
+        assert!(state.cached_feed(&Surface::default()).unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_cached_post_includes_its_unfiltered_conversation() {
+        let mut state = state();
+        let surface = Surface::Post {
+            identifier: PostIdentifier("1".into()),
+        };
+        let mut capture = captured(surface, &["1", "2", "hidden"], None);
+        if let Entry::Post(post) = &mut capture.page.entries[2] {
+            post.is_promoted = true;
+        }
+        state.receive(&capture);
+        let basalt_model::CachedPost::Conversation(output) =
+            state.cached_post(&PostIdentifier("1".into())).unwrap()
+        else {
+            panic!("expected conversation")
+        };
+        assert_eq!(
+            output
+                .iter()
+                .map(|post| post.identifier.0.as_str())
+                .collect::<Vec<_>>(),
+            ["1", "2"]
+        );
+        assert!(
+            state
+                .cached_post(&PostIdentifier("hidden".into()))
+                .is_none()
+        );
+        assert!(
+            state
+                .cached_post(&PostIdentifier("missing".into()))
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn a_visible_quoted_post_can_be_read_from_the_cache() {
+        let mut state = state();
+        let mut capture = page(&["outer"], None);
+        if let Entry::Post(entry) = &mut capture.page.entries[0] {
+            entry.post.quote = Some(Box::new(crate::feed::tests::make_post("quoted")));
+        }
+        state.receive(&capture);
+        let basalt_model::CachedPost::Post(output) =
+            state.cached_post(&PostIdentifier("quoted".into())).unwrap()
+        else {
+            panic!("expected post")
+        };
+        assert_eq!(output.identifier.0, "quoted");
+    }
+
+    #[test]
+    fn a_conversation_without_its_focal_post_still_returns_the_requested_post() {
+        let mut state = state();
+        state.receive(&page(&["1"], None));
+        let conversation = Surface::Post {
+            identifier: PostIdentifier("1".into()),
+        };
+        state.receive(&captured(conversation, &["2"], None));
+        let basalt_model::CachedPost::Conversation(output) =
+            state.cached_post(&PostIdentifier("1".into())).unwrap()
+        else {
+            panic!("expected conversation")
+        };
+        assert_eq!(
+            output
+                .iter()
+                .map(|post| post.identifier.0.as_str())
+                .collect::<Vec<_>>(),
+            ["1", "2"]
+        );
+    }
+
+    #[test]
+    fn a_missing_focal_post_follows_visible_ancestors_and_precedes_replies() {
+        let mut state = state();
+        state.receive(&page(&["focal"], None));
+        let surface = Surface::Post {
+            identifier: PostIdentifier("focal".into()),
+        };
+        let mut capture = captured(surface, &["ancestor", "hidden", "reply"], None);
+        capture.page.focal_position = Some(2);
+        if let Entry::Post(entry) = &mut capture.page.entries[1] {
+            entry.is_promoted = true;
+        }
+        state.receive(&capture);
+        let basalt_model::CachedPost::Conversation(output) =
+            state.cached_post(&PostIdentifier("focal".into())).unwrap()
+        else {
+            panic!("expected conversation")
+        };
+        assert_eq!(
+            output
+                .iter()
+                .map(|post| post.identifier.0.as_str())
+                .collect::<Vec<_>>(),
+            ["ancestor", "focal", "reply"]
+        );
+    }
+
+    #[test]
+    fn cached_feed_metadata_counts_only_visible_posts_and_records_an_update() {
+        let mut state = state();
+        assert!(state.cached_feed_metadata(&following()).is_none());
+        let mut capture = captured(following(), &["visible", "hidden"], None);
+        if let Entry::Post(post) = &mut capture.page.entries[1] {
+            post.is_promoted = true;
+        }
+        state.receive(&capture);
+        let metadata = state.cached_feed_metadata(&following()).unwrap();
+        assert_eq!(metadata.count, 1);
+        assert!(metadata.updated_at > 0);
+    }
+
+    #[test]
+    fn a_cached_notification_feed_exports_only_unfiltered_posts() {
+        let mut state = state();
+        let surface = Surface::Notifications {
+            tab: basalt_model::NotificationsTab::All,
+        };
+        let notification = |identifier: &str, text: &str| {
+            let Entry::Post(mut entry) = entry(identifier) else {
+                unreachable!();
+            };
+            entry.post.text = vec![Fragment::Text { text: text.into() }];
+            Entry::Notification(basalt_model::NotificationEntry {
+                identifier: EntryIdentifier(identifier.into()),
+                notification: basalt_model::Notification {
+                    identifier: basalt_model::NotificationIdentifier(identifier.into()),
+                    kind: basalt_model::NotificationKind::Mentioned,
+                    people: vec![],
+                    people_count: 0,
+                    message: vec![],
+                    created_at: String::new(),
+                    post: Some(entry.post),
+                    target: None,
+                },
+            })
+        };
+        let mut capture = captured(surface.clone(), &[], None);
+        capture.page.entries = vec![
+            notification("visible", "calm"),
+            notification("hidden", "giveaway"),
+        ];
+        state.receive(&capture);
+        let output = state.cached_feed(&surface).unwrap();
+        assert_eq!(
+            output
+                .iter()
+                .map(|post| post.identifier.0.as_str())
+                .collect::<Vec<_>>(),
+            ["visible"]
+        );
+        assert!(
+            state
+                .cached_post(&PostIdentifier("visible".into()))
+                .is_some()
+        );
+        assert!(
+            state
+                .cached_post(&PostIdentifier("hidden".into()))
+                .is_none()
+        );
     }
 
     #[test]
@@ -785,15 +1150,22 @@ mod tests {
     }
 
     #[test]
-    fn a_page_that_wanders_off_keeps_the_feed_for_when_it_returns() {
+    fn a_page_that_wanders_off_forgets_the_feed_when_signed_out() {
         let mut state = ready();
         for _ in 0..ABANDONED {
             state.observe(Location::Elsewhere);
         }
         let snapshot = state.snapshot();
         assert_eq!(snapshot.session, Session::SignedOut);
-        assert_eq!(snapshot.feed.status, FeedStatus::Ready);
-        assert_eq!(snapshot.feed.entries.len(), 1);
+        assert_eq!(snapshot.feed.status, FeedStatus::Loading);
+        assert!(snapshot.feed.entries.is_empty());
+    }
+
+    #[test]
+    fn choosing_signed_out_forgets_cached_feeds() {
+        let mut state = ready();
+        state.choose(Session::SignedOut);
+        assert!(state.snapshot().feed.entries.is_empty());
     }
 
     #[test]

@@ -6,6 +6,7 @@ mod error;
 mod export;
 mod feed;
 mod filter;
+mod metadata;
 mod placement;
 mod preferences;
 mod pursuit;
@@ -15,4 +16,5 @@ mod state;
 
 pub use engine::Engine;
 pub use error::EngineError;
-pub use export::ExportFormat;
+pub use export::{ExportFormat, export_post};
+pub use metadata::FeedMetadata;

@@ -2,6 +2,7 @@
 
 mod action;
 mod author;
+mod cached;
 mod capture;
 mod confirmation;
 mod conversation;
@@ -40,6 +41,7 @@ mod width;
 
 pub use action::{Action, ActionKind};
 pub use author::{Author, AuthorIdentifier};
+pub use cached::CachedPost;
 pub use capture::Capture;
 pub use confirmation::Confirmation;
 pub use conversation::Conversation;

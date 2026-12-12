@@ -86,6 +86,9 @@ fn page(request: &Request, conversation: Conversation, identifier: &str) -> Page
     let focal_position = chain.iter().position(
         |entry| matches!(entry, Entry::Post(post) if post.post.identifier.0 == identifier),
     );
+    if focal_position.is_none() && page.requested.is_none() {
+        page.focal_position = Some(chain.len());
+    }
     place_chain(&mut page, chain, focal_position);
     for thread in threads {
         if page.bottom.is_none() {
