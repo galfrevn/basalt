@@ -1,4 +1,4 @@
-import type { Action, Layout, Snapshot, Surface } from "@basalt/sdk";
+import type { Action, DigestRules, Layout, Snapshot, Surface } from "@basalt/sdk";
 
 import type { Transport } from "./transport";
 
@@ -77,6 +77,8 @@ export interface TransportDouble extends Transport {
   readonly acted: Action[];
   readonly hidden: [string, boolean][];
   readonly muted: [string, boolean][];
+  readonly digestRequests: string[];
+  readonly digestRules: DigestRules[];
   emit(next: Snapshot): void;
 }
 
@@ -87,6 +89,8 @@ export function createTransport(): TransportDouble {
   const acted: Action[] = [];
   const hidden: [string, boolean][] = [];
   const muted: [string, boolean][] = [];
+  const digestRequests: string[] = [];
+  const digestRules: DigestRules[] = [];
   const listeners = new Set<(next: Snapshot) => void>();
   return {
     words,
@@ -95,6 +99,8 @@ export function createTransport(): TransportDouble {
     acted,
     hidden,
     muted,
+    digestRequests,
+    digestRules,
     emit: (next) => listeners.forEach((listener) => listener(next)),
     snapshot: async () => snapshot,
     listen: async (listener) => {
@@ -127,6 +133,18 @@ export function createTransport(): TransportDouble {
     },
     rememberPosition: async () => {},
     acknowledgeRestore: async () => {},
+    openDigest: async () => {
+      digestRequests.push("open");
+    },
+    closeDigest: async () => {
+      digestRequests.push("close");
+    },
+    setDigestRules: async (rules) => {
+      digestRules.push(rules);
+    },
+    markDigestSeen: async () => {
+      digestRequests.push("seen");
+    },
     setWords: async (source, list) => {
       if (list.length === 0) words.delete(source);
       else words.set(source, list);

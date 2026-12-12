@@ -1,4 +1,5 @@
 import type { Command } from "./command";
+import type { Summarizer } from "./digest";
 import type { Disposable } from "./disposable";
 import type { EntryIdentifier, Layout, Media, PostIdentifier, Snapshot, Surface } from "./model";
 import type { Panel } from "./panel";
@@ -76,5 +77,9 @@ export interface Context {
   };
   readonly layout: {
     update(change: Partial<Layout>): Promise<void>;
+  };
+  readonly digest: {
+    markSeen(): Promise<void>;
+    summarize(summarizer: Summarizer): Disposable;
   };
 }

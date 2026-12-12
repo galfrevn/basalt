@@ -8,6 +8,7 @@ import type {
   Profile,
   Route,
   Snapshot,
+  Summarizer,
   Surface,
 } from "@basalt/sdk";
 import { isSameSurface } from "@basalt/sdk";
@@ -92,6 +93,16 @@ export function useRouteValue<Value>(select: (route: Route) => Value): Value {
 export function useSelection(surface: Surface): EntryIdentifier | null {
   const host = useHost();
   return useObserved(host.selection.subscribe, () => host.selection.forSurface(surface));
+}
+
+export function useCurrentSelection(): EntryIdentifier | null {
+  const host = useHost();
+  return useObserved(host.selection.subscribe, () => host.selection.current);
+}
+
+export function useSummarizer(): Summarizer | null {
+  const { digest } = useHost();
+  return useObserved(digest.subscribe, () => digest.summarizer);
 }
 
 export function useUnseen(): Unseen {

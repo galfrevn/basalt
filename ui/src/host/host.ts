@@ -2,6 +2,7 @@ import type {
   Action,
   Context,
   Destination,
+  DigestRules,
   Disposable,
   EntryIdentifier,
   Listener,
@@ -12,10 +13,11 @@ import type {
   PostIdentifier,
   Route,
   Snapshot,
+  Summarizer,
   Surface,
   Theme,
 } from "@basalt/sdk";
-import { isSameSurface, shownSurface, surfaceKey } from "@basalt/sdk";
+import { digestEntries, isSameSurface, shownSurface, surfaceKey } from "@basalt/sdk";
 
 import { createCommands, type ListedCommand } from "./commands";
 import { applyTheme } from "./document";
@@ -79,6 +81,11 @@ export interface ApplicationHost {
     subscribe(listener: Listener<Route>): Disposable;
   };
   readonly layout: Context["layout"];
+  readonly digest: Context["digest"] & {
+    readonly summarizer: Summarizer | null;
+    subscribe(listener: Listener<Summarizer | null>): Disposable;
+    setRules(change: Partial<DigestRules>): Promise<void>;
+  };
   readonly filter: Pick<Context["filter"], "setHidden" | "setMuted">;
   readonly share: Context["share"];
   readonly reader: Context["reader"] & {
@@ -183,6 +190,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
   const copied = createStore(false);
   let copiedTimer: ReturnType<typeof setTimeout> | undefined;
   const composing = createStore<PostIdentifier | null>(null);
+  const summarizers = createStore<readonly Summarizer[]>([]);
   const navigation = createNavigation(() => snapshot.value.viewer);
   const commands = createCommands(report);
   const themes = createThemes(report);
@@ -198,13 +206,22 @@ export function createHost(transport: Transport, report: Report = () => {}): App
   let pluginVersion = 0;
   let writingPluginVersion = 0;
   let opened: Surface | null = null;
+  let isDigestOpen = false;
   let recentCommands: readonly string[] = [];
 
-  const selected = () => selections.value.get(surfaceKey(snapshot.value.surface)) ?? null;
+  const isDigestShown = () =>
+    navigation.route.value.destination === "digest" && navigation.route.value.stack.length === 0;
+  const selectionKey = () => (isDigestShown() ? "digest" : surfaceKey(snapshot.value.surface));
+  const listedEntries = () =>
+    isDigestShown() ? digestEntries(snapshot.value) : snapshot.value.feed.entries;
+  const selected = () => selections.value.get(selectionKey()) ?? null;
   const chooseSelection = (value: EntryIdentifier | null) => {
     const next = new Map(selections.value);
-    next.set(surfaceKey(snapshot.value.surface), value);
+    next.set(selectionKey(), value);
     selections.set(next);
+  };
+  const leaveDigest = () => {
+    if (navigation.route.value.destination === "digest") navigation.go("home");
   };
   const publish = (next: Snapshot) => {
     const previouslyDisabled = snapshot.value.preferences.disabledPlugins;
@@ -218,6 +235,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
     next = { ...next, preferences: { ...next.preferences, disabledPlugins: [...disabledPlugins] } };
     if (!next.thread || disabledPlugins.has("reader")) reader.set(false);
     if (disabledPlugins.has("inspector")) inspector.set(false);
+    if (disabledPlugins.has("digest")) leaveDigest();
     if (typeof document !== "undefined") {
       document.documentElement.dataset.accent = next.preferences.accent;
       document.documentElement.dataset.font = next.preferences.font;
@@ -278,6 +296,14 @@ export function createHost(transport: Transport, report: Report = () => {}): App
     void attempt(() => transport.open(surface), "That page could not be opened.");
   };
   navigation.route.subscribe(openShown);
+  navigation.route.subscribe(() => {
+    const isShown = navigation.route.value.destination === "digest";
+    if (isShown === isDigestOpen) return;
+    isDigestOpen = isShown;
+    void (isShown
+      ? attempt(() => transport.openDigest(), "What you missed could not be opened.")
+      : attempt(() => transport.closeDigest(), "What you missed could not be closed."));
+  });
   navigation.route.subscribe(() => reader.set(false));
   snapshot.subscribe(() => navigation.viewerArrived());
 
@@ -328,9 +354,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       toggle: () => {
         if (inspector.value) inspector.set(false);
         else if (
-          snapshot.value.feed.entries.some(
-            (entry) => entry.identifier === selected() && entry.kind === "post",
-          )
+          listedEntries().some((entry) => entry.identifier === selected() && entry.kind === "post")
         )
           inspector.set(true);
       },
@@ -515,7 +539,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       forSurface: (surface) => selections.value.get(surfaceKey(surface)) ?? null,
       move(offset) {
         if (reader.value) return;
-        const entries = snapshot.value.feed.entries;
+        const entries = listedEntries();
         if (entries.length === 0) return;
         const current = entries.findIndex((entry) => entry.identifier === selected());
         const origin = offset < 0 ? entries.length : -1;
@@ -535,7 +559,14 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       get current() {
         return navigation.route.value;
       },
-      go: navigation.go,
+      go: (destination: Destination, surface?: Surface) => {
+        if (
+          destination === "digest" &&
+          snapshot.value.preferences.disabledPlugins.includes("digest")
+        )
+          return;
+        navigation.go(destination, surface);
+      },
       open: navigation.open,
       select: navigation.select,
       back: navigation.back,
@@ -547,6 +578,39 @@ export function createHost(transport: Transport, report: Report = () => {}): App
         const layout = { ...preferences.layout, ...change };
         snapshot.set({ ...snapshot.value, preferences: { ...preferences, layout } });
         await attempt(() => transport.setLayout(layout), "The layout could not be saved.");
+      },
+    },
+    digest: {
+      get summarizer() {
+        return summarizers.value.at(-1) ?? null;
+      },
+      subscribe: (listener) => summarizers.subscribe((list) => listener(list.at(-1) ?? null)),
+      summarize(summarizer) {
+        const registered: Summarizer = async (digest, signal) => summarizer(digest, signal);
+        summarizers.set([...summarizers.value, registered]);
+        return {
+          dispose: () =>
+            summarizers.set(summarizers.value.filter((candidate) => candidate !== registered)),
+        };
+      },
+      async setRules(change) {
+        const { preferences } = snapshot.value;
+        const digest = { ...preferences.digest, ...change };
+        snapshot.set({ ...snapshot.value, preferences: { ...preferences, digest } });
+        await attempt(
+          () => transport.setDigestRules(digest),
+          "Your choices for what you missed could not be saved.",
+        );
+      },
+      async markSeen() {
+        try {
+          await transport.markDigestSeen();
+        } catch {
+          failure.set("Home could not be marked as seen.");
+          return;
+        }
+        navigation.go("home");
+        latest.set(latest.value + 1);
       },
     },
     appearance: {
@@ -611,6 +675,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
         if (!isEnabled) {
           if (identifier === "reader") reader.set(false);
           if (identifier === "inspector") inspector.set(false);
+          if (identifier === "digest") leaveDigest();
           const currentTheme = themes.find(preferences.theme);
           record.activation?.dispose();
           delete record.activation;

@@ -1,7 +1,7 @@
-import type { Post, PostIdentifier, Snapshot } from "@basalt/sdk";
+import { digestEntries, type Post, type PostIdentifier, type Snapshot } from "@basalt/sdk";
 
 function postsOf(snapshot: Snapshot): Post[] {
-  return snapshot.feed.entries.flatMap((entry) => {
+  return [...snapshot.feed.entries, ...digestEntries(snapshot)].flatMap((entry) => {
     const post =
       entry.kind === "post"
         ? entry.post

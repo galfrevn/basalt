@@ -11,6 +11,7 @@ import type {
   Media,
   NotificationKind,
   Post,
+  PostEntry,
   Profile,
   Snapshot,
   Surface,
@@ -54,6 +55,9 @@ const people = {
   quillmark: person("quillmarkpaper", "Quillmark Paper Co.", 8, true),
   drift: person("driftwoodgrowth", "Driftwood Growth", null),
   orbit: person("orbitdealsdaily", "Orbit Deals", 60),
+  wren: person("wrenholloway", "Wren Holloway", 9),
+  odile: person("odilemarchetti", "Odile Marchetti", 25, true),
+  pax: person("paxokafor", "Pax Okafor", 13),
 };
 
 function text(value: string): Fragment {
@@ -1293,6 +1297,223 @@ export function sampleMoreReplies(page: number, now = Date.now()): Entry[] {
   );
 }
 
+type MissedDraft = Draft & { repostedBy?: Author; replyTo?: string };
+
+function missedEntry(draft: MissedDraft, now: number): PostEntry {
+  const post = compose(draft, now);
+  return {
+    identifier: draft.repostedBy
+      ? `missed-${post.identifier}-by-${draft.repostedBy.handle}`
+      : `missed-${post.identifier}`,
+    post,
+    ...(draft.replyTo ? { replyTo: draft.replyTo } : {}),
+    repostedBy: draft.repostedBy ?? null,
+    isPromoted: false,
+    isPinned: false,
+    line: null,
+  };
+}
+
+export function sampleMissed(now = Date.now()): PostEntry[] {
+  const drafts: MissedDraft[] = [
+    {
+      identifier: "onboarding",
+      author: people.mara,
+      age: 2 * hour,
+      text: [text("Shipped the new onboarding today. Three weeks of small fixes, one big sigh.")],
+      counts: counts(48, 120, 2100, 51000, 9, 140),
+    },
+    {
+      identifier: "weekend-reading",
+      author: people.mara,
+      age: 3 * hour,
+      text: [text("Reading list for the weekend: "), link("example.org/reading", "reading")],
+      counts: counts(6, 30, 410, 9000, 2, 220),
+    },
+    {
+      identifier: "studio-light",
+      author: people.mara,
+      age: 5 * hour,
+      text: [text("Studio light at five in the afternoon.")],
+      media: [photo("studio", 1600, 1000, "Warm light across a wooden desk")],
+      counts: counts(4, 12, 380, 7000),
+    },
+    {
+      identifier: "bus-driver",
+      author: people.mara,
+      age: 7 * hour,
+      text: [text("Small thing: the bus driver waited for me today.")],
+      counts: counts(2, 0, 45, 900),
+    },
+    {
+      identifier: "single-number",
+      author: people.noa,
+      age: 90 * minute,
+      text: [text("Most dashboards should be a single number and one honest sentence.")],
+      counts: counts(310, 40, 900, 88000, 85, 60),
+    },
+    {
+      identifier: "faster-build",
+      author: people.noa,
+      age: 4 * hour,
+      text: [
+        text("How our build got three times faster, step by step: "),
+        link("example.org/build", "build"),
+      ],
+      counts: counts(22, 140, 1300, 41000, 18, 600),
+    },
+    {
+      identifier: "one-tool",
+      author: people.sage,
+      age: 2 * hour,
+      text: [text("Designers: if you could keep only one tool, which one would it be?")],
+      counts: counts(180, 9, 240, 30000, 14, 8),
+    },
+    {
+      identifier: "tomatoes",
+      author: people.sage,
+      age: 6 * hour,
+      text: [text("Garden update: the tomatoes survived the storm.")],
+      media: [photo("tomatoes", 1200, 1200, "Tomato plants tied to wooden stakes")],
+      counts: counts(8, 3, 160, 3000),
+    },
+    {
+      identifier: "harbor-fog",
+      author: people.kit,
+      age: 80 * minute,
+      text: [text("Fog rolling into the harbor, sped up a little.")],
+      media: [video("harbor", 1280, 720, true)],
+      counts: counts(14, 60, 820, 24000),
+    },
+    {
+      identifier: "release-notes",
+      author: people.remy,
+      repostedBy: people.kit,
+      age: 3 * hour,
+      text: [text("Release 2.5 notes are up: "), link("example.org/notes/2-5", "notes/2-5")],
+      counts: counts(30, 90, 700, 19000, 6, 120),
+    },
+    {
+      identifier: "tests-first",
+      author: people.ellis,
+      age: 100 * minute,
+      text: [text("Does writing tests first make your interfaces smaller, or is it just me?")],
+      counts: counts(95, 11, 300, 12000, 12, 20),
+    },
+    {
+      identifier: "pantry",
+      author: people.ellis,
+      age: 8 * hour,
+      text: [text("The cat learned to open the pantry. Please send help.")],
+      media: [photo("pantry", 1200, 900, "A cat sitting inside an open pantry")],
+      counts: counts(26, 40, 1900, 33000),
+    },
+    {
+      identifier: "slow-software",
+      author: people.ari,
+      age: 5 * hour,
+      text: [
+        text("New essay: slow software for fast people. "),
+        link("example.org/essays/slow", "essays/slow"),
+      ],
+      counts: counts(12, 70, 640, 15000, 9, 410),
+    },
+    {
+      identifier: "type-systems",
+      author: people.ari,
+      replyTo: "tests-first",
+      age: 95 * minute,
+      text: [text("Agreed, and the same goes for type systems.")],
+      counts: counts(3, 1, 60, 2000),
+    },
+    {
+      identifier: "mountain-pass",
+      author: people.rowan,
+      age: 3 * hour,
+      text: [text("Over the pass this morning. 1,400 meters of climbing, no regrets.")],
+      media: [photo("pass", 1600, 900, "A road winding over a mountain pass")],
+      counts: counts(18, 22, 1100, 21000),
+    },
+    {
+      identifier: "bakeries",
+      author: people.rowan,
+      age: 9 * hour,
+      text: [
+        text("A map of every bakery I tried this year: "),
+        link("example.org/bakeries", "bakeries"),
+      ],
+      counts: counts(9, 35, 520, 11000, 3, 300),
+    },
+    {
+      identifier: "cello",
+      author: people.tess,
+      age: 4 * hour,
+      text: [text("Started the cello at 38. Day twelve: the neighbors are being very kind.")],
+      counts: counts(40, 18, 1400, 26000, 4, 30),
+    },
+    {
+      identifier: "borrow-checker",
+      author: people.jules,
+      age: 70 * minute,
+      text: [
+        text("The new Rust release has the friendliest compiler messages yet "),
+        link("example.org/rust", "rust"),
+      ],
+      counts: counts(16, 50, 480, 14000, 5, 90),
+    },
+    {
+      identifier: "hiring",
+      author: people.jules,
+      age: 6 * hour,
+      text: [text("Hiring a frontend engineer who cares about smooth scrolling. Remote friendly.")],
+      counts: counts(7, 44, 210, 9000),
+    },
+    {
+      identifier: "olive-cake",
+      author: people.ines,
+      age: 5 * hour,
+      text: [text("Lemon and olive oil cake, no mixer needed. Recipe in the photo.")],
+      media: [photo("cake", 1200, 1500, "A lemon cake on a ceramic plate")],
+      counts: counts(21, 66, 1700, 30000, 2, 900),
+    },
+    {
+      identifier: "aurora",
+      author: people.zoe,
+      age: 10 * hour,
+      text: [text("The aurora was visible from the city last night.")],
+      media: [photo("aurora", 1600, 1000, "Green aurora over city rooftops")],
+      counts: counts(60, 400, 5200, 140000, 20, 800),
+    },
+    {
+      identifier: "written-standups",
+      author: people.wren,
+      age: 150 * minute,
+      text: [
+        text("We moved standups to writing only. Six months later: fewer meetings, better notes."),
+      ],
+      counts: counts(140, 60, 1200, 47000, 30, 400),
+    },
+    {
+      identifier: "type-conference",
+      author: people.odile,
+      age: 7 * hour,
+      text: [
+        text("My notes from the typography conference: "),
+        link("example.org/type-notes", "type-notes"),
+      ],
+      counts: counts(11, 48, 530, 12000, 4, 380),
+    },
+    {
+      identifier: "porting-game",
+      author: people.pax,
+      age: 4 * hour,
+      text: [text("Learning Rust by porting a small game. The compiler is a patient teacher.")],
+      counts: counts(19, 8, 260, 6000, 3, 40),
+    },
+  ];
+  return drafts.map((draft) => missedEntry(draft, now));
+}
+
 export function sampleSnapshot(now = Date.now()): Snapshot {
   return {
     session: "signedIn",
@@ -1314,8 +1535,8 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
       forYouReading: { positions: [], seen: null },
       followingReading: { positions: [], seen: null },
       digest: {
-        accounts: [],
-        keywords: [],
+        accounts: ["maravale"],
+        keywords: ["rust"],
         isEngagementWeighted: true,
         areRepostsDemoted: false,
         areRepliesDemoted: false,
