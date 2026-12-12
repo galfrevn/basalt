@@ -70,8 +70,8 @@ export const Post = memo(function Post({
         </div>
       )}
       <div className="flex items-stretch gap-space-2">
-        <ThreadAvatar author={post.author} line={entry.line} />
-        <div className="min-w-0 flex-1 pt-post-top pb-post-bottom">
+        <ThreadAvatar author={post.author} line={entry.line} hasSpaceAbove={!repostedBy} />
+        <div className={classes("min-w-0 flex-1 pb-post-bottom", !repostedBy && "pt-post-top")}>
           <Byline author={post.author} createdAt={post.createdAt} />
           <PostText fragments={post.text} />
           <PostMedia media={post.media} />
