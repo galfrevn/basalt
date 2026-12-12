@@ -29,6 +29,14 @@ pub(crate) const OPERATIONS: &[Operation] = &[
         read: search::read,
     },
     Operation {
+        name: "ExploreSidebar",
+        read: trends::read,
+    },
+    Operation {
+        name: "ExplorePage",
+        read: trends::read,
+    },
+    Operation {
         name: "exploreSidebarQuery",
         read: trends::read,
     },

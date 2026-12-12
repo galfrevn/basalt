@@ -27,6 +27,13 @@ fn search_fixture(name: &str) -> String {
     fs::read_to_string(path).expect("the fixture exists")
 }
 
+fn explore_fixture(name: &str) -> String {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/explore")
+        .join(format!("{name}.json"));
+    fs::read_to_string(path).expect("the fixture exists")
+}
+
 fn search_address(product: &str) -> String {
     search_address_with(product, None)
 }
@@ -520,9 +527,22 @@ fn a_search_page_carries_the_cursor_it_asked_for() {
 }
 
 #[test]
+fn a_trend_operation_carries_its_trends_and_no_page() {
+    let capture = Contract
+        .read(
+            "https://api.x.com/graphql/hash/ExploreSidebar",
+            &explore_fixture("sidebar"),
+        )
+        .expect("the page parses")
+        .expect("the trend operation is read");
+    assert!(!capture.trends.is_empty());
+    assert_eq!(capture.page, Page::default());
+}
+
+#[test]
 fn the_hook_watches_every_read_operation() {
     let hook = Contract.hook().expect("the hook is built");
     assert!(hook.ends_with(
-        r#"(["HomeTimeline","HomeLatestTimeline","HomeLatestTimelineQuery","SearchByRawQuery","exploreSidebarQuery","explorePageQuery"]);"#
+        r#"(["HomeTimeline","HomeLatestTimeline","HomeLatestTimelineQuery","SearchByRawQuery","ExploreSidebar","ExplorePage","exploreSidebarQuery","explorePageQuery"]);"#
     ));
 }
