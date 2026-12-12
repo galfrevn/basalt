@@ -233,6 +233,9 @@ html[data-native] img[data-loading] {
 
 :root {
   --duration-sequence: 1s;
+  --duration-focus-hint: 2s;
+  --focus-header-height: 40px;
+  --focus-header-opacity: 88%;
   --font-code: ui-monospace, monospace;
   --font-body:
     -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
@@ -289,6 +292,89 @@ html[data-native] img[data-loading] {
   --palette-paper-foreground: #3c3025;
   --palette-slate-background: #eff2f4;
   --palette-slate-foreground: #202c35;
+}
+
+.focus-sidebar {
+  flex: none;
+  transition:
+    transform var(--duration-standard) var(--ease-standard),
+    opacity var(--duration-standard) var(--ease-standard);
+}
+
+[data-focus] .focus-sidebar {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  z-index: 30;
+  opacity: 0;
+  transform: translateX(-100%);
+  pointer-events: none;
+}
+
+[data-focus] .focus-header {
+  background: color-mix(in oklch, var(--background) var(--focus-header-opacity), transparent);
+  backdrop-filter: blur(var(--blur-glass));
+  transition:
+    transform var(--duration-standard) var(--ease-standard),
+    opacity var(--duration-standard) var(--ease-standard);
+}
+
+[data-focus] .focus-header > div:first-child {
+  height: var(--focus-header-height);
+}
+
+[data-focus] .focus-header[data-hidden]:not(:focus-within) {
+  transform: translateY(-100%);
+  opacity: 0;
+}
+
+[data-focus] .post-actions {
+  opacity: 0;
+  transition: opacity var(--duration-standard) var(--ease-standard);
+}
+
+[data-focus] article:hover .post-actions,
+[data-focus] article:focus-within .post-actions,
+[data-focus] article[data-selected] .post-actions {
+  opacity: 1;
+}
+
+.focus-hint {
+  position: absolute;
+  z-index: 50;
+  top: var(--space-3);
+  left: 50%;
+  transform: translateX(-50%);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  padding: var(--space-2) var(--space-4);
+  color: var(--foreground);
+  font-size: var(--text-sm);
+  box-shadow: var(--shadow-floating);
+  pointer-events: none;
+  animation: focus-hint var(--duration-focus-hint) var(--ease-standard) forwards;
+}
+
+@keyframes focus-hint {
+  0%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .focus-sidebar,
+  [data-focus] .focus-header,
+  [data-focus] .post-actions {
+    transition: none;
+  }
+  .focus-hint {
+    animation-timing-function: steps(1, end);
+  }
 }
 
 [data-width="wide"] {

@@ -70,6 +70,16 @@ export function installKeyboard(host: ApplicationHost, target: EventTarget = win
       clear();
       return;
     }
+    if (
+      event.key === "Escape" &&
+      host.media.current === null &&
+      host.snapshot.preferences.layout.isFocusMode
+    ) {
+      clear();
+      void host.layout.update({ isFocusMode: false });
+      event.preventDefault();
+      return;
+    }
     if (chord === undefined) return;
     const sequence = host.pendingKeys.value === null ? chord : `${host.pendingKeys.value} ${chord}`;
     const match = host.commands.bound(sequence);

@@ -159,6 +159,27 @@ mod tests {
     }
 
     #[test]
+    fn focus_mode_is_saved_and_restored_in_layout_preferences() {
+        let location = folder("focus");
+        let layout: Layout =
+            serde_json::from_str(r#"{"isFocusMode":true}"#).expect("the layout is readable");
+        PreferencesFile::open(location.clone())
+            .set_layout(layout)
+            .expect("the layout is saved");
+        let saved = serde_json::to_value(PreferencesFile::open(location).current().layout)
+            .expect("the layout is serializable");
+        assert_eq!(saved["isFocusMode"], true);
+    }
+
+    #[test]
+    fn an_older_layout_defaults_to_focus_mode_off() {
+        let layout: Layout = serde_json::from_str(r#"{"isContextOpen":true}"#)
+            .expect("the older layout is readable");
+        assert!(!layout.is_focus_mode);
+        assert!(layout.is_context_open);
+    }
+
+    #[test]
     fn an_accent_is_saved_and_restored() {
         let location = folder("accent");
         PreferencesFile::open(location.clone())
@@ -330,6 +351,7 @@ mod tests {
             width: Width::Wide,
             density: Density::Compact,
             is_context_open: true,
+            is_focus_mode: false,
         };
         PreferencesFile::open(location.clone())
             .set_layout(layout)

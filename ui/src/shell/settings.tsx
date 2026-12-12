@@ -231,6 +231,13 @@ export function Choices() {
         <h3 id="settings-layout" className="text-base font-bold text-foreground">
           Layout
         </h3>
+        <Toggle
+          label="Focus mode"
+          isOn={layout.isFocusMode}
+          onChange={(isFocusMode) =>
+            update(isFocusMode ? { isFocusMode, isContextOpen: false } : { isFocusMode })
+          }
+        />
         <Setting
           label="Sidebar"
           value={layout.isSidebarCollapsed ? "collapsed" : "expanded"}

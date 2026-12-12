@@ -129,6 +129,7 @@ const initial: Snapshot = {
       width: "comfortable",
       density: "comfortable",
       isContextOpen: false,
+      isFocusMode: false,
     },
   },
 };

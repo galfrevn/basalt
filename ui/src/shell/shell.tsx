@@ -33,7 +33,7 @@ export function PendingKeys() {
 export function Shell() {
   const host = useHost();
   const session = useSnapshotValue((snapshot) => snapshot.session);
-  const { width, density } = useLayout();
+  const { width, density, isFocusMode } = useLayout();
   const failure = useFailure();
   const isCopied = useCopied();
   const [message, setMessage] = useState(failure);
@@ -44,6 +44,7 @@ export function Shell() {
       data-tauri-drag-region
       data-width={width}
       data-density={density}
+      data-focus={isFocusMode || undefined}
     >
       <Titlebar />
       {session === "signedIn" ? (

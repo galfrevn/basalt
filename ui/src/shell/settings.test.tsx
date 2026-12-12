@@ -7,6 +7,18 @@ import { createHost } from "../host/host";
 import { createPreview } from "../host/preview";
 import { Choices } from "./settings";
 
+test("layout settings expose the saved focus mode", async () => {
+  const host = createHost(createPreview());
+  await host.start();
+  await host.layout.update({ isFocusMode: true });
+  const html = renderToStaticMarkup(
+    <HostProvider host={host}>
+      <Choices />
+    </HostProvider>,
+  );
+  expect(html).toMatch(/aria-checked="true"[^>]*aria-label="Focus mode"/);
+});
+
 test("settings show appearance layout and plugin sections with required switches disabled", async () => {
   const host = createHost(createPreview());
   await host.start();

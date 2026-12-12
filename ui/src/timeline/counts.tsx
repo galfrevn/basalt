@@ -160,7 +160,7 @@ export function PostActions({ post, hasCounts = true }: { post: Post; hasCounts?
     },
   ];
   return (
-    <div className="mt-space-1 flex h-action items-center text-sm text-secondary tabular-nums">
+    <div className="post-actions mt-space-1 flex h-action items-center text-sm text-secondary tabular-nums">
       {controls.map((control) => (
         <ActionButton key={control.key} control={control} isPending={isPending} />
       ))}

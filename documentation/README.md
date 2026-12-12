@@ -48,6 +48,10 @@ four fonts and four text sizes, which optional plugins are enabled, whether the 
 collapsed, a comfortable or wide column, a comfortable or compact density and whether the context
 panel shows; Basalt remembers them between launches.
 
+Focus mode hides the sidebar and context panel, centers the reading column and keeps post actions
+quiet until hovered or selected. Turn it on in Layout settings or with `z`; press `z` or Escape to
+leave. Its optional plugin can be disabled in Settings.
+
 The command palette finds commands and destinations, searches for text, opens profiles by handle,
 and switches themes. Recent commands appear first during the current session.
 Press `?` to open the shortcuts sheet and type immediately to filter its commands; `Esc` closes it.
@@ -81,6 +85,7 @@ Press `?` to open the shortcuts sheet and type immediately to filter its command
 | `[` / `]`                       | Collapse the sidebar, show the context                     |
 | `Command ,`                     | Open the settings                                          |
 | `t`                             | Switch between light and dark                              |
+| `z` / `Esc`                     | Enter or leave focus mode                                  |
 | `f`                             | Show what was filtered and why                             |
 | `?`                             | Show and search the shortcuts                              |
 

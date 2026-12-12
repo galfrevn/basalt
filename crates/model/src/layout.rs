@@ -11,4 +11,5 @@ pub struct Layout {
     pub width: Width,
     pub density: Density,
     pub is_context_open: bool,
+    pub is_focus_mode: bool,
 }

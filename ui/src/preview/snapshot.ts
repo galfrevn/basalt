@@ -1312,6 +1312,7 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
         width: "comfortable",
         density: "comfortable",
         isContextOpen: false,
+        isFocusMode: false,
       },
     },
     feed: { status: "ready", entries: timeline(now), filtered: filtered(now) },

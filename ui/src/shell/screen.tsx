@@ -3,7 +3,7 @@ import { useRef, type ReactNode, type UIEvent } from "react";
 import { ScrollArea } from "@/components/arc/scroll-area/scroll-area";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
 import { ScrollerContext } from "@/components/feed/scroller";
-import { useHost, useRouteValue } from "@/host/context";
+import { useHost, useLayout, useRouteValue } from "@/host/context";
 import { iconSize, stroke } from "@/styles/icons";
 
 function Back({ onBack }: { onBack?: () => void }) {
@@ -42,7 +42,10 @@ export function Screen({
   children: ReactNode;
 }) {
   const hasBack = useRouteValue((route) => route.stack.length > 0);
+  const { isFocusMode } = useLayout();
   const viewport = useRef<HTMLDivElement>(null);
+  const header = useRef<HTMLElement>(null);
+  const previousScroll = useRef(0);
   return (
     <ScrollArea
       className="absolute! inset-0"
@@ -50,13 +53,26 @@ export function Screen({
       viewportRef={viewport}
       label={label}
       fade={0}
-      {...(onScroll ? { onScroll } : {})}
+      onScroll={(event) => {
+        const scroll = event.currentTarget.scrollTop;
+        if (isFocusMode && header.current) {
+          header.current.toggleAttribute(
+            "data-hidden",
+            scroll > previousScroll.current && scroll > 0,
+          );
+        }
+        previousScroll.current = scroll;
+        onScroll?.(event);
+      }}
     >
       <div className="pointer-events-none sticky top-0 z-10 h-0">
         <div className="pointer-events-auto h-titlebar" data-tauri-drag-region />
       </div>
       <div className="mx-auto flex min-h-full w-full max-w-column flex-col border-x border-border bg-background">
-        <header className="sticky top-0 z-20 shrink-0 border-b border-border bg-background">
+        <header
+          ref={header}
+          className="focus-header sticky top-0 z-20 shrink-0 border-b border-border bg-background"
+        >
           <div
             className="flex h-column-header items-center gap-space-4 px-space-4"
             data-tauri-drag-region
