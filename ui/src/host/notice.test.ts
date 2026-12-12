@@ -15,6 +15,7 @@ function post(identifier: string, authorIdentifier = identifier): Entry {
     kind: "post",
     identifier,
     isPromoted: false,
+    isPinned: false,
     repostedBy: null,
     line: null,
     post: {

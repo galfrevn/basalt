@@ -3,8 +3,9 @@ import { MessageSquareText } from "lucide-react";
 import { useRef } from "react";
 import { Feed, type FeedRow } from "@/components/feed/feed";
 import { Spinner } from "@/components/spinner";
-import { useHost, useSelection, useSnapshotValue, useSurfaceFeed } from "@/host/context";
+import { useHost, useRoute, useSelection, useSnapshotValue, useSurfaceFeed } from "@/host/context";
 import { Screen } from "@/shell/screen";
+import { isActiveSurface } from "@/timeline/activity";
 import { FocalPost } from "@/timeline/focal";
 import { Post } from "@/timeline/post";
 import { Placeholder } from "@/timeline/placeholder";
@@ -62,8 +63,9 @@ function renderRow(entry: Entry, row: FeedRow) {
 export function PostScreen({ surface }: { surface: Extract<Surface, { kind: "post" }> }) {
   const host = useHost();
   const feed = useSurfaceFeed(surface) ?? loading;
-  const isActive = useSnapshotValue((snapshot) => isSameSurface(surface, snapshot.surface));
-  const selection = useSelection();
+  const isShown = useSnapshotValue((snapshot) => isSameSurface(surface, snapshot.surface));
+  const isActive = isActiveSurface(useRoute(), surface) && isShown;
+  const selection = useSelection(surface);
   const pending = useRef(false);
   function loadMore() {
     if (!isActive || feed.status !== "ready" || pending.current) return;
@@ -83,6 +85,7 @@ export function PostScreen({ surface }: { surface: Extract<Surface, { kind: "pos
         renderRow={renderRow}
         selected={isActive ? selection : null}
         isBusy={feed.status !== "ready"}
+        isActive={isActive}
         onEndReached={loadMore}
       >
         {isLoading && (
