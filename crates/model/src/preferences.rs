@@ -21,6 +21,8 @@ pub struct Preferences {
     #[serde(default)]
     pub muted_handles: Vec<String>,
     #[serde(default)]
+    pub is_history_paused: bool,
+    #[serde(default)]
     pub layout: Layout,
     #[serde(default)]
     pub for_you_reading: Reading,
@@ -38,6 +40,7 @@ impl Default for Preferences {
             disabled_plugins: default_disabled_plugins(),
             hidden_posts: Vec::new(),
             muted_handles: Vec::new(),
+            is_history_paused: false,
             layout: Layout::default(),
             for_you_reading: Reading::default(),
             following_reading: Reading::default(),
