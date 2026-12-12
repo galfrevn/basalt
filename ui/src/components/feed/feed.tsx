@@ -105,7 +105,7 @@ export function Feed<Item>({
   const host = useHost();
   const headerElement = useRef<HTMLDivElement>(null);
 
-  useLayoutEffect(
+  useEffect(
     () =>
       virtualizer.attachScroller(
         scroller?.viewport.current ?? null,
