@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- photos remain visible without cross-origin access, and the viewer has a quieter backdrop and icon controls
 - media viewer copying, zoomed panning, keyboard controls and reduced-motion playback are more reliable
 - a full-window media viewer with navigation, zoom, panning, alternative text and copy controls
 - copying exports preserves the clipboard gesture and keeps code, links and videos readable
