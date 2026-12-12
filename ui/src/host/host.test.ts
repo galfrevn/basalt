@@ -54,6 +54,16 @@ describe("host", () => {
     expect(host.snapshot.preferences.disabledPlugins).not.toContain("required");
   });
 
+  test("settings keep their keyboard command when optional panels are disabled", async () => {
+    const host = createHost(createTransport());
+    await host.start();
+    host.activate(plugins);
+    await host.plugins.setEnabled("panels", false);
+    expect(host.commands.bound("mod+,")?.identifier).toBe("panel.settings");
+    await host.commands.run("panel.settings");
+    expect(host.panels.open).toBe("settings");
+  });
+
   test("a saved disabled plugin does not start", async () => {
     const connection = createTransport();
     connection.snapshot = async () => ({

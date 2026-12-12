@@ -14,6 +14,13 @@ export const navigation = definePlugin({
   isRequired: true,
   setup(context) {
     context.commands.register({
+      identifier: "panel.settings",
+      title: "Show settings",
+      group: "View",
+      keys: ["mod+,"],
+      run: () => context.panels.toggle("settings"),
+    });
+    context.commands.register({
       identifier: "selection.next",
       title: "Next post",
       keys: ["j"],
