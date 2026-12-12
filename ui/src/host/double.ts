@@ -100,6 +100,7 @@ export function createTransport(): TransportDouble {
       acted.push(action);
     },
     browse: async () => {},
+    portrait: async () => null,
     export: async () => "",
     exportThread: async () => "",
     openLink: async () => {},

@@ -160,6 +160,9 @@ export function createScope(plugin: Plugin, services: Services): Scope {
           host.inspector.toggle();
       },
     },
+    hover: {
+      start: () => (isStopped ? inactive() : track(host.hover.start())),
+    },
     ...(plugin.identifier === "bridge"
       ? { bridge: { start: () => (isStopped ? inactive() : track(host.bridge.start())) } }
       : {}),
