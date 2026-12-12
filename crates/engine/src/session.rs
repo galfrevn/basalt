@@ -33,9 +33,13 @@ fn settle(session: Session, location: Location, sightings: u32) -> Session {
         (Location::Timeline, _) => Session::SignedIn,
         (_, Session::SigningIn) => Session::SigningIn,
         (Location::SignIn, _) => Session::SignedOut,
-        (Location::Reading, Session::Starting | Session::SignedIn) => Session::SignedIn,
+        (Location::Reading, Session::Starting | Session::Resuming | Session::SignedIn) => {
+            Session::SignedIn
+        }
         (Location::Reading, Session::SignedOut) => Session::SignedOut,
-        (Location::Elsewhere, Session::Starting | Session::SignedIn) if sightings >= ABANDONED => {
+        (Location::Elsewhere, Session::Starting | Session::Resuming | Session::SignedIn)
+            if sightings >= ABANDONED =>
+        {
             Session::SignedOut
         }
         (Location::Elsewhere, _) => session,
@@ -46,8 +50,9 @@ fn settle(session: Session, location: Location, sightings: u32) -> Session {
 mod tests {
     use super::*;
 
-    const EVERY_SESSION: [Session; 4] = [
+    const EVERY_SESSION: [Session; 5] = [
         Session::Starting,
+        Session::Resuming,
         Session::SignedOut,
         Session::SigningIn,
         Session::SignedIn,
@@ -84,7 +89,12 @@ mod tests {
 
     #[test]
     fn a_steady_sign_in_page_signs_out_except_while_signing_in() {
-        for session in [Session::Starting, Session::SignedOut, Session::SignedIn] {
+        for session in [
+            Session::Starting,
+            Session::Resuming,
+            Session::SignedOut,
+            Session::SignedIn,
+        ] {
             assert_eq!(
                 steady(session, Location::SignIn, STEADY),
                 Session::SignedOut
@@ -148,7 +158,7 @@ mod tests {
 
     #[test]
     fn a_page_that_stays_elsewhere_signs_out_so_the_user_can_see_it() {
-        for session in [Session::Starting, Session::SignedIn] {
+        for session in [Session::Starting, Session::Resuming, Session::SignedIn] {
             assert_eq!(steady(session, Location::Elsewhere, ABANDONED - 1), session);
             assert_eq!(
                 steady(session, Location::Elsewhere, ABANDONED),
@@ -163,7 +173,7 @@ mod tests {
 
     #[test]
     fn any_reading_page_keeps_a_session_signed_in() {
-        for session in [Session::Starting, Session::SignedIn] {
+        for session in [Session::Starting, Session::Resuming, Session::SignedIn] {
             assert_eq!(
                 steady(session, Location::Reading, ABANDONED * 2),
                 Session::SignedIn

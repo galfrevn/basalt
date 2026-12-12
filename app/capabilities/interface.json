@@ -38,6 +38,7 @@
     "allow-save-assistant-key",
     "allow-delete-assistant-key",
     "allow-run-assistant",
-    "allow-cancel-assistant"
+    "allow-cancel-assistant",
+    "allow-painted"
   ]
 }

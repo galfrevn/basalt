@@ -210,5 +210,6 @@ export function createTransport(): TransportDouble {
     cancelAssistant: async () => {
       assistant.cancels += 1;
     },
+    painted: async () => {},
   };
 }

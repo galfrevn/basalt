@@ -10,6 +10,10 @@
   in the keychain and which is shown what it will receive before the first request
 - point at or tab to an author, mention or link to see a card with what basalt already knows,
   from an optional hover cards plugin that is on by default
+- home opens at once with the posts from your last visit at your reading position, and the newest
+  posts arrive above them without moving you
+- a later first page of a home tab, such as after an action or a tab switch, adds its posts above
+  instead of replacing the feed you are reading
 - voiceover announces the focus mode hint once and stops reading it after it fades
 - tab moves once per post author instead of stopping on both the avatar and the name
 - with reduce motion on, the command palette and delayed spinners appear and leave without fading

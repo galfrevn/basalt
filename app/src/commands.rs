@@ -14,6 +14,7 @@ use tauri_plugin_opener::OpenerExt;
 
 use crate::bridge::{Bridge, BridgeStatus};
 use crate::cache::Cached;
+use crate::startup::Startup;
 use crate::{Core, Helper};
 
 type Outcome = Result<(), String>;
@@ -270,6 +271,11 @@ pub fn capture(address: String, body: String, engine: State<'_, Arc<Core>>) {
     engine.capture(&address, &body);
 }
 
+#[tauri::command]
+pub fn painted(startup: State<'_, Startup>) {
+    startup.painted();
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -316,6 +322,7 @@ mod tests {
         let _: RunCommand = run_assistant;
         let _: fn(State<'_, Arc<Helper>>) = cancel_assistant;
         let _: fn(String, String, State<'_, Arc<Core>>) = capture;
+        let _: fn(State<'_, Startup>) = painted;
     }
 
     #[test]
@@ -349,6 +356,7 @@ mod tests {
             "allow-delete-assistant-key",
             "allow-run-assistant",
             "allow-cancel-assistant",
+            "allow-painted",
         ] {
             assert!(interface.contains(permission));
             assert!(!site.contains(permission));
