@@ -48,6 +48,7 @@ export interface Context {
   };
   readonly reader: {
     toggle(): void;
+    copy(): Promise<void>;
   };
   readonly bridge?: {
     start(): Disposable;

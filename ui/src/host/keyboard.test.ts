@@ -67,7 +67,15 @@ describe("keyboard", () => {
       entry.kind === "post" ? [entry.post] : [],
     );
     connection.emit({ ...snapshot, surface: { kind: "post", identifier: "first" }, thread });
+    expect(host.commands.bound("mod+shift+c")?.identifier).toBe("share.json");
     host.reader.toggle();
+    expect(host.commands.bound("mod+shift+c")?.identifier).toBe("reader.copy");
+    expect(
+      host.commands.list().find((command) => command.identifier === "reader.copy")?.keys,
+    ).toEqual(["mod+shift+c"]);
+    expect(
+      host.commands.list().find((command) => command.identifier === "share.json")?.keys,
+    ).toEqual([]);
     let copied = "";
     host.share.copy = async (text) => {
       copied = await text;
@@ -77,6 +85,8 @@ describe("keyboard", () => {
     expect(press(target, { key: "C", metaKey: true, shiftKey: true }).defaultPrevented).toBe(true);
     await Promise.resolve();
     expect(copied).toBe("thread markdown");
+    host.reader.close();
+    expect(host.commands.bound("mod+shift+c")?.identifier).toBe("share.json");
     keyboard.dispose();
   });
   test("escape returns from the article without leaving its post", async () => {

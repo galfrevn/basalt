@@ -300,10 +300,12 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       subscribe: reader.subscribe,
       close: () => reader.set(false),
       copy: () =>
-        attempt(
-          () => host.share.copy(transport.exportThread()),
-          "The article could not be copied.",
-        ),
+        reader.value
+          ? attempt(
+              () => host.share.copy(transport.exportThread()),
+              "The article could not be copied.",
+            )
+          : Promise.resolve(),
       toggle: () => {
         const surface = shownSurface(navigation.route.value);
         if (snapshot.value.thread && isSameSurface(surface, snapshot.value.surface))
@@ -355,8 +357,20 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       get recent() {
         return recentCommands;
       },
-      list: commands.list,
-      bound: commands.bound,
+      list: () => {
+        const listed = commands.list();
+        if (!reader.value || !commands.find("reader.copy")) return listed;
+        return listed.map((command) => {
+          if (command.identifier === "reader.copy") return { ...command, keys: ["mod+shift+c"] };
+          if (command.identifier === "share.json")
+            return { ...command, keys: command.keys.filter((key) => key !== "mod+shift+c") };
+          return command;
+        });
+      },
+      bound: (chord) =>
+        reader.value && chord === "mod+shift+c"
+          ? (commands.find("reader.copy") ?? commands.bound(chord))
+          : commands.bound(chord),
       hasPrefix: commands.hasPrefix,
       async run(identifier) {
         const command = commands.find(identifier);

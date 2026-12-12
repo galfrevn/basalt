@@ -145,6 +145,10 @@ export function createScope(plugin: Plugin, services: Services): Scope {
       },
     },
     reader: {
+      copy: async () => {
+        if (!isStopped && !host.snapshot.preferences.disabledPlugins.includes("reader"))
+          await host.reader.copy();
+      },
       toggle: () => {
         if (!isStopped && !host.snapshot.preferences.disabledPlugins.includes("reader"))
           host.reader.toggle();
