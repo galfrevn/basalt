@@ -325,37 +325,56 @@ impl State {
             .store
             .entries()
             .iter()
-            .filter(|entry| self.rules.apply(entry).is_none())
-            .filter_map(|entry| match entry {
-                Entry::Post(entry) => Some(&entry.post),
-                Entry::Notification(entry) => {
-                    let post = entry.notification.post.as_ref()?;
-                    let candidate = Entry::Post(basalt_model::PostEntry {
-                        identifier: entry.identifier.clone(),
-                        post: post.clone(),
-                        reposted_by: None,
-                        is_promoted: false,
-                        is_pinned: false,
-                        line: None,
-                    });
-                    self.rules.apply(&candidate).is_none().then_some(post)
-                }
-                _ => None,
-            })
+            .filter_map(|entry| self.visible_post(entry))
             .collect::<Vec<_>>();
         Some(posts)
+    }
+
+    fn visible_post<'a>(&self, entry: &'a Entry) -> Option<&'a basalt_model::Post> {
+        if self.rules.apply(entry).is_some() {
+            return None;
+        }
+        match entry {
+            Entry::Post(entry) => Some(&entry.post),
+            Entry::Notification(entry) => {
+                let post = entry.notification.post.as_ref()?;
+                let candidate = Entry::Post(basalt_model::PostEntry {
+                    identifier: entry.identifier.clone(),
+                    post: post.clone(),
+                    reposted_by: None,
+                    is_promoted: false,
+                    is_pinned: false,
+                    line: None,
+                });
+                self.rules.apply(&candidate).is_none().then_some(post)
+            }
+            _ => None,
+        }
     }
 
     pub fn cached_post(
         &self,
         identifier: &PostIdentifier,
     ) -> Result<Option<String>, crate::EngineError> {
-        let post = self.feeds.entries().find_map(|entry| match entry {
-            Entry::Post(entry) if &entry.post.identifier == identifier => {
-                (self.rules.apply(&Entry::Post(entry.clone())).is_none()).then_some(&entry.post)
-            }
-            _ => None,
-        });
+        let post = self
+            .feeds
+            .entries()
+            .filter_map(|entry| self.visible_post(entry).map(|post| (entry, post)))
+            .flat_map(|(entry, post)| {
+                let quote = post.quote.as_deref().filter(|quote| {
+                    let candidate = Entry::Post(basalt_model::PostEntry {
+                        identifier: entry.identifier().clone(),
+                        post: (*quote).clone(),
+                        reposted_by: None,
+                        is_promoted: false,
+                        is_pinned: false,
+                        line: None,
+                    });
+                    self.rules.apply(&candidate).is_none()
+                });
+                iter::once(post).chain(quote)
+            })
+            .find(|post| &post.identifier == identifier);
         let Some(post) = post else {
             return Ok(None);
         };
@@ -553,6 +572,21 @@ mod tests {
     }
 
     #[test]
+    fn a_visible_quoted_post_can_be_read_from_the_cache() {
+        let mut state = state();
+        let mut capture = page(&["outer"], None);
+        if let Entry::Post(entry) = &mut capture.page.entries[0] {
+            entry.post.quote = Some(Box::new(crate::feed::tests::make_post("quoted")));
+        }
+        state.receive(&capture);
+        let output = state
+            .cached_post(&PostIdentifier("quoted".into()))
+            .unwrap()
+            .unwrap();
+        assert!(output.contains("\"identifier\": \"quoted\""));
+    }
+
+    #[test]
     fn cached_feed_metadata_counts_only_visible_posts_and_records_an_update() {
         let mut state = state();
         assert!(state.cached_feed_metadata(&following()).is_none());
@@ -600,6 +634,18 @@ mod tests {
         let output = state.cached_feed(&surface).unwrap().unwrap();
         assert!(output.contains("visible"));
         assert!(!output.contains("hidden"));
+        assert!(
+            state
+                .cached_post(&PostIdentifier("visible".into()))
+                .unwrap()
+                .is_some()
+        );
+        assert!(
+            state
+                .cached_post(&PostIdentifier("hidden".into()))
+                .unwrap()
+                .is_none()
+        );
     }
 
     #[test]
