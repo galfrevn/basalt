@@ -214,6 +214,7 @@ html[data-native] img[data-loading] {
   --row-hover: rgb(15 20 25 / 0.04);
   --row-selected: rgb(15 20 25 / 0.07);
   --column-width: 600px;
+  --post-text-lines: 8;
   --post-top: var(--space-3);
   --post-bottom: var(--space-1);
 }

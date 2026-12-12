@@ -84,7 +84,7 @@ export const Post = memo(function Post({
         <ThreadAvatar author={post.author} line={entry.line} hasSpaceAbove={!repostedBy} />
         <div className={classes("min-w-0 flex-1 pb-post-bottom", !repostedBy && "pt-post-top")}>
           <Byline author={post.author} createdAt={post.createdAt} />
-          <PostText fragments={post.text} />
+          <PostText identifier={post.identifier} fragments={post.text} />
           <PostMedia media={post.media} />
           {post.quote && <Quote post={post.quote} />}
           <PostCounts counts={post.counts} onOpen={() => void host.feed.browse(post.identifier)} />

@@ -88,7 +88,7 @@ fn a_crowd_shows_a_few_people_and_keeps_the_total() {
     assert_eq!(first.name, "reader1");
     assert_eq!(
         first.avatar.as_deref(),
-        Some("https://media.example.com/profile/reader1_bigger.jpg")
+        Some("https://media.example.com/profile/reader1_200x200.jpg")
     );
 }
 

@@ -106,7 +106,7 @@ export const FocalPost = memo(function FocalPost({
         <ThreadAvatar author={post.author} line={line} hasSpaceAbove={!repostedBy} />
         <div className={classes("min-w-0 flex-1", !repostedBy && "pt-post-top")}>
           <Byline author={post.author} createdAt={post.createdAt} />
-          <PostText fragments={post.text} className="text-lg!" />
+          <PostText identifier={post.identifier} fragments={post.text} className="text-lg!" />
         </div>
       </div>
       <PostMedia media={post.media} />
