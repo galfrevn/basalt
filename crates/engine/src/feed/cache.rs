@@ -88,6 +88,10 @@ impl Cache {
         }
     }
 
+    pub fn is_kept(&self, surface: &Surface) -> bool {
+        self.kept.contains(&normalize(surface.clone()))
+    }
+
     pub fn kept(&self) -> impl Iterator<Item = &Slot> {
         self.kept.iter().filter_map(|surface| {
             let position = self.position(surface)?;

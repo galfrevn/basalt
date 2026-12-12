@@ -47,6 +47,10 @@ the engine cached the last time the page showed it.
   last one when there are already three, and removes the focused column.
 - `[` and `]` already collapse the sidebar and toggle the context panel, and the plain digits go
   to the destinations, so the columns use `ctrl` with a digit.
+- Moving the hidden page between two surfaces that are both on screen, a column to a column or
+  the feed to the pane, requests no restore of the reading place: both feeds stayed mounted and
+  kept their own scroll. A surface that comes back after a screen covered it, such as a column
+  after a post opened from it, returns to its place like any feed.
 - Compact density shows each post as one line: avatar, name, the text cut to one line and the
   time. Each line has the fixed height of the `--compact-row` token, which the feed also uses as
   its estimate, so a compact feed needs no scroll correction. `Enter` or `space` expands the

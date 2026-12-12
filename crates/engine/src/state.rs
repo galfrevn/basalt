@@ -200,12 +200,14 @@ impl State {
 
     pub fn open(&mut self, surface: Surface) {
         let is_changed = self.surface() != &surface;
+        let are_both_shown = self.feeds.is_kept(self.surface()) && self.feeds.is_kept(&surface);
         if is_changed {
             self.refresh_generation += 1;
         }
         self.feeds.open(surface);
         let current = self.feeds.current_mut();
         if is_changed
+            && !are_both_shown
             && let Some(position) =
                 first_visible(&self.rules, current.store.entries(), &current.positions)
         {
@@ -1206,6 +1208,39 @@ mod tests {
         assert_eq!(state.snapshot().restore_position, Some(at("1", 7)));
         state.open(Surface::Bookmarks);
         assert_eq!(state.snapshot().restore_position, Some(at("saved", 30)));
+    }
+
+    fn bookmarks_left_at_second(state: &mut State) {
+        state.open(Surface::Bookmarks);
+        state.receive(&captured(
+            Surface::Bookmarks,
+            &["first", "second", "third"],
+            None,
+        ));
+        state.remember_position(&Surface::Bookmarks, vec![at("second", -40)]);
+    }
+
+    #[test]
+    fn moving_between_surfaces_shown_side_by_side_requests_no_restore() {
+        let mut state = ready();
+        state.keep(vec![Surface::default(), Surface::Bookmarks]);
+        bookmarks_left_at_second(&mut state);
+        state.open(Surface::default());
+        state.open(Surface::Bookmarks);
+        assert!(state.snapshot().restore_position.is_none());
+    }
+
+    #[test]
+    fn a_column_returns_to_its_place_after_a_screen_covered_every_column() {
+        let mut state = ready();
+        let columns = vec![Surface::default(), Surface::Bookmarks];
+        state.keep(columns.clone());
+        bookmarks_left_at_second(&mut state);
+        state.keep(Vec::new());
+        state.open(opened_post("second"));
+        state.keep(columns);
+        state.open(Surface::Bookmarks);
+        assert_eq!(state.snapshot().restore_position, Some(at("second", -40)));
     }
 
     #[test]
