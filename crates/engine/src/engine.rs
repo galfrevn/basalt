@@ -169,7 +169,7 @@ impl<S: Site, R: Runtime> Engine<S, R> {
         &self,
         identifiers: &[PostIdentifier],
         format: crate::ExportFormat,
-    ) -> Result<String, String> {
+    ) -> Result<String, EngineError> {
         self.shared.state().export(identifiers, format)
     }
 

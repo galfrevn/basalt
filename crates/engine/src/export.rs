@@ -45,6 +45,23 @@ fn label(fragment: &Fragment) -> String {
     }
 }
 
+fn destination(target: &str) -> String {
+    let mut depth = 0_usize;
+    for character in target.chars() {
+        match character {
+            '(' => depth += 1,
+            ')' if depth == 0 => return format!("<{target}>"),
+            ')' => depth -= 1,
+            _ => {}
+        }
+    }
+    if depth == 0 {
+        target.to_string()
+    } else {
+        format!("<{target}>")
+    }
+}
+
 fn markdown(post: &Post) -> String {
     let mut output = format!(
         "{} (@{}) · {}\n\n",
@@ -69,12 +86,21 @@ fn markdown(post: &Post) -> String {
             Fragment::Link { target, .. }
             | Fragment::Mention { target, .. }
             | Fragment::Tag { target, .. } => {
-                output.push_str(&format!("[{}]({target})", label(fragment)))
+                let label = label(fragment)
+                    .replace('\\', "\\\\")
+                    .replace('[', "\\[")
+                    .replace(']', "\\]");
+                output.push_str(&format!("[{label}]({})", destination(target)))
             }
         }
     }
     for media in &post.media {
-        output.push_str(&format!("\n\n![]({})", media_source(media)));
+        match media {
+            Media::Photo(photo) => {
+                output.push_str(&format!("\n\n![]({})", destination(&photo.source)))
+            }
+            Media::Video(video) => output.push_str(&format!("\n\nVideo: <{}>", video.source)),
+        }
     }
     if let Some(quote) = &post.quote {
         output.push_str("\n\n");
@@ -140,7 +166,7 @@ pub(crate) fn render(posts: &[&Post], format: ExportFormat) -> Result<String, se
 #[cfg(test)]
 mod tests {
     use basalt_model::{
-        Author, AuthorIdentifier, Counts, Fragment, Media, Photo, Post, PostIdentifier,
+        Author, AuthorIdentifier, Counts, Fragment, Media, Photo, Post, PostIdentifier, Video,
     };
 
     fn post() -> Post {
@@ -175,6 +201,9 @@ mod tests {
                 description: None,
             })],
             counts: Counts::default(),
+            is_liked: false,
+            is_reposted: false,
+            is_bookmarked: false,
             quote: None,
             permalink: "https://example.test/post/42".into(),
         }
@@ -189,6 +218,44 @@ mod tests {
         assert!(output.contains("\n```rust\nhello\n```\n"));
         assert!(output.contains("![](https://example.test/image)"));
         assert!(output.contains("https://example.test/post/42"));
+    }
+
+    #[test]
+    fn markdown_escapes_link_labels_and_wraps_unmatched_parentheses() {
+        let mut post = post();
+        post.text = vec![
+            Fragment::Link {
+                label: "a [label]".into(),
+                target: "https://example.test/a(b".into(),
+            },
+            Fragment::Link {
+                label: "balanced".into(),
+                target: "https://example.test/a(b)".into(),
+            },
+            Fragment::Link {
+                label: "closing".into(),
+                target: "https://example.test/a)b(".into(),
+            },
+        ];
+        let output = super::markdown(&post);
+        assert!(output.contains("[a \\[label\\]](<https://example.test/a(b>)"));
+        assert!(output.contains("[balanced](https://example.test/a(b))"));
+        assert!(output.contains("[closing](<https://example.test/a)b(>)"));
+    }
+
+    #[test]
+    fn markdown_exports_a_video_as_a_link_not_an_image() {
+        let mut post = post();
+        post.media = vec![Media::Video(Video {
+            source: "https://example.test/video".into(),
+            poster: "https://example.test/poster".into(),
+            width: 1,
+            height: 1,
+            is_looping: false,
+        })];
+        let output = super::markdown(&post);
+        assert!(output.contains("Video: <https://example.test/video>"));
+        assert!(!output.contains("![](https://example.test/video)"));
     }
 
     #[test]

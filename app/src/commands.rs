@@ -58,7 +58,7 @@ pub fn export(
     format: ExportFormat,
     engine: State<'_, Core>,
 ) -> Result<String, String> {
-    engine.export(&identifiers, format)
+    engine.export(&identifiers, format).map_err(describe)
 }
 
 #[tauri::command]

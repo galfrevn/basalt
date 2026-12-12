@@ -281,7 +281,7 @@ impl State {
         &self,
         identifiers: &[PostIdentifier],
         format: crate::ExportFormat,
-    ) -> Result<String, String> {
+    ) -> Result<String, crate::EngineError> {
         let posts: Result<Vec<_>, _> = identifiers
             .iter()
             .map(|identifier| {
@@ -293,10 +293,10 @@ impl State {
                     })
                     .flat_map(|post| iter::once(post).chain(post.quote.as_deref()))
                     .find(|post| &post.identifier == identifier)
-                    .ok_or_else(|| String::from("the post is no longer in a feed"))
+                    .ok_or(crate::EngineError::PostUnavailable)
             })
             .collect();
-        crate::export::render(&posts?, format).map_err(|error| error.to_string())
+        Ok(crate::export::render(&posts?, format)?)
     }
 }
 
@@ -432,14 +432,13 @@ mod tests {
             output.find("\"identifier\": \"2\"").unwrap()
                 < output.find("\"identifier\": \"1\"").unwrap()
         );
-        assert!(
-            state
-                .export(
-                    &[PostIdentifier("missing".into())],
-                    crate::ExportFormat::Markdown
-                )
-                .is_err()
-        );
+        assert!(matches!(
+            state.export(
+                &[PostIdentifier("missing".into())],
+                crate::ExportFormat::Markdown
+            ),
+            Err(crate::EngineError::PostUnavailable)
+        ));
     }
 
     fn status(state: &State) -> FeedStatus {
