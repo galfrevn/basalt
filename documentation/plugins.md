@@ -101,6 +101,7 @@ Shortcuts do not run while the reader types in a field.
 | `context.actions.compose(post)`                                       | opens the reply composer for a post                                                                          |
 | `context.feed.loadMore()`                                             | loads the next posts                                                                                         |
 | `context.feed.browse(post)`                                           | opens a post in the browser                                                                                  |
+| `context.reader.toggle()`                                             | opens or closes the article reader when the current post has an author thread                                |
 | `context.selection.current`                                           | the selected entry, or `null`                                                                                |
 | `context.selection.move(offset)`                                      | moves the selection by `offset` entries                                                                      |
 | `context.selection.set(entry)`                                        | selects an entry, or clears with `null`                                                                      |

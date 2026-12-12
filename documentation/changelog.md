@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- read connected author threads as articles, with a keyboard shortcut and an optional reader plugin
+- copy an article's author thread as markdown from the reader
+- the browser preview includes a five-post author thread
 - the local bridge follows its plugin switch, including when plugins are disabled
 - the local bridge refuses reads while signed out and clears cached feeds on sign-out
 - invalid bridge tokens recover automatically, and tokens can be regenerated while the bridge is off
