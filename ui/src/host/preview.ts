@@ -17,7 +17,7 @@ export function createPreview(session: Session = "signedIn"): Transport {
   let current = { ...sampleSnapshot(), session };
   const feeds = new Map<string, Feed>([[surfaceKey(current.surface), current.feed]]);
   const listeners = new Set<(snapshot: Snapshot) => void>();
-  let page = 0;
+  const pages = new Map<string, number>();
   const update = (next: Snapshot) => {
     current = next;
     feeds.set(surfaceKey(current.surface), current.feed);
@@ -53,7 +53,9 @@ export function createPreview(session: Session = "signedIn"): Transport {
       update({ ...current, feed: { ...current.feed, status: "loadingMore" } });
       await wait(600);
       if (!isSameSurface(current.surface, surface)) return;
-      page += 1;
+      const key = surfaceKey(surface);
+      const page = (pages.get(key) ?? 0) + 1;
+      pages.set(key, page);
       const more = surface.kind === "post" ? sampleMoreReplies(page) : sampleNextPage(page);
       update({
         ...current,

@@ -578,7 +578,7 @@ function filtered(now: number): Filtered[] {
   ];
 }
 
-function conversation(now: number): Entry[] {
+function conversation(identifier: string, now: number): Entry[] {
   const at = (draft: Draft) => compose(draft, now);
   const ancestor = at({
     identifier: "post-ancestor",
@@ -586,19 +586,6 @@ function conversation(now: number): Entry[] {
     age: 3 * hour,
     text: [text("Which field guide do you keep in your bag?")],
     counts: counts(1, 1, 12, 340),
-  });
-  const focal = at({
-    identifier: "post-focal",
-    author: people.mara,
-    age: 2 * hour,
-    text: [
-      text(
-        "The small one about mosses, it fits any pocket. I have carried it on every walk " +
-          "since spring.",
-      ),
-    ],
-    media: [photo("mossguide", 1600, 1000, "A small green field guide open on a mossy rock")],
-    counts: counts(6, 3, 48, 1567, 1, 4),
   });
   const firstReply = at({
     identifier: "post-reply-1",
@@ -621,13 +608,43 @@ function conversation(now: number): Entry[] {
     text: [text("Adding it to my list.")],
     counts: counts(0, 1, 12, 340),
   });
+  const candidates = [
+    ...timeline(now),
+    entry(ancestor),
+    entry(firstReply),
+    entry(secondReply),
+    entry(thirdReply),
+    ...sampleMoreReplies(1, now),
+    ...sampleMoreReplies(2, now),
+  ];
+  const focal = candidates
+    .flatMap((candidate) =>
+      candidate.kind === "post"
+        ? [candidate.post, ...(candidate.post.quote ? [candidate.post.quote] : [])]
+        : [],
+    )
+    .find((post) => post.identifier === identifier);
+  if (!focal) return [];
   return [
-    entry(ancestor, null, false, { hasLineAbove: false, hasLineBelow: true, isFocal: false }),
-    entry(focal, null, false, { hasLineAbove: true, hasLineBelow: false, isFocal: true }),
+    ...(ancestor.identifier === identifier
+      ? []
+      : [
+          entry(ancestor, null, false, { hasLineAbove: false, hasLineBelow: true, isFocal: false }),
+        ]),
+    entry(focal, null, false, {
+      hasLineAbove: ancestor.identifier !== identifier,
+      hasLineBelow: false,
+      isFocal: true,
+    }),
     entry(firstReply, null, false, { hasLineAbove: false, hasLineBelow: true, isFocal: false }),
     entry(secondReply, null, false, { hasLineAbove: true, hasLineBelow: false, isFocal: false }),
     entry(thirdReply, null, false, null),
-  ];
+  ].filter(
+    (candidate) =>
+      candidate.kind !== "post" ||
+      candidate.line?.isFocal ||
+      candidate.post.identifier !== identifier,
+  );
 }
 
 const pageTexts = [
@@ -664,7 +681,7 @@ function surfaceSeed(surface: Surface): number {
 }
 
 export function sampleEntries(surface: Surface, now = Date.now()): Entry[] {
-  if (surface.kind === "post") return conversation(now);
+  if (surface.kind === "post") return conversation(surface.identifier, now);
   const entries = timeline(now);
   if (surface.kind === "home" && surface.tab === "forYou") return entries;
   const offset = surfaceSeed(surface) % entries.length;
@@ -683,12 +700,13 @@ const replyTexts = [
 const replyAuthors = [people.rowan, people.jules, people.tess, people.ines];
 
 export function sampleMoreReplies(page: number, now = Date.now()): Entry[] {
-  return replyTexts.slice(0, 2).map((value, position) =>
+  const start = (page - 1) * 2;
+  return replyTexts.slice(start, start + 2).map((value, position) =>
     entry(
       compose(
         {
           identifier: `post-more-${page}-${position}`,
-          author: replyAuthors[position] ?? people.rowan,
+          author: replyAuthors[start + position] ?? people.rowan,
           age: (100 + page * 10 + position * 4) * minute,
           text: [text(value)],
           counts: counts(position, position * 2, 20 + position * 9, 500 + position * 120),

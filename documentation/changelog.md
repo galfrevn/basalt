@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- post conversations keep their replies when the single-post response arrives late, and enter opens the focal post in the browser
 - sign in on the site's own page, with the session kept between launches
 - a single-column home timeline in the layout readers already know, with photos, video, reposts,
   quotes and counts, loading more at the end

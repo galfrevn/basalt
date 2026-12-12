@@ -88,6 +88,7 @@ export const FocalPost = memo(function FocalPost({
         event.preventDefault();
         event.stopPropagation();
         host.selection.set(entry.identifier);
+        if (event.key === "Enter") void host.feed.browse(post.identifier);
       }}
     >
       {repostedBy && (
