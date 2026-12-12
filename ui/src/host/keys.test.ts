@@ -42,6 +42,9 @@ describe("parseKeys", () => {
 });
 
 describe("chordOf", () => {
+  test("the period key matches the period shortcut", () => {
+    expect(chordOf({ ...plain, key: ".", code: "Period" })).toBe(parseKeys("."));
+  });
   test("a shifted letter reads as shift and the lowercase letter", () => {
     expect(chordOf({ ...plain, key: "J", shiftKey: true })).toBe("shift+j");
   });

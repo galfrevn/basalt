@@ -15,6 +15,27 @@ function command(identifier: string, keys: readonly string[] = []) {
 }
 
 describe("host", () => {
+  test("requesting the top keeps unseen posts until the feed reaches it", async () => {
+    const connection = createTransport();
+    const host = createHost(connection);
+    await host.start();
+    const surface = snapshot.surface;
+    host.notice.report({ surface, firstVisible: "second", isAtTop: false });
+    const first = snapshot.feed.entries[0];
+    if (!first) throw new Error("missing entry");
+    connection.emit({
+      ...snapshot,
+      feed: {
+        ...snapshot.feed,
+        entries: [{ ...first, identifier: "new" }, ...snapshot.feed.entries],
+      },
+    });
+    expect(host.notice.current.count).toBe(1);
+    host.feed.toTop();
+    expect(host.notice.current.count).toBe(1);
+    host.notice.report({ surface, firstVisible: "new", isAtTop: true });
+    expect(host.notice.current.count).toBe(0);
+  });
   test("links open through the transport and report failures", async () => {
     const addresses: string[] = [];
     const connection = createTransport();

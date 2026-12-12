@@ -32,3 +32,5 @@
   pressing `.` returns you to the top without losing your place
 - each home tab keeps its own scroll position and selection, and the hidden site is asked for
   newer posts while home is on screen so the pill stays current
+- the new posts notice survives filtering and stays visible until the reader reaches the top;
+  background refresh no longer interrupts loading more posts

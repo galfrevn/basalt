@@ -29,8 +29,8 @@ export interface Notices {
 }
 
 interface Position {
-  head: EntryIdentifier | null;
-  firstVisible: EntryIdentifier | null;
+  known: Set<EntryIdentifier>;
+  unseen: Set<EntryIdentifier>;
   isAtTop: boolean;
 }
 
@@ -78,8 +78,8 @@ export function createNotices(
     const existing = positions.get(key);
     if (existing) return existing;
     const fresh: Position = {
-      head: entries[0]?.identifier ?? null,
-      firstVisible: null,
+      known: new Set(entries.map((entry) => entry.identifier)),
+      unseen: new Set(),
       isAtTop: true,
     };
     positions.set(key, fresh);
@@ -88,25 +88,26 @@ export function createNotices(
 
   const refresh = () => {
     const { surface, entries } = read();
+    if (surface.kind !== "home") {
+      publish(nothing);
+      return;
+    }
     const position = positionFor(surface, entries);
-    if (position.isAtTop || position.head === null) {
-      position.head = entries[0]?.identifier ?? null;
-      position.firstVisible = null;
+    if (position.isAtTop) {
+      position.known = new Set(entries.map((entry) => entry.identifier));
+      position.unseen.clear();
       publish(nothing);
       return;
     }
-    const headIndex = entries.findIndex((entry) => entry.identifier === position.head);
-    if (headIndex < 0) {
-      position.head = entries[0]?.identifier ?? null;
-      publish(nothing);
-      return;
+    const previousIndex = entries.findIndex((entry) => position.known.has(entry.identifier));
+    if (previousIndex >= 0) {
+      for (const entry of entries.slice(0, previousIndex)) position.unseen.add(entry.identifier);
     }
-    const visibleIndex =
-      position.firstVisible === null
-        ? -1
-        : entries.findIndex((entry) => entry.identifier === position.firstVisible);
-    const end = visibleIndex < 0 ? headIndex : Math.min(headIndex, visibleIndex);
-    const unseen = entries.slice(0, Math.max(0, end));
+    position.known = new Set(entries.map((entry) => entry.identifier));
+    for (const identifier of position.unseen) {
+      if (!position.known.has(identifier)) position.unseen.delete(identifier);
+    }
+    const unseen = entries.filter((entry) => position.unseen.has(entry.identifier));
     publish({ count: unseen.length, authors: authorsOf(unseen) });
   };
 
@@ -120,18 +121,17 @@ export function createNotices(
     },
     report(visibility) {
       const { surface, entries } = read();
-      if (!isSameSurface(visibility.surface, surface)) return;
+      if (surface.kind !== "home" || !isSameSurface(visibility.surface, surface)) return;
       const position = positionFor(surface, entries);
-      position.firstVisible = visibility.firstVisible;
       position.isAtTop = visibility.isAtTop;
       refresh();
     },
     sync: refresh,
     clear() {
       const { surface, entries } = read();
+      if (surface.kind !== "home") return;
       const position = positionFor(surface, entries);
       position.isAtTop = true;
-      position.firstVisible = null;
       refresh();
     },
   };

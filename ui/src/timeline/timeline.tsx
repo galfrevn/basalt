@@ -1,4 +1,4 @@
-import { isSameSurface, type Entry, type Feed as SurfaceFeed, type Surface } from "@basalt/sdk";
+import type { Entry, Feed as SurfaceFeed, Surface } from "@basalt/sdk";
 import { memo, useEffectEvent, useRef, type ReactNode } from "react";
 import { Feed, type FeedAnchor, type FeedRow } from "@/components/feed/feed";
 import { Spinner } from "@/components/spinner";
@@ -6,11 +6,12 @@ import {
   useHost,
   useLatest,
   useSelection,
-  useSnapshotValue,
+  useRoute,
   useSurfaceFeed,
   useUnseen,
 } from "@/host/context";
 import { Screen } from "@/shell/screen";
+import { isActiveSurface } from "./activity";
 import { Notice } from "./notice";
 import { Placeholder } from "./placeholder";
 import { Post } from "./post";
@@ -62,7 +63,7 @@ export const Timeline = memo(function Timeline({
 }) {
   const host = useHost();
   const feed = useSurfaceFeed(surface) ?? loading;
-  const isActive = useSnapshotValue((snapshot) => isSameSurface(surface, snapshot.surface));
+  const isActive = isActiveSurface(useRoute(), surface);
   const selection = useSelection(surface);
   const unseen = useUnseen();
   const request = useLatest();

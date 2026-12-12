@@ -190,7 +190,6 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       loadMore: () => attempt(() => transport.loadMore(), "More posts could not be loaded."),
       browse: (post) => attempt(() => transport.browse(post), "The post could not be opened."),
       toTop() {
-        notices.clear();
         latest.set(latest.value + 1);
       },
       get request() {

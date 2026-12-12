@@ -156,3 +156,50 @@ test("another surface starts with no notice", () => {
   notices.sync();
   expect(notices.current.count).toBe(0);
 });
+
+test("filtering the old head preserves other unseen posts", () => {
+  let entries = [post("a"), post("b")];
+  const notices = reading(
+    () => entries,
+    () => home,
+  );
+  notices.report({ surface: home, firstVisible: "b", isAtTop: false });
+  entries = [post("x"), post("y"), ...entries];
+  notices.sync();
+  expect(notices.current.count).toBe(2);
+  entries = entries.filter((entry) => entry.identifier !== "a");
+  notices.sync();
+  expect(notices.current.count).toBe(2);
+  entries = entries.filter((entry) => entry.identifier !== "x");
+  notices.sync();
+  expect(notices.current.count).toBe(1);
+  expect(notices.current.authors.map((entry) => entry.identifier)).toEqual(["y"]);
+});
+
+test("non-home surfaces do not accumulate notices", () => {
+  let entries = [post("a")];
+  const surface: Surface = { kind: "bookmarks" };
+  const notices = reading(
+    () => entries,
+    () => surface,
+  );
+  notices.report({ surface, firstVisible: "a", isAtTop: false });
+  entries = [post("x"), ...entries];
+  notices.sync();
+  expect(notices.current.count).toBe(0);
+});
+
+test("unseen posts remain until the feed reports reaching the top", () => {
+  let entries = [post("a"), post("b")];
+  const notices = reading(
+    () => entries,
+    () => home,
+  );
+  notices.report({ surface: home, firstVisible: "b", isAtTop: false });
+  entries = [post("x"), post("y"), ...entries];
+  notices.sync();
+  notices.report({ surface: home, firstVisible: "x", isAtTop: false });
+  expect(notices.current.count).toBe(2);
+  notices.report({ surface: home, firstVisible: "x", isAtTop: true });
+  expect(notices.current.count).toBe(0);
+});
