@@ -3,6 +3,7 @@
 mod address;
 pub mod bookmarks;
 mod contract;
+pub mod conversation;
 mod date;
 mod entities;
 mod entry;
