@@ -2,17 +2,18 @@ import { PanelRight } from "lucide-react";
 import { motion } from "motion/react";
 import { useState } from "react";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
-import { useHost, useInspector, useLayout } from "@/host/context";
+import { useHost, useLayoutValue } from "@/host/context";
 import { iconSize, stroke } from "@/styles/icons";
-import { Aside } from "./aside";
+import { Aside, useIsAsideOpen } from "./aside";
 import { useGlide } from "./glide";
 import { Hint } from "./row";
 import { Screens } from "./screens";
 import { Sidebar } from "./sidebar";
 import { Toast } from "./toast";
 
-function ContextToggle({ isOpen }: { isOpen: boolean }) {
+function ContextToggle() {
   const host = useHost();
+  const isOpen = useIsAsideOpen();
   const label = isOpen ? "Hide context panel" : "Show context panel";
   const shortcut = host.commands.list().find((command) => command.identifier === "layout.context")
     ?.keys[0];
@@ -57,17 +58,20 @@ function FocusHint({ isFocusMode }: { isFocusMode: boolean }) {
 }
 
 export function Frame() {
-  const { isContextOpen, isFocusMode } = useLayout();
-  const isInspecting = useInspector();
-  const isAsideOpen = (isContextOpen || isInspecting) && !isFocusMode;
+  const isFocusMode = useLayoutValue((layout) => layout.isFocusMode);
+  const isSidebarCollapsed = useLayoutValue((layout) => layout.isSidebarCollapsed);
   const { region, offset } = useGlide();
   return (
     <div className="relative flex h-full min-h-0">
-      <div className="focus-sidebar" inert={isFocusMode}>
+      <div
+        className="focus-sidebar group/sidebar"
+        inert={isFocusMode}
+        data-collapsed={isSidebarCollapsed || undefined}
+      >
         <Sidebar />
       </div>
       <motion.div
-        className="relative min-w-0 flex-1 bg-background"
+        className="relative isolate min-w-0 flex-1 bg-background"
         ref={region}
         style={{ x: offset }}
       >
@@ -75,9 +79,8 @@ export function Frame() {
         <Toast />
         <FocusHint isFocusMode={isFocusMode} />
       </motion.div>
-      {isAsideOpen && <div className="w-aside shrink-0" />}
-      <Aside isOpen={isAsideOpen} />
-      {!isFocusMode && <ContextToggle isOpen={isAsideOpen} />}
+      <Aside />
+      {!isFocusMode && <ContextToggle />}
     </div>
   );
 }

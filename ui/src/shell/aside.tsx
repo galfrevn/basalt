@@ -3,28 +3,36 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { EmptyState } from "@/components/arc/empty-state/empty-state";
 import { motionTokens } from "@/components/arc/lib/motion-tokens";
 import { iconSize, stroke } from "@/styles/icons";
-import { useInspector } from "@/host/context";
+import { useInspector, useLayoutValue } from "@/host/context";
 import { Inspector } from "@/inspector/inspector";
 
-export function Aside({ isOpen }: { isOpen: boolean }) {
+export function useIsAsideOpen(): boolean {
+  const isContextOpen = useLayoutValue((layout) => layout.isContextOpen);
+  const isFocusMode = useLayoutValue((layout) => layout.isFocusMode);
+  const isInspecting = useInspector();
+  return (isContextOpen || isInspecting) && !isFocusMode;
+}
+
+export function Aside() {
+  const isOpen = useIsAsideOpen();
   const reduced = useReducedMotion();
   const isInspecting = useInspector();
-  const hidden = reduced ? { opacity: 0 } : { opacity: 0, x: 24 };
+  const hidden = reduced ? { opacity: 0 } : { x: "100%" };
   return (
     <AnimatePresence initial={false}>
       {isOpen && (
         <motion.aside
-          className="absolute inset-y-0 right-0 flex w-aside flex-col"
+          className="absolute inset-y-0 right-0 z-10 flex w-aside flex-col border-l border-border bg-background shadow-sheet"
           id="context"
           aria-label="Context panel"
           initial={hidden}
-          animate={{ opacity: 1, x: 0 }}
+          animate={reduced ? { opacity: 1 } : { x: 0 }}
           exit={hidden}
           transition={
             reduced ? { duration: motionTokens.duration.instant } : motionTokens.spring.smooth
           }
         >
-          <div className="h-titlebar shrink-0" data-tauri-drag-region />
+          <div className="h-titlebar shrink-0" />
           {isInspecting ? (
             <Inspector />
           ) : (

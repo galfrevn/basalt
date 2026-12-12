@@ -69,6 +69,11 @@ export function useLayout(): Layout {
   return useObserved(host.subscribe, () => host.snapshot.preferences.layout);
 }
 
+export function useLayoutValue<Value>(select: (layout: Layout) => Value): Value {
+  const host = useHost();
+  return useObserved(host.subscribe, () => select(host.snapshot.preferences.layout));
+}
+
 export function useProfile(handle: string): Profile | null {
   const host = useHost();
   return useObserved(host.subscribe, () => {
