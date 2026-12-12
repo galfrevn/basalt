@@ -25,6 +25,7 @@ export interface Transport {
   export(identifiers: readonly PostIdentifier[], format: ExportFormat): Promise<string>;
   exportThread(): Promise<string>;
   openLink(address: string): Promise<void>;
+  image(address: string, size: number): string;
   setTheme(theme: string): Promise<void>;
   setAccent(accent: string): Promise<void>;
   setFont(font: string): Promise<void>;

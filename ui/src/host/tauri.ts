@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import type { Snapshot } from "@basalt/sdk";
@@ -16,6 +16,12 @@ export const tauri: Transport = {
   export: (identifiers, format) => invoke("export", { identifiers, format }),
   exportThread: () => invoke("export_thread"),
   openLink: (address) => openUrl(address),
+  image: (address, size) =>
+    `${convertFileSrc("", "media")}?${new URLSearchParams({
+      address,
+      size: String(Math.ceil(size)),
+      density: String(window.devicePixelRatio),
+    })}`,
   setTheme: (theme) => invoke("set_theme", { theme }),
   setAccent: (accent) => invoke("set_accent", { accent }),
   setFont: (font) => invoke("set_font", { font }),

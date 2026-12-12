@@ -2,6 +2,7 @@ import { Avatar } from "@/components/arc/avatar/avatar";
 import { useHost } from "@/host/context";
 import type { Unseen } from "@/host/notice";
 import { classes } from "@/styles/classes";
+import { avatarSize } from "@/styles/images";
 
 function countLabel(count: number): string {
   return `${count} new ${count === 1 ? "post" : "posts"}`;
@@ -25,7 +26,9 @@ export function Notice({ unseen }: { unseen: Unseen }) {
               position > 0 && "-ml-space-2",
             )}
             name={author.name}
-            {...(author.avatar ? { src: author.avatar } : {})}
+            {...(author.avatar
+              ? { src: host.transport.image(author.avatar, avatarSize.small) }
+              : {})}
           />
         ))}
       </span>

@@ -1,0 +1,43 @@
+import { expect, test } from "bun:test";
+import {
+  avatarSize,
+  bannerRatio,
+  columnWidth,
+  mediaRatio,
+  mediaTallHeight,
+  thumbnailSize,
+} from "./images";
+
+const stylesheet = await Bun.file(`${import.meta.dir}/globals.css`).text();
+
+function token(name: string, scope = ""): string {
+  const start = scope ? stylesheet.indexOf(`\n${scope} {`) : 0;
+  const match = new RegExp(`--${name}:\\s*([^;]+);`).exec(stylesheet.slice(start));
+  if (!match?.[1]) throw new Error(`The stylesheet has no --${name} token`);
+  return match[1].trim();
+}
+
+function pixels(name: string, scope = ""): number {
+  return Number.parseFloat(token(name, scope));
+}
+
+function ratio(name: string): number {
+  const [width, height] = token(name).split("/").map(Number.parseFloat);
+  return (width ?? 0) / (height ?? 1);
+}
+
+test("requested avatar sizes match the avatar tokens they render at", () => {
+  expect(avatarSize.regular).toBe(pixels("spacing-avatar"));
+  expect(avatarSize.small).toBe(pixels("spacing-avatar-small"));
+  expect(avatarSize.preview).toBe(pixels("spacing-avatar-preview"));
+  expect(avatarSize.profile).toBe(pixels("spacing-avatar-profile"));
+});
+
+test("requested media slots match the layout tokens they render in", () => {
+  expect(thumbnailSize).toBe(pixels("spacing-thumbnail"));
+  expect(mediaTallHeight).toBe(pixels("spacing-media-tall"));
+  expect(mediaRatio).toBe(ratio("aspect-media"));
+  expect(bannerRatio).toBe(ratio("aspect-banner"));
+  expect(columnWidth.comfortable).toBe(pixels("column-width", ":root"));
+  expect(columnWidth.wide).toBe(pixels("column-width", '[data-width="wide"]'));
+});

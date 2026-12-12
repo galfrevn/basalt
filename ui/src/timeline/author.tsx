@@ -14,13 +14,16 @@ function useOpenProfile(author: Author): () => void {
 
 export function AuthorAvatar({
   author,
+  size,
   className,
   isBesideName = false,
 }: {
   author: Author;
+  size: number;
   className: string;
   isBesideName?: boolean;
 }) {
+  const host = useHost();
   const openProfile = useOpenProfile(author);
   return (
     <button
@@ -37,7 +40,7 @@ export function AuthorAvatar({
           className,
         )}
         name={author.name}
-        {...(author.avatar ? { src: author.avatar } : {})}
+        {...(author.avatar ? { src: host.transport.image(author.avatar, size) } : {})}
       />
     </button>
   );

@@ -4,6 +4,7 @@ import { Button } from "@/components/arc/button/button";
 import { Feed } from "@/components/feed/feed";
 import { useHost } from "@/host/context";
 import { Screen } from "@/shell/screen";
+import { avatarSize } from "@/styles/images";
 import { AuthorAvatar } from "@/timeline/author";
 import { PostMedia } from "@/timeline/media";
 import { Quote } from "@/timeline/quote";
@@ -61,7 +62,7 @@ export function Reader({ posts }: { posts: Post[] }) {
         onEndReached={nothing}
         header={
           <div className="flex items-center gap-space-3 px-space-6 pt-space-8 pb-space-8">
-            <AuthorAvatar author={first.author} className="size-avatar" />
+            <AuthorAvatar author={first.author} size={avatarSize.regular} className="size-avatar" />
             <div>
               <div className="font-bold text-foreground">{first.author.name}</div>
               <div className="text-secondary">@{first.author.handle}</div>

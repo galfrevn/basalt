@@ -103,6 +103,7 @@ export function createTransport(): TransportDouble {
     export: async () => "",
     exportThread: async () => "",
     openLink: async () => {},
+    image: (address) => address,
     setTheme: async () => {},
     setAccent: async () => {},
     setFont: async () => {},

@@ -380,6 +380,7 @@ export function createPreview(
     openLink: async (address) => {
       window.open(address, "_blank", "noopener,noreferrer");
     },
+    image: (address) => address,
     setTheme: async (theme) =>
       update({ ...current, preferences: { ...current.preferences, theme } }),
     setAccent: async (accent) =>
