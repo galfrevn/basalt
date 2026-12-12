@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- replies in an open post nest under the post they answer, with thread lines, folding with `h` and
+  the arrows, `shift p` for the parent post and a header that shows which reply you are reading
 - voiceover announces the focus mode hint once and stops reading it after it fades
 - tab moves once per post author instead of stopping on both the avatar and the name
 - with reduce motion on, the command palette and delayed spinners appear and leave without fading
