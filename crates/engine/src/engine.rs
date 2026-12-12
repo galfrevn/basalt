@@ -287,6 +287,15 @@ impl<S: Site, R: Runtime> Engine<S, R> {
             .update(|state| state.acknowledge_restore(&surface));
     }
 
+    pub fn flush_positions(&self) -> Result<(), EngineError> {
+        let mut deadline = self
+            .shared
+            .position_deadline
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        Ok(deadline.flush(|| self.shared.state().preferences.save_positions())?)
+    }
+
     pub fn set_words(&self, source: String, words: Vec<String>) {
         self.shared
             .update(|state| state.rules.set_words(source, words));
