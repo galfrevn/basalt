@@ -204,7 +204,7 @@ pub(crate) fn request(
         .filter(|(name, _)| name.eq_ignore_ascii_case("authorization"))
         .map(|(_, value)| *value)
         .collect::<Vec<_>>();
-    if authorizations.len() != 1 || authorizations[0] != format!("Bearer {token}") {
+    if authorizations.len() != 1 || !is_same_secret(authorizations[0], &format!("Bearer {token}")) {
         return (401, String::new());
     }
     if method != "GET" {
@@ -226,8 +226,25 @@ pub(crate) fn request(
     }
 }
 
+fn is_same_secret(offered: &str, expected: &str) -> bool {
+    let (offered, expected) = (offered.as_bytes(), expected.as_bytes());
+    let difference = offered.iter().zip(expected).fold(
+        offered.len() ^ expected.len(),
+        |difference, (left, right)| difference | usize::from(left ^ right),
+    );
+    difference == 0
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_secret_matches_only_itself() {
+        assert!(super::is_same_secret("Bearer abc", "Bearer abc"));
+        assert!(!super::is_same_secret("Bearer abd", "Bearer abc"));
+        assert!(!super::is_same_secret("Bearer ab", "Bearer abc"));
+        assert!(!super::is_same_secret("", "Bearer abc"));
+    }
+
     use std::io;
     use std::sync::atomic::{AtomicBool, Ordering};
 
