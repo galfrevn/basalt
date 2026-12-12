@@ -16,6 +16,91 @@ function command(identifier: string, keys: readonly string[] = []) {
 }
 
 describe("host", () => {
+  test("exported posts and conversations start clipboard writes before export completes", async () => {
+    const previousNavigator = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+    const previousItem = Object.getOwnPropertyDescriptor(globalThis, "ClipboardItem");
+    const writes: Promise<Blob>[] = [];
+    const exports: ((text: string) => void)[] = [];
+    class Item {
+      readonly data: Promise<Blob>;
+      constructor(data: { "text/plain": Promise<Blob> }) {
+        this.data = data["text/plain"];
+      }
+    }
+    Object.defineProperty(globalThis, "ClipboardItem", { configurable: true, value: Item });
+    Object.defineProperty(globalThis, "navigator", {
+      configurable: true,
+      value: {
+        clipboard: {
+          write: (items: Item[]) => {
+            writes.push(items[0]!.data);
+            return Promise.resolve();
+          },
+        },
+      },
+    });
+    try {
+      const connection = createTransport();
+      connection.export = () => new Promise((resolve) => exports.push(resolve));
+      const host = createHost(connection);
+      host.activate(plugins);
+      await host.start();
+      host.selection.set("first");
+      const post = host.commands.run("share.markdown");
+      expect(writes).toHaveLength(1);
+      exports[0]!("post text");
+      await post;
+      expect(await (await writes[0]!).text()).toBe("post text");
+      connection.emit({ ...snapshot, surface: { kind: "post", identifier: "first" } });
+      const conversation = host.commands.run("share.conversation");
+      expect(writes).toHaveLength(2);
+      exports[1]!("conversation text");
+      await conversation;
+      expect(await (await writes[1]!).text()).toBe("conversation text");
+    } finally {
+      if (previousNavigator) Object.defineProperty(globalThis, "navigator", previousNavigator);
+      else Reflect.deleteProperty(globalThis, "navigator");
+      if (previousItem) Object.defineProperty(globalThis, "ClipboardItem", previousItem);
+      else Reflect.deleteProperty(globalThis, "ClipboardItem");
+    }
+  });
+
+  test("a stopped plugin cannot export or copy posts", async () => {
+    const connection = createTransport();
+    let exports = 0;
+    connection.export = async () => {
+      exports += 1;
+      return "text";
+    };
+    let resume!: () => void;
+    let finish!: () => void;
+    const waiting = new Promise<void>((resolve) => {
+      resume = resolve;
+    });
+    const finished = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const host = createHost(connection);
+    host.activate([
+      definePlugin({
+        identifier: "later-share",
+        title: "Later share",
+        async setup(context) {
+          await waiting;
+          await context.share.copy(await context.share.export(["first"], "markdown"));
+          finish();
+        },
+      }),
+    ]);
+    await host.plugins.setEnabled("later-share", false);
+    resume();
+    await Promise.race([
+      finished,
+      new Promise((_, reject) => setTimeout(() => reject(new Error("plugin did not finish")), 50)),
+    ]);
+    expect(exports).toBe(0);
+    expect(host.copied.value).toBe(false);
+  });
   test("share commands copy the selected post and the conversation in reading order", async () => {
     const previous = Object.getOwnPropertyDescriptor(globalThis, "navigator");
     const copied: string[] = [];

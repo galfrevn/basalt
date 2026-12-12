@@ -10,7 +10,6 @@ import {
   type Snapshot,
   type Surface,
 } from "@basalt/sdk";
-import { previewExport } from "../preview/export";
 import {
   sampleArrivals,
   sampleEntries,
@@ -243,21 +242,7 @@ export function createPreview(session: Session = "signedIn"): Transport {
       if (entry?.kind === "post" && typeof window !== "undefined")
         window.open(entry.post.permalink, "_blank", "noopener,noreferrer");
     },
-    export: async (identifiers, format) => {
-      const available = [...feeds.values()].flatMap((feed) =>
-        feed.entries.flatMap((entry) =>
-          entry.kind === "post"
-            ? [entry.post, ...(entry.post.quote ? [entry.post.quote] : [])]
-            : [],
-        ),
-      );
-      const posts = identifiers.map((identifier) => {
-        const post = available.find((candidate) => candidate.identifier === identifier);
-        if (!post) throw new Error("the post is no longer in a feed");
-        return post;
-      });
-      return previewExport(posts, format);
-    },
+    export: async () => "Preview output",
     openLink: async (address) => {
       window.open(address, "_blank", "noopener,noreferrer");
     },

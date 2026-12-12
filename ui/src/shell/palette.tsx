@@ -109,7 +109,11 @@ export function Palette() {
           <PaletteContent
             close={close}
             select={(identifier, query) => {
-              pending.current = { identifier, query };
+              if (identifier.startsWith("command:share.")) {
+                runPaletteResult(host, identifier, query);
+              } else {
+                pending.current = { identifier, query };
+              }
               close();
             }}
           />

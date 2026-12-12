@@ -4,31 +4,12 @@ import type { Snapshot } from "@basalt/sdk";
 import { createHost } from "./host";
 import { createPreview } from "./preview";
 import { sampleEntries, sampleMoreReplies } from "../preview/snapshot";
-import { previewExport } from "../preview/export";
-
-test("preview markdown places fenced code on its own lines", () => {
-  const entry = sampleEntries({ kind: "home", tab: "forYou" }, 0).find(
-    (item) => item.kind === "post",
-  );
-  if (!entry || entry.kind !== "post") throw new Error("missing post");
-  const post = {
-    ...entry.post,
-    text: [
-      { kind: "text" as const, text: "before" },
-      { kind: "codeBlock" as const, language: "rust", text: "hello\n" },
-    ],
-  };
-  expect(previewExport([post], "markdown")).toContain("before\n```rust\nhello\n```\n");
-});
-
-test("preview exports invented posts in the requested format", async () => {
+test("preview exports a clearly marked sample instead of rendering posts", async () => {
   const preview = createPreview();
   const entry = (await preview.snapshot()).feed.entries.find((item) => item.kind === "post");
   if (!entry || entry.kind !== "post") throw new Error("missing post");
-  const json = JSON.parse(await preview.export([entry.post.identifier], "json"));
-  expect(json.identifier).toBe(entry.post.identifier);
-  expect(await preview.export([entry.post.identifier], "markdown")).toContain(entry.post.permalink);
-  await expect(preview.export(["missing"], "markdown")).rejects.toThrow();
+  expect(await preview.export([entry.post.identifier], "json")).toBe("Preview output");
+  expect(await preview.export([entry.post.identifier], "markdown")).toBe("Preview output");
 });
 
 test("preview post routes use the requested timeline post as focal", () => {

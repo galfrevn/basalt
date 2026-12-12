@@ -40,7 +40,7 @@ export interface Context {
   };
   readonly share: {
     export(identifiers: readonly PostIdentifier[], format: ExportFormat): Promise<string>;
-    copy(text: string): Promise<void>;
+    copy(text: string | Promise<string>): Promise<void>;
   };
   readonly selection: {
     readonly current: EntryIdentifier | null;

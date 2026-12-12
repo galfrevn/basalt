@@ -9,7 +9,7 @@ function selectedPost(context: Context): Post | undefined {
 
 async function copyPost(context: Context, format: ExportFormat) {
   const post = selectedPost(context);
-  if (post) await context.share.copy(await context.share.export([post.identifier], format));
+  if (post) await context.share.copy(context.share.export([post.identifier], format));
 }
 
 export const share = definePlugin({
@@ -46,7 +46,7 @@ export const share = definePlugin({
           entry.kind === "post" ? [entry.post.identifier] : [],
         );
         if (identifiers.length)
-          await context.share.copy(await context.share.export(identifiers, "markdown"));
+          await context.share.copy(context.share.export(identifiers, "markdown"));
       },
     });
   },

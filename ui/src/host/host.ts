@@ -259,7 +259,14 @@ export function createHost(transport: Transport, report: Report = () => {}): App
     share: {
       export: (identifiers, format) => transport.export(identifiers, format),
       async copy(text) {
-        await navigator.clipboard.writeText(text);
+        if (typeof ClipboardItem === "undefined") {
+          await navigator.clipboard.writeText(await text);
+        } else {
+          const contents = Promise.resolve(text).then(
+            (value) => new Blob([value], { type: "text/plain" }),
+          );
+          await navigator.clipboard.write([new ClipboardItem({ "text/plain": contents })]);
+        }
         copied.set(true);
         clearTimeout(copiedTimer);
         copiedTimer = setTimeout(() => copied.set(false), 2000);

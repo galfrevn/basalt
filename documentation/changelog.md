@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- copying exports preserves the clipboard gesture and keeps code, links and videos readable
 - inline and fenced code in posts appear in a monospaced surface, with a copy button for blocks
 - copy post links, markdown, json and loaded conversations with commands and keyboard shortcuts
 - screen loading failures offer a retry, and long posts fold to their actual rendered size

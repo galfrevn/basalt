@@ -122,9 +122,7 @@ export function createScope(plugin: Plugin, services: Services): Scope {
     },
     share: {
       export: (identifiers, format) =>
-        isStopped
-          ? Promise.reject(new Error("the plugin is inactive"))
-          : host.share.export(identifiers, format),
+        isStopped ? Promise.resolve("") : host.share.export(identifiers, format),
       copy: async (text) => {
         if (!isStopped) await host.share.copy(text);
       },
