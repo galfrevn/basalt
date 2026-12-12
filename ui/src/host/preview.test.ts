@@ -80,6 +80,22 @@ test("preview exports a selected post after it is filtered", async () => {
   });
 });
 
+test("preview exports the current surface copy when a cached copy differs", async () => {
+  const preview = createPreview();
+  await preview.setHidden("just-now", true);
+  await preview.open({ kind: "post", identifier: "just-now" });
+  const before = postOf(await preview.snapshot(), "just-now");
+  await preview.act({ kind: "like", identifier: "just-now" });
+  const exported = JSON.parse(await preview.export(["just-now"], "json"));
+  expect(exported.counts.likes).toBe(before.counts.likes + 1);
+});
+
+test("preview does not export a post found only on another surface", async () => {
+  const preview = createPreview();
+  await preview.open({ kind: "lists" });
+  await expect(preview.export(["just-now"], "json")).rejects.toThrow("Post unavailable");
+});
+
 test("preview post routes use the requested timeline post as focal", () => {
   const timeline = sampleEntries({ kind: "home", tab: "forYou" }, 0);
   for (const identifier of ["just-now", "landscape"]) {

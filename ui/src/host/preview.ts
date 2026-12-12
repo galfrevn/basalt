@@ -265,9 +265,10 @@ export function createPreview(session: Session = "signedIn"): Transport {
     export: async (identifiers, format) => {
       if (format !== "json") return "Preview output";
       const posts = identifiers.map((identifier) => {
-        const entry = [...feeds.values()]
-          .flatMap((feed) => [...feed.entries, ...feed.filtered.map((item) => item.entry)])
-          .find((item) => item.kind === "post" && item.post.identifier === identifier);
+        const entry = [
+          ...current.feed.entries,
+          ...current.feed.filtered.map((item) => item.entry),
+        ].find((item) => item.kind === "post" && item.post.identifier === identifier);
         if (!entry || entry.kind !== "post") throw new Error("Post unavailable");
         const post = entry.post;
         return {
