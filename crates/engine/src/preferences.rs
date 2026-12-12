@@ -21,33 +21,35 @@ impl PreferencesFile {
     }
 
     pub fn set_theme(&mut self, theme: String) -> io::Result<()> {
-        self.preferences.theme = theme;
-        write(&self.path, &self.preferences)
+        self.update(|preferences| preferences.theme = theme)
     }
 
     pub fn set_accent(&mut self, accent: String) -> io::Result<()> {
-        self.preferences.accent = accent;
-        write(&self.path, &self.preferences)
+        self.update(|preferences| preferences.accent = accent)
     }
 
     pub fn set_font(&mut self, font: String) -> io::Result<()> {
-        self.preferences.font = font;
-        write(&self.path, &self.preferences)
+        self.update(|preferences| preferences.font = font)
     }
 
     pub fn set_text_size(&mut self, text_size: String) -> io::Result<()> {
-        self.preferences.text_size = text_size;
-        write(&self.path, &self.preferences)
+        self.update(|preferences| preferences.text_size = text_size)
     }
 
     pub fn set_disabled_plugins(&mut self, disabled_plugins: Vec<String>) -> io::Result<()> {
-        self.preferences.disabled_plugins = disabled_plugins;
-        write(&self.path, &self.preferences)
+        self.update(|preferences| preferences.disabled_plugins = disabled_plugins)
     }
 
     pub fn set_layout(&mut self, layout: Layout) -> io::Result<()> {
-        self.preferences.layout = layout;
-        write(&self.path, &self.preferences)
+        self.update(|preferences| preferences.layout = layout)
+    }
+
+    fn update(&mut self, change: impl FnOnce(&mut Preferences)) -> io::Result<()> {
+        let mut next = self.preferences.clone();
+        change(&mut next);
+        write(&self.path, &next)?;
+        self.preferences = next;
+        Ok(())
     }
 }
 
@@ -74,6 +76,33 @@ mod tests {
         let folder = std::env::temp_dir().join(format!("basalt-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&folder);
         folder
+    }
+
+    #[test]
+    fn failed_writes_leave_every_preference_unchanged() {
+        let location = folder("failed-write");
+        fs::create_dir_all(location.join("preferences.json"))
+            .expect("the failing store is created");
+        let mut file = PreferencesFile::open(location);
+        let original = file.current().clone();
+        assert!(file.set_theme("light".into()).is_err());
+        assert_eq!(file.current(), &original);
+        assert!(file.set_accent("violet".into()).is_err());
+        assert_eq!(file.current(), &original);
+        assert!(file.set_font("serif".into()).is_err());
+        assert_eq!(file.current(), &original);
+        assert!(file.set_text_size("large".into()).is_err());
+        assert_eq!(file.current(), &original);
+        assert!(file.set_disabled_plugins(vec!["example".into()]).is_err());
+        assert_eq!(file.current(), &original);
+        assert!(
+            file.set_layout(Layout {
+                width: Width::Wide,
+                ..Layout::default()
+            })
+            .is_err()
+        );
+        assert_eq!(file.current(), &original);
     }
 
     #[test]
