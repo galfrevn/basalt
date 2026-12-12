@@ -23,7 +23,7 @@ The MVP is a demo that looks great in a short video. It is not v0.1.
 - A layout of our own: a navigation sidebar and a reading column, customizable by the reader. Cards with author, avatar, text with expanded links, date, photos, video, counts, repost and quote.
 - Two themes, light and dark. Integrated title bar and translucent macOS background.
 - A slop filter with fixed rules: ads, engagement bait and a word list. Every hidden post keeps its reason, and a counter shows how many were filtered.
-- Shortcuts: `j` and `k` to move, `Enter` to open the post in the browser, `t` to switch theme, `f` to show what was filtered.
+- Shortcuts: `j` and `k` to move, `Enter` to open the post, `o` to open it in the browser, `t` to switch theme, `f` to show what was filtered.
 
 **Out**
 - Windows and Linux.

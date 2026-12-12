@@ -25,6 +25,7 @@ panel shows; Basalt remembers them between launches.
 | `Enter`            | Open the selected post                 |
 | `o`                | Open the selected post in the browser  |
 | `.`                | Go to the newest posts                 |
+| `/`                | Search                                 |
 | `<` / `>`          | Previous and next tab                  |
 | `1` to `6`         | Go to Home, Search, Notifications, ... |
 | `Command [` or Esc | Go back from a profile or a post       |
