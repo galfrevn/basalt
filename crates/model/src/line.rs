@@ -5,7 +5,7 @@ use ts_rs::TS;
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Line {
-    pub above: bool,
-    pub below: bool,
+    pub has_line_above: bool,
+    pub has_line_below: bool,
     pub is_focal: bool,
 }

@@ -10,7 +10,7 @@ Feeds need to carry several kinds of items, thread connections, and surface head
 
 ## Decision
 
-Use tagged entries with shared identifiers, optional post lines, and a separately cached header for each surface.
+Use tagged entries with shared identifiers, optional post lines, and a separately cached header for each surface. A line has three booleans: `has_line_above`, `has_line_below`, and `is_focal`.
 
 ## Consequences
 
