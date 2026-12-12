@@ -47,7 +47,13 @@ export function hasText(fragments: Fragment[]): boolean {
   return fragments.some((fragment) => fragment.kind !== "text" || fragment.text.trim() !== "");
 }
 
-export function Fragments({ fragments }: { fragments: Fragment[] }) {
+export function Fragments({
+  fragments,
+  isLinkExpanded = false,
+}: {
+  fragments: Fragment[];
+  isLinkExpanded?: boolean;
+}) {
   const host = useHost();
   return fragments.map((fragment, position) =>
     fragment.kind === "text" ? (
@@ -94,7 +100,7 @@ export function Fragments({ fragments }: { fragments: Fragment[] }) {
           else void host.links.open(fragment.target);
         }}
       >
-        {label(fragment)}
+        {isLinkExpanded && fragment.kind === "link" ? fragment.target : label(fragment)}
       </a>
     ),
   );

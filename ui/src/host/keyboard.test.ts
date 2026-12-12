@@ -3,8 +3,9 @@ import { definePlugin } from "@basalt/sdk";
 import { destinations } from "../../../plugins/destinations";
 import { navigation } from "../../../plugins/navigation";
 import { tabs } from "../../../plugins/tabs";
+import { plugins } from "@basalt/plugins";
 
-import { createTransport } from "./double";
+import { createTransport, snapshot } from "./double";
 import { createHost } from "./host";
 import { installKeyboard } from "./keyboard";
 
@@ -55,6 +56,57 @@ function recording() {
 }
 
 describe("keyboard", () => {
+  test("the article copy shortcut uses the thread export instead of the selected post", async () => {
+    const connection = createTransport();
+    connection.exportThread = async () => "thread markdown";
+    const host = createHost(connection);
+    host.activate(plugins);
+    await host.start();
+    host.navigation.open({ kind: "post", identifier: "first" });
+    const thread = snapshot.feed.entries.flatMap((entry) =>
+      entry.kind === "post" ? [entry.post] : [],
+    );
+    connection.emit({ ...snapshot, surface: { kind: "post", identifier: "first" }, thread });
+    expect(host.commands.bound("mod+shift+c")?.identifier).toBe("share.json");
+    host.reader.toggle();
+    expect(host.commands.bound("mod+shift+c")?.identifier).toBe("reader.copy");
+    expect(
+      host.commands.list().find((command) => command.identifier === "reader.copy")?.keys,
+    ).toEqual(["mod+shift+c"]);
+    expect(
+      host.commands.list().find((command) => command.identifier === "share.json")?.keys,
+    ).toEqual([]);
+    let copied = "";
+    host.share.copy = async (text) => {
+      copied = await text;
+    };
+    const target = new EventTarget();
+    const keyboard = installKeyboard(host, target);
+    expect(press(target, { key: "C", metaKey: true, shiftKey: true }).defaultPrevented).toBe(true);
+    await Promise.resolve();
+    expect(copied).toBe("thread markdown");
+    host.reader.close();
+    expect(host.commands.bound("mod+shift+c")?.identifier).toBe("share.json");
+    keyboard.dispose();
+  });
+  test("escape returns from the article without leaving its post", async () => {
+    const connection = createTransport();
+    const host = createHost(connection);
+    await host.start();
+    host.navigation.open({ kind: "post", identifier: "first" });
+    const thread = snapshot.feed.entries.flatMap((entry) =>
+      entry.kind === "post" ? [entry.post] : [],
+    );
+    connection.emit({ ...snapshot, surface: { kind: "post", identifier: "first" }, thread });
+    host.reader.toggle();
+    const target = new EventTarget();
+    const keyboard = installKeyboard(host, target);
+    expect(host.reader.isOpen).toBe(true);
+    expect(press(target, { key: "Escape" }).defaultPrevented).toBe(true);
+    expect(host.reader.isOpen).toBe(false);
+    expect(host.navigation.current.stack).toHaveLength(1);
+    keyboard.dispose();
+  });
   test("repeated keydowns neither run shortcuts nor complete a sequence", () => {
     const { host, runs, target, keyboard } = recording();
     host.activate([navigation]);

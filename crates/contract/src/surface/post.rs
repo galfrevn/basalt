@@ -45,6 +45,7 @@ pub(crate) fn single(request: &Request, body: &str) -> Result<Option<Capture>, C
     };
     let entry = Entry::Post(PostEntry {
         identifier: EntryIdentifier(format!("{ENTRY_PREFIX}{}", post.identifier.0)),
+        reply_to: None,
         line: (post.identifier.0 == identifier).then(focal_line),
         post,
         reposted_by: None,

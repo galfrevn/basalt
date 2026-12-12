@@ -156,6 +156,7 @@ impl Cache {
 
     pub fn insert_reply(&mut self, parent: &PostIdentifier, reply: &Post) {
         let entry = Entry::Post(PostEntry {
+            reply_to: Some(parent.clone()),
             identifier: EntryIdentifier(format!("reply-{}", reply.identifier.0)),
             post: reply.clone(),
             reposted_by: None,

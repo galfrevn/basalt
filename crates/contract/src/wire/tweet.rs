@@ -99,6 +99,8 @@ pub(crate) struct WireViews {
 pub(crate) struct WireLegacy {
     #[serde(default)]
     pub retweeted_status_results: Option<TweetResults>,
+    #[serde(rename = "in_reply_to_status_id_str", default)]
+    pub reply_to: Option<String>,
     #[serde(flatten)]
     pub perspective: WirePerspective,
 }
@@ -130,4 +132,16 @@ pub(crate) struct WireNote {
     pub text: String,
     #[serde(default)]
     pub entity_set: Option<WireEntitySet>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::WireLegacy;
+
+    #[test]
+    fn a_reply_preserves_the_identifier_of_its_parent() {
+        let legacy: WireLegacy =
+            serde_json::from_str(r#"{"in_reply_to_status_id_str":"123"}"#).expect("reply data");
+        assert_eq!(legacy.reply_to.as_deref(), Some("123"));
+    }
 }

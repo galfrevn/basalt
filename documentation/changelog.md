@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- article reading preserves conversation selection, follows the longest author thread, and uses the chosen column width
+- copy an article thread from the command palette or shortcut sheet, without acting on hidden conversation posts
+- read connected author threads as articles, with a keyboard shortcut and an optional reader plugin
+- copy an article's author thread as markdown from the reader
+- the browser preview includes a five-post author thread
 - the app starts with less code: dialogs load the first time they open, and switching screens
   no longer redraws the hidden home timelines
 - the local bridge follows its plugin switch, including when plugins are disabled

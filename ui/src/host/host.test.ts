@@ -16,6 +16,96 @@ function command(identifier: string, keys: readonly string[] = []) {
 }
 
 describe("host", () => {
+  test("another plugin cannot open the reader while it is disabled", async () => {
+    const connection = createTransport();
+    const host = createHost(connection);
+    let toggle: (() => void) | undefined;
+    host.activate([
+      ...plugins,
+      definePlugin({
+        identifier: "other",
+        title: "Other",
+        setup(context) {
+          toggle = context.reader.toggle;
+        },
+      }),
+    ]);
+    await host.start();
+    const posts = snapshot.feed.entries.flatMap((entry) =>
+      entry.kind === "post" ? [entry.post] : [],
+    );
+    const surface = { kind: "post" as const, identifier: "first" };
+    host.navigation.open(surface);
+    connection.emit({ ...snapshot, surface, thread: posts });
+    await host.plugins.setEnabled("reader", false);
+    expect(toggle).toBeDefined();
+    toggle?.();
+    expect(host.reader.isOpen).toBe(false);
+  });
+  test("article selection requests preserve the conversation selection after closing", async () => {
+    const connection = createTransport();
+    const host = createHost(connection);
+    await host.start();
+    const posts = snapshot.feed.entries.flatMap((entry) =>
+      entry.kind === "post" ? [entry.post] : [],
+    );
+    const surface = { kind: "post" as const, identifier: "first" };
+    host.navigation.open(surface);
+    connection.emit({ ...snapshot, surface, thread: posts });
+    host.selection.set("first");
+    host.reader.toggle();
+    host.selection.set("second");
+    host.reader.close();
+    expect(host.selection.current).toBe("first");
+  });
+  test("post commands cannot use the hidden conversation selection in an article", async () => {
+    const connection = createTransport();
+    const host = createHost(connection);
+    host.activate(plugins);
+    await host.start();
+    const posts = snapshot.feed.entries.flatMap((entry) =>
+      entry.kind === "post" ? [entry.post] : [],
+    );
+    host.navigation.open({ kind: "post", identifier: "first" });
+    connection.emit({ ...snapshot, surface: { kind: "post", identifier: "first" }, thread: posts });
+    host.selection.set("first");
+    host.reader.toggle();
+    expect(host.selection.current).toBeNull();
+    await host.commands.run("post.like");
+    await host.commands.run("post.reply");
+    await host.commands.run("post.repost");
+    await host.commands.run("post.bookmark");
+    await host.commands.run("quiet.hide");
+    await host.commands.run("quiet.mute");
+    expect(connection.acted).toEqual([]);
+    expect(connection.hidden).toEqual([]);
+    expect(connection.muted).toEqual([]);
+    expect(host.actions.composing).toBeNull();
+  });
+  test("the reader command opens only an available thread and can be disabled", async () => {
+    const connection = createTransport();
+    const host = createHost(connection);
+    host.activate(plugins);
+    await host.start();
+    expect(host.commands.bound("shift+u")?.identifier).toBe("reader.toggle");
+    await host.commands.run("reader.toggle");
+    expect(host.reader.isOpen).toBe(false);
+    const posts = snapshot.feed.entries.flatMap((entry) =>
+      entry.kind === "post" ? [entry.post] : [],
+    );
+    host.navigation.open({ kind: "post", identifier: "first" });
+    connection.emit({ ...snapshot, surface: { kind: "post", identifier: "first" }, thread: posts });
+    await host.commands.run("reader.toggle");
+    expect(host.reader.isOpen).toBe(true);
+    connection.emit({ ...snapshot, surface: { kind: "post", identifier: "first" }, thread: null });
+    expect(host.reader.isOpen).toBe(false);
+    connection.emit({ ...snapshot, surface: { kind: "post", identifier: "first" }, thread: posts });
+    await host.commands.run("reader.toggle");
+    host.navigation.back();
+    expect(host.reader.isOpen).toBe(false);
+    await host.plugins.setEnabled("reader", false);
+    expect(host.commands.bound("shift+u")).toBeUndefined();
+  });
   test("only the bridge plugin receives listener control", async () => {
     const host = createHost(createTransport());
     let hasBridge = true;

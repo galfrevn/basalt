@@ -7,6 +7,7 @@ export const snapshot: Snapshot = {
   surface: { kind: "home", tab: "forYou" },
   header: null,
   viewer: null,
+  thread: null,
   preferences: {
     theme: "light",
     accent: "blue",
@@ -94,6 +95,7 @@ export function createTransport(): TransportDouble {
     },
     browse: async () => {},
     export: async () => "",
+    exportThread: async () => "",
     openLink: async () => {},
     setTheme: async () => {},
     setAccent: async () => {},

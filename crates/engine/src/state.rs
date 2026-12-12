@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::iter;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
@@ -298,11 +298,86 @@ impl State {
                 entries,
                 filtered,
             },
+            thread: self.thread(),
             preferences: self.preferences.current().clone(),
             trends: self.trends.clone(),
             pending: self.ledger.identifiers(),
             notice: self.ledger.notice().cloned(),
         }
+    }
+
+    fn thread(&self) -> Option<Vec<basalt_model::Post>> {
+        let Surface::Post { identifier } = self.surface() else {
+            return None;
+        };
+        let entries = self.feeds.current().store.entries();
+        let focal = entries.iter().find_map(|entry| match entry {
+            Entry::Post(post)
+                if &post.post.identifier == identifier && self.rules.apply(entry).is_none() =>
+            {
+                Some(post)
+            }
+            _ => None,
+        })?;
+        let author = &focal.post.author.identifier;
+        let mut posts = HashMap::new();
+        let mut replies: HashMap<_, Vec<_>> = HashMap::new();
+        for entry in entries {
+            if let Entry::Post(post) = entry
+                && self.rules.apply(entry).is_none()
+            {
+                posts.entry(&post.post.identifier).or_insert(post);
+                if &post.post.author.identifier == author
+                    && let Some(parent) = &post.reply_to
+                {
+                    replies.entry(parent).or_default().push(post);
+                }
+            }
+        }
+        let mut seen = HashSet::from([focal.post.identifier.clone()]);
+        let mut ancestors = Vec::new();
+        let mut current = focal;
+        while let Some(parent) = &current.reply_to {
+            let Some(next) = posts.get(parent).copied() else {
+                break;
+            };
+            if &next.post.author.identifier != author || !seen.insert(next.post.identifier.clone())
+            {
+                break;
+            }
+            ancestors.push(next.post.clone());
+            current = next;
+        }
+        ancestors.reverse();
+        ancestors.push(focal.post.clone());
+        fn continuation<'a>(
+            parent: &PostIdentifier,
+            replies: &HashMap<&PostIdentifier, Vec<&'a basalt_model::PostEntry>>,
+            seen: &mut HashSet<PostIdentifier>,
+        ) -> Vec<&'a basalt_model::PostEntry> {
+            let mut best: Vec<&basalt_model::PostEntry> = Vec::new();
+            for reply in replies.get(parent).into_iter().flatten() {
+                if !seen.insert(reply.post.identifier.clone()) {
+                    continue;
+                }
+                let mut chain = vec![*reply];
+                chain.extend(continuation(&reply.post.identifier, replies, seen));
+                seen.remove(&reply.post.identifier);
+                if chain.len() > best.len()
+                    || (chain.len() == best.len()
+                        && chain[0].post.created_at < best[0].post.created_at)
+                {
+                    best = chain;
+                }
+            }
+            best
+        }
+        ancestors.extend(
+            continuation(&focal.post.identifier, &replies, &mut seen)
+                .into_iter()
+                .map(|post| post.post.clone()),
+        );
+        (ancestors.len() >= 2).then_some(ancestors)
     }
 
     pub fn permalink(&self, post: &PostIdentifier) -> Option<String> {
@@ -337,6 +412,15 @@ impl State {
             })
             .collect();
         Ok(crate::export::render(&posts?, format)?)
+    }
+
+    pub fn export_thread(&self) -> Result<String, crate::EngineError> {
+        let posts = self.thread().ok_or(crate::EngineError::PostUnavailable)?;
+        let posts = posts.iter().collect::<Vec<_>>();
+        Ok(crate::export::render(
+            &posts,
+            crate::ExportFormat::Markdown,
+        )?)
     }
 
     pub fn cached_feed(&self, surface: &Surface) -> Option<Vec<basalt_model::Post>> {
@@ -377,6 +461,7 @@ impl State {
             Entry::Notification(entry) => {
                 let post = entry.notification.post.as_ref()?;
                 let candidate = Entry::Post(basalt_model::PostEntry {
+                    reply_to: None,
                     identifier: entry.identifier.clone(),
                     post: post.clone(),
                     reposted_by: None,
@@ -398,6 +483,7 @@ impl State {
             .flat_map(|(entry, post)| {
                 let quote = post.quote.as_deref().filter(|quote| {
                     let candidate = Entry::Post(basalt_model::PostEntry {
+                        reply_to: None,
                         identifier: entry.identifier().clone(),
                         post: (*quote).clone(),
                         reposted_by: None,
@@ -489,6 +575,7 @@ mod tests {
 
     fn entry(identifier: &str) -> Entry {
         Entry::Post(PostEntry {
+            reply_to: None,
             identifier: EntryIdentifier(identifier.to_string()),
             post: Post {
                 identifier: PostIdentifier(identifier.to_string()),
@@ -627,6 +714,141 @@ mod tests {
         );
         assert_eq!(state.surface(), &Surface::default());
         assert!(state.cached_feed(&Surface::Bookmarks).is_none());
+    }
+
+    #[test]
+    fn exporting_the_author_thread_excludes_other_replies_and_keeps_reading_order() {
+        let mut state = state();
+        let surface = Surface::Post {
+            identifier: PostIdentifier("focal".into()),
+        };
+        let mut capture = captured(surface.clone(), &["focal", "other", "reply"], None);
+        for (position, body) in [
+            (0, "first passage"),
+            (1, "other passage"),
+            (2, "second passage"),
+        ] {
+            if let Entry::Post(post) = &mut capture.page.entries[position] {
+                post.post.text = vec![Fragment::Text { text: body.into() }];
+                if position > 0 {
+                    post.reply_to = Some(PostIdentifier("focal".into()));
+                }
+                if position == 1 {
+                    post.post.author.identifier = AuthorIdentifier("other".into());
+                }
+            }
+        }
+        state.receive(&capture);
+        assert!(state.export_thread().is_err());
+        state.open(surface);
+        let output = state.export_thread().unwrap();
+        assert!(output.find("first passage").unwrap() < output.find("second passage").unwrap());
+        assert!(!output.contains("other passage"));
+    }
+
+    #[test]
+    fn the_open_post_exposes_only_its_connected_self_replies_in_reading_order() {
+        let mut state = state();
+        let surface = Surface::Post {
+            identifier: PostIdentifier("focal".into()),
+        };
+        let mut capture = captured(
+            surface.clone(),
+            &["ancestor", "focal", "other", "reply"],
+            None,
+        );
+        for (position, parent) in [(1, "ancestor"), (2, "focal"), (3, "focal")] {
+            if let Entry::Post(post) = &mut capture.page.entries[position] {
+                post.reply_to = Some(PostIdentifier(parent.into()));
+                if position == 2 {
+                    post.post.author.identifier = AuthorIdentifier("other".into());
+                }
+            }
+        }
+        state.receive(&capture);
+        assert!(state.snapshot().thread.is_none());
+        state.open(surface);
+        let thread = state.snapshot().thread.expect("thread available");
+        assert_eq!(
+            thread
+                .iter()
+                .map(|post| post.identifier.0.as_str())
+                .collect::<Vec<_>>(),
+            ["ancestor", "focal", "reply"]
+        );
+    }
+
+    #[test]
+    fn a_thread_prefers_the_longest_self_reply_chain_then_the_earliest_reply() {
+        let mut state = state();
+        let surface = Surface::Post {
+            identifier: PostIdentifier("focal".into()),
+        };
+        let mut capture = captured(
+            surface.clone(),
+            &["focal", "new", "late", "early", "late-end", "early-end"],
+            None,
+        );
+        for (position, parent, date) in [
+            (1, "focal", "2026-03-01"),
+            (2, "focal", "2026-02-01"),
+            (3, "focal", "2026-01-01"),
+            (4, "late", "2026-02-02"),
+            (5, "early", "2026-01-02"),
+        ] {
+            if let Entry::Post(post) = &mut capture.page.entries[position] {
+                post.reply_to = Some(PostIdentifier(parent.into()));
+                post.post.created_at = date.into();
+            }
+        }
+        state.receive(&capture);
+        state.open(surface);
+        let thread = state.snapshot().thread.unwrap();
+        assert_eq!(
+            thread
+                .iter()
+                .map(|post| post.identifier.0.as_str())
+                .collect::<Vec<_>>(),
+            ["focal", "early", "early-end"]
+        );
+    }
+
+    #[test]
+    fn a_thread_stops_at_a_filtered_post_and_never_bridges_the_gap() {
+        let mut state = state();
+        let surface = Surface::Post {
+            identifier: PostIdentifier("focal".into()),
+        };
+        let mut capture = captured(surface.clone(), &["focal", "hidden", "later"], None);
+        if let Entry::Post(post) = &mut capture.page.entries[1] {
+            post.reply_to = Some(PostIdentifier("focal".into()));
+            post.is_promoted = true;
+        }
+        if let Entry::Post(post) = &mut capture.page.entries[2] {
+            post.reply_to = Some(PostIdentifier("hidden".into()));
+        }
+        state.receive(&capture);
+        state.open(surface);
+        assert!(state.snapshot().thread.is_none());
+    }
+
+    #[test]
+    fn a_thread_does_not_include_a_same_author_beyond_another_author() {
+        let mut state = state();
+        let surface = Surface::Post {
+            identifier: PostIdentifier("focal".into()),
+        };
+        let mut capture = captured(surface.clone(), &["focal", "other", "later"], None);
+        if let Entry::Post(post) = &mut capture.page.entries[1] {
+            post.reply_to = Some(PostIdentifier("focal".into()));
+            post.post.author.identifier = AuthorIdentifier("other".into());
+        }
+        if let Entry::Post(post) = &mut capture.page.entries[2] {
+            post.reply_to = Some(PostIdentifier("other".into()));
+        }
+        state.receive(&capture);
+        state.open(surface);
+        assert!(state.snapshot().thread.is_none());
     }
 
     #[test]

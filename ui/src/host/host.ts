@@ -81,6 +81,12 @@ export interface ApplicationHost {
   readonly layout: Context["layout"];
   readonly filter: Pick<Context["filter"], "setHidden" | "setMuted">;
   readonly share: Context["share"];
+  readonly reader: Context["reader"] & {
+    readonly isOpen: boolean;
+    close(): void;
+    copy(): Promise<void>;
+    subscribe(listener: Listener<boolean>): Disposable;
+  };
   readonly bridge: NonNullable<Context["bridge"]> & { settled(): Promise<void> };
   readonly copied: Store<boolean>;
   readonly appearance: {
@@ -106,6 +112,7 @@ const initial: Snapshot = {
   header: null,
   viewer: null,
   feed: { status: "loading", entries: [], filtered: [] },
+  thread: null,
   trends: [],
   pending: [],
   notice: null,
@@ -145,6 +152,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
   const reading = new Set<Listener<"up" | "down" | "bottom">>();
   const panel = createStore<Panel | null>(null);
   const palette = createStore(false);
+  const reader = createStore(false);
   const failure = createStore<string | null>(null);
   const pendingKeys = createStore<string | null>(null);
   const media = createStore<{ items: Media[]; position: number; revision: number } | null>(null);
@@ -185,6 +193,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       else disabledPlugins.add(identifier);
     }
     next = { ...next, preferences: { ...next.preferences, disabledPlugins: [...disabledPlugins] } };
+    if (!next.thread || disabledPlugins.has("reader")) reader.set(false);
     if (typeof document !== "undefined") {
       document.documentElement.dataset.accent = next.preferences.accent;
       document.documentElement.dataset.font = next.preferences.font;
@@ -243,6 +252,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
     void attempt(() => transport.open(surface), "That page could not be opened.");
   };
   navigation.route.subscribe(openShown);
+  navigation.route.subscribe(() => reader.set(false));
   snapshot.subscribe(() => navigation.viewerArrived());
 
   const start = (plugin: Plugin): Disposable | undefined => {
@@ -283,6 +293,25 @@ export function createHost(transport: Transport, report: Report = () => {}): App
     failure,
     pendingKeys,
     copied,
+    reader: {
+      get isOpen() {
+        return reader.value;
+      },
+      subscribe: reader.subscribe,
+      close: () => reader.set(false),
+      copy: () =>
+        reader.value
+          ? attempt(
+              () => host.share.copy(transport.exportThread()),
+              "The article could not be copied.",
+            )
+          : Promise.resolve(),
+      toggle: () => {
+        const surface = shownSurface(navigation.route.value);
+        if (snapshot.value.thread && isSameSurface(surface, snapshot.value.surface))
+          reader.set(!reader.value);
+      },
+    },
     bridge: {
       start() {
         bridgeTransition = bridgeTransition
@@ -328,8 +357,20 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       get recent() {
         return recentCommands;
       },
-      list: commands.list,
-      bound: commands.bound,
+      list: () => {
+        const listed = commands.list();
+        if (!reader.value || !commands.find("reader.copy")) return listed;
+        return listed.map((command) => {
+          if (command.identifier === "reader.copy") return { ...command, keys: ["mod+shift+c"] };
+          if (command.identifier === "share.json")
+            return { ...command, keys: command.keys.filter((key) => key !== "mod+shift+c") };
+          return command;
+        });
+      },
+      bound: (chord) =>
+        reader.value && chord === "mod+shift+c"
+          ? (commands.find("reader.copy") ?? commands.bound(chord))
+          : commands.bound(chord),
       hasPrefix: commands.hasPrefix,
       async run(identifier) {
         const command = commands.find(identifier);
@@ -423,12 +464,15 @@ export function createHost(transport: Transport, report: Report = () => {}): App
     },
     selection: {
       get current() {
-        return selected();
+        return reader.value ? null : selected();
       },
-      set: chooseSelection,
+      set: (value) => {
+        if (!reader.value) chooseSelection(value);
+      },
       subscribe: (listener) => selections.subscribe(() => listener(selected())),
       forSurface: (surface) => selections.value.get(surfaceKey(surface)) ?? null,
       move(offset) {
+        if (reader.value) return;
         const entries = snapshot.value.feed.entries;
         if (entries.length === 0) return;
         const current = entries.findIndex((entry) => entry.identifier === selected());
@@ -523,6 +567,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
           if (activation) record.activation = activation;
         }
         if (!isEnabled) {
+          if (identifier === "reader") reader.set(false);
           const currentTheme = themes.find(preferences.theme);
           record.activation?.dispose();
           delete record.activation;

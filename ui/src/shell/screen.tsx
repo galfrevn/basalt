@@ -6,7 +6,7 @@ import { ScrollerContext } from "@/components/feed/scroller";
 import { useHost, useRouteValue } from "@/host/context";
 import { iconSize, stroke } from "@/styles/icons";
 
-function Back() {
+function Back({ onBack }: { onBack?: () => void }) {
   const host = useHost();
   return (
     <Tooltip content="Back" side="bottom">
@@ -14,7 +14,7 @@ function Back() {
         className="-ml-space-2 grid size-control shrink-0 cursor-pointer place-items-center rounded-pill text-foreground transition-colors ease-standard hover:bg-control-hover motion-reduce:transition-none"
         type="button"
         aria-label="Back"
-        onClick={host.navigation.back}
+        onClick={onBack ?? host.navigation.back}
       >
         <ArrowLeft size={iconSize.regular} strokeWidth={stroke.strong} aria-hidden="true" />
       </button>
@@ -27,6 +27,8 @@ export function Screen({
   label,
   tabs,
   notice,
+  actions,
+  onBack,
   onScroll,
   children,
 }: {
@@ -34,6 +36,8 @@ export function Screen({
   label: string;
   tabs?: ReactNode;
   notice?: ReactNode;
+  actions?: ReactNode;
+  onBack?: () => void;
   onScroll?: (event: UIEvent<HTMLDivElement>) => void;
   children: ReactNode;
 }) {
@@ -57,10 +61,11 @@ export function Screen({
             className="flex h-column-header items-center gap-space-4 px-space-4"
             data-tauri-drag-region
           >
-            {hasBack && <Back />}
+            {(hasBack || onBack) && <Back {...(onBack ? { onBack } : {})} />}
             <h1 className="pointer-events-none min-w-0 truncate text-xl font-bold text-foreground">
               {title}
             </h1>
+            {actions && <div className="ml-auto">{actions}</div>}
           </div>
           {tabs}
           <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex translate-y-1/2 justify-center px-space-4">

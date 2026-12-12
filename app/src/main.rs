@@ -76,6 +76,7 @@ fn main() {
             commands::act,
             commands::browse,
             commands::export,
+            commands::export_thread,
             commands::set_theme,
             commands::set_accent,
             commands::set_font,
