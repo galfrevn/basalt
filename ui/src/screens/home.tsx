@@ -1,10 +1,15 @@
 import type { Surface } from "@basalt/sdk";
 import { House } from "lucide-react";
+import { memo } from "react";
 import { Timeline } from "@/timeline/timeline";
 import { Empty } from "./empty";
 import { SurfaceTabs } from "./tabs";
 
-export function HomeScreen({ surface }: { surface: Extract<Surface, { kind: "home" }> }) {
+export const HomeScreen = memo(function HomeScreen({
+  surface,
+}: {
+  surface: Extract<Surface, { kind: "home" }>;
+}) {
   return (
     <Timeline
       surface={surface}
@@ -20,4 +25,4 @@ export function HomeScreen({ surface }: { surface: Extract<Surface, { kind: "hom
       notice
     />
   );
-}
+});

@@ -182,7 +182,25 @@ export function createPreview(
   const replay = (entries: readonly Entry[]): Entry[] =>
     history.reduce((changed, touch) => changedPosts(changed, touch), [...entries]);
   const update = (next: Snapshot) => {
-    current = { ...next, leftOff: marker(next.surface, next.feed) };
+    const identifiers = ["just-now", "article-2", "article-3", "article-4", "article-5"];
+    const thread =
+      next.surface.kind === "post" && next.surface.identifier === "just-now"
+        ? identifiers.flatMap((identifier) => {
+            const entry = next.feed.entries.find(
+              (candidate) => candidate.kind === "post" && candidate.post.identifier === identifier,
+            );
+            return entry?.kind === "post" ? [entry.post] : [];
+          })
+        : [];
+    current = {
+      ...next,
+      leftOff: marker(next.surface, next.feed),
+      thread:
+        thread.length === identifiers.length &&
+        thread.every((post, position) => post.identifier === identifiers[position])
+          ? thread
+          : null,
+    };
     feeds.set(surfaceKey(current.surface), current.feed);
     listeners.forEach((listener) => listener(current));
   };
@@ -316,6 +334,7 @@ export function createPreview(
         window.open(entry.post.permalink, "_blank", "noopener,noreferrer");
     },
     export: async () => "Preview output",
+    exportThread: async () => "Preview output",
     openLink: async (address) => {
       window.open(address, "_blank", "noopener,noreferrer");
     },

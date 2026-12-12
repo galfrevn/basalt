@@ -5,7 +5,7 @@ import { Spinner } from "@/components/spinner";
 import {
   useHost,
   useSelection,
-  useRoute,
+  useRouteValue,
   useSnapshotValue,
   useSurfaceFeed,
   useUnseen,
@@ -72,7 +72,7 @@ export const Timeline = memo(function Timeline({
 }) {
   const host = useHost();
   const feed = useSurfaceFeed(surface) ?? loading;
-  const isActive = isActiveSurface(useRoute(), surface);
+  const isActive = useRouteValue((route) => isActiveSurface(route, surface));
   const selection = useSelection(surface);
   const unseen = useUnseen();
   const restore = useSnapshotValue((snapshot) =>

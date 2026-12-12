@@ -121,6 +121,7 @@ mod tests {
 
     fn entry(text: &str, is_promoted: bool) -> Entry {
         Entry::Post(PostEntry {
+            reply_to: None,
             identifier: EntryIdentifier(String::from("entry")),
             post: Post {
                 identifier: PostIdentifier(String::from("post")),

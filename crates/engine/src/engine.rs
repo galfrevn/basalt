@@ -189,6 +189,10 @@ impl<S: Site, R: Runtime> Engine<S, R> {
         self.shared.state().export(identifiers, format)
     }
 
+    pub fn export_thread(&self) -> Result<String, EngineError> {
+        self.shared.state().export_thread()
+    }
+
     pub fn cached_feed(
         &self,
         surface: &Surface,

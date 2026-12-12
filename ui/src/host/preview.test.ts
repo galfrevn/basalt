@@ -67,6 +67,40 @@ test("preview hiding and muting can be undone", async () => {
   ).toBe(true);
 });
 import { sampleEntries, sampleMoreReplies } from "../preview/snapshot";
+test("preview keeps the sample thread when a reply is inserted among its posts", async () => {
+  const preview = createPreview();
+  await preview.open({ kind: "post", identifier: "just-now" });
+  await preview.act({ kind: "reply", identifier: "just-now", text: "A new reply" });
+  expect((await preview.snapshot()).thread?.map((post) => post.identifier)).toEqual([
+    "just-now",
+    "article-2",
+    "article-3",
+    "article-4",
+    "article-5",
+  ]);
+});
+test("preview exposes a five post author thread only on its conversation", async () => {
+  const preview = createPreview();
+  await preview.open({ kind: "post", identifier: "just-now" });
+  const snapshot = await preview.snapshot();
+  expect(snapshot.thread?.map((post) => post.identifier)).toEqual([
+    "just-now",
+    "article-2",
+    "article-3",
+    "article-4",
+    "article-5",
+  ]);
+  expect(new Set(snapshot.thread?.map((post) => post.author.identifier)).size).toBe(1);
+  await preview.loadMore();
+  expect((await preview.snapshot()).thread).toHaveLength(5);
+  await preview.open({ kind: "home", tab: "forYou" });
+  expect((await preview.snapshot()).thread).toBeNull();
+  await preview.open({ kind: "post", identifier: "just-now" });
+  expect((await preview.snapshot()).thread).toHaveLength(5);
+  await preview.setHidden("article-3", true);
+  expect((await preview.snapshot()).thread).toBeNull();
+});
+
 test("preview exports a clearly marked sample instead of rendering posts", async () => {
   const preview = createPreview();
   const entry = (await preview.snapshot()).feed.entries.find((item) => item.kind === "post");

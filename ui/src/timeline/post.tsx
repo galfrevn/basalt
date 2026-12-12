@@ -12,6 +12,46 @@ import { PostText } from "./text";
 import { ThreadAvatar } from "./thread";
 import { relativeTime } from "./time";
 
+const PostBody = memo(function PostBody({ entry }: { entry: PostEntry }) {
+  const { post, repostedBy, isPinned } = entry;
+  const hasContextAbove = isPinned || repostedBy !== null;
+  return (
+    <>
+      {isPinned && (
+        <div className="mb-space-1 flex items-center gap-space-2 pt-post-top text-sm font-bold text-secondary">
+          <div className="flex w-avatar shrink-0 justify-end">
+            <Pin className="size-repost-icon" strokeWidth={stroke.strong} aria-hidden="true" />
+          </div>
+          <span>Pinned</span>
+        </div>
+      )}
+      {repostedBy && (
+        <div className="mb-space-1 flex items-center gap-space-2 pt-post-top text-sm font-bold text-secondary">
+          <div className="flex w-avatar shrink-0 justify-end">
+            <Repeat2 className="size-repost-icon" strokeWidth={stroke.strong} aria-hidden="true" />
+          </div>
+          <span className="flex min-w-0 gap-space-1">
+            <span className="min-w-0 truncate">{repostedBy.name}</span>
+            <span className="shrink-0">reposted</span>
+          </span>
+        </div>
+      )}
+      <div className="flex items-stretch gap-space-2">
+        <ThreadAvatar author={post.author} line={entry.line} hasSpaceAbove={!hasContextAbove} />
+        <div
+          className={classes("min-w-0 flex-1 pb-post-bottom", !hasContextAbove && "pt-post-top")}
+        >
+          <Byline author={post.author} createdAt={post.createdAt} />
+          <PostText identifier={post.identifier} fragments={post.text} />
+          <PostMedia media={post.media} />
+          {post.quote && <Quote post={post.quote} />}
+          <PostActions post={post} />
+        </div>
+      </div>
+    </>
+  );
+});
+
 export const Post = memo(function Post({
   entry,
   position,
@@ -28,7 +68,6 @@ export const Post = memo(function Post({
     (snapshot) => snapshot.surface.kind === "home" && snapshot.leftOff === entry.identifier,
   );
   const { post, repostedBy, isPinned } = entry;
-  const hasContextAbove = isPinned || repostedBy !== null;
   return (
     <article
       className={classes(
@@ -72,37 +111,7 @@ export const Post = memo(function Post({
           <span className="h-divider flex-1 bg-accent" />
         </div>
       )}
-      {isPinned && (
-        <div className="mb-space-1 flex items-center gap-space-2 pt-post-top text-sm font-bold text-secondary">
-          <div className="flex w-avatar shrink-0 justify-end">
-            <Pin className="size-repost-icon" strokeWidth={stroke.strong} aria-hidden="true" />
-          </div>
-          <span>Pinned</span>
-        </div>
-      )}
-      {repostedBy && (
-        <div className="mb-space-1 flex items-center gap-space-2 pt-post-top text-sm font-bold text-secondary">
-          <div className="flex w-avatar shrink-0 justify-end">
-            <Repeat2 className="size-repost-icon" strokeWidth={stroke.strong} aria-hidden="true" />
-          </div>
-          <span className="flex min-w-0 gap-space-1">
-            <span className="min-w-0 truncate">{repostedBy.name}</span>
-            <span className="shrink-0">reposted</span>
-          </span>
-        </div>
-      )}
-      <div className="flex items-stretch gap-space-2">
-        <ThreadAvatar author={post.author} line={entry.line} hasSpaceAbove={!hasContextAbove} />
-        <div
-          className={classes("min-w-0 flex-1 pb-post-bottom", !hasContextAbove && "pt-post-top")}
-        >
-          <Byline author={post.author} createdAt={post.createdAt} />
-          <PostText identifier={post.identifier} fragments={post.text} />
-          <PostMedia media={post.media} />
-          {post.quote && <Quote post={post.quote} />}
-          <PostActions post={post} />
-        </div>
-      </div>
+      <PostBody entry={entry} />
     </article>
   );
 });

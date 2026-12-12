@@ -64,6 +64,11 @@ pub fn export(
 }
 
 #[tauri::command]
+pub fn export_thread(engine: State<'_, Arc<Core>>) -> Result<String, String> {
+    engine.export_thread().map_err(describe)
+}
+
+#[tauri::command]
 pub fn set_theme(theme: String, engine: State<'_, Arc<Core>>) -> Outcome {
     engine.set_theme(theme).map_err(describe)
 }

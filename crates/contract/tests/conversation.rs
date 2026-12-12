@@ -55,6 +55,23 @@ fn the_ancestors_come_in_order_above_the_focal_post() {
 }
 
 #[test]
+fn a_conversation_entry_keeps_its_reply_parent() {
+    let body = fixture("detail").replacen(
+        "\"legacy\": {",
+        "\"legacy\": {\"in_reply_to_status_id_str\": \"123\",",
+        1,
+    );
+    let conversation = read_conversation(&body).expect("the conversation parses");
+    assert_eq!(
+        post_entry(&conversation.ancestors[0])
+            .reply_to
+            .as_ref()
+            .map(|identifier| identifier.0.as_str()),
+        Some("123")
+    );
+}
+
+#[test]
 fn every_reply_thread_keeps_its_posts_in_chain_order() {
     let conversation = read("detail");
     let threads: Vec<(&str, Vec<&str>)> = conversation

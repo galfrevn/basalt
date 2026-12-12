@@ -20,6 +20,11 @@ off; it is on by default. A “You left off here” divider marks the newest pos
 newer posts appear above it. This marker is remembered separately for each tab, even when position
 restoration is off.
 
+When an open post has a connected thread by its author, choose Read as article or press
+`Shift U` to read it in a wider column. Escape returns to the conversation. Copy as Markdown
+or `Command Shift C` copies the author thread, including links, code, media and quotes. Only
+posts already loaded and not filtered are included. The Reader plugin can be turned off in Settings.
+
 Open a photo or press `v` on a selected post to view its media at full size. Use the arrows to
 move between items, `z` or a double click to zoom, and drag, scroll or use the arrows to pan;
 `0` returns to fit. A quiet backdrop and icon toolbar keep the photo in focus, with image and
@@ -53,36 +58,37 @@ The command palette finds commands and destinations, searches for text, opens pr
 and switches themes. Recent commands appear first during the current session.
 Press `?` to open the shortcuts sheet and type immediately to filter its commands; `Esc` closes it.
 
-| Key                             | Action                                            |
-| ------------------------------- | ------------------------------------------------- |
-| `j` / `k`                       | Next and previous post                            |
-| `Space` / `Shift Space`         | Page down or up                                   |
-| `Enter`                         | Open the selected post                            |
-| `o`                             | Open the selected post in the browser             |
-| `v`                             | Open the selected post's media                    |
-| `c`                             | Copy the selected post link                       |
-| `Shift c`                       | Copy the selected post as markdown                |
-| `Command Shift c`               | Copy the selected post as json                    |
-| `l`                             | Like or unlike the selected post                  |
-| `r`                             | Reply to the selected post                        |
-| `Shift R`                       | Repost or undo the repost                         |
-| `b`                             | Bookmark or remove the bookmark                   |
-| `x` / `m`                       | Hide the selected post or mute its author locally |
-| `.` / `g g`                     | Go to the top of the current feed                 |
-| `Shift G`                       | Go to the end and load more                       |
-| `u`                             | Go to the newest posts on Home                    |
-| `/`                             | Search                                            |
-| `Command K` / `Command Shift P` | Open the command palette                          |
-| `<` / `>` or `p` / `n`          | Previous and next tab                             |
-| `1` to `6`                      | Go to Home, Search, Notifications, ...            |
-| `g h` / `g s` / `g n`           | Go to Home, Search or Notifications               |
-| `g b` / `g l` / `g p`           | Go to Bookmarks, Lists or Profile                 |
-| `Command [` or Esc              | Go back; Esc also clears selection                |
-| `[` / `]`                       | Collapse the sidebar, show the context            |
-| `Command ,`                     | Open the settings                                 |
-| `t`                             | Switch between light and dark                     |
-| `f`                             | Show what was filtered and why                    |
-| `?`                             | Show and search the shortcuts                     |
+| Key                             | Action                                                     |
+| ------------------------------- | ---------------------------------------------------------- |
+| `j` / `k`                       | Next and previous post                                     |
+| `Space` / `Shift Space`         | Page down or up                                            |
+| `Enter`                         | Open the selected post                                     |
+| `o`                             | Open the selected post in the browser                      |
+| `v`                             | Open the selected post's media                             |
+| `c`                             | Copy the selected post link                                |
+| `Shift c`                       | Copy the selected post as markdown                         |
+| `Command Shift c`               | Copy the selected post as json, or the article as markdown |
+| `l`                             | Like or unlike the selected post                           |
+| `r`                             | Reply to the selected post                                 |
+| `Shift R`                       | Repost or undo the repost                                  |
+| `b`                             | Bookmark or remove the bookmark                            |
+| `x` / `m`                       | Hide the selected post or mute its author locally          |
+| `.` / `g g`                     | Go to the top of the current feed                          |
+| `Shift G`                       | Go to the end and load more                                |
+| `u`                             | Go to the newest posts on Home                             |
+| `Shift U`                       | Read an available author thread as an article              |
+| `/`                             | Search                                                     |
+| `Command K` / `Command Shift P` | Open the command palette                                   |
+| `<` / `>` or `p` / `n`          | Previous and next tab                                      |
+| `1` to `6`                      | Go to Home, Search, Notifications, ...                     |
+| `g h` / `g s` / `g n`           | Go to Home, Search or Notifications                        |
+| `g b` / `g l` / `g p`           | Go to Bookmarks, Lists or Profile                          |
+| `Command [` or Esc              | Go back; Esc also clears selection                         |
+| `[` / `]`                       | Collapse the sidebar, show the context                     |
+| `Command ,`                     | Open the settings                                          |
+| `t`                             | Switch between light and dark                              |
+| `f`                             | Show what was filtered and why                             |
+| `?`                             | Show and search the shortcuts                              |
 
 Ads, engagement bait, a short word list, hidden posts and muted authors are filtered before they
 reach the screen. Hidden posts and muted authors can be restored from the filtered panel and remain
