@@ -120,6 +120,55 @@ mod tests {
     }
 
     #[test]
+    fn missing_or_duplicate_hosts_and_duplicate_authorizations_are_rejected() {
+        let cache = Cache;
+        assert_eq!(
+            super::request(
+                "GET",
+                "/v1/surfaces",
+                &[("Authorization", "Bearer secret")],
+                1234,
+                "secret",
+                &cache
+            )
+            .0,
+            403
+        );
+        assert_eq!(
+            super::request(
+                "GET",
+                "/v1/surfaces",
+                &[
+                    ("Host", "localhost:1234"),
+                    ("host", "localhost:1234"),
+                    ("Authorization", "Bearer secret")
+                ],
+                1234,
+                "secret",
+                &cache
+            )
+            .0,
+            403
+        );
+        assert_eq!(
+            super::request(
+                "GET",
+                "/v1/surfaces",
+                &[
+                    ("Host", "localhost:1234"),
+                    ("Authorization", "Bearer secret"),
+                    ("authorization", "Bearer secret")
+                ],
+                1234,
+                "secret",
+                &cache
+            )
+            .0,
+            401
+        );
+    }
+
+    #[test]
     fn endpoints_return_only_cached_data() {
         let cache = Cache;
         let headers = [

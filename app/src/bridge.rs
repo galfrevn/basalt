@@ -65,6 +65,8 @@ impl Bridge {
 
 #[cfg(test)]
 mod tests {
+    use std::io::{Read, Write};
+    use std::net::TcpStream;
     use std::sync::Arc;
 
     struct Empty;
@@ -81,6 +83,19 @@ mod tests {
         }
     }
 
+    fn response(status: &super::BridgeStatus, token: &str) -> String {
+        let address = status.address.strip_prefix("http://").unwrap();
+        let mut stream = TcpStream::connect(address).unwrap();
+        write!(
+            stream,
+            "GET /v1/surfaces HTTP/1.1\r\nHost: {address}\r\nAuthorization: Bearer {token}\r\n\r\n"
+        )
+        .unwrap();
+        let mut response = String::new();
+        stream.read_to_string(&mut response).unwrap();
+        response
+    }
+
     #[test]
     fn starting_stopping_and_regenerating_changes_the_running_bridge() {
         let folder = tempfile::tempdir().unwrap();
@@ -88,10 +103,13 @@ mod tests {
         assert!(bridge.status().is_none());
         bridge.start().unwrap();
         let first = bridge.status().unwrap();
+        assert!(response(&first, &first.token).starts_with("HTTP/1.1 200"));
         bridge.regenerate().unwrap();
         let next = bridge.status().unwrap();
         assert_ne!(first.token, next.token);
         assert_eq!(first.address, next.address);
+        assert!(response(&next, &first.token).starts_with("HTTP/1.1 401"));
+        assert!(response(&next, &next.token).starts_with("HTTP/1.1 200"));
         bridge.stop();
         assert!(bridge.status().is_none());
         bridge.start().unwrap();
