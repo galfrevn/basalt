@@ -10,9 +10,10 @@ import {
   useSurfaceFeed,
   useUnseen,
 } from "@/host/context";
+import { isFirstPostReported, reportFirstPost } from "@/host/startup";
 import { Screen } from "@/shell/screen";
 import { isActiveSurface } from "./activity";
-import { Notice } from "./notice";
+import { CatchingUp, Notice } from "./notice";
 import { Placeholder } from "./placeholder";
 import { Post } from "./post";
 import { PositionContext } from "./position";
@@ -111,39 +112,34 @@ export const Timeline = memo(function Timeline({
   });
   const isLoading = feed.status === "loading" && !feed.entries.length;
   const hasNotice = notice && isActive && unseen.count > 0;
+  const isCatchingUp = notice && isActive && feed.status === "cached" && !hasNotice;
   useEffect(() => {
-    if (
-      !import.meta.env.DEV ||
-      !isActive ||
-      !feed.entries.some((entry) => entry.kind === "post") ||
-      performance.getEntriesByName("preview-start").length === 0 ||
-      performance.getEntriesByName("preview-first-post").length > 0
-    )
+    if (!isActive || isFirstPostReported() || !feed.entries.some((entry) => entry.kind === "post"))
       return;
     let second = 0;
     const first = requestAnimationFrame(() => {
-      second = requestAnimationFrame(() => {
-        if (performance.getEntriesByName("preview-first-post").length > 0) return;
-        performance.mark("preview-first-post");
-        performance.measure("preview-startup", "preview-start", "preview-first-post");
-      });
+      second = requestAnimationFrame(() => reportFirstPost(host.transport));
     });
     return () => {
       cancelAnimationFrame(first);
       cancelAnimationFrame(second);
     };
-  }, [feed.entries, isActive]);
+  }, [feed.entries, isActive, host]);
   return (
     <Screen
       title={title}
       label={title}
       tabs={tabs}
       actions={actions}
-      notice={hasNotice ? <Notice unseen={unseen} /> : null}
+      notice={hasNotice ? <Notice unseen={unseen} /> : isCatchingUp ? <CatchingUp /> : null}
     >
       {notice && (
         <span className="sr-only" role="status">
-          {hasNotice ? "New posts are available" : ""}
+          {hasNotice
+            ? "New posts are available"
+            : isCatchingUp
+              ? "Showing your last home feed while newer posts load"
+              : ""}
         </span>
       )}
       <PositionContext value={readingPosition}>

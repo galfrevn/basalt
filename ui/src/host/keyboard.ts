@@ -77,6 +77,17 @@ export function installKeyboard(host: ApplicationHost, target: EventTarget = win
     }
     if (
       event.key === "Escape" &&
+      host.links.current !== null &&
+      host.media.current === null &&
+      host.actions.composing === null
+    ) {
+      clear();
+      host.links.close();
+      event.preventDefault();
+      return;
+    }
+    if (
+      event.key === "Escape" &&
       host.reader.isOpen &&
       host.media.current === null &&
       host.actions.composing === null

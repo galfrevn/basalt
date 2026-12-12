@@ -1,17 +1,20 @@
+use basalt_article::Articles;
 use basalt_assistant::{Keychain, Request, Secret, SystemKeychain, Target};
 use basalt_engine::ExportFormat;
 use basalt_model::{
-    Action, AssistantEvent, AssistantFailure, AssistantSettings, AssistantTask, Layout, Portrait,
-    Position, PostIdentifier, Snapshot, Surface,
+    Action, Article, AssistantEvent, AssistantFailure, AssistantSettings, AssistantTask, Layout,
+    Portrait, Position, PostIdentifier, Snapshot, Surface,
 };
 use std::sync::{Arc, Mutex};
 use std::thread;
+use std::time::Instant;
 use tauri::ipc::Channel;
 use tauri::{AppHandle, State};
 use tauri_plugin_opener::OpenerExt;
 
 use crate::bridge::{Bridge, BridgeStatus};
 use crate::cache::Cached;
+use crate::startup::Startup;
 use crate::{Core, Helper};
 
 type Outcome = Result<(), String>;
@@ -78,6 +81,44 @@ pub fn export(
 #[tauri::command]
 pub fn export_thread(engine: State<'_, Arc<Core>>) -> Result<String, String> {
     engine.export_thread().map_err(describe)
+}
+
+#[tauri::command]
+pub async fn read_article(
+    address: String,
+    articles: State<'_, Arc<Articles>>,
+) -> Result<Article, String> {
+    let articles = Arc::clone(&articles);
+    let started = Instant::now();
+    let outcome = tauri::async_runtime::spawn_blocking(move || articles.read(&address))
+        .await
+        .map_err(describe)?;
+    match outcome {
+        Ok(article) => {
+            log::info!(
+                "article read in {} ms with {} blocks",
+                started.elapsed().as_millis(),
+                article.blocks.len()
+            );
+            Ok(Article::clone(&article))
+        }
+        Err(failure) => {
+            log::warn!("article not read: {failure}");
+            Err(describe(failure))
+        }
+    }
+}
+
+#[tauri::command]
+pub async fn export_article(
+    address: String,
+    articles: State<'_, Arc<Articles>>,
+) -> Result<String, String> {
+    let articles = Arc::clone(&articles);
+    tauri::async_runtime::spawn_blocking(move || articles.markdown(&address))
+        .await
+        .map_err(describe)?
+        .map_err(describe)
 }
 
 #[tauri::command]
@@ -169,8 +210,8 @@ pub fn set_muted(handle: String, is_muted: bool, engine: State<'_, Arc<Core>>) -
 }
 
 #[tauri::command]
-pub fn read_article(engine: State<'_, Arc<Core>>) {
-    engine.read_article();
+pub fn record_article(engine: State<'_, Arc<Core>>) {
+    engine.record_article();
 }
 
 #[tauri::command]
@@ -250,6 +291,11 @@ pub fn capture(address: String, body: String, engine: State<'_, Arc<Core>>) {
     engine.capture(&address, &body);
 }
 
+#[tauri::command]
+pub fn painted(startup: State<'_, Startup>) {
+    startup.painted();
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -288,7 +334,7 @@ mod tests {
         let _: fn(String, Vec<String>, State<'_, Arc<Core>>) = set_words;
         let _: fn(String, bool, State<'_, Arc<Core>>) -> Outcome = set_hidden;
         let _: fn(String, bool, State<'_, Arc<Core>>) -> Outcome = set_muted;
-        let _: fn(State<'_, Arc<Core>>) = read_article;
+        let _: fn(State<'_, Arc<Core>>) = record_article;
         let _: fn(String, State<'_, Arc<Core>>) = filter_history;
         let _: fn(State<'_, Arc<Core>>) -> Outcome = clear_history;
         let _: fn(bool, State<'_, Arc<Core>>) -> Outcome = set_history_paused;
@@ -300,6 +346,17 @@ mod tests {
         let _: RunCommand = run_assistant;
         let _: fn(State<'_, Arc<Helper>>) = cancel_assistant;
         let _: fn(String, String, State<'_, Arc<Core>>) = capture;
+        let _: fn(State<'_, Startup>) = painted;
+    }
+
+    #[test]
+    fn reading_linked_articles_is_available_only_to_the_interface() {
+        let interface = include_str!("../capabilities/interface.json");
+        let site = include_str!("../capabilities/site.json");
+        for permission in ["allow-read-article", "allow-export-article"] {
+            assert!(interface.contains(permission));
+            assert!(!site.contains(permission));
+        }
     }
 
     #[test]
@@ -315,7 +372,7 @@ mod tests {
             "allow-set-muted",
             "allow-remember-position",
             "allow-acknowledge-restore",
-            "allow-read-article",
+            "allow-record-article",
             "allow-filter-history",
             "allow-clear-history",
             "allow-set-history-paused",
@@ -327,6 +384,7 @@ mod tests {
             "allow-delete-assistant-key",
             "allow-run-assistant",
             "allow-cancel-assistant",
+            "allow-painted",
         ] {
             assert!(interface.contains(permission));
             assert!(!site.contains(permission));

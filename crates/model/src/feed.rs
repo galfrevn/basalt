@@ -8,6 +8,7 @@ use crate::{Entry, Filtered};
 #[ts(export)]
 pub enum FeedStatus {
     Loading,
+    Cached,
     Ready,
     LoadingMore,
 }

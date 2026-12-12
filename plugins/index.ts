@@ -10,6 +10,7 @@ import { history } from "./history";
 import { hover } from "./hover";
 import { inspector } from "./inspector";
 import { layout } from "./layout";
+import { links } from "./links";
 import { media } from "./media";
 import { navigation } from "./navigation";
 import { palette } from "./palette";
@@ -38,6 +39,7 @@ export const plugins: readonly Plugin[] = [
   panels,
   quiet,
   reader,
+  links,
   hover,
   assistant,
 ];

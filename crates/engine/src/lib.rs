@@ -7,6 +7,7 @@ mod export;
 mod feed;
 mod filter;
 mod history;
+mod home;
 mod metadata;
 mod placement;
 mod portrait;

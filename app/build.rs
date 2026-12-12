@@ -9,6 +9,8 @@ const COMMANDS: &[&str] = &[
     "portrait",
     "export",
     "export_thread",
+    "read_article",
+    "export_article",
     "set_theme",
     "set_accent",
     "set_font",
@@ -23,7 +25,7 @@ const COMMANDS: &[&str] = &[
     "set_words",
     "set_hidden",
     "set_muted",
-    "read_article",
+    "record_article",
     "filter_history",
     "clear_history",
     "set_history_paused",
@@ -35,6 +37,7 @@ const COMMANDS: &[&str] = &[
     "run_assistant",
     "cancel_assistant",
     "capture",
+    "painted",
 ];
 
 fn main() {

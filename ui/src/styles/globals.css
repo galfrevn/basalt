@@ -130,6 +130,7 @@
   --spacing-avatar-hovercard: 56px;
   --spacing-repost-icon: 16px;
   --spacing-thread-line: 2px;
+  --spacing-quote-rule: 2px;
   --spacing-divider: 1px;
   --spacing-avatar-preview: 32px;
   --spacing-thumbnail: 48px;
@@ -138,6 +139,7 @@
   --spacing-icon-control: 44px;
   --spacing-control: 32px;
   --spacing-spinner: 26px;
+  --spacing-spinner-small: 20px;
   --spacing-line: calc(var(--text-base) * var(--leading-body));
   --spacing-primary-action: 300px;
   --blur-glass: 20px;

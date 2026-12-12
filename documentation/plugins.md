@@ -115,6 +115,8 @@ before anything goes to a remote provider; see
 | `context.history.isPaused`                                            | whether history recording is paused                                                                          |
 | `context.history.setPaused(isPaused)`                                 | pauses or resumes history recording when the History plugin is enabled                                       |
 | `context.history.clear()`                                             | removes every visit from history when the History plugin is enabled                                          |
+| `context.links.toggle()`                                              | reads the selected post's web link inside the app, or closes the article when it is open                     |
+| `context.links.copy()`                                                | copies the open linked article as markdown with its source                                                   |
 | `context.assistant.run(task)`                                         | starts an assistant task, such as `{ kind: "missed", tab: "forYou" }`, when the Assistant plugin is enabled  |
 | `context.selection.current`                                           | the selected entry, or `null`                                                                                |
 | `context.selection.move(offset)`                                      | moves the selection by `offset` entries                                                                      |

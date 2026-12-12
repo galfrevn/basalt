@@ -66,6 +66,10 @@ export interface Context {
     setPaused(isPaused: boolean): Promise<void>;
     clear(): Promise<void>;
   };
+  readonly links: {
+    toggle(): void;
+    copy(): Promise<void>;
+  };
   readonly assistant: {
     run(task: AssistantTask): void;
   };

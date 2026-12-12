@@ -173,6 +173,16 @@ export function createScope(plugin: Plugin, services: Services): Scope {
           await host.history.clear();
       },
     },
+    links: {
+      toggle: () => {
+        if (!isStopped && !host.snapshot.preferences.disabledPlugins.includes("links"))
+          host.links.toggle();
+      },
+      copy: async () => {
+        if (!isStopped && !host.snapshot.preferences.disabledPlugins.includes("links"))
+          await host.links.copy();
+      },
+    },
     assistant: {
       run: (task) => {
         if (!isStopped && !host.snapshot.preferences.disabledPlugins.includes("assistant"))

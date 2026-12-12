@@ -1,7 +1,7 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import type { AssistantEvent, Portrait, Snapshot } from "@basalt/sdk";
+import type { Article, AssistantEvent, Portrait, Snapshot } from "@basalt/sdk";
 import type { BridgeStatus, Transport } from "./transport";
 
 export const tauri: Transport = {
@@ -17,6 +17,8 @@ export const tauri: Transport = {
   export: (identifiers, format) => invoke("export", { identifiers, format }),
   exportThread: () => invoke("export_thread"),
   openLink: (address) => openUrl(address),
+  readArticle: (address) => invoke<Article>("read_article", { address }),
+  exportArticle: (address) => invoke<string>("export_article", { address }),
   setTheme: (theme) => invoke("set_theme", { theme }),
   setAccent: (accent) => invoke("set_accent", { accent }),
   setFont: (font) => invoke("set_font", { font }),
@@ -31,7 +33,7 @@ export const tauri: Transport = {
   setWords: (source, words) => invoke("set_words", { source, words }),
   setHidden: (identifier, isHidden) => invoke("set_hidden", { identifier, isHidden }),
   setMuted: (handle, isMuted) => invoke("set_muted", { handle, isMuted }),
-  readArticle: () => invoke("read_article"),
+  recordArticle: () => invoke("record_article"),
   filterHistory: (query) => invoke("filter_history", { query }),
   clearHistory: () => invoke("clear_history"),
   setHistoryPaused: (isPaused) => invoke("set_history_paused", { isPaused }),
@@ -43,4 +45,5 @@ export const tauri: Transport = {
   runAssistant: (task, listener) =>
     invoke("run_assistant", { task, events: new Channel<AssistantEvent>(listener) }),
   cancelAssistant: () => invoke("cancel_assistant"),
+  painted: () => invoke("painted"),
 };
