@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- what i missed gathers the home posts from both tabs that arrived since your last visit, ranked
+  and grouped into sections; open it from the pill on home, with `g m` or from the palette
+- choose people you never want to miss and topics from the digest or settings, cap how many posts
+  each person gets, and count reposts and replies for less
+- mark everything on home as seen from the digest, which moves both tabs to their newest post
+- the filter prepares its phrases once instead of for every post, so feeds are filtered faster
+- both home feeds stay cached however many other screens open after them
 - voiceover announces the focus mode hint once and stops reading it after it fades
 - tab moves once per post author instead of stopping on both the avatar and the name
 - with reduce motion on, the command palette and delayed spinners appear and leave without fading
