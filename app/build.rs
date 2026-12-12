@@ -22,6 +22,10 @@ const COMMANDS: &[&str] = &[
     "set_words",
     "set_hidden",
     "set_muted",
+    "read_article",
+    "filter_history",
+    "clear_history",
+    "set_history_paused",
     "capture",
 ];
 

@@ -93,14 +93,22 @@ fn main() {
             commands::set_words,
             commands::set_hidden,
             commands::set_muted,
+            commands::read_article,
+            commands::filter_history,
+            commands::clear_history,
+            commands::set_history_paused,
             commands::capture,
         ])
         .on_window_event(|window, event| {
             if matches!(event, WindowEvent::CloseRequested { .. })
                 && let Some(engine) = window.try_state::<Arc<Core>>()
-                && engine.flush_positions().is_err()
             {
-                log::warn!("reading position not saved on close");
+                if engine.flush_positions().is_err() {
+                    log::warn!("reading position not saved on close");
+                }
+                if engine.flush_history().is_err() {
+                    log::warn!("history not saved on close");
+                }
             }
             if let WindowEvent::Resized(_) = event
                 && let Some(engine) = window.try_state::<Arc<Core>>()
@@ -114,9 +122,13 @@ fn main() {
         app.run(|handle, event| {
             if matches!(event, RunEvent::ExitRequested { .. })
                 && let Some(engine) = handle.try_state::<Arc<Core>>()
-                && engine.flush_positions().is_err()
             {
-                log::warn!("reading position not saved on exit");
+                if engine.flush_positions().is_err() {
+                    log::warn!("reading position not saved on exit");
+                }
+                if engine.flush_history().is_err() {
+                    log::warn!("history not saved on exit");
+                }
             }
         })
     });

@@ -28,6 +28,10 @@
     "allow-acknowledge-restore",
     "allow-set-words",
     "allow-set-hidden",
-    "allow-set-muted"
+    "allow-set-muted",
+    "allow-read-article",
+    "allow-filter-history",
+    "allow-clear-history",
+    "allow-set-history-paused"
   ]
 }
