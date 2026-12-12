@@ -488,6 +488,31 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       async setEnabled(identifier, isEnabled) {
         const record = registeredPlugins.get(identifier);
         if (!record || record.plugin.isRequired) return;
+        if (identifier === "bridge") {
+          pluginWrites = pluginWrites.then(async () => {
+            const previous = !snapshot.value.preferences.disabledPlugins.includes(identifier);
+            const disabledPlugins = snapshot.value.preferences.disabledPlugins.filter(
+              (item) => item !== identifier,
+            );
+            if (!isEnabled) disabledPlugins.push(identifier);
+            const version = ++pluginVersion;
+            pendingPlugins.set(identifier, { isEnabled: previous, version });
+            try {
+              await transport.setDisabledPlugins(disabledPlugins);
+              pendingPlugins.delete(identifier);
+              publish({
+                ...snapshot.value,
+                preferences: { ...snapshot.value.preferences, disabledPlugins },
+              });
+              await bridgeTransition;
+            } catch {
+              pendingPlugins.delete(identifier);
+              failure.set("The plugins could not be saved.");
+            }
+          });
+          await pluginWrites;
+          return;
+        }
         const { preferences } = snapshot.value;
         const disabledPlugins = preferences.disabledPlugins.filter((item) => item !== identifier);
         if (!isEnabled) disabledPlugins.push(identifier);

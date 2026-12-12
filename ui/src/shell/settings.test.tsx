@@ -90,7 +90,7 @@ test("disposing the bridge during startup stops it after startup finishes", asyn
   expect(await transport.bridgeStatus()).toBeNull();
 });
 
-test("a failed plugin preference write leaves the bridge stopped", async () => {
+test("a failed plugin preference write preserves the listener and switch", async () => {
   const transport = createPreview();
   const host = createHost(transport);
   await host.start();
@@ -100,6 +100,29 @@ test("a failed plugin preference write leaves the bridge stopped", async () => {
     throw new Error("write failed");
   };
   await host.plugins.setEnabled("bridge", false);
-  expect(await transport.bridgeStatus()).toBeNull();
+  expect(await transport.bridgeStatus()).not.toBeNull();
+  expect(host.snapshot.preferences.disabledPlugins).not.toContain("bridge");
   expect(host.failure.value).toBe("The plugins could not be saved.");
+});
+
+test("the bridge remains stopped until its preference has been saved", async () => {
+  const transport = createPreview();
+  const save = transport.setDisabledPlugins;
+  let release: (() => void) | undefined;
+  transport.setDisabledPlugins = async (disabled) => {
+    await new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await save(disabled);
+  };
+  const host = createHost(transport);
+  await host.start();
+  host.activate(plugins);
+  const enabling = host.plugins.setEnabled("bridge", true);
+  await Promise.resolve();
+  await Promise.resolve();
+  expect(await transport.bridgeStatus()).toBeNull();
+  release?.();
+  await enabling;
+  expect(await transport.bridgeStatus()).not.toBeNull();
 });
