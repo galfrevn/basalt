@@ -108,6 +108,7 @@ export const Timeline = memo(function Timeline({
     host.notice.report({ surface, ...anchor });
   });
   const isLoading = feed.status === "loading" && !feed.entries.length;
+  const hasNotice = notice && isActive && unseen.count > 0;
   useEffect(() => {
     if (
       !import.meta.env.DEV ||
@@ -135,8 +136,13 @@ export const Timeline = memo(function Timeline({
       title={title}
       label={title}
       tabs={tabs}
-      notice={notice && isActive && unseen.count > 0 ? <Notice unseen={unseen} /> : null}
+      notice={hasNotice ? <Notice unseen={unseen} /> : null}
     >
+      {notice && (
+        <span className="sr-only" role="status">
+          {hasNotice ? "New posts are available" : ""}
+        </span>
+      )}
       <PositionContext value={readingPosition}>
         <Feed
           label={title}
