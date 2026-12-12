@@ -1,5 +1,6 @@
 import type { Density, Layout, Width } from "@basalt/sdk";
 import { Settings2 } from "lucide-react";
+import type { CSSProperties } from "react";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/arc/dialog/dialog";
 import { Kbd } from "@/components/arc/kbd/kbd";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/arc/popover/popover";
@@ -93,6 +94,13 @@ export function Choices() {
                 aria-pressed={preferences.theme === theme.identifier}
                 className="theme-preview flex flex-col items-start gap-space-2 rounded-control border border-border p-space-2 text-left text-sm text-foreground aria-pressed:border-accent"
                 data-preview={theme.identifier}
+                data-appearance={theme.appearance}
+                style={
+                  {
+                    "--preview-background": theme.tokens?.background,
+                    "--preview-foreground": theme.tokens?.foreground,
+                  } as CSSProperties
+                }
                 onClick={() => void host.themes.apply(theme.identifier)}
               >
                 <span className="theme-preview-sample" aria-hidden="true">

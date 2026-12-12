@@ -394,6 +394,7 @@ html[data-native] img[data-loading] {
   --preview-foreground: #0f1419;
 }
 
+.theme-preview[data-appearance="dark"],
 .theme-preview[data-preview="dark"],
 .theme-preview[data-preview="midnight"] {
   --preview-background: #000000;
