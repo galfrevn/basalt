@@ -1,4 +1,15 @@
-import type { Author, Counts, Entry, Filtered, Fragment, Media, Post, Snapshot } from "@basalt/sdk";
+import { surfaceKey } from "@basalt/sdk";
+import type {
+  Author,
+  Counts,
+  Entry,
+  Filtered,
+  Fragment,
+  Media,
+  Post,
+  Snapshot,
+  Surface,
+} from "@basalt/sdk";
 
 const second = 1000;
 const minute = 60 * second;
@@ -588,9 +599,23 @@ export function sampleNextPage(page: number, now = Date.now()): Entry[] {
   );
 }
 
+function surfaceSeed(surface: Surface): number {
+  return [...surfaceKey(surface)].reduce((total, character) => total + character.charCodeAt(0), 0);
+}
+
+export function sampleEntries(surface: Surface, now = Date.now()): Entry[] {
+  const entries = timeline(now);
+  if (surface.kind === "home" && surface.tab === "forYou") return entries;
+  const offset = surfaceSeed(surface) % entries.length;
+  return [...entries.slice(offset), ...entries.slice(0, offset)].filter(
+    (_, position) => position % 3 !== 2,
+  );
+}
+
 export function sampleSnapshot(now = Date.now()): Snapshot {
   return {
     session: "signedIn",
+    surface: { kind: "home", tab: "forYou" },
     preferences: {
       theme: "light",
       layout: {

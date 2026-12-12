@@ -2,28 +2,50 @@ import type { Author } from "@basalt/sdk";
 import { BadgeCheck } from "lucide-react";
 import { Avatar } from "@/components/arc/avatar/avatar";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
+import { useHost } from "@/host/context";
 import { classes } from "@/styles/classes";
 import { stroke } from "@/styles/icons";
 import { fullTime, relativeTime } from "./time";
 
+function useOpenProfile(author: Author): () => void {
+  const host = useHost();
+  return () => host.navigation.open({ kind: "profile", handle: author.handle, tab: "posts" });
+}
+
 export function AuthorAvatar({ author, className }: { author: Author; className: string }) {
+  const openProfile = useOpenProfile(author);
   return (
-    <Avatar
-      className={classes(
-        "shrink-0 border-0! text-secondary! after:pointer-events-none after:absolute after:inset-0 after:rounded-pill after:shadow-hairline",
-        className,
-      )}
-      name={author.name}
-      {...(author.avatar ? { src: author.avatar } : {})}
-    />
+    <button
+      className="shrink-0 cursor-pointer rounded-pill"
+      type="button"
+      aria-label={`Open the profile of ${author.name}`}
+      onClick={openProfile}
+    >
+      <Avatar
+        className={classes(
+          "shrink-0 border-0! text-secondary! after:pointer-events-none after:absolute after:inset-0 after:rounded-pill after:shadow-hairline",
+          className,
+        )}
+        name={author.name}
+        {...(author.avatar ? { src: author.avatar } : {})}
+      />
+    </button>
   );
 }
 
 export function Byline({ author, createdAt }: { author: Author; createdAt: string }) {
+  const openProfile = useOpenProfile(author);
   return (
     <div className="flex min-w-0 items-center gap-space-1 whitespace-nowrap text-base">
       <span className="flex min-w-0 items-center gap-badge-gap">
-        <span className="min-w-0 truncate font-bold text-foreground">{author.name}</span>
+        <button
+          className="min-w-0 cursor-pointer truncate rounded-control font-bold text-foreground underline-offset-2 hover:underline"
+          type="button"
+          aria-label={`Open the profile of ${author.name}`}
+          onClick={openProfile}
+        >
+          {author.name}
+        </button>
         {author.isVerified && (
           <BadgeCheck
             className="size-badge shrink-0 text-background"

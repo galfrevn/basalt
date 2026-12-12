@@ -1,5 +1,5 @@
-{
-  const timeline = /^(\/i\/api)?\/graphql\/[^/]+\/(HomeTimeline|HomeLatestTimeline)$/;
+(operations) => {
+  const operation = /^(?:\/i\/api)?\/graphql\/[^/]+\/([^/]+)$/;
   const addresses = new WeakMap();
 
   const resolve = (target) => {
@@ -11,7 +11,10 @@
     }
   };
 
-  const isTimeline = (address) => address !== null && timeline.test(address.pathname);
+  const isWatched = (address) => {
+    const name = address?.pathname.match(operation)?.[1];
+    return name !== undefined && operations.includes(name);
+  };
 
   const parse = (text) => {
     if (typeof text !== "string") return null;
@@ -52,7 +55,7 @@
   const originalFetch = window.fetch;
   window.fetch = function (target, options) {
     const address = resolve(target);
-    const sent = isTimeline(address) ? requestBody(target, options) : null;
+    const sent = isWatched(address) ? requestBody(target, options) : null;
     const pending = originalFetch.call(this, target, options);
     if (sent !== null) {
       Promise.all([sent, pending.then((response) => response.clone().text())])
@@ -71,7 +74,7 @@
   const originalSend = XMLHttpRequest.prototype.send;
   XMLHttpRequest.prototype.send = function (...rest) {
     const resolved = addresses.get(this) ?? null;
-    if (isTimeline(resolved)) {
+    if (isWatched(resolved)) {
       const address = withVariables(resolved, rest[0]);
       const onSettled = () => {
         const isSuccessful = this.status >= 200 && this.status < 300;
@@ -84,4 +87,4 @@
     }
     return originalSend.apply(this, rest);
   };
-}
+};

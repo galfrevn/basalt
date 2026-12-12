@@ -1,12 +1,9 @@
-import type { PostIdentifier } from "./model";
+import type { Surface } from "./model";
 
 export type Destination = "home" | "search" | "notifications" | "bookmarks" | "lists" | "profile";
 
-export type View =
-  | { readonly kind: "profile"; readonly handle: string }
-  | { readonly kind: "post"; readonly post: PostIdentifier };
-
 export interface Route {
   readonly destination: Destination;
-  readonly stack: readonly View[];
+  readonly surface: Surface | null;
+  readonly stack: readonly Surface[];
 }

@@ -79,11 +79,11 @@ fn is_empty(page: &Page) -> bool {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use basalt_model::{Author, AuthorIdentifier, Counts, Fragment, Post, PostIdentifier};
 
-    fn make_entry(identifier: &str) -> Entry {
+    pub(crate) fn make_entry(identifier: &str) -> Entry {
         Entry {
             identifier: EntryIdentifier(identifier.to_string()),
             post: Post {

@@ -1,3 +1,5 @@
+mod cache;
 mod store;
 
-pub use store::{Arrival, Store};
+pub use cache::Cache;
+pub use store::Arrival;

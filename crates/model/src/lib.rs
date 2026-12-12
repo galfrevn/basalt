@@ -1,6 +1,7 @@
 #![deny(unused, dead_code)]
 
 mod author;
+mod capture;
 mod conversation;
 mod counts;
 mod density;
@@ -12,6 +13,7 @@ mod layout;
 mod lists;
 mod location;
 mod media;
+mod navigation;
 mod notification;
 mod page;
 mod photo;
@@ -22,12 +24,14 @@ mod reason;
 mod session;
 mod site;
 mod snapshot;
+mod surface;
 mod thread;
 mod video;
 mod website;
 mod width;
 
 pub use author::{Author, AuthorIdentifier};
+pub use capture::Capture;
 pub use conversation::Conversation;
 pub use counts::Counts;
 pub use density::Density;
@@ -39,6 +43,7 @@ pub use layout::Layout;
 pub use lists::{List, ListIdentifier, ListSection, ListSectionKind, ListsOverview, Owner};
 pub use location::Location;
 pub use media::Media;
+pub use navigation::Navigation;
 pub use notification::{Notification, NotificationIdentifier, NotificationKind, NotificationPage};
 pub use page::{Cursor, Page};
 pub use photo::Photo;
@@ -49,6 +54,7 @@ pub use reason::Reason;
 pub use session::Session;
 pub use site::Site;
 pub use snapshot::Snapshot;
+pub use surface::{HomeTab, NotificationsTab, ProfileTab, SearchTab, Surface};
 pub use thread::{Thread, ThreadIdentifier};
 pub use video::Video;
 pub use website::Website;

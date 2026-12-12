@@ -1,6 +1,6 @@
 use basalt_model::{Cursor, Entry, Page};
 
-use crate::address::requested_cursor;
+use crate::address::operation;
 use crate::entry::build_entries;
 use crate::error::ContractError;
 use crate::wire::profile::{ProfileResponse, WireDirection, WireProfileInstruction};
@@ -26,7 +26,7 @@ pub fn read_user_timeline(
     };
     let mut read = UserTimeline {
         page: Page {
-            requested: requested_cursor(address).map(Cursor),
+            requested: operation(address).and_then(|(_, request)| request.cursor()),
             ..Page::default()
         },
         pinned: None,

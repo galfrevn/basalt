@@ -1,6 +1,7 @@
 pub(crate) mod bookmarks;
 pub(crate) mod conversation;
 pub(crate) mod entities;
+pub(crate) mod home;
 pub(crate) mod lenient;
 pub(crate) mod lists;
 pub(crate) mod media;

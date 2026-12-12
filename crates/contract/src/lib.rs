@@ -11,10 +11,15 @@ mod error;
 mod instructions;
 pub mod lists;
 mod media;
+mod navigation;
 pub mod notifications;
+mod operation;
 mod post;
 pub mod profile;
+mod request;
+mod surface;
 mod text;
+mod timeline;
 mod wire;
 
 pub use contract::Contract;

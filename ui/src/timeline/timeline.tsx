@@ -1,30 +1,33 @@
-import { memo, useRef, type UIEvent } from "react";
+import { isSameSurface, type Feed, type Surface } from "@basalt/sdk";
+import { memo, useRef, type ReactNode, type UIEvent } from "react";
 import { Spinner } from "@/components/spinner";
-import { useFeed, useHost } from "@/host/context";
+import { useHost, useSurfaceFeed } from "@/host/context";
 import { Screen } from "@/shell/screen";
 import { Placeholder } from "./placeholder";
 import { Post } from "./post";
 
 const placeholders = 8;
 
-function Empty() {
-  return (
-    <div className="mx-auto flex max-w-sm flex-col gap-space-2 px-space-8 py-space-16 text-center">
-      <h2 className="text-3xl font-bold tracking-display text-foreground">Nothing to read yet</h2>
-      <p className="text-base text-balance text-secondary">
-        When the people you follow post, it shows up here, without the noise.
-      </p>
-    </div>
-  );
-}
+const loading: Feed = { status: "loading", entries: [], filtered: [] };
 
-export const Timeline = memo(function Timeline() {
+export const Timeline = memo(function Timeline({
+  surface,
+  title,
+  tabs,
+  empty,
+}: {
+  surface: Surface;
+  title: string;
+  tabs?: ReactNode;
+  empty: ReactNode;
+}) {
   const host = useHost();
-  const feed = useFeed();
+  const feed = useSurfaceFeed(surface) ?? loading;
   const pending = useRef(false);
   function scroll(event: UIEvent<HTMLDivElement>) {
     const viewport = event.currentTarget;
     if (
+      !isSameSurface(surface, host.snapshot.surface) ||
       feed.status !== "ready" ||
       pending.current ||
       viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight > 1200
@@ -37,8 +40,8 @@ export const Timeline = memo(function Timeline() {
   }
   const isLoading = feed.status === "loading" && !feed.entries.length;
   return (
-    <Screen title="Home" label="Timeline" onScroll={scroll}>
-      <div className="flex-1" role="feed" aria-label="Timeline" aria-busy={feed.status !== "ready"}>
+    <Screen title={title} label={title} tabs={tabs} onScroll={scroll}>
+      <div className="flex-1" role="feed" aria-label={title} aria-busy={feed.status !== "ready"}>
         {isLoading ? (
           <div role="status" aria-label="Loading posts">
             {Array.from({ length: placeholders }, (_, position) => (
@@ -55,7 +58,7 @@ export const Timeline = memo(function Timeline() {
             />
           ))
         )}
-        {feed.status === "ready" && !feed.entries.length && <Empty />}
+        {feed.status === "ready" && !feed.entries.length && empty}
         {feed.status === "loadingMore" && (
           <div className="grid place-items-center py-space-8">
             <Spinner label="Loading more posts" />

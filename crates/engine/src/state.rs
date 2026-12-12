@@ -1,17 +1,18 @@
 use std::iter;
 use std::path::PathBuf;
 
-use basalt_model::{Feed, FeedStatus, Location, Page, PostIdentifier, Session, Snapshot};
+use basalt_model::{
+    Capture, Feed, FeedStatus, Location, PostIdentifier, Session, Snapshot, Surface,
+};
 
-use crate::feed::{Arrival, Store};
+use crate::feed::{Arrival, Cache};
 use crate::filter::Rules;
 use crate::preferences::PreferencesFile;
 use crate::session::Watch;
 
 pub struct State {
     session: Session,
-    status: FeedStatus,
-    store: Store,
+    feeds: Cache,
     watch: Watch,
     generation: u64,
     pub rules: Rules,
@@ -22,8 +23,7 @@ impl State {
     pub fn new(storage: PathBuf) -> Self {
         Self {
             session: Session::Starting,
-            status: FeedStatus::Loading,
-            store: Store::new(),
+            feeds: Cache::new(Surface::default()),
             watch: Watch::default(),
             generation: 0,
             rules: Rules::new(),
@@ -33,6 +33,10 @@ impl State {
 
     pub fn session(&self) -> Session {
         self.session
+    }
+
+    pub fn surface(&self) -> &Surface {
+        &self.feeds.current().surface
     }
 
     pub fn choose(&mut self, session: Session) {
@@ -46,47 +50,57 @@ impl State {
             return false;
         }
         if next == Session::SignedOut && location == Location::SignIn {
-            self.store = Store::new();
-            self.status = FeedStatus::Loading;
+            self.feeds = Cache::new(self.surface().clone());
         }
         self.session = next;
         true
     }
 
-    pub fn receive(&mut self, page: &Page) -> Arrival {
-        let arrival = self.store.receive(page);
-        if matches!(arrival, Arrival::Replace | Arrival::Append) {
-            self.status = FeedStatus::Ready;
-        }
+    pub fn open(&mut self, surface: Surface) {
+        self.feeds.open(surface);
+    }
+
+    pub fn receive(&mut self, capture: &Capture) -> Arrival {
         self.session = Session::SignedIn;
-        arrival
+        self.feeds.receive(capture.surface.clone(), &capture.page)
+    }
+
+    pub fn give_up_opening(&mut self, surface: &Surface) -> bool {
+        let current = self.feeds.current_mut();
+        let is_waiting = &current.surface == surface && current.status == FeedStatus::Loading;
+        if is_waiting {
+            current.status = FeedStatus::Ready;
+        }
+        is_waiting
     }
 
     pub fn begin_load_more(&mut self) -> Option<u64> {
-        if self.status != FeedStatus::Ready {
+        let current = self.feeds.current_mut();
+        if current.status != FeedStatus::Ready {
             return None;
         }
-        self.status = FeedStatus::LoadingMore;
+        current.status = FeedStatus::LoadingMore;
         self.generation += 1;
         Some(self.generation)
     }
 
     pub fn is_loading_more(&self, generation: u64) -> bool {
-        self.generation == generation && self.status == FeedStatus::LoadingMore
+        self.generation == generation && self.feeds.current().status == FeedStatus::LoadingMore
     }
 
     pub fn settle(&mut self, generation: u64) -> bool {
         let is_waiting = self.is_loading_more(generation);
         if is_waiting {
-            self.status = FeedStatus::Ready;
+            self.feeds.current_mut().status = FeedStatus::Ready;
         }
         is_waiting
     }
 
     pub fn snapshot(&self) -> Snapshot {
+        let current = self.feeds.current();
         let mut entries = Vec::new();
         let mut filtered = Vec::new();
-        for entry in self.store.entries() {
+        for entry in current.store.entries() {
             match self.rules.apply(entry) {
                 Some(hidden) => filtered.push(hidden),
                 None => entries.push(entry.clone()),
@@ -94,8 +108,9 @@ impl State {
         }
         Snapshot {
             session: self.session,
+            surface: current.surface.clone(),
             feed: Feed {
-                status: self.status,
+                status: current.status,
                 entries,
                 filtered,
             },
@@ -104,9 +119,8 @@ impl State {
     }
 
     pub fn permalink(&self, post: &PostIdentifier) -> Option<String> {
-        self.store
+        self.feeds
             .entries()
-            .iter()
             .flat_map(|entry| iter::once(&entry.post).chain(entry.post.quote.as_deref()))
             .find(|candidate| &candidate.identifier == post)
             .map(|found| found.permalink.clone())
@@ -118,7 +132,8 @@ mod tests {
     use super::*;
     use crate::session::{ABANDONED, STEADY};
     use basalt_model::{
-        Author, AuthorIdentifier, Counts, Cursor, Entry, EntryIdentifier, Fragment, Post,
+        Author, AuthorIdentifier, Counts, Cursor, Entry, EntryIdentifier, Fragment, HomeTab, Page,
+        Post,
     };
 
     fn state() -> State {
@@ -151,13 +166,36 @@ mod tests {
         }
     }
 
-    fn page(identifiers: &[&str], requested: Option<&str>) -> Page {
-        Page {
-            entries: identifiers.iter().map(|value| entry(value)).collect(),
-            requested: requested.map(|value| Cursor(value.to_string())),
-            top: Some(Cursor(format!("top-after-{}", identifiers.join("-")))),
-            bottom: Some(Cursor(format!("bottom-after-{}", identifiers.join("-")))),
+    fn page(identifiers: &[&str], requested: Option<&str>) -> Capture {
+        captured(Surface::default(), identifiers, requested)
+    }
+
+    fn captured(surface: Surface, identifiers: &[&str], requested: Option<&str>) -> Capture {
+        Capture {
+            surface,
+            page: Page {
+                entries: identifiers.iter().map(|value| entry(value)).collect(),
+                requested: requested.map(|value| Cursor(value.to_string())),
+                top: Some(Cursor(format!("top-after-{}", identifiers.join("-")))),
+                bottom: Some(Cursor(format!("bottom-after-{}", identifiers.join("-")))),
+            },
         }
+    }
+
+    fn following() -> Surface {
+        Surface::Home {
+            tab: HomeTab::Following,
+        }
+    }
+
+    fn identifiers(state: &State) -> Vec<String> {
+        state
+            .snapshot()
+            .feed
+            .entries
+            .into_iter()
+            .map(|entry| entry.identifier.0)
+            .collect()
     }
 
     fn ready() -> State {
@@ -212,14 +250,7 @@ mod tests {
         state.receive(&page(&["0"], Some("top-after-1")));
         assert_eq!(status(&state), FeedStatus::LoadingMore);
         assert!(state.is_loading_more(generation));
-        let identifiers: Vec<_> = state
-            .snapshot()
-            .feed
-            .entries
-            .into_iter()
-            .map(|entry| entry.identifier.0)
-            .collect();
-        assert_eq!(identifiers, ["0", "1"]);
+        assert_eq!(identifiers(&state), ["0", "1"]);
     }
 
     #[test]
@@ -282,5 +313,63 @@ mod tests {
         state.choose(Session::SigningIn);
         assert!(!state.observe(Location::Timeline));
         assert_eq!(state.session(), Session::SigningIn);
+    }
+
+    #[test]
+    fn opening_a_surface_shows_its_cached_feed_at_once() {
+        let mut state = ready();
+        state.open(following());
+        let opened = state.snapshot();
+        assert_eq!(opened.surface, following());
+        assert_eq!(opened.feed.status, FeedStatus::Loading);
+        assert!(opened.feed.entries.is_empty());
+        state.open(Surface::default());
+        assert_eq!(status(&state), FeedStatus::Ready);
+        assert_eq!(identifiers(&state), ["1"]);
+    }
+
+    #[test]
+    fn a_page_for_another_surface_does_not_change_the_feed_shown() {
+        let mut state = ready();
+        state.receive(&captured(following(), &["9"], None));
+        assert_eq!(state.snapshot().surface, Surface::default());
+        assert_eq!(identifiers(&state), ["1"]);
+        state.open(following());
+        assert_eq!(identifiers(&state), ["9"]);
+        assert_eq!(status(&state), FeedStatus::Ready);
+    }
+
+    #[test]
+    fn a_surface_that_never_answers_ends_up_ready_and_empty() {
+        let mut state = ready();
+        state.open(following());
+        assert!(!state.give_up_opening(&Surface::default()));
+        assert!(state.give_up_opening(&following()));
+        assert_eq!(status(&state), FeedStatus::Ready);
+        assert!(!state.give_up_opening(&following()));
+    }
+
+    #[test]
+    fn signing_out_forgets_every_cached_feed_but_keeps_the_surface() {
+        let mut state = ready();
+        state.receive(&captured(following(), &["9"], None));
+        state.open(following());
+        for _ in 0..STEADY {
+            state.observe(Location::SignIn);
+        }
+        assert_eq!(state.snapshot().surface, following());
+        assert!(state.snapshot().feed.entries.is_empty());
+        state.open(Surface::default());
+        assert!(state.snapshot().feed.entries.is_empty());
+    }
+
+    #[test]
+    fn a_post_in_any_cached_feed_has_its_permalink() {
+        let mut state = ready();
+        state.open(following());
+        assert_eq!(
+            state.permalink(&PostIdentifier(String::from("1"))),
+            Some(String::new())
+        );
     }
 }

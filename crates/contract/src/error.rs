@@ -2,6 +2,6 @@
 pub enum ContractError {
     #[error("failed to parse the response: {0}")]
     InvalidJson(#[from] serde_json::Error),
-    #[error("failed to parse the address: {0}")]
-    InvalidAddress(#[from] url::ParseError),
+    #[error("the surface cannot be reached with {0}")]
+    Unreachable(&'static str),
 }
