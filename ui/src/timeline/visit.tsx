@@ -147,7 +147,7 @@ export const VisitRow = memo(function VisitRow({
       <article
         className={classes(
           "flex cursor-pointer items-start gap-space-3 border-b border-border px-space-4 py-space-3 transition-colors ease-standard motion-reduce:transition-none [--focus-outline-offset:var(--focus-outline-inset)]",
-          isSelected ? "bg-selection shadow-selected" : "hover:bg-hover",
+          isSelected && "bg-selection shadow-selected",
         )}
         data-selected={isSelected || undefined}
         aria-label={`${describe(entry.visit)}, opened ${time}`}
