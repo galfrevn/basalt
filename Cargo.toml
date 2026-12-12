@@ -8,6 +8,7 @@ members = [
   "crates/bridge",
   "crates/article",
   "crates/assistant",
+  "crates/mcp",
 ]
 
 [workspace.package]

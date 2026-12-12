@@ -6,6 +6,7 @@ use crate::Surface;
 pub enum Request {
     Feed(Surface),
     Post(PostIdentifier),
+    Thread(PostIdentifier),
     Surfaces,
 }
 
@@ -18,13 +19,19 @@ impl TryFrom<&str> for Request {
         } else if let Some(surface) = path.strip_prefix("/v1/feed?surface=") {
             Ok(Self::Feed(surface.parse()?))
         } else if let Some(identifier) = path.strip_prefix("/v1/post/") {
-            if identifier.is_empty() || identifier.contains(['/', '?', '#']) {
-                Err(())
-            } else {
-                Ok(Self::Post(PostIdentifier(identifier.to_string())))
-            }
+            Ok(Self::Post(identifier_of(identifier)?))
+        } else if let Some(identifier) = path.strip_prefix("/v1/thread/") {
+            Ok(Self::Thread(identifier_of(identifier)?))
         } else {
             Err(())
         }
+    }
+}
+
+fn identifier_of(segment: &str) -> Result<PostIdentifier, ()> {
+    if segment.is_empty() || segment.contains(['/', '?', '#']) {
+        Err(())
+    } else {
+        Ok(PostIdentifier(segment.to_string()))
     }
 }
