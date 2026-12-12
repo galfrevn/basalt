@@ -21,4 +21,5 @@ test("settings show appearance layout and plugin sections with required switches
   expect(html).toContain('aria-label="Navigation"');
   expect(html).toContain("disabled");
   expect(html).toContain("Move through posts and open them.");
+  expect(html).toMatch(/aria-label="blue" aria-pressed="true"/);
 });

@@ -96,6 +96,7 @@
   --spacing-choice: 216px;
   --spacing-theme-preview: 32px;
   --spacing-theme-preview-line: 3px;
+  --spacing-swatch-outline: 2px;
   --spacing-post-top: var(--post-top);
   --spacing-post-bottom: var(--post-bottom);
   --spacing-column-header: 53px;
@@ -381,6 +382,11 @@ html[data-native] img[data-loading] {
 
 .accent-swatch {
   background: var(--chosen-accent);
+}
+
+.accent-swatch[aria-pressed="true"] {
+  outline: var(--spacing-swatch-outline) solid var(--foreground);
+  outline-offset: var(--spacing-swatch-outline);
 }
 
 .theme-preview {

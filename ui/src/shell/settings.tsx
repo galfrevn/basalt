@@ -135,7 +135,7 @@ export function Choices() {
                 type="button"
                 aria-label={accent}
                 aria-pressed={preferences.accent === accent}
-                className="accent-swatch h-control w-control rounded-pill border border-border aria-pressed:shadow-selected"
+                className="accent-swatch h-control w-control rounded-pill border border-border"
                 data-swatch={accent}
                 onClick={() => void host.appearance.setAccent(accent)}
               />
