@@ -24,7 +24,11 @@ export interface Virtualizer {
   positionOf(key: string): string;
   subscribe(listener: () => void): () => void;
   setItems(keys: readonly string[], estimates: readonly number[]): void;
-  attachScroller(element: HTMLElement | null, header: HTMLElement | null): (() => void) | undefined;
+  attachScroller(
+    element: HTMLElement | null,
+    header: HTMLElement | null,
+    onDirectionChange?: (isDescending: boolean) => void,
+  ): (() => void) | undefined;
   attachContainer(element: HTMLElement | null): void;
   attachRow(element: HTMLElement | null): (() => void) | undefined;
   place(): void;
@@ -82,12 +86,17 @@ export function createVirtualizer(initialHeight: number, overscanRatio: number):
     },
     setItems: layout.setItems,
     place,
-    attachScroller(element, header) {
+    attachScroller(element, header, onDirectionChange) {
       if (!element) return undefined;
       scroller = element;
+      let previousScroll = element.scrollTop;
       const scrolled = () => {
         const before = layout.span;
-        layout.scrolled(feedTop(element.scrollTop, offset), offset);
+        const scroll = element.scrollTop;
+        layout.scrolled(feedTop(scroll, offset), offset);
+        if (onDirectionChange && scroll !== previousScroll)
+          onDirectionChange(scroll > previousScroll && scroll > 0);
+        previousScroll = scroll;
         notifyIfMoved(before);
       };
       const measureViewport = () => {

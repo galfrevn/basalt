@@ -1,5 +1,5 @@
 import { ArrowLeft } from "lucide-react";
-import { useEffect, useRef, type ReactNode, type UIEvent } from "react";
+import { useEffect, useMemo, useRef, type ReactNode, type UIEvent } from "react";
 import { ScrollArea } from "@/components/arc/scroll-area/scroll-area";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
 import { ScrollerContext } from "@/components/feed/scroller";
@@ -45,13 +45,21 @@ export function Screen({
   const { isFocusMode } = useLayout();
   const viewport = useRef<HTMLDivElement>(null);
   const header = useRef<HTMLElement>(null);
-  const previousScroll = useRef(0);
   useEffect(() => {
-    if (isFocusMode) {
-      header.current?.removeAttribute("data-hidden");
-      previousScroll.current = viewport.current?.scrollTop ?? 0;
-    }
+    if (isFocusMode) header.current?.removeAttribute("data-hidden");
   }, [isFocusMode]);
+  const scroller = useMemo(
+    () => ({
+      viewport,
+      ...(isFocusMode
+        ? {
+            onDirectionChange: (isDescending: boolean) =>
+              header.current?.toggleAttribute("data-hidden", isDescending),
+          }
+        : {}),
+    }),
+    [isFocusMode],
+  );
   return (
     <ScrollArea
       className="absolute! inset-0"
@@ -59,17 +67,7 @@ export function Screen({
       viewportRef={viewport}
       label={label}
       fade={0}
-      onScroll={(event) => {
-        const scroll = event.currentTarget.scrollTop;
-        if (isFocusMode && header.current) {
-          header.current.toggleAttribute(
-            "data-hidden",
-            scroll > previousScroll.current && scroll > 0,
-          );
-        }
-        previousScroll.current = scroll;
-        onScroll?.(event);
-      }}
+      {...(onScroll ? { onScroll } : {})}
     >
       <div className="pointer-events-none sticky top-0 z-10 h-0">
         <div className="pointer-events-auto h-titlebar" data-tauri-drag-region />
@@ -94,7 +92,7 @@ export function Screen({
         <div className="pointer-events-none sticky top-0 z-30 flex h-0 justify-center px-space-4">
           <div className="-translate-y-1/2">{notice}</div>
         </div>
-        <ScrollerContext value={viewport}>{children}</ScrollerContext>
+        <ScrollerContext value={scroller}>{children}</ScrollerContext>
       </div>
     </ScrollArea>
   );

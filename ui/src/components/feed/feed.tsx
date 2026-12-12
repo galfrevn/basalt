@@ -106,7 +106,12 @@ export function Feed<Item>({
   const headerElement = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(
-    () => virtualizer.attachScroller(scroller?.current ?? null, headerElement.current),
+    () =>
+      virtualizer.attachScroller(
+        scroller?.viewport.current ?? null,
+        headerElement.current,
+        scroller?.onDirectionChange,
+      ),
     [virtualizer, scroller],
   );
 

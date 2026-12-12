@@ -72,6 +72,38 @@ test("a selected list row can take focus from outside the scroller", () => {
 
 function nothing() {}
 
+test("the virtualizer reports scroll direction using its own offset", () => {
+  const previous = globalThis.ResizeObserver;
+  globalThis.ResizeObserver = class {
+    observe() {}
+    disconnect() {}
+    unobserve() {}
+  } as unknown as typeof ResizeObserver;
+  try {
+    let onScroll = nothing;
+    const scroller = {
+      scrollTop: 30,
+      clientHeight: 100,
+      addEventListener: (_type: string, listener: () => void) => {
+        onScroll = listener;
+      },
+      removeEventListener: nothing,
+    };
+    const movements: boolean[] = [];
+    const virtualizer = createVirtualizer(100, 0);
+    virtualizer.attachScroller(scroller as unknown as HTMLElement, null, (isDescending) => {
+      movements.push(isDescending);
+    });
+    scroller.scrollTop = 60;
+    onScroll();
+    scroller.scrollTop = 20;
+    onScroll();
+    expect(movements).toEqual([true, false]);
+  } finally {
+    globalThis.ResizeObserver = previous;
+  }
+});
+
 test("paging scrolls a viewport and selects the first fully visible row", () => {
   const previous = globalThis.ResizeObserver;
   globalThis.ResizeObserver = class {
