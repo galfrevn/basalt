@@ -6,6 +6,7 @@ mod error;
 mod export;
 mod feed;
 mod filter;
+mod home;
 mod image;
 mod metadata;
 mod placement;

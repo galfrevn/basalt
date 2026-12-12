@@ -138,6 +138,7 @@
   --spacing-icon-control: 44px;
   --spacing-control: 32px;
   --spacing-spinner: 26px;
+  --spacing-spinner-small: 20px;
   --spacing-line: calc(var(--text-base) * var(--leading-body));
   --spacing-primary-action: 300px;
   --blur-glass: 20px;
