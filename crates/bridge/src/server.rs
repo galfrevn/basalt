@@ -40,6 +40,7 @@ impl Server {
                     &stopping,
                     || {
                         let (stream, _) = listener.accept()?;
+                        stream.set_nonblocking(false)?;
                         serve(stream, address.port(), &token, &*cache);
                         Ok(())
                     },
