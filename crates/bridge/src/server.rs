@@ -15,6 +15,10 @@ pub trait Cache: Send + Sync + 'static {
         &self,
         identifier: &basalt_model::PostIdentifier,
     ) -> Result<Option<crate::Response>, SignedOut>;
+    fn thread(
+        &self,
+        identifier: &basalt_model::PostIdentifier,
+    ) -> Result<Option<crate::Response>, SignedOut>;
     fn surfaces(&self) -> Result<crate::Response, SignedOut>;
 }
 
@@ -215,6 +219,7 @@ pub(crate) fn request(
         Ok(crate::Request::Surfaces) => cache.surfaces().map(Some),
         Ok(crate::Request::Feed(surface)) => cache.feed(surface),
         Ok(crate::Request::Post(identifier)) => cache.post(&identifier),
+        Ok(crate::Request::Thread(identifier)) => cache.thread(&identifier),
         Err(()) => Ok(None),
     };
     match body {
