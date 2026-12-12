@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- restore the reading position separately for each home tab when its first page contains the post
+- mark where you left off when newer home posts arrive above the newest one you have seen
+- turn reading position restoration on or off in settings under layout
 - the local bridge follows its plugin switch, including when plugins are disabled
 - the local bridge refuses reads while signed out and clears cached feeds on sign-out
 - invalid bridge tokens recover automatically, and tokens can be regenerated while the bridge is off

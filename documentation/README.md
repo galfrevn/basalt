@@ -14,6 +14,12 @@ pill at the top of the column says how many, and clicking it or pressing `.` tak
 them. Names, avatars and mentions open the profile, and a post opens with its replies, inside the
 app; going back is instant.
 
+Each Home tab remembers the post at the top of the reading area and its offset. On reopening,
+Basalt returns to it when that post is present in the first page. Settings → Layout can turn this
+off; it is on by default. A “You left off here” divider marks the newest post you had seen when
+newer posts appear above it. This marker is remembered separately for each tab, even when position
+restoration is off.
+
 Open a photo or press `v` on a selected post to view its media at full size. Use the arrows to
 move between items, `z` or a double click to zoom, and drag, scroll or use the arrows to pan;
 `0` returns to fit. A quiet backdrop and icon toolbar keep the photo in focus, with image and
@@ -41,7 +47,7 @@ and folds into a rail of icons. The reading column sits in the middle, and a con
 open on the right. Settings, at the foot of the sidebar, choose among six themes and accent colors,
 four fonts and four text sizes, which optional plugins are enabled, whether the sidebar is
 collapsed, a comfortable or wide column, a comfortable or compact density and whether the context
-panel shows; Basalt remembers them between launches.
+panel shows, and whether the reading position is restored; Basalt remembers them between launches.
 
 The command palette finds commands and destinations, searches for text, opens profiles by handle,
 and switches themes. Recent commands appear first during the current session.
