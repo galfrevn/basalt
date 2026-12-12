@@ -24,10 +24,17 @@ to hover, click and collapse.
 
 - The interface capability allows `core:window:allow-start-dragging`.
 - A strip of `--spacing-titlebar` across the top of the window is the title bar and a drag region.
-  The sidebar, the screens and the context panel start below it; only the context panel toggle sits
-  on it. The screen draws the column's border and background through the strip so the column still
-  reaches the top. The sign in bar keeps its own `--spacing-signin`, the height the engine leaves
-  above the site.
+  It is painted with the theme background, opaque and without blur, in one piece over the sidebar,
+  the content and the context panel. The sidebar, the screens and the context panel start below
+  it; only the context panel toggle sits on it, and nothing sits under the traffic lights. The sign
+  in bar keeps its own `--spacing-signin`, the height the engine leaves above the site.
+- The window is opaque. It had the liquid glass and under window background effects on a
+  transparent window, and the sidebar and the strip let that material show through, so the
+  sidebar looked cut off from the solid content and the desktop showed behind the rail. The
+  window now has neither the effects nor transparency, a standard titled window keeps its rounded
+  corners and shadow, and the body, the strip and the sidebar are painted with the theme
+  background. Only the interface webview stays transparent, so before the page paints the window
+  shows the system window color instead of a white flash.
 - Headers are opaque in every mode, focus mode included.
 - The context panel is a sheet over the main column. It slides in from the right edge with a
   transform, or only fades with Reduce Motion, and carries a border and the `--shadow-sheet`

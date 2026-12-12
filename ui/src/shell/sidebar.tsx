@@ -144,7 +144,7 @@ export const Sidebar = memo(function Sidebar() {
   );
   return (
     <aside
-      className="flex h-full w-sidebar shrink-0 flex-col overflow-x-clip group-data-collapsed/sidebar:w-rail"
+      className="flex h-full w-sidebar shrink-0 flex-col overflow-x-clip bg-background group-data-collapsed/sidebar:w-rail"
       id="sidebar"
       aria-label="Sidebar"
     >

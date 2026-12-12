@@ -209,15 +209,6 @@
     line-height: var(--leading-body);
     letter-spacing: var(--tracking-body);
     color: var(--foreground);
-  }
-
-  html[data-native],
-  html[data-native] body,
-  html[data-native] #root {
-    background: transparent;
-  }
-
-  html:not([data-native]) body {
     background: var(--background);
   }
 }

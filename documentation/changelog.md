@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- the title bar strip, the sidebar and the window are solid in the theme color, with no
+  translucent material showing through
 - loading more posts sends the interface only what changed, at most once per frame, and the filter
   remembers each post's verdict until a rule changes
 - scrolling a feed forces less layout, and search people rows no longer redraw when a page loads
