@@ -629,7 +629,14 @@ impl State {
         let Surface::Post { identifier } = self.surface() else {
             return None;
         };
-        let entries = self.feeds.current().store.entries();
+        self.cached_thread(identifier)
+    }
+
+    pub fn cached_thread(&self, identifier: &PostIdentifier) -> Option<Vec<basalt_model::Post>> {
+        let surface = Surface::Post {
+            identifier: identifier.clone(),
+        };
+        let entries = self.feeds.get(&surface)?.store.entries();
         let focal = entries.iter().find_map(|entry| match entry {
             Entry::Post(post)
                 if &post.post.identifier == identifier && self.rules.apply(entry).is_none() =>
@@ -1610,6 +1617,41 @@ mod tests {
                 .map(|post| post.identifier.0.as_str())
                 .collect::<Vec<_>>(),
             ["focal", "early", "early-end"]
+        );
+    }
+
+    #[test]
+    fn a_cached_conversation_keeps_its_author_thread_after_another_surface_opens() {
+        let mut state = state();
+        let focal = PostIdentifier("focal".into());
+        let surface = Surface::Post {
+            identifier: focal.clone(),
+        };
+        let mut capture = captured(surface.clone(), &["focal", "other", "reply"], None);
+        for position in [1, 2] {
+            if let Entry::Post(post) = &mut capture.page.entries[position] {
+                post.reply_to = Some(focal.clone());
+                if position == 1 {
+                    post.post.author.identifier = AuthorIdentifier("other".into());
+                }
+            }
+        }
+        state.receive(&capture);
+        state.open(surface);
+        state.open(Surface::Bookmarks);
+        let thread = state.cached_thread(&focal).expect("thread cached");
+        assert_eq!(
+            thread
+                .iter()
+                .map(|post| post.identifier.0.as_str())
+                .collect::<Vec<_>>(),
+            ["focal", "reply"]
+        );
+        assert!(state.export_thread().is_err());
+        assert!(
+            state
+                .cached_thread(&PostIdentifier("other".into()))
+                .is_none()
         );
     }
 

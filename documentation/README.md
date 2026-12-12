@@ -60,7 +60,8 @@ computer and without cookies, so the linked site sees your address as it would i
 Links plugin can be turned off in Settings; see [decisions/links.md](decisions/links.md).
 
 The optional, off-by-default [local bridge](bridge.md) lets agents and scripts read already cached
-posts without navigating the site or performing actions.
+posts without navigating the site or performing actions. The [MCP server](mcp.md) gives agents the
+same reads as tools.
 
 The optional, off-by-default Assistant explains the selected post with the post it replies to and
 its quote (`a e`), summarizes the open conversation (`a s`), translates a post into your language
@@ -181,6 +182,7 @@ To check the contract against real recorded responses, point `BASALT_RECORDED` a
 - `crates/bridge` the authenticated, read-only local listener
 - `crates/article` linked pages fetched on a gesture and turned into a safe article
 - `crates/assistant` the assistant's providers, prompts, streaming client and Keychain item
+- `crates/mcp` the MCP server that reads through the bridge
 - `fixtures` synthetic responses for tests, in the site's real shape; real recordings stay in the
   git-ignored `fixtures/recorded`
 - `documentation` the guide, the changelog and the decisions
