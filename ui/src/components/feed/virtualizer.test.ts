@@ -9,14 +9,27 @@ test("a selected list row can take focus from outside the scroller", () => {
     dataset = { row: "list" };
     firstElementChild: ElementDouble | null = null;
     isFocused = false;
-    contains() {
-      return false;
+    focusOptions: FocusOptions | undefined;
+    attributes = new Set<string>();
+    onBlur: (() => void) | undefined;
+    setAttribute(name: string) {
+      this.attributes.add(name);
+    }
+    removeAttribute(name: string) {
+      this.attributes.delete(name);
+    }
+    addEventListener(name: string, listener: () => void) {
+      if (name === "blur") this.onBlur = listener;
+    }
+    contains(element: unknown) {
+      return element === this;
     }
     querySelector() {
       return null;
     }
-    focus() {
+    focus(options?: FocusOptions) {
       this.isFocused = true;
+      this.focusOptions = options;
     }
   }
   Object.defineProperty(globalThis, "HTMLElement", { configurable: true, value: ElementDouble });
@@ -35,6 +48,16 @@ test("a selected list row can take focus from outside the scroller", () => {
     expect(row.isFocused).toBe(false);
     virtualizer.focusRow("list", true);
     expect(row.isFocused).toBe(true);
+    expect(row.focusOptions).toEqual({ preventScroll: true });
+    expect(row.attributes.has("data-shortcut-focus")).toBe(true);
+    row.onBlur?.();
+    expect(row.attributes.has("data-shortcut-focus")).toBe(false);
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: { activeElement: row },
+    });
+    virtualizer.focusRow("list", false);
+    expect(row.attributes.has("data-shortcut-focus")).toBe(true);
   } finally {
     for (const [key, descriptor] of [
       ["HTMLElement", previousElement],

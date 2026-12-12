@@ -97,6 +97,7 @@
   --spacing-row-inset: 18px;
   --spacing-aside: 300px;
   --spacing-settings: 560px;
+  --spacing-shortcuts: 760px;
   --spacing-palette: 600px;
   --spacing-palette-offset: 18vh;
   --color-scrim: oklch(10% 0 0 / 0.46);
@@ -206,6 +207,10 @@
   order: 1;
   width: auto;
   height: auto;
+}
+
+[role="feed"] [data-shortcut-focus]:focus-visible {
+  --focus-outline-width: 0px;
 }
 
 .palette-shortcuts [role="option"]:has(> span:first-child > kbd) > span:last-child {
