@@ -1,0 +1,26 @@
+{
+  "data": {
+    "list_by_rest_id_v2": {
+      "default_banner_media": {
+        "id": "TWVkaWE60004",
+        "media_info": {
+          "__typename": "ApiImage",
+          "original_img_url": "https://media.example.com/banners/default-0004.jpg"
+        }
+      },
+      "description": "",
+      "id": "TGlzdDoxOTYwMDAwMDAwMDAwMDAwMDA0",
+      "name": "Slow writers",
+      "owner_results": {
+        "id": "VXNlcjo4200000001",
+        "result": {
+          "__typename": "User",
+          "core": {
+            "screen_name": "adaquill"
+          },
+          "id": "VXNlcjo4200000001"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,302 @@
+{
+  "data": {
+    "viewer_v2": {
+      "list_management_timeline": {
+        "id": "TGlzdHNNYW5hZ2VtZW50",
+        "timeline": {
+          "id": "VGltZWxpbmU6TGlzdHM",
+          "instructions": [
+            {
+              "__typename": "TimelineClearCache"
+            },
+            {
+              "__typename": "TimelineTerminateTimeline",
+              "direction": "Top"
+            },
+            {
+              "__typename": "TimelineTerminateTimeline",
+              "direction": "Bottom"
+            },
+            {
+              "__typename": "TimelineAddEntries",
+              "entries": [
+                {
+                  "content": {
+                    "__typename": "TimelineTimelineModule",
+                    "display_type": "Vertical",
+                    "client_event_info": {
+                      "component": "list_to_follow",
+                      "details": {
+                        "timelines_details": {
+                          "controller_data": "DAACDAAA",
+                          "injection_type": "ListToFollow"
+                        }
+                      }
+                    },
+                    "header": {
+                      "text": "Discover new Lists"
+                    },
+                    "footer": {
+                      "display_type": "Classic",
+                      "landing_url": {
+                        "url": "https://example.com/i/lists/suggested",
+                        "url_type": "DeepLink"
+                      },
+                      "text": "Show more"
+                    },
+                    "items": [
+                      {
+                        "entry_id": "list-to-follow-module-1950000000000000100-list-1960000000000000001",
+                        "item": {
+                          "__typename": "TimelineTimelineItem",
+                          "client_event_info": {
+                            "component": "list_to_follow",
+                            "element": "list"
+                          },
+                          "content": {
+                            "__isTimelineTimelineItemContent": "TimelineTwitterList",
+                            "__typename": "TimelineTwitterList",
+                            "list": {
+                              "__typename": "List",
+                              "accessibility": "Public",
+                              "default_banner_media": {
+                                "id": "TWVkaWE60001",
+                                "media_info": {
+                                  "__typename": "ApiImage",
+                                  "original_img_url": "https://media.example.com/banners/default-0001.jpg"
+                                }
+                              },
+                              "facepile_urls": [
+                                "https://media.example.com/profile/face0_normal.jpg",
+                                "https://media.example.com/profile/face1_normal.jpg",
+                                "https://media.example.com/profile/face2_normal.jpg"
+                              ],
+                              "followers_context": "1.1K followers including @bramhollow",
+                              "id": "TGlzdDo1960000000000000001",
+                              "members_context": "45 members",
+                              "name": "Field notes",
+                              "owner_results": {
+                                "id": "VXNlcjo4200000001",
+                                "result": {
+                                  "__typename": "User",
+                                  "id": "VXNlcjo4200000001",
+                                  "avatar": {
+                                    "image_url": "https://media.example.com/profile/adaquill_normal.jpg"
+                                  },
+                                  "core": {
+                                    "name": "Ada Quill",
+                                    "screen_name": "adaquill"
+                                  },
+                                  "privacy": {
+                                    "protected": false
+                                  },
+                                  "profile_image_shape": "Circle",
+                                  "verification": {
+                                    "is_blue_verified": true
+                                  },
+                                  "super_followed_by": false,
+                                  "identity_profile_labels_highlighted_label": {}
+                                }
+                              },
+                              "rest_id": "1960000000000000001"
+                            },
+                            "list_display_type": "ListWithSubscribe"
+                          }
+                        }
+                      },
+                      {
+                        "entry_id": "list-to-follow-module-1950000000000000100-list-1960000000000000002",
+                        "item": {
+                          "__typename": "TimelineTimelineItem",
+                          "client_event_info": {
+                            "component": "list_to_follow",
+                            "element": "list"
+                          },
+                          "content": {
+                            "__isTimelineTimelineItemContent": "TimelineTwitterList",
+                            "__typename": "TimelineTwitterList",
+                            "list": {
+                              "__typename": "List",
+                              "accessibility": "Public",
+                              "default_banner_media": {
+                                "id": "TWVkaWE60002",
+                                "media_info": {
+                                  "__typename": "ApiImage",
+                                  "original_img_url": "https://media.example.com/banners/default-0002.jpg"
+                                }
+                              },
+                              "facepile_urls": [
+                                "https://media.example.com/profile/face0_normal.jpg",
+                                "https://media.example.com/profile/face1_normal.jpg",
+                                "https://media.example.com/profile/face2_normal.jpg"
+                              ],
+                              "followers_context": "1.7K followers",
+                              "id": "TGlzdDo1960000000000000002",
+                              "members_context": "27 members",
+                              "name": "Slow web",
+                              "owner_results": {
+                                "id": "VXNlcjo4200000002",
+                                "result": {
+                                  "__typename": "User",
+                                  "id": "VXNlcjo4200000002",
+                                  "avatar": {
+                                    "image_url": "https://media.example.com/profile/bramhollow_normal.jpg"
+                                  },
+                                  "core": {
+                                    "name": "Bram Hollow",
+                                    "screen_name": "bramhollow"
+                                  },
+                                  "privacy": {
+                                    "protected": false
+                                  },
+                                  "profile_image_shape": "Circle",
+                                  "verification": {
+                                    "is_blue_verified": false
+                                  },
+                                  "super_followed_by": false,
+                                  "identity_profile_labels_highlighted_label": {}
+                                }
+                              },
+                              "rest_id": "1960000000000000002"
+                            },
+                            "list_display_type": "ListWithSubscribe"
+                          }
+                        }
+                      },
+                      {
+                        "entry_id": "list-to-follow-module-1950000000000000100-list-broken",
+                        "item": {
+                          "content": {
+                            "__typename": "TimelineTwitterList",
+                            "list": {
+                              "name": "No identifier"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "entry_id": "list-to-follow-module-1950000000000000100",
+                  "sort_index": "1950000000000000100"
+                },
+                {
+                  "content": {
+                    "__typename": "TimelineTimelineModule",
+                    "display_type": "Vertical",
+                    "header": {
+                      "text": "Your Lists"
+                    },
+                    "items": [
+                      {
+                        "entry_id": "owned-subscribed-list-module-1950000000000000200-list-1960000000000000003",
+                        "item": {
+                          "__typename": "TimelineTimelineItem",
+                          "client_event_info": {
+                            "component": "list_to_follow",
+                            "element": "list"
+                          },
+                          "content": {
+                            "__isTimelineTimelineItemContent": "TimelineTwitterList",
+                            "__typename": "TimelineTwitterList",
+                            "list": {
+                              "__typename": "List",
+                              "accessibility": "Private",
+                              "default_banner_media": {
+                                "id": "TWVkaWE60003",
+                                "media_info": {
+                                  "__typename": "ApiImage",
+                                  "original_img_url": "https://media.example.com/banners/default-0003.jpg"
+                                }
+                              },
+                              "facepile_urls": [
+                                "https://media.example.com/profile/face0_normal.jpg",
+                                "https://media.example.com/profile/face1_normal.jpg",
+                                "https://media.example.com/profile/face2_normal.jpg"
+                              ],
+                              "followers_context": "0 followers",
+                              "id": "TGlzdDo1960000000000000003",
+                              "members_context": "8 members",
+                              "name": "Close friends",
+                              "owner_results": {
+                                "id": "VXNlcjo4200000003",
+                                "result": {
+                                  "__typename": "User",
+                                  "id": "VXNlcjo4200000003",
+                                  "avatar": {
+                                    "image_url": "https://media.example.com/profile/cleofern_normal.jpg"
+                                  },
+                                  "core": {
+                                    "name": "Cleo Fern",
+                                    "screen_name": "cleofern"
+                                  },
+                                  "privacy": {
+                                    "protected": false
+                                  },
+                                  "profile_image_shape": "Circle",
+                                  "verification": {
+                                    "is_blue_verified": false
+                                  },
+                                  "super_followed_by": false,
+                                  "identity_profile_labels_highlighted_label": {}
+                                }
+                              },
+                              "rest_id": "1960000000000000003"
+                            },
+                            "list_display_type": "ListWithSubscribe"
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "entry_id": "owned-subscribed-list-module-1950000000000000200",
+                  "sort_index": "1950000000000000200"
+                },
+                {
+                  "content": {
+                    "__typename": "TimelineTimelineModule",
+                    "display_type": "Vertical",
+                    "header": {
+                      "text": "Your Lists"
+                    },
+                    "items": [
+                      {
+                        "entry_id": "owned-subscribed-list-module-1950000000000000300-messageprompt-OwnedSubscribedListsEmptyPrompt",
+                        "item": {
+                          "__typename": "TimelineTimelineItem",
+                          "client_event_info": {
+                            "component": "owned_subscribed_list",
+                            "element": "message"
+                          },
+                          "content": {
+                            "__isTimelineTimelineItemContent": "TimelineMessagePrompt",
+                            "__typename": "TimelineMessagePrompt",
+                            "content": {
+                              "__typename": "TimelineInlinePrompt",
+                              "header_text": "Nothing here yet",
+                              "body_text": "Lists you make or follow show up here."
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "entry_id": "owned-subscribed-list-module-1950000000000000300",
+                  "sort_index": "1950000000000000300"
+                },
+                {
+                  "content": {
+                    "__typename": "TimelineTimelineCursor",
+                    "cursor_type": "Bottom",
+                    "value": "HBbBottomLists0001"
+                  },
+                  "entry_id": "cursor-bottom-1950000000000000999",
+                  "sort_index": "1950000000000000999"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  }
+}
