@@ -154,6 +154,11 @@ export function createScope(plugin: Plugin, services: Services): Scope {
           host.reader.toggle();
       },
     },
+    conversation: {
+      setCollapsed: async (post, isCollapsed) => {
+        if (!isStopped) await host.conversation.setCollapsed(post, isCollapsed);
+      },
+    },
     inspector: {
       toggle: () => {
         if (!isStopped && !host.snapshot.preferences.disabledPlugins.includes("inspector"))
