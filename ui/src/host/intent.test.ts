@@ -78,6 +78,8 @@ function portrait(handle: string): Portrait {
     followers: null,
     following: null,
     isFollowingReader: null,
+    banner: null,
+    location: null,
   };
 }
 

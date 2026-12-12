@@ -34,9 +34,9 @@ scrolling faster than a page arrives met the loading spinner at the bottom.
   a name asks the engine for the cached portrait and warms the avatar at the profile header size.
   A scroll cancels a pending pointer rest, and a newer rest replaces the older wish. Nothing here
   navigates the hidden page or touches a linked article.
-- The profile banner is not prefetched: its address is known only after the hidden page shows the
-  profile, which would mean navigating it on hover, and the banner of a visited profile is already
-  on disk. Screen code is not prefetched on intent either: the shell loads every screen and dialog
+- The profile banner is not prefetched. A portrait carries a banner only for a profile already
+  visited, and that visit left the banner at the header size on disk; any other banner's address
+  is known only after the hidden page shows the profile, which would mean navigating it on hover. Screen code is not prefetched on intent either: the shell loads every screen and dialog
   chunk when the browser is idle, at most 1.5 s after the home feed first paints.
 - **Earlier paging.** The layout keeps a smoothed scroll speed from its offsets and the time of
   each scroll event (100 ms smoothing, no layout reads) and resets it after a 150 ms pause, so one
