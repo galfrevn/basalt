@@ -35,6 +35,7 @@ export default {
         "documentation",
         "repo",
         "ci",
+        "assistant",
         "mcp",
       ],
     ],

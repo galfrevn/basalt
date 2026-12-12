@@ -21,6 +21,7 @@ mod post;
 pub mod profile;
 mod request;
 pub mod search;
+mod shape;
 mod surface;
 mod text;
 mod wire;
