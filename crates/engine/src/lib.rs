@@ -7,6 +7,7 @@ mod filter;
 mod placement;
 mod preferences;
 mod pursuit;
+mod refresh;
 mod session;
 mod state;
 

@@ -9,8 +9,10 @@ use tauri::webview::WebviewBuilder;
 use tauri::{AppHandle, Emitter, LogicalSize, Manager, Runtime, Url, Webview, WebviewUrl, Window};
 
 use crate::error::EngineError;
+use crate::feed::Arrival;
 use crate::placement::Placement;
 use crate::pursuit::{self, Pursuit};
+use crate::refresh::{self, Refresh};
 use crate::state::State;
 
 const INTERFACE: &str = "interface";
@@ -26,9 +28,15 @@ const SCROLL_TO_END: &str = r#"(() => {
   move(Math.max(0, height() - 2 * window.innerHeight));
   setTimeout(() => move(height()), 100);
 })();"#;
+const SCROLL_TO_TOP: &str = r#"(() => {
+  window.scrollTo(0, 0);
+  window.dispatchEvent(new Event("scroll"));
+})();"#;
 const WATCH_INTERVAL: Duration = Duration::from_millis(500);
 const LOAD_MORE_PATIENCE: Duration = Duration::from_secs(4);
 const OPEN_PATIENCE: Duration = Duration::from_secs(8);
+const REFRESH_INTERVAL: Duration = Duration::from_secs(20);
+const SETTLE_BACK: Duration = Duration::from_secs(2);
 
 struct Shared<S: Site, R: Runtime> {
     site: S,
@@ -68,6 +76,7 @@ impl<S: Site, R: Runtime> Engine<S, R> {
         let _ = self.shared.window.set(window.clone());
         let _ = self.shared.webview.set(webview);
         watch(Arc::downgrade(&self.shared));
+        poll(Arc::downgrade(&self.shared));
         self.shared.place()
     }
 
@@ -105,6 +114,9 @@ impl<S: Site, R: Runtime> Engine<S, R> {
                 });
                 if previous != Session::SignedIn {
                     self.shared.arrive();
+                }
+                if arrival == Arrival::Append {
+                    settle_back(Arc::downgrade(&self.shared));
                 }
                 log::info!(
                     "captured page arrival={arrival:?} entries={} elapsed_ms={}",
@@ -265,6 +277,34 @@ impl<S: Site, R: Runtime> Shared<S, R> {
     fn scroll_to_end(&self) -> Result<(), EngineError> {
         Ok(self.webview()?.eval(SCROLL_TO_END)?)
     }
+
+    fn scroll_to_top(&self) -> Result<(), EngineError> {
+        Ok(self.webview()?.eval(SCROLL_TO_TOP)?)
+    }
+
+    fn is_window_visible(&self) -> bool {
+        self.window
+            .get()
+            .is_some_and(|window| window.is_visible().unwrap_or(false))
+    }
+}
+
+impl<S: Site, R: Runtime> Refresh for Shared<S, R> {
+    fn is_signed_in(&self) -> bool {
+        self.state().session() == Session::SignedIn
+    }
+
+    fn is_home(&self) -> bool {
+        matches!(self.state().surface(), Surface::Home { .. })
+    }
+
+    fn is_visible(&self) -> bool {
+        self.is_window_visible()
+    }
+
+    fn scroll_to_top(&self) -> bool {
+        self.scroll_to_top().is_ok()
+    }
 }
 
 struct Request<S: Site, R: Runtime> {
@@ -331,6 +371,29 @@ fn watch<S: Site, R: Runtime>(shared: Weak<Shared<S, R>>) {
             if let Some(address) = address {
                 shared.observe(shared.site.locate(address.as_str()));
             }
+        }
+    });
+}
+
+fn poll<S: Site, R: Runtime>(shared: Weak<Shared<S, R>>) {
+    thread::spawn(move || {
+        loop {
+            thread::sleep(REFRESH_INTERVAL);
+            let Some(shared) = shared.upgrade() else {
+                break;
+            };
+            if refresh::refresh(&*shared) {
+                log::info!("refresh asked the site for newer posts");
+            }
+        }
+    });
+}
+
+fn settle_back<S: Site, R: Runtime>(shared: Weak<Shared<S, R>>) {
+    thread::spawn(move || {
+        thread::sleep(SETTLE_BACK);
+        if let Some(shared) = shared.upgrade() {
+            let _ = refresh::refresh(&*shared);
         }
     });
 }
