@@ -147,9 +147,10 @@
   --duration-considered: var(--duration-considered);
   --default-transition-duration: var(--duration-fast);
   --default-transition-timing-function: var(--ease-standard);
-  --animate-appear: appear var(--duration-considered) var(--ease-enter) var(--delay-appear) both;
-  --animate-fade-in: appear var(--duration-standard) var(--ease-enter) both;
-  --animate-fade-out: vanish var(--duration-fast) var(--ease-standard) both;
+  --animate-appear: appear var(--duration-considered) var(--ease-fade, var(--ease-enter))
+    var(--delay-appear) both;
+  --animate-fade-in: appear var(--duration-standard) var(--ease-fade, var(--ease-enter)) both;
+  --animate-fade-out: vanish var(--duration-fast) var(--ease-fade, var(--ease-standard)) both;
 
   @keyframes vanish {
     to {
@@ -379,6 +380,9 @@ html[data-native] img[data-loading] {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  :root {
+    --ease-fade: steps(1, start);
+  }
   .focus-sidebar,
   [data-focus] .focus-header,
   [data-focus] .post-actions {
