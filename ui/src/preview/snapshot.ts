@@ -1267,6 +1267,7 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
     surface: { kind: "home", tab: "forYou" },
     header: null,
     viewer: "maravale",
+    restorePosition: null,
     preferences: {
       theme: "light",
       accent: "blue",

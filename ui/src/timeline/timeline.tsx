@@ -1,13 +1,21 @@
-import type { Entry, Feed as SurfaceFeed, Surface } from "@basalt/sdk";
+import { isSameSurface, type Entry, type Feed as SurfaceFeed, type Surface } from "@basalt/sdk";
 import { memo, useEffect, useEffectEvent, useRef, type ReactNode } from "react";
 import { Feed, type FeedAnchor, type FeedRow } from "@/components/feed/feed";
 import { Spinner } from "@/components/spinner";
-import { useHost, useSelection, useRoute, useSurfaceFeed, useUnseen } from "@/host/context";
+import {
+  useHost,
+  useSelection,
+  useRoute,
+  useSnapshotValue,
+  useSurfaceFeed,
+  useUnseen,
+} from "@/host/context";
 import { Screen } from "@/shell/screen";
 import { isActiveSurface } from "./activity";
 import { Notice } from "./notice";
 import { Placeholder } from "./placeholder";
 import { Post } from "./post";
+import { PositionContext } from "./position";
 
 const placeholders = 8;
 const estimatedHeight = { base: 100, line: 20, charactersPerLine: 60, media: 300, quote: 110 };
@@ -67,6 +75,14 @@ export const Timeline = memo(function Timeline({
   const isActive = isActiveSurface(useRoute(), surface);
   const selection = useSelection(surface);
   const unseen = useUnseen();
+  const restore = useSnapshotValue((snapshot) =>
+    isSameSurface(snapshot.surface, surface) ? snapshot.restorePosition : null,
+  );
+  const restoreEntry =
+    restore &&
+    feed.entries.find(
+      (entry) => entry.kind === "post" && entry.post.identifier === restore.identifier,
+    );
   const pending = useRef(false);
   function loadMore() {
     if (!isActive || feed.status !== "ready" || pending.current) return;
@@ -108,34 +124,58 @@ export const Timeline = memo(function Timeline({
       tabs={tabs}
       notice={notice && isActive && unseen.count > 0 ? <Notice unseen={unseen} /> : null}
     >
-      <Feed
-        label={title}
-        items={feed.entries}
-        identify={identify}
-        estimate={estimate}
-        renderRow={renderRow}
-        selected={selection}
-        isBusy={feed.status !== "ready"}
-        isActive={isActive}
-        onEndReached={loadMore}
-        header={header}
-        isFocusRequired={isFocusRequired}
-        {...(notice ? { onAnchorChange: reportAnchor } : {})}
+      <PositionContext
+        value={
+          surface.kind === "home"
+            ? {
+                restore:
+                  restore && restoreEntry
+                    ? { key: restoreEntry.identifier, offset: restore.offset, scope: surface.tab }
+                    : null,
+                report: (key, offset) => {
+                  const entry = feed.entries.find((candidate) => candidate.identifier === key);
+                  if (entry?.kind === "post")
+                    void host.transport.rememberPosition(surface, {
+                      identifier: entry.post.identifier,
+                      offset,
+                    });
+                },
+                acknowledge: () => {
+                  void host.transport.acknowledgeRestore(surface);
+                },
+              }
+            : null
+        }
       >
-        {isLoading && (
-          <div role="status" aria-label="Loading posts">
-            {Array.from({ length: placeholders }, (_, position) => (
-              <Placeholder key={position} position={position} />
-            ))}
-          </div>
-        )}
-        {feed.status === "ready" && !feed.entries.length && empty}
-        {feed.status === "loadingMore" && (
-          <div className="grid place-items-center py-space-8">
-            <Spinner label="Loading more posts" />
-          </div>
-        )}
-      </Feed>
+        <Feed
+          label={title}
+          items={feed.entries}
+          identify={identify}
+          estimate={estimate}
+          renderRow={renderRow}
+          selected={selection}
+          isBusy={feed.status !== "ready"}
+          isActive={isActive}
+          onEndReached={loadMore}
+          header={header}
+          isFocusRequired={isFocusRequired}
+          {...(notice ? { onAnchorChange: reportAnchor } : {})}
+        >
+          {isLoading && (
+            <div role="status" aria-label="Loading posts">
+              {Array.from({ length: placeholders }, (_, position) => (
+                <Placeholder key={position} position={position} />
+              ))}
+            </div>
+          )}
+          {feed.status === "ready" && !feed.entries.length && empty}
+          {feed.status === "loadingMore" && (
+            <div className="grid place-items-center py-space-8">
+              <Spinner label="Loading more posts" />
+            </div>
+          )}
+        </Feed>
+      </PositionContext>
     </Screen>
   );
 });

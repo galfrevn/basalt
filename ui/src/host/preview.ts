@@ -6,6 +6,7 @@ import {
   type Feed,
   type Post,
   type PostIdentifier,
+  type Position,
   type Session,
   type Snapshot,
   type Surface,
@@ -108,8 +109,42 @@ function wait(duration: number): Promise<void> {
   return new Promise<void>((resolve) => setTimeout(resolve, duration));
 }
 
-export function createPreview(session: Session = "signedIn"): Transport {
+export function createPreview(
+  session: Session = "signedIn",
+  storage?: Pick<Storage, "getItem" | "setItem">,
+): Transport {
+  storage ??= typeof window === "undefined" ? undefined : window.localStorage;
+  const loadPosition = (tab: string): Position | null => {
+    try {
+      const saved: unknown = JSON.parse(storage?.getItem(`basalt-position-${tab}`) ?? "null");
+      if (
+        typeof saved === "object" &&
+        saved !== null &&
+        "identifier" in saved &&
+        "offset" in saved &&
+        typeof saved.identifier === "string" &&
+        typeof saved.offset === "number"
+      )
+        return { identifier: saved.identifier, offset: saved.offset };
+    } catch {
+      return null;
+    }
+    return null;
+  };
+  const candidates = { forYou: loadPosition("forYou"), following: loadPosition("following") };
   let current = { ...sampleSnapshot(), session };
+  const restore = (surface: Surface, feed: Feed): Position | null => {
+    if (surface.kind !== "home") return null;
+    const position = candidates[surface.tab];
+    candidates[surface.tab] = null;
+    return position &&
+      feed.entries.some(
+        (entry) => entry.kind === "post" && entry.post.identifier === position.identifier,
+      )
+      ? position
+      : null;
+  };
+  current.restorePosition = restore(current.surface, current.feed);
   const feeds = new Map<string, Feed>([[surfaceKey(current.surface), current.feed]]);
   const simulatedHidden = new Map<string, { entry: Entry; position: number; surface: string }>();
   const pages = new Map<string, number>();
@@ -159,7 +194,13 @@ export function createPreview(session: Session = "signedIn"): Transport {
   };
   const settle = (surface: Snapshot["surface"], feed: Feed) => {
     feeds.set(surfaceKey(surface), feed);
-    if (isSameSurface(current.surface, surface)) update({ ...current, feed });
+    if (isSameSurface(current.surface, surface))
+      update({
+        ...current,
+        feed,
+        restorePosition:
+          current.feed.status === "loading" ? restore(surface, feed) : current.restorePosition,
+      });
   };
   return {
     snapshot: async () => current,
@@ -179,6 +220,11 @@ export function createPreview(session: Session = "signedIn"): Transport {
       update({
         ...current,
         surface,
+        restorePosition: isSameSurface(current.surface, surface)
+          ? current.restorePosition
+          : cached
+            ? restore(surface, cached)
+            : null,
         header: sampleHeader(surface),
         feed: cached ?? { status: "loading", entries: [], filtered: [] },
       });
@@ -273,6 +319,18 @@ export function createPreview(session: Session = "signedIn"): Transport {
     },
     setLayout: async (layout) =>
       update({ ...current, preferences: { ...current.preferences, layout } }),
+    rememberPosition: async (surface, position) => {
+      if (surface.kind !== "home" || !current.preferences.layout.isReadingPositionRemembered)
+        return;
+      try {
+        storage?.setItem(`basalt-position-${surface.tab}`, JSON.stringify(position));
+      } catch {
+        return;
+      }
+    },
+    acknowledgeRestore: async (surface) => {
+      if (isSameSurface(current.surface, surface)) update({ ...current, restorePosition: null });
+    },
     setWords: async () => {},
     setHidden: async (identifier, isHidden) => {
       const hiddenPosts = current.preferences.hiddenPosts.filter((item) => item !== identifier);

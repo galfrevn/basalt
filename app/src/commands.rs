@@ -1,5 +1,5 @@
 use basalt_engine::ExportFormat;
-use basalt_model::{Action, Layout, PostIdentifier, Snapshot, Surface};
+use basalt_model::{Action, Layout, Position, PostIdentifier, Snapshot, Surface};
 use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, State};
 use tauri_plugin_opener::OpenerExt;
@@ -127,6 +127,16 @@ pub fn set_layout(layout: Layout, engine: State<'_, Arc<Core>>) -> Outcome {
 }
 
 #[tauri::command]
+pub fn remember_position(surface: Surface, position: Position, engine: State<'_, Arc<Core>>) {
+    engine.remember_position(surface, position);
+}
+
+#[tauri::command]
+pub fn acknowledge_restore(surface: Surface, engine: State<'_, Arc<Core>>) {
+    engine.acknowledge_restore(surface);
+}
+
+#[tauri::command]
 pub fn set_words(source: String, words: Vec<String>, engine: State<'_, Arc<Core>>) {
     engine.set_words(source, words);
 }
@@ -172,6 +182,8 @@ mod tests {
         let _: fn(bool, State<'_, Mutex<Bridge>>) -> Outcome = set_bridge_enabled;
         let _: fn(State<'_, Mutex<Bridge>>) -> Outcome = regenerate_bridge_token;
         let _: fn(Layout, State<'_, Arc<Core>>) -> Outcome = set_layout;
+        let _: fn(Surface, Position, State<'_, Arc<Core>>) = remember_position;
+        let _: fn(Surface, State<'_, Arc<Core>>) = acknowledge_restore;
         let _: fn(String, Vec<String>, State<'_, Arc<Core>>) = set_words;
         let _: fn(String, bool, State<'_, Arc<Core>>) -> Outcome = set_hidden;
         let _: fn(String, bool, State<'_, Arc<Core>>) -> Outcome = set_muted;
@@ -189,6 +201,8 @@ mod tests {
             "allow-set-disabled-plugins",
             "allow-set-hidden",
             "allow-set-muted",
+            "allow-remember-position",
+            "allow-acknowledge-restore",
         ] {
             assert!(interface.contains(permission));
             assert!(!site.contains(permission));

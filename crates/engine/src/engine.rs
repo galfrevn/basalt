@@ -3,7 +3,9 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use basalt_model::{Action, Layout, Location, PostIdentifier, Session, Site, Snapshot, Surface};
+use basalt_model::{
+    Action, Layout, Location, Position, PostIdentifier, Session, Site, Snapshot, Surface,
+};
 use tauri::utils::config::BackgroundThrottlingPolicy;
 use tauri::webview::WebviewBuilder;
 use tauri::{AppHandle, Emitter, LogicalSize, Manager, Runtime, Url, Webview, WebviewUrl, Window};
@@ -44,6 +46,7 @@ struct Shared<S: Site, R: Runtime> {
     state: Mutex<State>,
     window: OnceLock<Window<R>>,
     webview: OnceLock<Webview<R>>,
+    position_deadline: Mutex<Option<Instant>>,
 }
 
 pub struct Engine<S: Site, R: Runtime = tauri::Wry> {
@@ -59,6 +62,7 @@ impl<S: Site, R: Runtime> Engine<S, R> {
                 state: Mutex::new(State::new(storage)),
                 window: OnceLock::new(),
                 webview: OnceLock::new(),
+                position_deadline: Mutex::new(None),
             }),
         }
     }
@@ -253,6 +257,29 @@ impl<S: Site, R: Runtime> Engine<S, R> {
             .update(|state| state.preferences.set_layout(layout))?)
     }
 
+    pub fn remember_position(&self, surface: Surface, position: Position) {
+        let mut deadline = self
+            .shared
+            .position_deadline
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        if !self.shared.state().remember_position(&surface, position) {
+            return;
+        }
+        let is_new = deadline.is_none();
+        *deadline = Some(Instant::now() + Duration::from_secs(1));
+        drop(deadline);
+        if is_new {
+            let shared = Arc::downgrade(&self.shared);
+            thread::spawn(move || save_position(shared));
+        }
+    }
+
+    pub fn acknowledge_restore(&self, surface: Surface) {
+        self.shared
+            .update(|state| state.acknowledge_restore(&surface));
+    }
+
     pub fn set_words(&self, source: String, words: Vec<String>) {
         self.shared
             .update(|state| state.rules.set_words(source, words));
@@ -272,6 +299,32 @@ impl<S: Site, R: Runtime> Engine<S, R> {
 
     pub fn resize(&self) -> Result<(), EngineError> {
         self.shared.place()
+    }
+}
+
+fn save_position<S: Site, R: Runtime>(shared: Weak<Shared<S, R>>) {
+    loop {
+        let Some(shared) = shared.upgrade() else {
+            return;
+        };
+        let mut deadline = shared
+            .position_deadline
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let Some(remaining) = deadline.map(|time| time.saturating_duration_since(Instant::now()))
+        else {
+            return;
+        };
+        if remaining.is_zero() {
+            if shared.state().preferences.save_positions().is_err() {
+                log::warn!("reading position not saved");
+            }
+            *deadline = None;
+            return;
+        }
+        drop(deadline);
+        drop(shared);
+        thread::sleep(remaining);
     }
 }
 

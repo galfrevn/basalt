@@ -1,4 +1,12 @@
-import type { Action, ExportFormat, Layout, PostIdentifier, Snapshot, Surface } from "@basalt/sdk";
+import type {
+  Action,
+  ExportFormat,
+  Layout,
+  Position,
+  PostIdentifier,
+  Snapshot,
+  Surface,
+} from "@basalt/sdk";
 
 export interface BridgeStatus {
   address: string;
@@ -25,6 +33,8 @@ export interface Transport {
   setBridgeEnabled(isEnabled: boolean): Promise<void>;
   regenerateBridgeToken(): Promise<void>;
   setLayout(layout: Layout): Promise<void>;
+  rememberPosition(surface: Surface, position: Position): Promise<void>;
+  acknowledgeRestore(surface: Surface): Promise<void>;
   setWords(source: string, words: readonly string[]): Promise<void>;
   setHidden(post: PostIdentifier, isHidden: boolean): Promise<void>;
   setMuted(handle: string, isMuted: boolean): Promise<void>;

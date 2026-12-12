@@ -14,6 +14,7 @@ import { createEndTracker } from "./layout";
 import { createReading } from "./reading";
 import { ScrollerContext } from "./scroller";
 import { createVirtualizer } from "./virtualizer";
+import { useReadingPosition } from "@/timeline/position";
 
 const overscanRatio = 1;
 
@@ -111,6 +112,8 @@ export function Feed<Item>({
   );
 
   useLayoutEffect(() => virtualizer.place());
+
+  useReadingPosition(virtualizer, scroller, headerElement, items, identify, isActive);
 
   const selectedIndex =
     selected === null

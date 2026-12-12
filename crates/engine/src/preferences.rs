@@ -2,7 +2,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use basalt_model::{Layout, Preferences};
+use basalt_model::{HomeTab, Layout, Position, Preferences};
 
 pub struct PreferencesFile {
     path: PathBuf,
@@ -42,6 +42,17 @@ impl PreferencesFile {
 
     pub fn set_layout(&mut self, layout: Layout) -> io::Result<()> {
         self.update(|preferences| preferences.layout = layout)
+    }
+
+    pub fn remember_position(&mut self, tab: HomeTab, position: Position) {
+        match tab {
+            HomeTab::ForYou => self.preferences.for_you_position = Some(position),
+            HomeTab::Following => self.preferences.following_position = Some(position),
+        }
+    }
+
+    pub fn save_positions(&self) -> io::Result<()> {
+        write(&self.path, &self.preferences)
     }
 
     pub fn set_hidden(&mut self, identifier: String, is_hidden: bool) -> io::Result<()> {
@@ -208,6 +219,27 @@ mod tests {
                 .unwrap()
                 .offset,
             7
+        );
+    }
+
+    #[test]
+    fn pending_positions_are_saved_together_without_early_writes() {
+        use basalt_model::{HomeTab, Position, PostIdentifier};
+
+        let location = tempfile::tempdir().unwrap();
+        let mut file = PreferencesFile::open(location.path().to_path_buf());
+        let position = Position {
+            identifier: PostIdentifier("first".into()),
+            offset: 12,
+        };
+        file.remember_position(HomeTab::ForYou, position.clone());
+        assert!(!location.path().join("preferences.json").exists());
+        file.save_positions().unwrap();
+        assert_eq!(
+            PreferencesFile::open(location.path().to_path_buf())
+                .current()
+                .for_you_position,
+            Some(position)
         );
     }
 

@@ -85,6 +85,8 @@ fn main() {
             commands::set_bridge_enabled,
             commands::regenerate_bridge_token,
             commands::set_layout,
+            commands::remember_position,
+            commands::acknowledge_restore,
             commands::set_words,
             commands::set_hidden,
             commands::set_muted,

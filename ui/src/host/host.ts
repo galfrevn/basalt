@@ -105,6 +105,7 @@ const initial: Snapshot = {
   surface: { kind: "home", tab: "forYou" },
   header: null,
   viewer: null,
+  restorePosition: null,
   feed: { status: "loading", entries: [], filtered: [] },
   trends: [],
   pending: [],

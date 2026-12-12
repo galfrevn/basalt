@@ -7,6 +7,7 @@ export const snapshot: Snapshot = {
   surface: { kind: "home", tab: "forYou" },
   header: null,
   viewer: null,
+  restorePosition: null,
   preferences: {
     theme: "light",
     accent: "blue",
@@ -109,6 +110,8 @@ export function createTransport(): TransportDouble {
     setLayout: async (layout) => {
       layouts.push(layout);
     },
+    rememberPosition: async () => {},
+    acknowledgeRestore: async () => {},
     setWords: async (source, list) => {
       if (list.length === 0) words.delete(source);
       else words.set(source, list);

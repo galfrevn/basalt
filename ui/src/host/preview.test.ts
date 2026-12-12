@@ -4,6 +4,30 @@ import type { Snapshot } from "@basalt/sdk";
 import { createHost } from "./host";
 import { createPreview } from "./preview";
 
+test("preview restores a saved home position after reopening", async () => {
+  const values = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      values.set(key, value);
+    },
+  } as Storage;
+  const first = createPreview("signedIn", storage);
+  const entry = (await first.snapshot()).feed.entries[4];
+  if (!entry || entry.kind !== "post") throw new Error("missing post");
+  await first.rememberPosition(
+    { kind: "home", tab: "forYou" },
+    { identifier: entry.post.identifier, offset: 22 },
+  );
+  const reopened = createPreview("signedIn", storage);
+  expect((await reopened.snapshot()).restorePosition).toEqual({
+    identifier: entry.post.identifier,
+    offset: 22,
+  });
+  await reopened.acknowledgeRestore({ kind: "home", tab: "forYou" });
+  expect((await reopened.snapshot()).restorePosition).toBeNull();
+});
+
 test("preview hiding and muting can be undone", async () => {
   const preview = createPreview();
   const before = await preview.snapshot();
