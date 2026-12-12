@@ -89,6 +89,22 @@ mod tests {
     }
 
     #[test]
+    fn bridge_posts_use_the_same_projection_as_engine_exports() {
+        let mut post = post();
+        post.text.push(basalt_model::Fragment::Link {
+            label: "example".into(),
+            target: "https://example.test".into(),
+        });
+        let bridge = super::Response::Post(Box::new(post.clone()))
+            .serialize()
+            .unwrap();
+        let export = serde_json::to_string(&basalt_engine::export_post(&post)).unwrap();
+        assert_eq!(bridge, export);
+        assert!(bridge.contains("\"text\":\"helloexample\""));
+        assert!(bridge.contains("\"links\":[\"https://example.test\"]"));
+    }
+
+    #[test]
     fn feed_query_is_parsed_as_a_typed_surface() {
         assert_eq!(
             "bookmarks".parse::<super::Surface>().unwrap(),

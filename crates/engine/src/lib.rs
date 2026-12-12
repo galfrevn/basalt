@@ -16,5 +16,5 @@ mod state;
 
 pub use engine::Engine;
 pub use error::EngineError;
-pub use export::ExportFormat;
+pub use export::{ExportFormat, export_post};
 pub use metadata::FeedMetadata;

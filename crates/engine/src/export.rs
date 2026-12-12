@@ -116,7 +116,7 @@ fn markdown(post: &Post) -> String {
     output
 }
 
-fn record(post: &Post) -> ExportPost<'_> {
+pub fn export_post(post: &Post) -> impl Serialize + '_ {
     ExportPost {
         identifier: &post.identifier.0,
         author: ExportAuthor {
@@ -142,11 +142,16 @@ fn record(post: &Post) -> ExportPost<'_> {
 }
 
 fn json(post: &Post) -> Result<String, serde_json::Error> {
-    serde_json::to_string_pretty(&record(post))
+    serde_json::to_string_pretty(&export_post(post))
 }
 
 pub(crate) fn json_array(posts: &[&Post]) -> Result<String, serde_json::Error> {
-    serde_json::to_string_pretty(&posts.iter().map(|post| record(post)).collect::<Vec<_>>())
+    serde_json::to_string_pretty(
+        &posts
+            .iter()
+            .map(|post| export_post(post))
+            .collect::<Vec<_>>(),
+    )
 }
 
 fn conversation(posts: &[&Post]) -> String {

@@ -251,6 +251,7 @@ dependencies = [
 name = "basalt-bridge"
 version = "0.1.0"
 dependencies = [
+ "basalt-engine",
  "basalt-model",
  "getrandom 0.3.4",
  "httparse",
