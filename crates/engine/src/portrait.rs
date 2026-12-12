@@ -1,33 +1,51 @@
-use std::iter;
+use std::collections::HashMap;
+use std::{iter, mem};
 
 use basalt_model::{Author, Entry, Portrait, Post};
 
 use crate::feed::Cache;
 
-pub fn find(cache: &Cache, handle: &str) -> Option<Portrait> {
-    let is_wanted = |candidate: &str| candidate.eq_ignore_ascii_case(handle);
-    let profile = || {
-        cache
-            .profiles()
-            .find(|profile| is_wanted(&profile.handle))
-            .map(Portrait::from)
-    };
-    let person = || {
-        cache.entries().find_map(|entry| match entry {
-            Entry::Person(entry) if is_wanted(&entry.person.handle) => {
-                Some(Portrait::from(&entry.person))
+const REMEMBERED: usize = 512;
+
+#[derive(Default)]
+pub struct Portraits {
+    known: Vec<Portrait>,
+}
+
+impl Portraits {
+    pub fn remember(&mut self, seen: impl IntoIterator<Item = Portrait>) {
+        let mut known: Vec<Portrait> = Vec::new();
+        let mut positions = HashMap::new();
+        for portrait in seen.into_iter().chain(mem::take(&mut self.known)) {
+            match positions.get(&portrait.identifier) {
+                Some(&position) => {
+                    let fresher: &mut Portrait = &mut known[position];
+                    fresher.banner = fresher.banner.take().or(portrait.banner);
+                }
+                None if known.len() < REMEMBERED => {
+                    positions.insert(portrait.identifier.clone(), known.len());
+                    known.push(portrait);
+                }
+                None => {}
             }
-            _ => None,
-        })
-    };
-    let author = || {
-        cache
-            .entries()
-            .flat_map(authors)
-            .find(|author| is_wanted(&author.handle))
-            .map(Portrait::from)
-    };
-    profile().or_else(person).or_else(author)
+        }
+        self.known = known;
+    }
+
+    pub fn find(&self, cache: &Cache, handle: &str) -> Option<Portrait> {
+        let is_wanted = |candidate: &str| candidate.eq_ignore_ascii_case(handle);
+        self.known
+            .iter()
+            .find(|portrait| is_wanted(&portrait.handle))
+            .cloned()
+            .or_else(|| {
+                cache
+                    .entries()
+                    .flat_map(authors)
+                    .find(|author| is_wanted(&author.handle))
+                    .map(Portrait::from)
+            })
+    }
 }
 
 fn authors(entry: &Entry) -> Vec<&Author> {
@@ -52,9 +70,9 @@ fn written(post: &Post) -> impl Iterator<Item = &Author> {
 #[cfg(test)]
 mod tests {
     use basalt_model::{
-        AuthorIdentifier, Cursor, EntryIdentifier, Fragment, Header, HomeTab, Notification,
+        AuthorIdentifier, Cursor, EntryIdentifier, Fragment, HomeTab, Notification,
         NotificationEntry, NotificationIdentifier, NotificationKind, NotificationsTab, Page,
-        Person, PersonEntry, PostEntry, Profile, ProfileTab, SearchTab, Surface,
+        PostEntry, Surface,
     };
 
     use super::*;
@@ -70,10 +88,17 @@ mod tests {
         }
     }
 
-    fn bio(text: &str) -> Vec<Fragment> {
-        vec![Fragment::Text {
-            text: text.to_string(),
-        }]
+    fn card(handle: &str, followers: u32) -> Portrait {
+        Portrait {
+            bio: vec![Fragment::Text {
+                text: format!("{handle} writes about calm software"),
+            }],
+            location: Some(String::from("Lisbon")),
+            followers: Some(followers),
+            following: Some(12),
+            is_following_reader: Some(true),
+            ..Portrait::from(&author(handle))
+        }
     }
 
     fn page(entries: Vec<Entry>) -> Page {
@@ -101,92 +126,43 @@ mod tests {
         })
     }
 
-    fn person_entry(handle: &str) -> Entry {
-        let known = author(handle);
-        Entry::Person(PersonEntry {
-            identifier: EntryIdentifier(format!("person-{handle}")),
-            person: Person {
-                identifier: known.identifier,
-                name: known.name,
-                handle: known.handle,
-                avatar: known.avatar,
-                bio: bio("a person bio"),
-                is_verified: known.is_verified,
-                followers: Some(120),
-                is_followed: true,
-            },
-        })
-    }
-
-    fn profile_header(handle: &str) -> Header {
-        let known = author(handle);
-        Header::Profile(Profile {
-            identifier: known.identifier,
-            name: known.name,
-            handle: known.handle,
-            avatar: known.avatar,
-            banner: None,
-            bio: bio("a profile bio"),
-            location: None,
-            website: None,
-            joined_at: None,
-            followers: 2604,
-            following: 422,
-            posts: 10,
-            is_verified: true,
-            is_protected: false,
-            is_followed_by_reader: Some(true),
-            is_following_reader: Some(true),
-        })
-    }
-
     fn home() -> Surface {
         Surface::Home {
             tab: HomeTab::ForYou,
         }
     }
 
-    fn people() -> Surface {
-        Surface::Search {
-            query: String::from("calm"),
-            tab: SearchTab::People,
-        }
-    }
-
-    fn profile(handle: &str) -> Surface {
-        Surface::Profile {
-            handle: handle.to_string(),
-            tab: ProfileTab::Posts,
-        }
+    fn cached(entries: Vec<Entry>) -> Cache {
+        let mut cache = Cache::new(home());
+        cache.receive(home(), &page(entries), None);
+        cache
     }
 
     #[test]
     fn an_author_seen_only_in_a_post_is_known_by_name_handle_and_avatar() {
-        let mut cache = Cache::new(home());
-        cache.receive(home(), &page(vec![post_entry("1", author("mara"))]), None);
+        let cache = cached(vec![post_entry("1", author("mara"))]);
         assert_eq!(
-            find(&cache, "mara"),
-            Some(Portrait {
-                identifier: AuthorIdentifier(String::from("mara-identifier")),
-                name: String::from("mara name"),
-                handle: String::from("mara"),
-                avatar: Some(String::from("https://example.org/mara.png")),
-                is_verified: true,
-                bio: Vec::new(),
-                followers: None,
-                following: None,
-                is_following_reader: None,
-            })
+            Portraits::default().find(&cache, "mara"),
+            Some(Portrait::from(&author("mara")))
         );
     }
 
     #[test]
     fn a_handle_is_found_whatever_its_case() {
-        let mut cache = Cache::new(home());
-        cache.receive(home(), &page(vec![post_entry("1", author("Mara"))]), None);
+        let cache = cached(vec![post_entry("1", author("Mara"))]);
+        let mut portraits = Portraits::default();
         assert_eq!(
-            find(&cache, "mARA").map(|portrait| portrait.handle),
+            portraits
+                .find(&cache, "mARA")
+                .map(|portrait| portrait.handle),
             Some(String::from("Mara"))
+        );
+        portraits.remember([card("Noa", 40)]);
+        assert_eq!(
+            portraits
+                .find(&cache, "noa")
+                .map(|portrait| portrait.handle),
+            Some(String::from("Noa"))
         );
     }
 
@@ -223,49 +199,68 @@ mod tests {
         let notifications = Surface::Notifications {
             tab: NotificationsTab::All,
         };
-        let mut cache = Cache::new(home());
-        cache.receive(home(), &page(vec![reposted]), None);
+        let mut cache = cached(vec![reposted]);
         cache.receive(notifications, &page(vec![notified]), None);
         for handle in ["quoted", "reposter", "liker"] {
             assert_eq!(
-                find(&cache, handle).map(|portrait| portrait.name),
+                Portraits::default()
+                    .find(&cache, handle)
+                    .map(|portrait| portrait.name),
                 Some(format!("{handle} name"))
             );
         }
     }
 
     #[test]
-    fn a_person_from_search_adds_the_bio_and_followers() {
-        let mut cache = Cache::new(home());
-        cache.receive(home(), &page(vec![post_entry("1", author("mara"))]), None);
-        cache.receive(people(), &page(vec![person_entry("mara")]), None);
-        let portrait = find(&cache, "mara").expect("mara is cached");
-        assert_eq!(portrait.bio, bio("a person bio"));
-        assert_eq!(portrait.followers, Some(120));
-        assert_eq!(portrait.following, None);
-        assert_eq!(portrait.is_following_reader, None);
+    fn a_remembered_author_card_adds_the_bio_counts_location_and_follows_you() {
+        let cache = cached(vec![post_entry("1", author("mara"))]);
+        let mut portraits = Portraits::default();
+        portraits.remember([card("mara", 120)]);
+        assert_eq!(portraits.find(&cache, "mara"), Some(card("mara", 120)));
     }
 
     #[test]
-    fn a_visited_profile_is_the_fullest_portrait() {
-        let mut cache = Cache::new(home());
-        cache.receive(people(), &page(vec![person_entry("mara")]), None);
-        cache.receive(
-            profile("mara"),
-            &page(vec![post_entry("1", author("mara"))]),
-            Some(&profile_header("mara")),
+    fn the_freshest_card_of_an_author_replaces_the_older_one() {
+        let cache = cached(Vec::new());
+        let mut portraits = Portraits::default();
+        portraits.remember([card("mara", 120)]);
+        portraits.remember([card("mara", 121), card("mara", 999)]);
+        assert_eq!(
+            portraits
+                .find(&cache, "mara")
+                .and_then(|portrait| portrait.followers),
+            Some(121)
         );
-        let portrait = find(&cache, "mara").expect("mara is cached");
-        assert_eq!(portrait.bio, bio("a profile bio"));
-        assert_eq!(portrait.followers, Some(2604));
-        assert_eq!(portrait.following, Some(422));
-        assert_eq!(portrait.is_following_reader, Some(true));
+    }
+
+    #[test]
+    fn a_visited_profile_lends_its_banner_to_later_cards_of_the_same_author() {
+        let cache = cached(Vec::new());
+        let mut portraits = Portraits::default();
+        let banner = Some(String::from("https://example.org/mara-banner.jpg"));
+        portraits.remember([Portrait {
+            banner: banner.clone(),
+            ..card("mara", 120)
+        }]);
+        portraits.remember([card("mara", 130)]);
+        let portrait = portraits.find(&cache, "mara").expect("mara is known");
+        assert_eq!(portrait.banner, banner);
+        assert_eq!(portrait.followers, Some(130));
+    }
+
+    #[test]
+    fn only_the_most_recently_seen_authors_are_remembered() {
+        let cache = cached(Vec::new());
+        let mut portraits = Portraits::default();
+        portraits.remember([card("first", 1)]);
+        portraits.remember((0..REMEMBERED).map(|count| card(&format!("later{count}"), 2)));
+        assert_eq!(portraits.find(&cache, "first"), None);
+        assert!(portraits.find(&cache, "later0").is_some());
     }
 
     #[test]
     fn a_handle_nobody_cached_is_unknown() {
-        let mut cache = Cache::new(home());
-        cache.receive(home(), &page(vec![post_entry("1", author("mara"))]), None);
-        assert_eq!(find(&cache, "stranger"), None);
+        let cache = cached(vec![post_entry("1", author("mara"))]);
+        assert_eq!(Portraits::default().find(&cache, "stranger"), None);
     }
 }

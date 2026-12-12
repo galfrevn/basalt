@@ -5,9 +5,9 @@ use std::time::{Duration, Instant, SystemTime};
 
 use basalt_model::{
     Action, ActionKind, Author, AuthorIdentifier, Capture, Confirmation, Counts, DigestRules,
-    Entry, EntryIdentifier, Feed, FeedStatus, Filtered, Fragment, HomeTab, KeptFeed, Location,
-    Outgoing, Page, Portrait, Position, Post, PostEntry, PostIdentifier, Session, Snapshot,
-    Surface, Trend, Visit,
+    Entry, EntryIdentifier, Feed, FeedStatus, Filtered, Fragment, Header, HomeTab, KeptFeed,
+    Location, Outgoing, Page, Portrait, Position, Post, PostEntry, PostIdentifier, Session,
+    Snapshot, Surface, Trend, Visit,
 };
 
 use crate::action::{Begun, Failure, Ledger, Step, Wish, apply, inverse, is_sendable, posts_in};
@@ -17,7 +17,7 @@ use crate::feed::{Arrival, Cache, Slot};
 use crate::filter::{Rules, Verdicts};
 use crate::history::History;
 use crate::home::window;
-use crate::portrait;
+use crate::portrait::Portraits;
 use crate::preferences::PreferencesFile;
 use crate::session::Watch;
 
@@ -67,6 +67,7 @@ fn draft(
             media: Vec::new(),
             counts: Counts::default(),
             quote: None,
+            preview: None,
             permalink: String::new(),
             is_liked: false,
             is_reposted: false,
@@ -84,6 +85,7 @@ pub struct State {
     session: Session,
     session_generation: u64,
     feeds: Cache,
+    portraits: Portraits,
     trends: Vec<Trend>,
     watch: Watch,
     generation: u64,
@@ -116,6 +118,7 @@ impl State {
             session: Session::Starting,
             session_generation: 0,
             feeds: Cache::new(Surface::default()),
+            portraits: Portraits::default(),
             trends: Vec::new(),
             watch: Watch::default(),
             generation: 0,
@@ -264,6 +267,7 @@ impl State {
 
     fn forget(&mut self) {
         self.feeds = self.feeds.emptied();
+        self.portraits = Portraits::default();
         self.ledger = Ledger::default();
     }
 
@@ -400,6 +404,9 @@ impl State {
     }
 
     pub fn receive(&mut self, capture: &Capture) -> Arrival {
+        if let Some(Header::Profile(profile)) = &capture.header {
+            self.portraits.remember([Portrait::from(profile)]);
+        }
         if !capture.trends.is_empty() {
             self.trends = capture.trends.clone();
             if capture.page == Page::default() {
@@ -459,6 +466,12 @@ impl State {
 
     pub fn capture_generation(&self) -> Option<u64> {
         (self.session != Session::SignedOut).then_some(self.session_generation)
+    }
+
+    pub fn remember_portraits(&mut self, generation: u64, portraits: Vec<Portrait>) {
+        if self.capture_generation() == Some(generation) {
+            self.portraits.remember(portraits);
+        }
     }
 
     pub fn receive_capture(&mut self, generation: u64, capture: &Capture) -> Arrival {
@@ -1009,7 +1022,7 @@ impl State {
     }
 
     pub fn portrait(&self, handle: &str) -> Option<Portrait> {
-        portrait::find(&self.feeds, handle)
+        self.portraits.find(&self.feeds, handle)
     }
 
     pub fn permalink(&self, post: &PostIdentifier) -> Option<String> {
@@ -1257,6 +1270,7 @@ mod tests {
                     text: String::new(),
                 }],
                 media: vec![],
+                preview: None,
                 counts: Counts::default(),
                 quote: None,
                 permalink: String::new(),
@@ -3619,5 +3633,63 @@ mod tests {
             reopened.preferences.current().for_you_reading.positions,
             [at("mine0", 0)]
         );
+    }
+
+    fn author_card(handle: &str, followers: u32) -> Portrait {
+        Portrait {
+            identifier: AuthorIdentifier(format!("{handle}-identifier")),
+            name: String::from(handle),
+            handle: String::from(handle),
+            avatar: None,
+            banner: None,
+            is_verified: false,
+            bio: vec![Fragment::Text {
+                text: String::from("slow software"),
+            }],
+            location: Some(String::from("Lisbon")),
+            followers: Some(followers),
+            following: Some(3),
+            is_following_reader: Some(false),
+        }
+    }
+
+    #[test]
+    fn author_cards_answer_portraits_until_the_reader_signs_out() {
+        let mut state = ready();
+        let generation = state.capture_generation().unwrap();
+        state.remember_portraits(generation, vec![author_card("mara", 42)]);
+        assert_eq!(state.portrait("MARA"), Some(author_card("mara", 42)));
+        state.choose(Session::SignedOut);
+        assert_eq!(state.portrait("mara"), None);
+    }
+
+    #[test]
+    fn author_cards_read_before_sign_out_are_not_remembered_after_it() {
+        let mut state = ready();
+        let generation = state.capture_generation().unwrap();
+        state.choose(Session::SignedOut);
+        state.choose(Session::SignedIn);
+        state.remember_portraits(generation, vec![author_card("mara", 42)]);
+        assert_eq!(state.portrait("mara"), None);
+    }
+
+    #[test]
+    fn a_visited_profile_keeps_its_banner_on_the_author_cards_that_follow() {
+        let mut state = ready();
+        let mut header = captured(profile("mara", ProfileTab::Posts), &[], None);
+        let Header::Profile(mut visited) = profile_header("mara-identifier", "mara") else {
+            unreachable!("the helper builds a profile header")
+        };
+        visited.banner = Some(String::from("https://example.org/mara-banner.jpg"));
+        header.header = Some(Header::Profile(visited));
+        state.receive(&header);
+        let generation = state.capture_generation().unwrap();
+        state.remember_portraits(generation, vec![author_card("mara", 50)]);
+        let portrait = state.portrait("mara").expect("mara is known");
+        assert_eq!(
+            portrait.banner.as_deref(),
+            Some("https://example.org/mara-banner.jpg")
+        );
+        assert_eq!(portrait.followers, Some(50));
     }
 }

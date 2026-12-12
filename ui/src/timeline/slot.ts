@@ -25,3 +25,16 @@ export function mediaSlot(count: number, position: number, width: number, media:
   const isFullHeight = count === 2 || (count === 3 && position === 0);
   return { width: width / 2, height: isFullHeight ? height : height / 2 };
 }
+
+const visibleLimit = 4;
+
+export function sizedMedia<Item extends Box>(
+  media: readonly Item[],
+  width: number,
+): { item: Item; size: number }[] {
+  const visible = media.slice(0, visibleLimit);
+  return visible.map((item, position) => ({
+    item,
+    size: coverLength(mediaSlot(visible.length, position, width, item), item),
+  }));
+}

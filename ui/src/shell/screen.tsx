@@ -16,6 +16,7 @@ import {
   StickyHeaderContext,
 } from "@/components/feed/scroller";
 import { useHost, useLayoutValue } from "@/host/context";
+import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
 
 export const DepthContext = createContext(0);
@@ -71,45 +72,45 @@ export function Screen({
     [isFocusMode],
   );
   return (
-    <>
-      <div className="absolute inset-x-0 top-0 h-titlebar">
-        <div className="mx-auto h-full max-w-column border-x border-border bg-background" />
-      </div>
-      <ScrollArea
-        className="absolute! inset-x-0 top-titlebar bottom-0"
-        viewportClassName="h-full [overflow-anchor:none]"
-        viewportRef={viewport}
-        label={label}
-        fade={0}
-        {...(onScroll ? { onScroll } : {})}
+    <ScrollArea
+      className="absolute! inset-x-0 top-titlebar bottom-0"
+      viewportClassName="h-full [overflow-anchor:none]"
+      viewportRef={viewport}
+      label={label}
+      fade={0}
+      {...(onScroll ? { onScroll } : {})}
+    >
+      <div
+        className={classes(
+          "@container flex min-h-full w-full flex-col bg-background",
+          isFocusMode && "mx-auto max-w-reading border-x border-border",
+        )}
       >
-        <div className="mx-auto flex min-h-full w-full max-w-column flex-col border-x border-border bg-background">
-          <header
-            ref={stickyHeader}
-            className="focus-header sticky top-0 z-20 shrink-0 border-b border-border bg-background"
+        <header
+          ref={stickyHeader}
+          className="focus-header sticky top-0 z-20 shrink-0 border-b border-border bg-background"
+        >
+          <div
+            className="@container flex h-column-header items-center gap-space-4 reading-padding"
+            data-tauri-drag-region
           >
-            <div
-              className="@container flex h-column-header items-center gap-space-4 px-space-4"
-              data-tauri-drag-region
-            >
-              {(hasBack || onBack) && <Back {...(onBack ? { onBack } : {})} />}
-              <h1 className="pointer-events-none min-w-0 truncate text-xl font-bold text-foreground">
-                {title}
-              </h1>
-              {actions && <div className="ml-auto">{actions}</div>}
-            </div>
-            {tabs}
-          </header>
-          <div className="pointer-events-none sticky top-0 z-30 flex h-0 items-start justify-center px-space-4">
-            {notice}
+            {(hasBack || onBack) && <Back {...(onBack ? { onBack } : {})} />}
+            <h1 className="pointer-events-none min-w-0 truncate text-xl font-bold text-foreground">
+              {title}
+            </h1>
+            {actions && <div className="ml-auto">{actions}</div>}
           </div>
-          <ScrollerContext value={viewport}>
-            <StickyHeaderContext value={stickyHeader}>
-              <ScrollDirectionContext value={onDirectionChange}>{children}</ScrollDirectionContext>
-            </StickyHeaderContext>
-          </ScrollerContext>
+          {tabs}
+        </header>
+        <div className="pointer-events-none sticky top-0 z-30 flex h-0 max-w-reading items-start justify-center px-space-4">
+          {notice}
         </div>
-      </ScrollArea>
-    </>
+        <ScrollerContext value={viewport}>
+          <StickyHeaderContext value={stickyHeader}>
+            <ScrollDirectionContext value={onDirectionChange}>{children}</ScrollDirectionContext>
+          </StickyHeaderContext>
+        </ScrollerContext>
+      </div>
+    </ScrollArea>
   );
 }

@@ -5,6 +5,7 @@ import { useHost, useSnapshotValue } from "@/host/context";
 import { linkAnchor } from "@/host/hover";
 import { readableLink } from "@/host/linked";
 import { iconSize, stroke } from "@/styles/icons";
+import { LinkPreview } from "./preview";
 
 export function linkParts(address: string): { site: string; path: string } {
   try {
@@ -21,6 +22,7 @@ export const PostLink = memo(function PostLink({ post }: { post: Post }) {
   const isEnabled = useSnapshotValue(
     (snapshot) => !snapshot.preferences.disabledPlugins.includes("links"),
   );
+  if (post.preview !== null) return <LinkPreview preview={post.preview} isReadable={isEnabled} />;
   const address = readableLink(post);
   if (!isEnabled || address === null) return null;
   const { site, path } = linkParts(address);

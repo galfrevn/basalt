@@ -38,6 +38,7 @@ export interface Transport {
   openLink(address: string): Promise<void>;
   image(address: string, size: number): string;
   video(video: Video, size: number): string;
+  prefetchImages(sources: readonly string[]): Promise<void>;
   readArticle(address: string): Promise<Article>;
   exportArticle(address: string): Promise<string>;
   setTheme(theme: string): Promise<void>;

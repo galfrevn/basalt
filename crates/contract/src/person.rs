@@ -3,7 +3,8 @@ use basalt_model::{Fragment, Person};
 use crate::entities::Entities;
 use crate::post::build_author;
 use crate::text::fragments;
-use crate::wire::search::{WireBio, WirePerson};
+use crate::wire::search::WirePerson;
+use crate::wire::user::WireBio;
 
 pub(crate) fn build_person(person: &WirePerson) -> Option<Person> {
     let author = build_author(&person.user)?;
@@ -25,7 +26,7 @@ pub(crate) fn build_person(person: &WirePerson) -> Option<Person> {
     })
 }
 
-fn bio_of(bio: &WireBio) -> Vec<Fragment> {
+pub(crate) fn bio_of(bio: &WireBio) -> Vec<Fragment> {
     let entities = bio
         .entities
         .as_ref()

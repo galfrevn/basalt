@@ -11,6 +11,7 @@
     "allow-sign-in",
     "allow-cancel-sign-in",
     "allow-load-more",
+    "allow-prefetch-images",
     "allow-open",
     "allow-keep",
     "allow-act",

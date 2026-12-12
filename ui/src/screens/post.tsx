@@ -6,7 +6,7 @@ import {
   type Surface,
 } from "@basalt/sdk";
 import { MessageSquareText } from "lucide-react";
-import { lazy, Suspense, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { Button } from "@/components/arc/button/button";
 import { Feed, type FeedRow } from "@/components/feed/feed";
 import { Spinner } from "@/components/spinner";
@@ -23,8 +23,10 @@ import { isActiveSurface } from "@/timeline/activity";
 import { FocalPost } from "@/timeline/focal";
 import { Post } from "@/timeline/post";
 import { Placeholder } from "@/timeline/placeholder";
+import { previewHeight } from "@/timeline/preview";
 import { createAnchor, Progress } from "@/timeline/progress";
 import { Empty } from "./empty";
+import { createPager } from "@/host/pager";
 
 const Reader = lazy(() => import("./reader").then((screen) => ({ default: screen.Reader })));
 
@@ -65,6 +67,7 @@ function estimate(entry: Entry): number {
     ) *
       estimatedHeight.line +
     (post.media.length ? (isFocal ? estimatedHeight.focalMedia : estimatedHeight.media) : 0) +
+    previewHeight(post.preview) +
     (post.quote ? estimatedHeight.quote : 0) +
     (entry.line?.isCollapsed || entry.line?.hasMore ? estimatedHeight.continuation : 0)
   );
@@ -106,13 +109,9 @@ export function PostScreen({ surface }: { surface: Extract<Surface, { kind: "pos
   const isReading = useReader();
   const isActive = useRouteValue((route) => isActiveSurface(route, surface)) && isShown;
   const selection = useSelection(surface);
-  const pending = useRef(false);
+  const [requestPage] = useState(() => createPager(() => host.feed.loadMore()));
   function loadMore() {
-    if (!isActive || feed.status !== "ready" || pending.current) return;
-    pending.current = true;
-    void host.feed.loadMore().finally(() => {
-      pending.current = false;
-    });
+    if (isActive && feed.status === "ready") requestPage(feed.entries.length);
   }
   const isLoading = feed.status === "loading" && !feed.entries.length;
   if (isReading && isActive && thread)
@@ -166,7 +165,7 @@ export function PostScreen({ surface }: { surface: Extract<Surface, { kind: "pos
           />
         )}
         {feed.status === "loadingMore" && (
-          <div className="grid place-items-center py-space-8">
+          <div className="grid max-w-reading place-items-center py-space-8">
             <Spinner label="Loading more replies" />
           </div>
         )}

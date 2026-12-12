@@ -19,9 +19,8 @@ use startup::Startup;
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Instant;
-use tauri::utils::config::WindowEffectsConfig;
 use tauri::webview::WebviewBuilder;
-use tauri::window::{Effect, EffectState, EffectsBuilder, WindowBuilder};
+use tauri::window::WindowBuilder;
 use tauri::{
     App, LogicalPosition, LogicalSize, Manager, RunEvent, TitleBarStyle, WebviewUrl, WindowEvent,
 };
@@ -33,13 +32,6 @@ type Helper = Assistant<Network>;
 
 const WIDTH: f64 = 1100.0;
 const HEIGHT: f64 = 820.0;
-
-fn effects() -> WindowEffectsConfig {
-    EffectsBuilder::new()
-        .effects([Effect::LiquidGlassRegular, Effect::UnderWindowBackground])
-        .state(EffectState::FollowsWindowActiveState)
-        .build()
-}
 
 fn open(app: &mut App, startup: Startup) -> Result<(), Box<dyn std::error::Error>> {
     startup.mark("setup started");
@@ -84,8 +76,6 @@ fn open(app: &mut App, startup: Startup) -> Result<(), Box<dyn std::error::Error
         .min_inner_size(800.0, 560.0)
         .title_bar_style(TitleBarStyle::Overlay)
         .hidden_title(true)
-        .transparent(true)
-        .effects(effects())
         .build()?;
     let interface = WebviewBuilder::new("interface", WebviewUrl::App("index.html".into()))
         .auto_resize()
@@ -118,6 +108,7 @@ fn main() {
             commands::sign_in,
             commands::cancel_sign_in,
             commands::load_more,
+            commands::prefetch_images,
             commands::open,
             commands::keep,
             commands::act,

@@ -82,6 +82,7 @@ export const snapshot: Snapshot = {
         createdAt: "2026-01-01T00:00:00Z",
         text: [],
         media: [],
+        preview: null,
         counts: { replies: 0, reposts: 0, quotes: 0, likes: 0, bookmarks: 0, views: null },
         quote: null,
         permalink: "https://example.com",
@@ -115,6 +116,7 @@ export function linkedArticle(address: string): Article {
 export interface TransportDouble extends Transport {
   readonly opened: Surface[];
   readonly kept: (readonly Surface[])[];
+  readonly prefetched: (readonly string[])[];
   readonly readArticles: string[];
   readonly exportedArticles: string[];
   readonly words: Map<string, readonly string[]>;
@@ -142,6 +144,7 @@ export function createTransport(): TransportDouble {
   const layouts: Layout[] = [];
   const opened: Surface[] = [];
   const kept: (readonly Surface[])[] = [];
+  const prefetched: (readonly string[])[] = [];
   const acted: Action[] = [];
   const hidden: [string, boolean][] = [];
   const muted: [string, boolean][] = [];
@@ -167,6 +170,7 @@ export function createTransport(): TransportDouble {
     layouts,
     opened,
     kept,
+    prefetched,
     acted,
     hidden,
     muted,
@@ -201,6 +205,9 @@ export function createTransport(): TransportDouble {
     openLink: async () => {},
     image: (address) => address,
     video: (video) => video.source,
+    prefetchImages: async (sources) => {
+      prefetched.push(sources);
+    },
     readArticle: async (address) => {
       readArticles.push(address);
       if (address.includes("unreachable")) throw "The site could not be reached.";

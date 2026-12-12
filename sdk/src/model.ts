@@ -57,6 +57,8 @@ export type { Post } from "./generated/Post";
 export type { PostEntry } from "./generated/PostEntry";
 export type { PostIdentifier } from "./generated/PostIdentifier";
 export type { Preferences } from "./generated/Preferences";
+export type { Preview } from "./generated/Preview";
+export type { PreviewImage } from "./generated/PreviewImage";
 export type { ProfileTab } from "./generated/ProfileTab";
 export type { Published } from "./generated/Published";
 export type { Profile } from "./generated/Profile";

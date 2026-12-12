@@ -94,6 +94,7 @@ mod tests {
                 text: "hello".into(),
             }],
             media: vec![],
+            preview: None,
             counts: basalt_model::Counts::default(),
             quote: None,
             permalink: String::new(),

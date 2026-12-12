@@ -1,7 +1,8 @@
 use std::sync::Arc;
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use url::form_urlencoded::byte_serialize;
 
@@ -32,6 +33,8 @@ struct Recorder {
     calls: Arc<Mutex<Vec<String>>>,
     hold: Duration,
     body: Option<Vec<u8>>,
+    active: Arc<AtomicUsize>,
+    busiest: Arc<AtomicUsize>,
 }
 
 impl Recorder {
@@ -52,12 +55,19 @@ impl Recorder {
     fn calls(&self) -> Vec<String> {
         self.calls.lock().unwrap().clone()
     }
+
+    fn busiest(&self) -> usize {
+        self.busiest.load(Ordering::SeqCst)
+    }
 }
 
 impl Fetch for Recorder {
     fn fetch(&self, address: &str) -> Option<Vec<u8>> {
         self.calls.lock().unwrap().push(address.to_owned());
+        let active = self.active.fetch_add(1, Ordering::SeqCst) + 1;
+        self.busiest.fetch_max(active, Ordering::SeqCst);
         thread::sleep(self.hold);
+        self.active.fetch_sub(1, Ordering::SeqCst);
         Some(self.body.clone().unwrap_or_else(|| jpeg(IMAGE_BYTES)))
     }
 }
@@ -245,4 +255,114 @@ fn a_malformed_request_is_rejected() {
             "{uri}"
         );
     }
+}
+
+fn shared(folder: &std::path::Path, fetcher: Recorder) -> Arc<ImageCache<Recorder>> {
+    Arc::new(cache(folder, IMAGE_BUDGET, fetcher))
+}
+
+fn wait_until(condition: impl Fn() -> bool) {
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while !condition() {
+        assert!(Instant::now() < deadline, "the condition never held");
+        thread::sleep(Duration::from_millis(2));
+    }
+}
+
+fn settle(images: &ImageCache<Recorder>) {
+    wait_until(|| {
+        let state = images.lock();
+        state.workers == 0 && state.queue.is_empty()
+    });
+}
+
+fn numbered(count: usize, prefix: &str) -> Vec<ImageRequest> {
+    (0..count)
+        .map(|number| request(&format!("https://media.test/{prefix}{number}"), 40, "2"))
+        .collect()
+}
+
+#[test]
+fn a_prefetched_image_is_served_from_disk_without_fetching_again() {
+    let folder = tempfile::tempdir().unwrap();
+    let fetcher = Recorder::default();
+    let images = shared(folder.path(), fetcher.clone());
+    images.prefetch(&[request("https://media.test/a", 40, "2")]);
+    settle(&images);
+    images
+        .serve(&request("https://media.test/a", 40, "2"))
+        .unwrap();
+    assert_eq!(fetcher.calls(), ["https://media.test/a?size=small"]);
+    assert_eq!(stored_files(folder.path()), 1);
+}
+
+#[test]
+fn prefetching_downloads_at_most_four_images_at_once() {
+    let folder = tempfile::tempdir().unwrap();
+    let fetcher = Recorder::holding(Duration::from_millis(40));
+    let images = shared(folder.path(), fetcher.clone());
+    images.prefetch(&numbered(10, "a"));
+    settle(&images);
+    assert_eq!(fetcher.calls().len(), 10);
+    assert_eq!(fetcher.busiest(), PREFETCH_DOWNLOADS);
+}
+
+#[test]
+fn a_newer_prefetch_drops_the_images_still_waiting_in_line() {
+    let folder = tempfile::tempdir().unwrap();
+    let fetcher = Recorder::holding(Duration::from_millis(60));
+    let images = shared(folder.path(), fetcher.clone());
+    images.prefetch(&numbered(8, "a"));
+    wait_until(|| fetcher.calls().len() == PREFETCH_DOWNLOADS);
+    images.prefetch(&[request("https://media.test/b", 40, "2")]);
+    settle(&images);
+    let mut calls = fetcher.calls();
+    calls.sort();
+    assert_eq!(
+        calls,
+        [
+            "https://media.test/a0?size=small",
+            "https://media.test/a1?size=small",
+            "https://media.test/a2?size=small",
+            "https://media.test/a3?size=small",
+            "https://media.test/b?size=small",
+        ]
+    );
+}
+
+#[test]
+fn prefetching_skips_images_on_disk_repeats_and_addresses_outside_the_media_hosts() {
+    let folder = tempfile::tempdir().unwrap();
+    let fetcher = Recorder::default();
+    let images = shared(folder.path(), fetcher.clone());
+    images
+        .serve(&request("https://media.test/a", 40, "2"))
+        .unwrap();
+    images.prefetch(&[
+        request("https://media.test/a", 30, "2"),
+        request("https://elsewhere.test/a", 40, "2"),
+        request("https://media.test/b", 40, "2"),
+        request("https://media.test/b", 20, "2"),
+    ]);
+    settle(&images);
+    assert_eq!(
+        fetcher.calls(),
+        [
+            "https://media.test/a?size=small",
+            "https://media.test/b?size=small"
+        ]
+    );
+}
+
+#[test]
+fn an_image_shown_while_it_is_prefetched_shares_its_download() {
+    let folder = tempfile::tempdir().unwrap();
+    let fetcher = Recorder::holding(Duration::from_millis(60));
+    let images = shared(folder.path(), fetcher.clone());
+    images.prefetch(&[request("https://media.test/a", 40, "2")]);
+    wait_until(|| fetcher.calls().len() == 1);
+    let shown = images.serve(&request("https://media.test/a", 40, "2"));
+    settle(&images);
+    assert!(shown.is_ok());
+    assert_eq!(fetcher.calls().len(), 1);
 }

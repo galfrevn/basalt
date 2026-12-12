@@ -1,6 +1,6 @@
 use basalt_article::Articles;
 use basalt_assistant::{Keychain, Request, Secret, SystemKeychain, Target};
-use basalt_engine::{ExportFormat, InstalledFonts, font_catalog};
+use basalt_engine::{ExportFormat, ImageRequest, InstalledFonts, font_catalog};
 use basalt_model::{
     Action, Article, AssistantEvent, AssistantFailure, AssistantSettings, AssistantTask,
     DigestRules, FontCatalog, Layout, Portrait, Position, PostIdentifier, Published, Surface,
@@ -15,7 +15,7 @@ use tauri_plugin_opener::OpenerExt;
 use crate::bridge::{Bridge, BridgeStatus};
 use crate::cache::Cached;
 use crate::startup::Startup;
-use crate::{Core, Helper};
+use crate::{Core, Helper, Images};
 
 type Outcome = Result<(), String>;
 
@@ -41,6 +41,18 @@ pub fn cancel_sign_in(engine: State<'_, Arc<Core>>) -> Outcome {
 #[tauri::command]
 pub fn load_more(engine: State<'_, Arc<Core>>) {
     engine.load_more();
+}
+
+#[tauri::command]
+pub fn prefetch_images(sources: Vec<String>, images: State<'_, Arc<Images>>) {
+    let images = Arc::clone(&images);
+    tauri::async_runtime::spawn_blocking(move || {
+        let requests: Vec<ImageRequest> = sources
+            .iter()
+            .filter_map(|source| ImageRequest::parse(source).ok())
+            .collect();
+        images.prefetch(&requests);
+    });
 }
 
 #[tauri::command]

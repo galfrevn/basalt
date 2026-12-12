@@ -3,6 +3,7 @@ const COMMANDS: &[&str] = &[
     "sign_in",
     "cancel_sign_in",
     "load_more",
+    "prefetch_images",
     "open",
     "keep",
     "act",

@@ -7,6 +7,11 @@ export interface Span {
   isAtTop: boolean;
 }
 
+export interface Reach {
+  first: number;
+  last: number;
+}
+
 export interface LaidOutSpan<Item> {
   items: readonly Item[];
   span: Span;
@@ -21,6 +26,10 @@ const empty: Span = {
   isAtTop: true,
 };
 const negligible = 0.01;
+const pagingWindow = 2000;
+const motionSmoothing = 100;
+const pauseBetweenMotions = 150;
+const endRetryInterval = 1000;
 
 export function feedTop(top: number, offset: number): number {
   return top - offset;
@@ -30,15 +39,27 @@ export function scrollerTop(top: number, offset: number): number {
   return top + offset;
 }
 
-export function createEndTracker(): (isNearEnd: boolean, count: number) => boolean {
+export function createEndTracker(): (isNearEnd: boolean, count: number, now: number) => boolean {
   let previousCount = 0;
   let wasNearEnd = false;
-  return (isNearEnd, count) => {
-    const reached = isNearEnd && count > 0 && (!wasNearEnd || count !== previousCount);
+  let reachedCount = 0;
+  let reachedAt = -Infinity;
+  return (isNearEnd, count, now) => {
+    const isApproached = isNearEnd && (!wasNearEnd || count !== previousCount);
+    const isRetry = count === reachedCount;
+    const reached = isApproached && count > 0 && (!isRetry || now - reachedAt >= endRetryInterval);
     wasNearEnd = isNearEnd;
     previousCount = count;
+    if (reached) {
+      reachedCount = count;
+      reachedAt = now;
+    }
     return reached;
   };
+}
+
+export function pagingLead(overscan: number, velocity: number): number {
+  return Math.max(overscan, velocity * pagingWindow);
 }
 
 export function startsOf(
@@ -83,17 +104,39 @@ export function spanOf(
   height: number,
   overscan: number,
   offset = 0,
+  lead = overscan,
 ): Span {
   if (starts.length < 2) return empty;
   const bottom = top + height + overscan;
   return {
     first: indexAt(starts, top - overscan),
     last: indexAt(starts, bottom),
-    isNearEnd: bottom >= (starts.at(-1) ?? 0),
+    isNearEnd: top + height + lead >= (starts.at(-1) ?? 0),
     anchor: indexAt(starts, top),
     lastVisible: indexAt(starts, top + height),
     isAtTop: top + offset <= negligible,
   };
+}
+
+export function aheadOf(
+  starts: readonly number[],
+  top: number,
+  height: number,
+  overscan: number,
+  isDescending: boolean,
+): Reach | null {
+  const count = starts.length - 1;
+  if (count < 1) return null;
+  const reach = isDescending
+    ? {
+        first: indexAt(starts, top + height + overscan) + 1,
+        last: indexAt(starts, top + height * 2 + overscan),
+      }
+    : {
+        first: indexAt(starts, top - overscan - height),
+        last: indexAt(starts, top - overscan) - 1,
+      };
+  return reach.first <= reach.last && reach.first < count && reach.last >= 0 ? reach : null;
 }
 
 export function mountedSpan<Item>(current: LaidOutSpan<Item>, deferred: LaidOutSpan<Item>): Span {
@@ -119,12 +162,14 @@ export function revealedTop(
 
 export interface Layout {
   readonly span: Span;
+  readonly ahead: Reach | null;
   readonly starts: readonly number[];
   readonly top: number;
   readonly height: number;
   startOf(key: string): number | undefined;
   setItems(keys: readonly string[], estimates: readonly number[]): void;
-  scrolled(top: number, offset?: number): void;
+  scrolled(top: number, offset?: number, time?: number): void;
+  rested(): void;
   resized(height: number): void;
   measured(sizes: readonly { key: string; size: number }[]): void;
   takeCorrectedTop(): number | null;
@@ -139,11 +184,16 @@ export function createLayout(initialHeight: number, overscanRatio: number): Layo
   let offset = 0;
   let height = initialHeight;
   let span = empty;
+  let isDescending: boolean | null = null;
+  let velocity = 0;
+  let movedAt: number | null = null;
+  let ahead: Reach | null = null;
   let correctedTop: number | null = null;
   const measured = new Map<string, number>();
 
   const refresh = () => {
-    const next = spanOf(starts, top, height, height * overscanRatio, offset);
+    const overscan = height * overscanRatio;
+    const next = spanOf(starts, top, height, overscan, offset, pagingLead(overscan, velocity));
     if (
       next.first !== span.first ||
       next.last !== span.last ||
@@ -153,11 +203,19 @@ export function createLayout(initialHeight: number, overscanRatio: number): Layo
       next.isAtTop !== span.isAtTop
     )
       span = next;
+    const reach =
+      isDescending === null
+        ? null
+        : aheadOf(starts, top, height, height * overscanRatio, isDescending);
+    if (reach?.first !== ahead?.first || reach?.last !== ahead?.last) ahead = reach;
   };
 
   return {
     get span() {
       return span;
+    },
+    get ahead() {
+      return ahead;
     },
     get starts() {
       return starts;
@@ -198,9 +256,23 @@ export function createLayout(initialHeight: number, overscanRatio: number): Layo
       top = anchoredTop;
       refresh();
     },
-    scrolled(nextTop, nextOffset = 0) {
+    scrolled(nextTop, nextOffset = 0, time) {
+      const travel = nextTop + nextOffset - (top + offset);
+      if (Math.abs(travel) > negligible) isDescending = travel > 0;
+      if (time !== undefined) {
+        const elapsed = movedAt === null ? Infinity : time - movedAt;
+        if (elapsed > pauseBetweenMotions) velocity = 0;
+        else if (elapsed > 0)
+          velocity += (travel / elapsed - velocity) * Math.min(1, elapsed / motionSmoothing);
+        movedAt = time;
+      }
       top = nextTop;
       offset = nextOffset;
+      refresh();
+    },
+    rested() {
+      velocity = 0;
+      movedAt = null;
       refresh();
     },
     resized(nextHeight) {

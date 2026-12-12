@@ -6,11 +6,12 @@ mod shelf;
 #[cfg(test)]
 mod tests;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::fs::{self, File};
 use std::io::Read;
 use std::path::PathBuf;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
+use std::thread;
 use std::time::SystemTime;
 
 pub use error::ImageError;
@@ -22,6 +23,7 @@ use key::Key;
 use shelf::Shelf;
 
 pub const IMAGE_BUDGET: u64 = 512 * 1024 * 1024;
+const PREFETCH_DOWNLOADS: usize = 4;
 
 pub trait Fetch: Send + Sync + 'static {
     fn fetch(&self, address: &str) -> Option<Vec<u8>>;
@@ -51,6 +53,8 @@ pub struct ImageCache<F: Fetch> {
 struct State {
     shelf: Option<Shelf>,
     flights: HashMap<Key, Arc<Flight>>,
+    queue: VecDeque<String>,
+    workers: usize,
 }
 
 #[derive(Default)]
@@ -120,6 +124,62 @@ impl<F: Fetch> ImageCache<F> {
                 }
             }
         }
+    }
+
+    pub fn prefetch(self: &Arc<Self>, requests: &[ImageRequest]) {
+        let mut seen = HashSet::new();
+        let wanted: Vec<String> = requests
+            .iter()
+            .filter_map(|request| (self.variant)(request.address(), request.pixels()))
+            .filter(|address| seen.insert(address.clone()))
+            .collect();
+        let starting = {
+            let mut state = self.lock();
+            let State {
+                shelf,
+                flights,
+                queue,
+                workers,
+            } = &mut *state;
+            let shelf = shelf.get_or_insert_with(|| Shelf::load(&self.folder));
+            *queue = wanted
+                .into_iter()
+                .filter(|address| {
+                    let key = Key::of(address);
+                    !shelf.contains(key) && !flights.contains_key(&key)
+                })
+                .collect();
+            let starting = PREFETCH_DOWNLOADS.saturating_sub(*workers).min(queue.len());
+            *workers += starting;
+            starting
+        };
+        for _ in 0..starting {
+            let images = Arc::clone(self);
+            let spawned = thread::Builder::new()
+                .name("image prefetch".into())
+                .spawn(move || images.download_queued());
+            if spawned.is_err() {
+                self.lock().workers -= 1;
+            }
+        }
+    }
+
+    fn download_queued(&self) {
+        while let Some(address) = self.next_queued() {
+            let key = Key::of(&address);
+            if let Claim::Lead(flight) = self.claim(key) {
+                flight.land(self.fetch(&address, key));
+            }
+        }
+    }
+
+    fn next_queued(&self) -> Option<String> {
+        let mut state = self.lock();
+        let next = state.queue.pop_front();
+        if next.is_none() {
+            state.workers -= 1;
+        }
+        next
     }
 
     fn lock(&self) -> MutexGuard<'_, State> {

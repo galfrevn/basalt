@@ -59,18 +59,49 @@
         (link) => isOwnLink(link) && link.closest("article") === candidate,
       ),
     );
-  const control = (scope, name) => scope.querySelector(`[data-testid="${name}"]`);
+  const control = (scope, name) =>
+    scope.querySelector(`[data-testid="${name}"]`) ?? labeled(scope, name);
   const isEnabled = (button) =>
     button.getAttribute("aria-disabled") !== "true" && !button.hasAttribute("disabled");
-  const reportControls = (scope) => {
-    const names = new Set(
-      [...scope.querySelectorAll("[data-testid]")]
-        .map((element) => element.getAttribute("data-testid") ?? "")
-        .filter((name) => /^[A-Za-z0-9-]{1,40}$/.test(name)),
+  const labels = {
+    like: /^(like|me gusta)$/,
+    unlike: /^(liked|unlike|ya no me gusta|te gusta)$/,
+    retweet: /^(repost|retweet|repostear|retuitear)$/,
+    unretweet: /^(reposted|undo repost|retweeted|reposteado|retuiteado|deshacer repost)$/,
+    bookmark: /^(bookmark|guardar|añadir a elementos guardados)$/,
+    removeBookmark: /^(bookmarked|remove bookmark|guardado|eliminar de elementos guardados)$/,
+    reply: /^(reply|responder)$/,
+  };
+  const actionOf = (element) => {
+    const parts = (element.getAttribute("aria-label") ?? "")
+      .toLowerCase()
+      .split(". ")
+      .map((part) => part.replace(/^\d[\d.,]*\s*(?:(?:k|m|mil)\s+)?/, "").trim())
+      .filter((part) => part.length > 0);
+    return parts.at(-1) ?? "";
+  };
+  const buttonsOf = (scope) => [...scope.querySelectorAll("button, [role='button']")];
+  const labeled = (scope, name) => {
+    const pattern = labels[name];
+    if (!pattern) return null;
+    return (
+      buttonsOf(scope).find(
+        (button) =>
+          pattern.test(actionOf(button)) && button.getAttribute("aria-pressed") !== "true",
+      ) ?? null
     );
-    const buttons = scope.querySelectorAll("button, [role='button']").length;
-    report(`controls-buttons-${buttons}-names-${names.size}`);
-    for (const name of names) report(`control-${name}`);
+  };
+  const reportControls = (scope) => {
+    const buttons = buttonsOf(scope);
+    report(`controls-buttons-${buttons.length}`);
+    buttons.forEach((button, index) => {
+      const spoken = actionOf(button);
+      const known =
+        Object.keys(labels).find((name) => labels[name].test(spoken)) ??
+        (spoken.length === 0 ? "unlabeled" : "other");
+      const pressed = button.getAttribute("aria-pressed") === "true" ? "-pressed" : "";
+      report(`button-${index}-${known}${pressed}`);
+    });
   };
   const press = async (scope, name) => {
     const button = await wait(() => control(scope, name));

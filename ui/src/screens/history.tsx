@@ -41,7 +41,7 @@ function Filter() {
     return () => clearTimeout(timer);
   }, [host, draft]);
   return (
-    <div className="flex flex-col gap-space-2 px-space-4 pb-space-2">
+    <div className="flex flex-col gap-space-2 reading-padding pb-space-2">
       <div className="flex h-row items-center gap-space-2 rounded-control border border-border bg-surface-muted px-space-3 focus-within:border-accent">
         <Search
           size={iconSize.small}

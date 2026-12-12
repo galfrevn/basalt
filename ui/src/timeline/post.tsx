@@ -176,7 +176,7 @@ export const Post = memo(function Post({
   return (
     <article
       className={classes(
-        "group relative cursor-pointer border-b border-border px-space-4 transition-colors ease-standard motion-reduce:transition-none [--focus-outline-offset:var(--focus-outline-inset)]",
+        "group relative cursor-pointer border-b border-border reading-padding transition-colors ease-standard motion-reduce:transition-none [--focus-outline-offset:var(--focus-outline-inset)]",
         isSelected && "bg-selection shadow-selected",
         delivery !== null && "cursor-default",
         isLine && "h-compact-row",

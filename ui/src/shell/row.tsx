@@ -1,17 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
-import { Kbd } from "@/components/arc/kbd/kbd";
 import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
-
-export function Hint({ label, shortcut }: { label: string; shortcut: string | undefined }) {
-  return (
-    <span className="flex items-center gap-space-2">
-      <span>{label}</span>
-      {shortcut && <Kbd keys={shortcut} size="sm" />}
-    </span>
-  );
-}
 
 export function Row({
   icon: Icon,
