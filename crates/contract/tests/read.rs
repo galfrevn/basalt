@@ -559,6 +559,22 @@ fn a_list_header_and_a_list_timeline_share_their_surface() {
 }
 
 #[test]
+fn a_list_timeline_that_also_carries_the_list_attaches_its_header() {
+    let capture = Contract
+        .read(LIST_TIMELINE_ADDRESS, &fixture_in("lists", "page"))
+        .expect("the page parses")
+        .expect("the operation is read");
+    assert_eq!(
+        capture.surface,
+        Surface::List {
+            identifier: String::from("1960000000000000004")
+        }
+    );
+    assert!(matches!(capture.header, Some(Header::List(_))));
+    assert_eq!(capture.page.entries.len(), 3);
+}
+
+#[test]
 fn a_list_timeline_without_a_list_identifier_is_ignored() {
     let result = Contract
         .read(

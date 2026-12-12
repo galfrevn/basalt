@@ -30,6 +30,6 @@ pub(crate) fn page(request: &Request, body: &str) -> Result<Option<Capture>, Con
     Ok(Some(Capture {
         surface: Surface::List { identifier },
         page: read_list_timeline_page(request, body)?,
-        header: None,
+        header: read_list(body)?.map(Header::List),
     }))
 }
