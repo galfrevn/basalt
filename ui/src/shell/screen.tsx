@@ -1,5 +1,5 @@
 import { ArrowLeft } from "lucide-react";
-import { useRef, type ReactNode, type UIEvent } from "react";
+import { useEffect, useRef, type ReactNode, type UIEvent } from "react";
 import { ScrollArea } from "@/components/arc/scroll-area/scroll-area";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
 import { ScrollerContext } from "@/components/feed/scroller";
@@ -46,6 +46,12 @@ export function Screen({
   const viewport = useRef<HTMLDivElement>(null);
   const header = useRef<HTMLElement>(null);
   const previousScroll = useRef(0);
+  useEffect(() => {
+    if (isFocusMode) {
+      header.current?.removeAttribute("data-hidden");
+      previousScroll.current = viewport.current?.scrollTop ?? 0;
+    }
+  }, [isFocusMode]);
   return (
     <ScrollArea
       className="absolute! inset-0"
