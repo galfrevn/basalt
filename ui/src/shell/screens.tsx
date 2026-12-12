@@ -18,6 +18,7 @@ import { dialogLoaders } from "./dialogs";
 
 const loadBookmarks = () => import("@/screens/bookmarks");
 const loadHistory = () => import("@/screens/history");
+const loadDigest = () => import("@/digest/screen");
 const loadList = () => import("@/screens/list");
 const loadLists = () => import("@/screens/lists");
 const loadNotifications = () => import("@/screens/notifications");
@@ -30,6 +31,7 @@ function createScreens() {
       loadBookmarks().then((screen) => ({ default: screen.BookmarksScreen })),
     ),
     HistoryScreen: lazy(() => loadHistory().then((screen) => ({ default: screen.HistoryScreen }))),
+    DigestScreen: lazy(() => loadDigest().then((screen) => ({ default: screen.DigestScreen }))),
     ListScreen: lazy(() => loadList().then((screen) => ({ default: screen.ListScreen }))),
     ListsScreen: lazy(() => loadLists().then((screen) => ({ default: screen.ListsScreen }))),
     NotificationsScreen: lazy(() =>
@@ -126,13 +128,16 @@ function Unhomed({
     ListsScreen,
     ListScreen,
     HistoryScreen,
+    DigestScreen,
   } = screens;
-  if (surface === null)
+  if (surface === null) {
+    if (destination === "digest") return <DigestScreen />;
     return destination === "search" ? (
       <SearchScreen surface={null} />
     ) : (
       <ProfileScreen surface={null} />
     );
+  }
   switch (surface.kind) {
     case "home":
       return null;
@@ -186,6 +191,7 @@ export const Screens = memo(function Screens() {
       [
         loadBookmarks,
         loadHistory,
+        loadDigest,
         loadList,
         loadLists,
         loadNotifications,

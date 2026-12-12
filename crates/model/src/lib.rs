@@ -11,6 +11,7 @@ mod confirmation;
 mod conversation;
 mod counts;
 mod density;
+mod digest;
 mod entry;
 mod feed;
 mod figure;
@@ -59,6 +60,7 @@ pub use confirmation::Confirmation;
 pub use conversation::Conversation;
 pub use counts::Counts;
 pub use density::Density;
+pub use digest::{Digest, DigestRules, DigestSection, DigestSectionKind};
 pub use entry::{
     Entry, EntryIdentifier, ListEntry, NotificationEntry, PersonEntry, PostEntry, VisitEntry,
 };

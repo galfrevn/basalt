@@ -1,9 +1,12 @@
 import type { Surface } from "@basalt/sdk";
 import { House } from "lucide-react";
 import { memo } from "react";
+import { DigestPill } from "@/digest/pill";
 import { Timeline } from "@/timeline/timeline";
 import { Empty } from "./empty";
 import { SurfaceTabs } from "./tabs";
+
+const digestPill = <DigestPill />;
 
 export const HomeScreen = memo(function HomeScreen({
   surface,
@@ -23,6 +26,7 @@ export const HomeScreen = memo(function HomeScreen({
         />
       }
       notice
+      actions={digestPill}
     />
   );
 });

@@ -238,6 +238,14 @@ export function createScope(plugin: Plugin, services: Services): Scope {
         if (!isStopped) await host.layout.update(change);
       },
     },
+    digest: {
+      markSeen: async () => {
+        if (!isStopped && !host.snapshot.preferences.disabledPlugins.includes("digest"))
+          await host.digest.markSeen();
+      },
+      summarize: (summarizer) =>
+        isStopped ? inactive() : track(host.digest.summarize(summarizer)),
+    },
   };
 
   return {

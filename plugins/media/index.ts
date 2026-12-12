@@ -1,4 +1,4 @@
-import { definePlugin } from "@basalt/sdk";
+import { definePlugin, selectedPost } from "@basalt/sdk";
 
 export const media = definePlugin({
   identifier: "media",
@@ -9,11 +9,8 @@ export const media = definePlugin({
       title: "Open media",
       keys: ["v"],
       run() {
-        const entry = context.snapshot.feed.entries.find(
-          (candidate) => candidate.identifier === context.selection.current,
-        );
-        if (entry?.kind === "post" && entry.post.media.length > 0)
-          context.media.open(entry.post.media, 0);
+        const post = selectedPost(context);
+        if (post && post.media.length > 0) context.media.open(post.media, 0);
       },
     });
   },

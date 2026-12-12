@@ -1,22 +1,28 @@
 import {
+  digestEntries,
   isSameSurface,
   surfaceKey,
   type Action,
+  type Digest,
   type Entry,
   type Feed,
   type Post,
+  type PostEntry,
   type PostIdentifier,
   type Position,
+  type Preferences,
   type Session,
   type Snapshot,
   type Surface,
   type Visit,
   type VisitEntry,
 } from "@basalt/sdk";
+import { normalizedRules, sampleDigest } from "../preview/digest";
 import {
   sampleArrivals,
   sampleEntries,
   sampleHeader,
+  sampleMissed,
   sampleMoreReplies,
   sampleNextMentions,
   sampleNextNotifications,
@@ -35,6 +41,7 @@ const arrival = 400;
 const refresh = 20_000;
 export const resumeDelay = 1500;
 const failingEvery = 7;
+const offerThreshold = 20;
 
 type Kind = Action["kind"];
 type Change = {
@@ -185,6 +192,10 @@ function withReplies(entries: readonly Entry[], more: readonly Entry[]): Entry[]
   ];
 }
 
+function isDigestEnabled(preferences: Preferences): boolean {
+  return !preferences.disabledPlugins.includes("digest");
+}
+
 function wait(duration: number): Promise<void> {
   return new Promise<void>((resolve) => setTimeout(resolve, duration));
 }
@@ -330,6 +341,39 @@ export function createPreview(
     const post = knownPost(surface.identifier);
     return post ? { kind: "post", post } : null;
   };
+  const missedEntries = sampleMissed();
+  let isCaughtUp = false;
+  let digestSelection: Digest | null = null;
+  const visibleMissed = (preferences: Preferences): PostEntry[] =>
+    isCaughtUp
+      ? []
+      : history
+          .reduce(
+            (entries, touch) => entries.map((entry) => ({ ...entry, post: touch(entry.post) })),
+            missedEntries,
+          )
+          .filter(
+            (entry) =>
+              !preferences.hiddenPosts.includes(entry.post.identifier) &&
+              !preferences.mutedHandles.includes(entry.post.author.handle.toLowerCase()),
+          );
+  const materializedDigest = (preferences: Preferences): Digest | null => {
+    if (!digestSelection || !isDigestEnabled(preferences)) return null;
+    const latest = new Map(visibleMissed(preferences).map((entry) => [entry.identifier, entry]));
+    return {
+      missed: digestSelection.missed,
+      sections: digestSelection.sections.flatMap((section) => {
+        const entries = section.entries.flatMap((entry) => latest.get(entry.identifier) ?? []);
+        return entries.length ? [{ kind: section.kind, entries }] : [];
+      }),
+    };
+  };
+  const missedCount = (next: Snapshot): number | null => {
+    if (next.surface.kind !== "home" || !isDigestEnabled(next.preferences)) return null;
+    const count = visibleMissed(next.preferences).length;
+    return count >= offerThreshold ? count : null;
+  };
+  current.missed = missedCount(current);
   const update = (next: Snapshot) => {
     const identifiers = ["just-now", "article-2", "article-3", "article-4", "article-5"];
     const thread =
@@ -343,6 +387,8 @@ export function createPreview(
         : [];
     current = {
       ...next,
+      missed: missedCount(next),
+      digest: materializedDigest(next.preferences),
       leftOff: marker(next.surface, next.feed),
       thread:
         thread.length === identifiers.length &&
@@ -527,7 +573,7 @@ export function createPreview(
       update({ ...current, pending, feed });
     },
     browse: async (post) => {
-      const entry = current.feed.entries.find(
+      const entry = [...current.feed.entries, ...digestEntries(current)].find(
         (item) => item.kind === "post" && item.post.identifier === post,
       );
       if (entry?.kind === "post" && typeof window !== "undefined")
@@ -540,6 +586,7 @@ export function createPreview(
         const entry = [
           ...current.feed.entries,
           ...current.feed.filtered.map((item) => item.entry),
+          ...digestEntries(current),
         ].find((item) => item.kind === "post" && item.post.identifier === identifier);
         if (!entry || entry.kind !== "post") throw new Error("Post unavailable");
         const post = entry.post;
@@ -639,6 +686,29 @@ export function createPreview(
         reading.positions = positions.slice(0, 3);
       saveReading(surface.tab);
       if (isSeenChanged && isSameSurface(current.surface, surface)) update(current);
+    },
+    openDigest: async () => {
+      if (!isDigestEnabled(current.preferences)) return;
+      digestSelection = sampleDigest(
+        visibleMissed(current.preferences),
+        current.preferences.digest,
+      );
+      update(current);
+    },
+    closeDigest: async () => {
+      digestSelection = null;
+      update(current);
+    },
+    setDigestRules: async (rules) => {
+      const preferences = { ...current.preferences, digest: normalizedRules(rules) };
+      if (digestSelection)
+        digestSelection = sampleDigest(visibleMissed(preferences), preferences.digest);
+      update({ ...current, preferences });
+    },
+    markDigestSeen: async () => {
+      isCaughtUp = true;
+      digestSelection = null;
+      update(current);
     },
     acknowledgeRestore: async (surface) => {
       requests.delete(surfaceKey(surface));

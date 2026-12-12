@@ -6,6 +6,7 @@ import { assistant } from "./assistant";
 import { bridge } from "./bridge";
 import { conversation } from "./conversation";
 import { destinations } from "./destinations";
+import { digest } from "./digest";
 import { focus } from "./focus";
 import { history } from "./history";
 import { hover } from "./hover";
@@ -44,4 +45,5 @@ export const plugins: readonly Plugin[] = [
   links,
   hover,
   assistant,
+  digest,
 ];

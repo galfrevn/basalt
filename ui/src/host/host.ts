@@ -2,6 +2,7 @@ import type {
   Action,
   Context,
   Destination,
+  DigestRules,
   Disposable,
   EntryIdentifier,
   Listener,
@@ -12,10 +13,11 @@ import type {
   PostIdentifier,
   Route,
   Snapshot,
+  Summarizer,
   Surface,
   Theme,
 } from "@basalt/sdk";
-import { isSameSurface, shownSurface, surfaceKey } from "@basalt/sdk";
+import { digestEntries, isSameSurface, shownSurface, surfaceKey } from "@basalt/sdk";
 
 import { createAssistant, type Assistant } from "./assistant";
 import { createCommands, type ListedCommand } from "./commands";
@@ -82,6 +84,11 @@ export interface ApplicationHost {
     subscribe(listener: Listener<Route>): Disposable;
   };
   readonly layout: Context["layout"];
+  readonly digest: Context["digest"] & {
+    readonly summarizer: Summarizer | null;
+    subscribe(listener: Listener<Summarizer | null>): Disposable;
+    setRules(change: Partial<DigestRules>): Promise<void>;
+  };
   readonly filter: Pick<Context["filter"], "setHidden" | "setMuted">;
   readonly conversation: Context["conversation"];
   readonly share: Context["share"];
@@ -136,6 +143,8 @@ const initial: Snapshot = {
   viewer: null,
   restorePosition: null,
   leftOff: null,
+  missed: null,
+  digest: null,
   feed: { status: "loading", entries: [], filtered: [] },
   thread: null,
   trends: [],
@@ -152,6 +161,15 @@ const initial: Snapshot = {
     isHistoryPaused: false,
     forYouReading: { positions: [], seen: null },
     followingReading: { positions: [], seen: null },
+    digest: {
+      accounts: [],
+      keywords: [],
+      isEngagementWeighted: true,
+      areRepostsDemoted: false,
+      areRepliesDemoted: false,
+      authorLimit: 3,
+    },
+    caughtUpAt: null,
     layout: {
       isSidebarCollapsed: false,
       width: "comfortable",
@@ -202,6 +220,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
   const copied = createStore(false);
   let copiedTimer: ReturnType<typeof setTimeout> | undefined;
   const composing = createStore<PostIdentifier | null>(null);
+  const summarizers = createStore<readonly Summarizer[]>([]);
   const navigation = createNavigation(() => snapshot.value.viewer);
   const commands = createCommands(report);
   const themes = createThemes(report);
@@ -219,15 +238,24 @@ export function createHost(transport: Transport, report: Report = () => {}): App
   let opened: Surface | null = null;
   let readerRequest: Surface | null = null;
   let historyQuery = "";
+  let isDigestOpen = false;
   let recentCommands: readonly string[] = [];
 
-  const selected = () => selections.value.get(surfaceKey(snapshot.value.surface)) ?? null;
+  const isDigestShown = () =>
+    navigation.route.value.destination === "digest" && navigation.route.value.stack.length === 0;
+  const selectionKey = () => (isDigestShown() ? "digest" : surfaceKey(snapshot.value.surface));
+  const listedEntries = () =>
+    isDigestShown() ? digestEntries(snapshot.value) : snapshot.value.feed.entries;
+  const selected = () => selections.value.get(selectionKey()) ?? null;
   const isCovered = () => reader.value || linked.current.value !== null;
   const isLinksEnabled = () => !snapshot.value.preferences.disabledPlugins.includes("links");
   const chooseSelection = (value: EntryIdentifier | null) => {
     const next = new Map(selections.value);
-    next.set(surfaceKey(snapshot.value.surface), value);
+    next.set(selectionKey(), value);
     selections.set(next);
+  };
+  const leaveDigest = () => {
+    if (navigation.route.value.destination === "digest") navigation.go("home");
   };
   const publish = (next: Snapshot) => {
     const previouslyDisabled = snapshot.value.preferences.disabledPlugins;
@@ -242,6 +270,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
     if (!next.thread || disabledPlugins.has("reader")) reader.set(false);
     if (disabledPlugins.has("inspector")) inspector.set(false);
     if (disabledPlugins.has("history")) leaveHistory();
+    if (disabledPlugins.has("digest")) leaveDigest();
     if (disabledPlugins.has("links")) linked.close();
     if (disabledPlugins.has("assistant") && assistant.current.phase !== "closed")
       void assistant.close();
@@ -332,6 +361,14 @@ export function createHost(transport: Transport, report: Report = () => {}): App
     reader.set(false);
     if (!isSameSurface(shownSurface(route), readerRequest)) readerRequest = null;
   });
+  navigation.route.subscribe(() => {
+    const isShown = navigation.route.value.destination === "digest";
+    if (isShown === isDigestOpen) return;
+    isDigestOpen = isShown;
+    void (isShown
+      ? attempt(() => transport.openDigest(), "What you missed could not be opened.")
+      : attempt(() => transport.closeDigest(), "What you missed could not be closed."));
+  });
   navigation.route.subscribe(() => linked.close());
   const hover = createHover((handle) => transport.portrait(handle));
   navigation.route.subscribe(() => hover.dismiss());
@@ -393,9 +430,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       toggle: () => {
         if (inspector.value) inspector.set(false);
         else if (
-          snapshot.value.feed.entries.some(
-            (entry) => entry.identifier === selected() && entry.kind === "post",
-          )
+          listedEntries().some((entry) => entry.identifier === selected() && entry.kind === "post")
         )
           inspector.set(true);
       },
@@ -616,9 +651,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
           return;
         }
         if (reader.value) return;
-        const entry = snapshot.value.feed.entries.find(
-          (candidate) => candidate.identifier === selected(),
-        );
+        const entry = listedEntries().find((candidate) => candidate.identifier === selected());
         const address = entry?.kind === "post" ? readableLink(entry.post) : null;
         if (address !== null) host.links.read(address);
       },
@@ -643,7 +676,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       forSurface: (surface) => selections.value.get(surfaceKey(surface)) ?? null,
       move(offset) {
         if (isCovered()) return;
-        const entries = snapshot.value.feed.entries;
+        const entries = listedEntries();
         if (entries.length === 0) return;
         const current = entries.findIndex((entry) => entry.identifier === selected());
         const origin = offset < 0 ? entries.length : -1;
@@ -663,7 +696,14 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       get current() {
         return navigation.route.value;
       },
-      go: navigation.go,
+      go: (destination: Destination, surface?: Surface) => {
+        if (
+          destination === "digest" &&
+          snapshot.value.preferences.disabledPlugins.includes("digest")
+        )
+          return;
+        navigation.go(destination, surface);
+      },
       open: navigation.open,
       select: navigation.select,
       back: navigation.back,
@@ -675,6 +715,39 @@ export function createHost(transport: Transport, report: Report = () => {}): App
         const layout = { ...preferences.layout, ...change };
         snapshot.set({ ...snapshot.value, preferences: { ...preferences, layout } });
         await attempt(() => transport.setLayout(layout), "The layout could not be saved.");
+      },
+    },
+    digest: {
+      get summarizer() {
+        return summarizers.value.at(-1) ?? null;
+      },
+      subscribe: (listener) => summarizers.subscribe((list) => listener(list.at(-1) ?? null)),
+      summarize(summarizer) {
+        const registered: Summarizer = async (digest, signal) => summarizer(digest, signal);
+        summarizers.set([...summarizers.value, registered]);
+        return {
+          dispose: () =>
+            summarizers.set(summarizers.value.filter((candidate) => candidate !== registered)),
+        };
+      },
+      async setRules(change) {
+        const { preferences } = snapshot.value;
+        const digest = { ...preferences.digest, ...change };
+        snapshot.set({ ...snapshot.value, preferences: { ...preferences, digest } });
+        await attempt(
+          () => transport.setDigestRules(digest),
+          "Your choices for what you missed could not be saved.",
+        );
+      },
+      async markSeen() {
+        try {
+          await transport.markDigestSeen();
+        } catch {
+          failure.set("Home could not be marked as seen.");
+          return;
+        }
+        navigation.go("home");
+        latest.set(latest.value + 1);
       },
     },
     appearance: {
@@ -740,6 +813,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
           if (identifier === "reader") reader.set(false);
           if (identifier === "inspector") inspector.set(false);
           if (identifier === "history") leaveHistory();
+          if (identifier === "digest") leaveDigest();
           if (identifier === "links") linked.close();
           if (identifier === "assistant") void assistant.close();
           const currentTheme = themes.find(preferences.theme);

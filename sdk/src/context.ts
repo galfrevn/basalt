@@ -1,4 +1,5 @@
 import type { Command } from "./command";
+import type { Summarizer } from "./digest";
 import type { Disposable } from "./disposable";
 import type {
   AssistantTask,
@@ -102,5 +103,9 @@ export interface Context {
   };
   readonly layout: {
     update(change: Partial<Layout>): Promise<void>;
+  };
+  readonly digest: {
+    markSeen(): Promise<void>;
+    summarize(summarizer: Summarizer): Disposable;
   };
 }

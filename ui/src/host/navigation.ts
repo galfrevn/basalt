@@ -22,6 +22,7 @@ function starting(destination: Destination, viewer: string | null): Surface | nu
     case "home":
       return { kind: "home", tab: "forYou" };
     case "search":
+    case "digest":
       return null;
     case "notifications":
       return { kind: "notifications", tab: "all" };

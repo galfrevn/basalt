@@ -2,7 +2,9 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use basalt_model::{AssistantSettings, EntryIdentifier, HomeTab, Layout, Position, Preferences};
+use basalt_model::{
+    AssistantSettings, DigestRules, EntryIdentifier, HomeTab, Layout, Position, Preferences,
+};
 
 pub struct PreferencesFile {
     path: PathBuf,
@@ -84,6 +86,20 @@ impl PreferencesFile {
         self.update(|preferences| preferences.is_history_paused = is_paused)
     }
 
+    pub fn remember_caught_up(&mut self, created_at: &str) {
+        let caught_up_at = &mut self.preferences.caught_up_at;
+        if caught_up_at
+            .as_deref()
+            .is_none_or(|current| created_at > current)
+        {
+            *caught_up_at = Some(String::from(created_at));
+        }
+    }
+
+    pub fn set_digest_rules(&mut self, rules: DigestRules) -> io::Result<()> {
+        self.update(|preferences| preferences.digest = rules)
+    }
+
     pub fn set_hidden(&mut self, identifier: String, is_hidden: bool) -> io::Result<()> {
         self.update(|preferences| change(&mut preferences.hidden_posts, identifier, is_hidden))
     }
@@ -104,6 +120,7 @@ impl PreferencesFile {
         let mut persisted = next.clone();
         persisted.for_you_reading = self.persisted.for_you_reading.clone();
         persisted.following_reading = self.persisted.following_reading.clone();
+        persisted.caught_up_at = self.persisted.caught_up_at.clone();
         write(&self.path, &persisted)?;
         self.preferences = next;
         self.persisted = persisted;
@@ -575,6 +592,71 @@ mod tests {
         assert_eq!(file.current().theme, "light");
         assert!(file.current().hidden_posts.is_empty());
         assert!(file.current().muted_handles.is_empty());
+    }
+
+    #[test]
+    fn an_older_file_gets_the_default_digest_rules_and_no_caught_up_time() {
+        let location = tempfile::tempdir().unwrap();
+        fs::write(
+            location.path().join("preferences.json"),
+            r#"{"theme":"light","digest":{"accounts":["ada"]}}"#,
+        )
+        .unwrap();
+        let file = PreferencesFile::open(location.path().to_path_buf());
+        let rules = &file.current().digest;
+        assert_eq!(rules.accounts, ["ada"]);
+        assert!(rules.keywords.is_empty());
+        assert!(rules.is_engagement_weighted);
+        assert!(!rules.are_reposts_demoted);
+        assert!(!rules.are_replies_demoted);
+        assert_eq!(rules.author_limit, 3);
+        assert_eq!(file.current().caught_up_at, None);
+        assert_eq!(Preferences::default().digest, DigestRules::default());
+    }
+
+    #[test]
+    fn digest_rules_survive_reopening() {
+        let location = tempfile::tempdir().unwrap();
+        let rules = DigestRules {
+            accounts: vec![String::from("ada")],
+            keywords: vec![String::from("rust")],
+            is_engagement_weighted: false,
+            are_reposts_demoted: true,
+            are_replies_demoted: true,
+            author_limit: 5,
+        };
+        PreferencesFile::open(location.path().to_path_buf())
+            .set_digest_rules(rules.clone())
+            .unwrap();
+        assert_eq!(
+            PreferencesFile::open(location.path().to_path_buf())
+                .current()
+                .digest,
+            rules
+        );
+    }
+
+    #[test]
+    fn the_caught_up_time_only_moves_forward_and_is_saved_with_positions() {
+        let location = tempfile::tempdir().unwrap();
+        let mut file = PreferencesFile::open(location.path().to_path_buf());
+        file.remember_caught_up("2026-03-01T10:00:00Z");
+        file.remember_caught_up("2026-03-01T09:00:00Z");
+        file.set_theme(String::from("light")).unwrap();
+        assert_eq!(
+            PreferencesFile::open(location.path().to_path_buf())
+                .current()
+                .caught_up_at,
+            None
+        );
+        file.save_positions().unwrap();
+        assert_eq!(
+            PreferencesFile::open(location.path().to_path_buf())
+                .current()
+                .caught_up_at
+                .as_deref(),
+            Some("2026-03-01T10:00:00Z")
+        );
     }
 
     #[test]

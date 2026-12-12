@@ -7,6 +7,7 @@ export type Destination =
   | "bookmarks"
   | "lists"
   | "profile"
+  | "digest"
   | "history";
 
 export interface Route {
