@@ -85,7 +85,12 @@ export interface ApplicationHost {
     readonly isOpen: boolean;
     close(): void;
     copy(): Promise<void>;
+    request(): void;
     subscribe(listener: Listener<boolean>): Disposable;
+  };
+  readonly history: Context["history"] & {
+    readonly query: string;
+    filter(query: string): Promise<void>;
   };
   readonly inspector: Context["inspector"] & {
     readonly isOpen: boolean;
@@ -131,6 +136,7 @@ const initial: Snapshot = {
     disabledPlugins: ["bridge", "inspector"],
     hiddenPosts: [],
     mutedHandles: [],
+    isHistoryPaused: false,
     forYouReading: { positions: [], seen: null },
     followingReading: { positions: [], seen: null },
     layout: {
@@ -187,6 +193,8 @@ export function createHost(transport: Transport, report: Report = () => {}): App
   let pluginVersion = 0;
   let writingPluginVersion = 0;
   let opened: Surface | null = null;
+  let readerRequest: Surface | null = null;
+  let historyQuery = "";
   let recentCommands: readonly string[] = [];
 
   const selected = () => selections.value.get(surfaceKey(snapshot.value.surface)) ?? null;
@@ -207,12 +215,14 @@ export function createHost(transport: Transport, report: Report = () => {}): App
     next = { ...next, preferences: { ...next.preferences, disabledPlugins: [...disabledPlugins] } };
     if (!next.thread || disabledPlugins.has("reader")) reader.set(false);
     if (disabledPlugins.has("inspector")) inspector.set(false);
+    if (disabledPlugins.has("history")) leaveHistory();
     if (typeof document !== "undefined") {
       document.documentElement.dataset.accent = next.preferences.accent;
       document.documentElement.dataset.font = next.preferences.font;
       document.documentElement.dataset.textSize = next.preferences.textSize;
     }
     snapshot.set(reconcile(snapshot.value, next));
+    fulfillReader();
     if (disabledPlugins.has("focus") && snapshot.value.preferences.layout.isFocusMode)
       void host.layout.update({ isFocusMode: false });
     for (const record of registeredPlugins.values()) {
@@ -266,8 +276,33 @@ export function createHost(transport: Transport, report: Report = () => {}): App
     opened = surface;
     void attempt(() => transport.open(surface), "That page could not be opened.");
   };
+  const openReader = () => {
+    reader.set(true);
+    void transport
+      .readArticle()
+      .catch((cause: unknown) => report("The article could not be added to history.", cause));
+  };
+  const fulfillReader = () => {
+    const { thread, surface, preferences } = snapshot.value;
+    if (
+      readerRequest === null ||
+      thread === null ||
+      preferences.disabledPlugins.includes("reader") ||
+      !isSameSurface(surface, readerRequest) ||
+      !isSameSurface(shownSurface(navigation.route.value), readerRequest)
+    )
+      return;
+    readerRequest = null;
+    openReader();
+  };
+  const leaveHistory = () => {
+    if (navigation.route.value.destination === "history") navigation.go("home");
+  };
   navigation.route.subscribe(openShown);
-  navigation.route.subscribe(() => reader.set(false));
+  navigation.route.subscribe((route) => {
+    reader.set(false);
+    if (!isSameSurface(shownSurface(route), readerRequest)) readerRequest = null;
+  });
   snapshot.subscribe(() => navigation.viewerArrived());
 
   const start = (plugin: Plugin): Disposable | undefined => {
@@ -339,8 +374,37 @@ export function createHost(transport: Transport, report: Report = () => {}): App
           : Promise.resolve(),
       toggle: () => {
         const surface = shownSurface(navigation.route.value);
-        if (snapshot.value.thread && isSameSurface(surface, snapshot.value.surface))
-          reader.set(!reader.value);
+        if (!snapshot.value.thread || !isSameSurface(surface, snapshot.value.surface)) return;
+        if (reader.value) reader.set(false);
+        else openReader();
+      },
+      request: () => {
+        readerRequest = shownSurface(navigation.route.value);
+        fulfillReader();
+      },
+    },
+    history: {
+      get isPaused() {
+        return snapshot.value.preferences.isHistoryPaused;
+      },
+      get query() {
+        return historyQuery;
+      },
+      filter(query) {
+        historyQuery = query;
+        return attempt(() => transport.filterHistory(query), "History could not be searched.");
+      },
+      clear: () => attempt(() => transport.clearHistory(), "History could not be cleared."),
+      async setPaused(isPaused) {
+        const { preferences } = snapshot.value;
+        snapshot.set({
+          ...snapshot.value,
+          preferences: { ...preferences, isHistoryPaused: isPaused },
+        });
+        await attempt(
+          () => transport.setHistoryPaused(isPaused),
+          "The history setting could not be saved.",
+        );
       },
     },
     bridge: {
@@ -600,6 +664,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
         if (!isEnabled) {
           if (identifier === "reader") reader.set(false);
           if (identifier === "inspector") inspector.set(false);
+          if (identifier === "history") leaveHistory();
           const currentTheme = themes.find(preferences.theme);
           record.activation?.dispose();
           delete record.activation;

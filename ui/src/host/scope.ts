@@ -160,6 +160,19 @@ export function createScope(plugin: Plugin, services: Services): Scope {
           host.inspector.toggle();
       },
     },
+    history: {
+      get isPaused() {
+        return host.history.isPaused;
+      },
+      setPaused: async (isPaused) => {
+        if (!isStopped && !host.snapshot.preferences.disabledPlugins.includes("history"))
+          await host.history.setPaused(isPaused);
+      },
+      clear: async () => {
+        if (!isStopped && !host.snapshot.preferences.disabledPlugins.includes("history"))
+          await host.history.clear();
+      },
+    },
     ...(plugin.identifier === "bridge"
       ? { bridge: { start: () => (isStopped ? inactive() : track(host.bridge.start())) } }
       : {}),

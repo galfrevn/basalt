@@ -18,6 +18,7 @@ export const snapshot: Snapshot = {
     disabledPlugins: [],
     hiddenPosts: [],
     mutedHandles: [],
+    isHistoryPaused: false,
     forYouReading: { positions: [], seen: null },
     followingReading: { positions: [], seen: null },
     layout: {
@@ -66,6 +67,7 @@ export interface TransportDouble extends Transport {
   readonly acted: Action[];
   readonly hidden: [string, boolean][];
   readonly muted: [string, boolean][];
+  readonly history: string[];
   emit(next: Snapshot): void;
 }
 
@@ -76,6 +78,7 @@ export function createTransport(): TransportDouble {
   const acted: Action[] = [];
   const hidden: [string, boolean][] = [];
   const muted: [string, boolean][] = [];
+  const history: string[] = [];
   const listeners = new Set<(next: Snapshot) => void>();
   return {
     words,
@@ -84,6 +87,7 @@ export function createTransport(): TransportDouble {
     acted,
     hidden,
     muted,
+    history,
     emit: (next) => listeners.forEach((listener) => listener(next)),
     snapshot: async () => snapshot,
     listen: async (listener) => {
@@ -125,6 +129,18 @@ export function createTransport(): TransportDouble {
     },
     setMuted: async (handle, isMuted) => {
       muted.push([handle, isMuted]);
+    },
+    readArticle: async () => {
+      history.push("read");
+    },
+    filterHistory: async (query) => {
+      history.push(`filter ${query}`);
+    },
+    clearHistory: async () => {
+      history.push("clear");
+    },
+    setHistoryPaused: async (isPaused) => {
+      history.push(isPaused ? "pause" : "resume");
     },
   };
 }

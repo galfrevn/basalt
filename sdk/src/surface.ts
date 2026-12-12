@@ -33,6 +33,7 @@ export function surfaceTabs(surface: Surface): readonly Surface[] {
     case "bookmarks":
     case "lists":
     case "list":
+    case "history":
       return [];
   }
 }

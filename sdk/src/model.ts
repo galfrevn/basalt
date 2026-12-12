@@ -43,5 +43,7 @@ export type { Snapshot } from "./generated/Snapshot";
 export type { Surface } from "./generated/Surface";
 export type { Trend } from "./generated/Trend";
 export type { Video } from "./generated/Video";
+export type { Visit } from "./generated/Visit";
+export type { VisitEntry } from "./generated/VisitEntry";
 export type { Website } from "./generated/Website";
 export type { Width } from "./generated/Width";

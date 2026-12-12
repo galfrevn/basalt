@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { definePlugin, type Plugin } from "@basalt/sdk";
+import { definePlugin, type Context, type Plugin } from "@basalt/sdk";
 import { plugins } from "@basalt/plugins";
 
 import { createTransport, snapshot } from "./double";
@@ -1199,5 +1199,112 @@ describe("host", () => {
       { kind: "home", tab: "following" },
       { kind: "profile", handle: "reader", tab: "posts" },
     ]);
+  });
+});
+
+describe("history", () => {
+  const posts = snapshot.feed.entries.flatMap((entry) =>
+    entry.kind === "post" ? [entry.post] : [],
+  );
+
+  test("history answers to its keys and leaves for home when its plugin is turned off", async () => {
+    const connection = createTransport();
+    const host = createHost(connection);
+    host.activate(plugins);
+    await host.start();
+    expect(host.commands.bound("7")?.identifier).toBe("go.history");
+    expect(host.commands.bound("g y")?.identifier).toBe("go.history");
+    await host.commands.run("go.history");
+    expect(host.navigation.current.destination).toBe("history");
+    expect(connection.opened.at(-1)).toEqual({ kind: "history" });
+    await host.plugins.setEnabled("history", false);
+    expect(host.navigation.current.destination).toBe("home");
+    expect(host.commands.bound("g y")).toBeUndefined();
+  });
+
+  test("a snapshot that turns history off leaves the history screen", async () => {
+    const connection = createTransport();
+    const host = createHost(connection);
+    await host.start();
+    host.navigation.go("history");
+    connection.emit({
+      ...snapshot,
+      preferences: { ...snapshot.preferences, disabledPlugins: ["history"] },
+    });
+    expect(host.navigation.current.destination).toBe("home");
+  });
+
+  test("history commands pause, resume and clear through the core", async () => {
+    const connection = createTransport();
+    const host = createHost(connection);
+    host.activate(plugins);
+    await host.start();
+    await host.commands.run("history.pause");
+    expect(host.snapshot.preferences.isHistoryPaused).toBe(true);
+    await host.commands.run("history.pause");
+    expect(host.snapshot.preferences.isHistoryPaused).toBe(false);
+    await host.commands.run("history.clear");
+    expect(connection.history).toEqual(["pause", "resume", "clear"]);
+  });
+
+  test("another plugin cannot clear or pause history while it is disabled", async () => {
+    const connection = createTransport();
+    const host = createHost(connection);
+    let history: Context["history"] | undefined;
+    host.activate([
+      ...plugins,
+      definePlugin({
+        identifier: "other",
+        title: "Other",
+        setup(context) {
+          history = context.history;
+        },
+      }),
+    ]);
+    await host.start();
+    await host.plugins.setEnabled("history", false);
+    await history?.clear();
+    await history?.setPaused(true);
+    expect(history).toBeDefined();
+    expect(connection.history).toEqual([]);
+  });
+
+  test("the history filter is sent to the core and kept for the next visit", async () => {
+    const connection = createTransport();
+    const host = createHost(connection);
+    await host.start();
+    await host.history.filter("calm");
+    expect(host.history.query).toBe("calm");
+    expect(connection.history).toEqual(["filter calm"]);
+  });
+
+  test("a requested article opens once its thread arrives and is recorded as read", async () => {
+    const connection = createTransport();
+    const host = createHost(connection);
+    await host.start();
+    const surface = { kind: "post" as const, identifier: "first" };
+    host.navigation.open(surface);
+    host.reader.request();
+    expect(host.reader.isOpen).toBe(false);
+    connection.emit({ ...snapshot, surface, thread: posts });
+    expect(host.reader.isOpen).toBe(true);
+    expect(connection.history).toEqual(["read"]);
+    host.reader.close();
+    connection.emit({ ...snapshot, surface, thread: posts });
+    expect(host.reader.isOpen).toBe(false);
+  });
+
+  test("an article request is dropped when the reader leaves before the thread arrives", async () => {
+    const connection = createTransport();
+    const host = createHost(connection);
+    await host.start();
+    const surface = { kind: "post" as const, identifier: "first" };
+    host.navigation.open(surface);
+    host.reader.request();
+    host.navigation.back();
+    host.navigation.open(surface);
+    connection.emit({ ...snapshot, surface, thread: posts });
+    expect(host.reader.isOpen).toBe(false);
+    expect(connection.history).toEqual([]);
   });
 });

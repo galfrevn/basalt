@@ -39,4 +39,8 @@ export interface Transport {
   setWords(source: string, words: readonly string[]): Promise<void>;
   setHidden(post: PostIdentifier, isHidden: boolean): Promise<void>;
   setMuted(handle: string, isMuted: boolean): Promise<void>;
+  readArticle(): Promise<void>;
+  filterHistory(query: string): Promise<void>;
+  clearHistory(): Promise<void>;
+  setHistoryPaused(isPaused: boolean): Promise<void>;
 }

@@ -29,6 +29,8 @@ function starting(destination: Destination, viewer: string | null): Surface | nu
       return { kind: "bookmarks" };
     case "lists":
       return { kind: "lists" };
+    case "history":
+      return { kind: "history" };
     case "profile":
       return viewer === null
         ? null

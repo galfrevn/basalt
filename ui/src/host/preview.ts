@@ -10,6 +10,8 @@ import {
   type Session,
   type Snapshot,
   type Surface,
+  type Visit,
+  type VisitEntry,
 } from "@basalt/sdk";
 import {
   sampleArrivals,
@@ -21,6 +23,8 @@ import {
   sampleNextPage,
   sampleReply,
   sampleSnapshot,
+  sampleVisits,
+  placeVisit,
 } from "../preview/snapshot";
 import type { Transport } from "./transport";
 
@@ -103,6 +107,46 @@ function withReply(feed: Feed, parent: PostIdentifier, reply: Entry): Feed {
   const entries = [...feed.entries];
   entries.splice(position + 1, 0, reply);
   return { ...feed, entries };
+}
+
+const historyCapacity = 500;
+
+function words(post: Post): string[] {
+  return [
+    post.author.name,
+    post.author.handle,
+    ...post.text.map((fragment) =>
+      "text" in fragment
+        ? fragment.text
+        : fragment.kind === "mention"
+          ? fragment.handle
+          : fragment.label,
+    ),
+  ];
+}
+
+function searchable(visit: Visit): string {
+  switch (visit.kind) {
+    case "post":
+    case "article":
+      return [...words(visit.post), ...(visit.post.quote ? words(visit.post.quote) : [])]
+        .join(" ")
+        .toLowerCase();
+    case "profile":
+      return `${visit.author.name} ${visit.author.handle}`.toLowerCase();
+    case "search":
+      return visit.query.toLowerCase();
+  }
+}
+
+function recorded(visits: readonly VisitEntry[], visit: Visit): VisitEntry[] {
+  const place = placeVisit(visit);
+  const previous = visits.find((entry) => entry.identifier === place.identifier);
+  const kept = previous?.visit.kind === "article" && visit.kind === "post" ? previous.visit : visit;
+  return [
+    { ...place, visitedAt: new Date().toISOString(), visit: kept },
+    ...visits.filter((entry) => entry.identifier !== place.identifier),
+  ].slice(0, historyCapacity);
 }
 
 function wait(duration: number): Promise<void> {
@@ -195,6 +239,50 @@ export function createPreview(
   const history: ((post: Post) => Post)[] = [];
   const replay = (entries: readonly Entry[]): Entry[] =>
     history.reduce((changed, touch) => changedPosts(changed, touch), [...entries]);
+  let visits = sampleVisits();
+  let historyQuery = "";
+  const isRecording = () =>
+    !current.preferences.isHistoryPaused &&
+    !current.preferences.disabledPlugins.includes("history");
+  const historyFeed = (): Feed => {
+    const terms = historyQuery.toLowerCase().split(/\s+/).filter(Boolean);
+    return {
+      status: "ready",
+      entries: visits
+        .filter((entry) => {
+          const text = searchable(entry.visit);
+          return terms.every((term) => text.includes(term));
+        })
+        .map((entry) => ({ kind: "visit", ...entry })),
+      filtered: [],
+    };
+  };
+  const refreshHistory = () => {
+    if (current.surface.kind === "history") update({ ...current, feed: historyFeed() });
+  };
+  const knownPost = (identifier: PostIdentifier): Post | undefined => {
+    const known = [...feeds.values()].flatMap((feed) => feed.entries);
+    known.push(...sampleEntries({ kind: "post", identifier }));
+    for (const item of known) {
+      const post = item.kind === "post" ? item.post : null;
+      if (post?.identifier === identifier) return post;
+      if (post?.quote?.identifier === identifier) return post.quote;
+    }
+    return undefined;
+  };
+  const visitOf = (surface: Surface): Visit | null => {
+    if (surface.kind === "search" && surface.query.trim())
+      return { kind: "search", query: surface.query.trim() };
+    if (surface.kind === "profile") {
+      const header = sampleHeader(surface);
+      if (header?.kind !== "profile") return null;
+      const { identifier, name, handle, avatar, isVerified } = header;
+      return { kind: "profile", author: { identifier, name, handle, avatar, isVerified } };
+    }
+    if (surface.kind !== "post") return null;
+    const post = knownPost(surface.identifier);
+    return post ? { kind: "post", post } : null;
+  };
   const update = (next: Snapshot) => {
     const identifiers = ["just-now", "article-2", "article-3", "article-4", "article-5"];
     const thread =
@@ -269,8 +357,20 @@ export function createPreview(
     signIn: async () => update({ ...current, session: "signingIn" }),
     cancelSignIn: async () => update({ ...current, session: "signedOut" }),
     open: async (surface) => {
+      const visit = isRecording() ? visitOf(surface) : null;
+      if (visit) visits = recorded(visits, visit);
       if (!isSameSurface(current.surface, surface) && current.feed.status === "loadingMore") {
         feeds.set(surfaceKey(current.surface), { ...current.feed, status: "ready" });
+      }
+      if (surface.kind === "history") {
+        update({
+          ...current,
+          surface,
+          header: null,
+          restorePosition: null,
+          feed: historyFeed(),
+        });
+        return;
       }
       const cached = feeds.get(surfaceKey(surface));
       update({
@@ -290,7 +390,7 @@ export function createPreview(
       settle(surface, { status: "ready", entries: replay(sampleEntries(surface)), filtered });
     },
     loadMore: async () => {
-      if (current.feed.status !== "ready") return;
+      if (current.feed.status !== "ready" || current.surface.kind === "history") return;
       const surface = current.surface;
       const feed = current.feed;
       const key = surfaceKey(surface);
@@ -488,5 +588,23 @@ export function createPreview(
       const preferences = { ...current.preferences, mutedHandles };
       update({ ...current, preferences });
     },
+    readArticle: async () => {
+      const { surface, thread } = current;
+      const post = thread?.find(
+        (candidate) => surface.kind === "post" && candidate.identifier === surface.identifier,
+      );
+      if (!thread || !post || !isRecording()) return;
+      visits = recorded(visits, { kind: "article", post, parts: thread.length });
+    },
+    filterHistory: async (query) => {
+      historyQuery = query;
+      refreshHistory();
+    },
+    clearHistory: async () => {
+      visits = [];
+      refreshHistory();
+    },
+    setHistoryPaused: async (isHistoryPaused) =>
+      update({ ...current, preferences: { ...current.preferences, isHistoryPaused } }),
   };
 }
