@@ -107,6 +107,7 @@ mod tests {
     fn page(identifier: &str) -> Page {
         Page {
             entries: vec![make_entry(identifier)],
+            is_placeholder: false,
             requested: None,
             top: None,
             bottom: Some(Cursor(format!("bottom-{identifier}"))),
@@ -206,6 +207,7 @@ mod tests {
         });
         let ignored_page = Page {
             entries: vec![],
+            is_placeholder: false,
             requested: Some(Cursor("unknown".to_string())),
             top: None,
             bottom: None,

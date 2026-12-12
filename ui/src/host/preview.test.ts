@@ -1,5 +1,31 @@
 import { expect, test } from "bun:test";
 import { createPreview } from "./preview";
+import { sampleEntries, sampleMoreReplies } from "../preview/snapshot";
+
+test("preview post routes use the requested timeline post as focal", () => {
+  const timeline = sampleEntries({ kind: "home", tab: "forYou" }, 0);
+  for (const identifier of ["just-now", "landscape"]) {
+    const original = timeline.find(
+      (entry) => entry.kind === "post" && entry.post.identifier === identifier,
+    );
+    const conversation = sampleEntries({ kind: "post", identifier }, 0);
+    const focal = conversation.find((entry) => entry.kind === "post" && entry.line?.isFocal);
+    expect(focal?.kind === "post" && focal.post).toEqual(
+      original?.kind === "post" && original.post,
+    );
+  }
+});
+
+test("preview reply pages advance through the remaining samples and stop", () => {
+  const first = sampleMoreReplies(1, 0);
+  const second = sampleMoreReplies(2, 0);
+  expect(first).toHaveLength(2);
+  expect(second).toHaveLength(2);
+  expect(first.map((entry) => entry.kind === "post" && entry.post.text)).not.toEqual(
+    second.map((entry) => entry.kind === "post" && entry.post.text),
+  );
+  expect(sampleMoreReplies(3, 0)).toEqual([]);
+});
 
 test("preview starts with sample entries and appends distinct entries", async () => {
   const preview = createPreview("signedIn");

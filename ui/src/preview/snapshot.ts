@@ -5,6 +5,7 @@ import type {
   Entry,
   Filtered,
   Fragment,
+  Line,
   Media,
   Post,
   Snapshot,
@@ -125,14 +126,19 @@ function compose(draft: Draft, now: number): Post {
   };
 }
 
-function entry(post: Post, repostedBy: Author | null = null, isPromoted = false): Entry {
+function entry(
+  post: Post,
+  repostedBy: Author | null = null,
+  isPromoted = false,
+  line: Line | null = null,
+): Entry {
   return {
     kind: "post",
     identifier: repostedBy ? `${post.identifier}-by-${repostedBy.handle}` : post.identifier,
     post,
     repostedBy,
     isPromoted,
-    line: null,
+    line,
   };
 }
 
@@ -572,6 +578,75 @@ function filtered(now: number): Filtered[] {
   ];
 }
 
+function conversation(identifier: string, now: number): Entry[] {
+  const at = (draft: Draft) => compose(draft, now);
+  const ancestor = at({
+    identifier: "post-ancestor",
+    author: people.ellis,
+    age: 3 * hour,
+    text: [text("Which field guide do you keep in your bag?")],
+    counts: counts(1, 1, 12, 340),
+  });
+  const firstReply = at({
+    identifier: "post-reply-1",
+    author: people.noa,
+    age: 90 * minute,
+    text: [text("Mosses are underrated.")],
+    counts: counts(3, 1, 12, 340),
+  });
+  const secondReply = at({
+    identifier: "post-reply-2",
+    author: people.kit,
+    age: 80 * minute,
+    text: [text("They really are. The section on lichens too.")],
+    counts: counts(1, 1, 12, 340),
+  });
+  const thirdReply = at({
+    identifier: "post-reply-3",
+    author: people.sage,
+    age: 40 * minute,
+    text: [text("Adding it to my list.")],
+    counts: counts(0, 1, 12, 340),
+  });
+  const candidates = [
+    ...timeline(now),
+    entry(ancestor),
+    entry(firstReply),
+    entry(secondReply),
+    entry(thirdReply),
+    ...sampleMoreReplies(1, now),
+    ...sampleMoreReplies(2, now),
+  ];
+  const focal = candidates
+    .flatMap((candidate) =>
+      candidate.kind === "post"
+        ? [candidate.post, ...(candidate.post.quote ? [candidate.post.quote] : [])]
+        : [],
+    )
+    .find((post) => post.identifier === identifier);
+  if (!focal) return [];
+  return [
+    ...(ancestor.identifier === identifier
+      ? []
+      : [
+          entry(ancestor, null, false, { hasLineAbove: false, hasLineBelow: true, isFocal: false }),
+        ]),
+    entry(focal, null, false, {
+      hasLineAbove: ancestor.identifier !== identifier,
+      hasLineBelow: false,
+      isFocal: true,
+    }),
+    entry(firstReply, null, false, { hasLineAbove: false, hasLineBelow: true, isFocal: false }),
+    entry(secondReply, null, false, { hasLineAbove: true, hasLineBelow: false, isFocal: false }),
+    entry(thirdReply, null, false, null),
+  ].filter(
+    (candidate) =>
+      candidate.kind !== "post" ||
+      candidate.line?.isFocal ||
+      candidate.post.identifier !== identifier,
+  );
+}
+
 const pageTexts = [
   "Rearranged the bookshelf by color. Already regretting it.",
   "The bakery on the corner started opening at six. Dangerous.",
@@ -606,11 +681,44 @@ function surfaceSeed(surface: Surface): number {
 }
 
 export function sampleEntries(surface: Surface, now = Date.now()): Entry[] {
+  if (surface.kind === "post") return conversation(surface.identifier, now);
   const entries = timeline(now);
   if (surface.kind === "home" && surface.tab === "forYou") return entries;
   const offset = surfaceSeed(surface) % entries.length;
   return [...entries.slice(offset), ...entries.slice(0, offset)].filter(
     (_, position) => position % 3 !== 2,
+  );
+}
+
+const replyTexts = [
+  "Same one here. Mine has a waterproof cover.",
+  "The illustrations are the reason I keep it.",
+  "Checked the pocket guide against mine, it is the same edition.",
+  "I lent mine to a friend and never got it back.",
+];
+
+const replyAuthors = [people.rowan, people.jules, people.tess, people.ines];
+
+export function sampleMoreReplies(page: number, now = Date.now()): Entry[] {
+  const start = (page - 1) * 2;
+  return replyTexts.slice(start, start + 2).map((value, position) =>
+    entry(
+      compose(
+        {
+          identifier: `post-more-${page}-${position}`,
+          author: replyAuthors[start + position] ?? people.rowan,
+          age: (100 + page * 10 + position * 4) * minute,
+          text: [text(value)],
+          counts: counts(position, position * 2, 20 + position * 9, 500 + position * 120),
+        },
+        now,
+      ),
+      null,
+      false,
+      position === 0
+        ? { hasLineAbove: false, hasLineBelow: true, isFocal: false }
+        : { hasLineAbove: true, hasLineBelow: false, isFocal: false },
+    ),
   );
 }
 

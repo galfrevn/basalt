@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- post conversations keep their replies when the single-post response arrives late, and enter opens the focal post in the browser
 - sign in on the site's own page, with the session kept between launches
 - a single-column home timeline in the layout readers already know, with photos, video, reposts,
   quotes and counts, loading more at the end
@@ -27,3 +28,5 @@
 - home has for you and following tabs, switched from the app with `<` and `>`; names, avatars,
   mentions and posts open inside the app, the browser stays one `o` away, and the last eight
   feeds are kept so going back is instant
+- a post opens with the conversation under it: the focal post larger with its full date and
+  labelled counts, ancestors and replies joined by thread lines, and more replies at the end
