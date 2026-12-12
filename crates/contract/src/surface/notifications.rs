@@ -10,39 +10,50 @@ use crate::request::Request;
 #[derive(Default, serde::Deserialize)]
 struct NotificationsVariables {
     #[serde(rename = "timelineType", default)]
-    timeline_type: Option<String>,
+    timeline_type: NotificationsTimelineType,
+}
+
+#[derive(Default, serde::Deserialize)]
+#[serde(untagged)]
+enum NotificationsTimelineType {
+    Name(String),
+    Unsupported(serde::de::IgnoredAny),
+    #[default]
+    #[serde(skip)]
+    Missing,
 }
 
 pub(crate) fn read(request: &Request, body: &str) -> Result<Option<Capture>, ContractError> {
+    let Some(tab) = tab_of(request) else {
+        return Ok(None);
+    };
     let Some(notification_page) = read_notifications(body)? else {
         return Ok(None);
     };
     Ok(Some(Capture {
-        surface: Surface::Notifications {
-            tab: tab_of(request),
-        },
-        page: page_of(request, notification_page),
+        surface: Surface::Notifications { tab },
+        page: page_of(request, notification_page, tab),
         header: None,
     }))
 }
 
-fn tab_of(request: &Request) -> NotificationsTab {
-    match request
-        .variables::<NotificationsVariables>()
-        .timeline_type
-        .as_deref()
-    {
-        Some("Mentions") => NotificationsTab::Mentions,
-        _ => NotificationsTab::All,
+fn tab_of(request: &Request) -> Option<NotificationsTab> {
+    match request.variables::<NotificationsVariables>().timeline_type {
+        NotificationsTimelineType::Missing => Some(NotificationsTab::All),
+        NotificationsTimelineType::Name(name) if name == "All" => Some(NotificationsTab::All),
+        NotificationsTimelineType::Name(name) if name == "Mentions" => {
+            Some(NotificationsTab::Mentions)
+        }
+        _ => None,
     }
 }
 
-fn page_of(request: &Request, notification_page: NotificationPage) -> Page {
+fn page_of(request: &Request, notification_page: NotificationPage, tab: NotificationsTab) -> Page {
     Page {
         entries: notification_page
             .notifications
             .into_iter()
-            .map(entry_of)
+            .map(|notification| entry_of(notification, tab))
             .collect(),
         requested: request.cursor(),
         top: notification_page.top,
@@ -50,9 +61,9 @@ fn page_of(request: &Request, notification_page: NotificationPage) -> Page {
     }
 }
 
-fn entry_of(mut notification: Notification) -> Entry {
+fn entry_of(mut notification: Notification, tab: NotificationsTab) -> Entry {
     let identifier = EntryIdentifier(notification.identifier.0.clone());
-    if notification.kind == NotificationKind::Mentioned
+    if (tab == NotificationsTab::Mentions || notification.kind == NotificationKind::Mentioned)
         && let Some(post) = notification.post.take()
     {
         return Entry::Post(PostEntry {

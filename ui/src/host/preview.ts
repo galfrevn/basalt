@@ -17,12 +17,17 @@ function wait(duration: number): Promise<void> {
 export function createPreview(session: Session = "signedIn"): Transport {
   let current = { ...sampleSnapshot(), session };
   const feeds = new Map<string, Feed>([[surfaceKey(current.surface), current.feed]]);
+  const pages = new Map<string, number>();
   const listeners = new Set<(snapshot: Snapshot) => void>();
   let page = 0;
   const update = (next: Snapshot) => {
     current = next;
     feeds.set(surfaceKey(current.surface), current.feed);
     listeners.forEach((listener) => listener(current));
+  };
+  const settle = (surface: Snapshot["surface"], feed: Feed) => {
+    feeds.set(surfaceKey(surface), feed);
+    if (isSameSurface(current.surface, surface)) update({ ...current, feed });
   };
   return {
     snapshot: async () => current,
@@ -35,6 +40,9 @@ export function createPreview(session: Session = "signedIn"): Transport {
     signIn: async () => update({ ...current, session: "signingIn" }),
     cancelSignIn: async () => update({ ...current, session: "signedOut" }),
     open: async (surface) => {
+      if (!isSameSurface(current.surface, surface) && current.feed.status === "loadingMore") {
+        feeds.set(surfaceKey(current.surface), { ...current.feed, status: "ready" });
+      }
       const cached = feeds.get(surfaceKey(surface));
       update({
         ...current,
@@ -44,16 +52,19 @@ export function createPreview(session: Session = "signedIn"): Transport {
       });
       if (cached) return;
       await wait(arrival);
-      if (!isSameSurface(current.surface, surface)) return;
       const filtered = sampleSnapshot().feed.filtered;
-      update({ ...current, feed: { status: "ready", entries: sampleEntries(surface), filtered } });
+      settle(surface, { status: "ready", entries: sampleEntries(surface), filtered });
     },
     loadMore: async () => {
       if (current.feed.status !== "ready") return;
       const surface = current.surface;
+      const feed = current.feed;
+      const key = surfaceKey(surface);
+      const request = (pages.get(key) ?? 0) + 1;
+      pages.set(key, request);
       update({ ...current, feed: { ...current.feed, status: "loadingMore" } });
       await wait(600);
-      if (!isSameSurface(current.surface, surface)) return;
+      if (pages.get(key) !== request) return;
       page += 1;
       const more =
         surface.kind === "notifications"
@@ -61,10 +72,7 @@ export function createPreview(session: Session = "signedIn"): Transport {
             ? sampleNextMentions(page)
             : sampleNextNotifications(page)
           : sampleNextPage(page);
-      update({
-        ...current,
-        feed: { ...current.feed, status: "ready", entries: [...current.feed.entries, ...more] },
-      });
+      settle(surface, { ...feed, status: "ready", entries: [...feed.entries, ...more] });
     },
     browse: async (post) => {
       const entry = current.feed.entries.find(

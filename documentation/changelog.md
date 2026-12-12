@@ -30,3 +30,4 @@
 - notifications with all and mentions tabs: likes, reposts and new followers arrive as rows with
   their people and the post they touched, mentions open as full posts, and the mentions tab keeps
   its own empty state
+- notifications keep quoted mentions as full posts, and missing dates no longer interrupt reading

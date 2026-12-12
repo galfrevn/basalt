@@ -6,8 +6,13 @@ const dayWithYear = new Intl.DateTimeFormat("en-US", {
 });
 const clock = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
 
+function isValidDate(date: Date): boolean {
+  return !isNaN(date.getTime());
+}
+
 export function relativeTime(value: string, now: Date = new Date()): string {
   const date = new Date(value);
+  if (!isValidDate(date)) return "";
   const seconds = Math.max(0, Math.floor((now.getTime() - date.getTime()) / 1000));
   if (seconds < 60) return "now";
   if (seconds < 3600) return `${Math.floor(seconds / 60)}m`;
@@ -17,5 +22,6 @@ export function relativeTime(value: string, now: Date = new Date()): string {
 
 export function fullTime(value: string): string {
   const date = new Date(value);
+  if (!isValidDate(date)) return "";
   return `${clock.format(date)} · ${dayWithYear.format(date)}`;
 }

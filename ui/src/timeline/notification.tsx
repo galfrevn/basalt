@@ -9,8 +9,6 @@ import { iconSize, stroke } from "@/styles/icons";
 import { Fragments } from "./text";
 import { fullTime, relativeTime } from "./time";
 
-const mostAvatars = 8;
-
 const kinds: Readonly<Record<NotificationKind, { Icon: LucideIcon; tone: string }>> = {
   liked: { Icon: Heart, tone: "text-tone-pink" },
   reposted: { Icon: Repeat2, tone: "text-tone-green" },
@@ -35,12 +33,19 @@ function markedNames(value: string, people: Author[]): ReactNode[] {
   const names = people
     .map((person) => person.name)
     .filter((name) => name.trim().length > 0)
-    .toSorted((left, right) => right.length - left.length);
+    .toSorted((left, right) => right.length - left.length)
+    .map((name) => ({
+      name,
+      pattern: new RegExp(
+        `(?<![\\p{L}\\p{N}\\p{M}_])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}\\p{M}_])`,
+        "u",
+      ),
+    }));
   const parts: ReactNode[] = [];
   let rest = value;
   while (rest.length > 0) {
     const found = names
-      .map((name) => ({ name, at: rest.indexOf(name) }))
+      .map(({ name, pattern }) => ({ name, at: rest.search(pattern) }))
       .filter((candidate) => candidate.at >= 0)
       .toSorted((left, right) => left.at - right.at || right.name.length - left.name.length)[0];
     if (found === undefined) {
@@ -62,7 +67,7 @@ function People({ people }: { people: Author[] }) {
   if (people.length === 0) return null;
   return (
     <div className="mb-space-1 flex items-center" aria-hidden="true">
-      {people.slice(0, mostAvatars).map((person, position) => (
+      {people.map((person, position) => (
         <Avatar
           key={person.identifier}
           className={classes(
@@ -162,7 +167,7 @@ export const NotificationRow = memo(function NotificationRow({
               {preview}
             </p>
           )}
-          {notification.createdAt !== "" && (
+          {created !== "" && (
             <div className="mt-space-1 text-sm text-secondary">
               <Tooltip content={fullTime(notification.createdAt)}>
                 <time className="cursor-default" dateTime={notification.createdAt} tabIndex={0}>

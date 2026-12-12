@@ -24,3 +24,10 @@ test("the full time names the clock time and the whole date", () => {
   expect(fullTime("2026-03-05T15:45:00Z")).toBe("3:45 PM · Mar 5, 2026");
   expect(fullTime("2024-11-20T09:05:00Z")).toBe("9:05 AM · Nov 20, 2024");
 });
+
+test("an empty or unparseable date returns an empty label", () => {
+  expect(relativeTime("")).toBe("");
+  expect(relativeTime("not a date")).toBe("");
+  expect(fullTime("")).toBe("");
+  expect(fullTime("garbage")).toBe("");
+});
