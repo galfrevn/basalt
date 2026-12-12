@@ -1,5 +1,35 @@
 import { expect, test } from "bun:test";
-import { copyImage, writeLink } from "./copy";
+import { copyImage, loadCopyImage, writeLink } from "./copy";
+
+test("copying loads a separate anonymous image without changing the displayed photo", async () => {
+  const picture = {
+    crossOrigin: null as string | null,
+    src: "",
+    decode: async () => {},
+  };
+  const loading = loadCopyImage(
+    "https://example.org/image",
+    picture as unknown as HTMLImageElement,
+  );
+  expect(picture.crossOrigin).toBe("anonymous");
+  expect(picture.src).toBe("https://example.org/image");
+  expect(await loading).toBe(picture as unknown as HTMLImageElement);
+});
+
+test("copy image loading fails when its source refuses anonymous access", async () => {
+  const picture = {
+    crossOrigin: null as string | null,
+    src: "",
+    decode: async () => {
+      throw new Error("Image unavailable");
+    },
+  };
+  const loading = loadCopyImage(
+    "https://example.org/image",
+    picture as unknown as HTMLImageElement,
+  );
+  await expect(loading).rejects.toThrow("Image unavailable");
+});
 
 test("copying a link fails gracefully when the clipboard is unavailable", async () => {
   await expect(writeLink("original", undefined)).rejects.toThrow("Clipboard unavailable");

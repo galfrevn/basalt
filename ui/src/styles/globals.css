@@ -20,6 +20,7 @@
   --color-danger: var(--danger);
   --color-overlay: var(--media-overlay);
   --color-overlay-foreground: var(--media-overlay-foreground);
+  --color-viewer-backdrop: var(--viewer-backdrop);
   --color-tone-sky: var(--tone-sky);
   --color-tone-sky-subtle: var(--tone-sky-subtle);
   --color-tone-green: var(--tone-green);
@@ -238,6 +239,7 @@ html[data-native] img[data-loading] {
   --selection: rgb(29 155 240 / 0.06);
   --media-overlay: rgb(0 0 0 / 0.77);
   --media-overlay-foreground: #ffffff;
+  --viewer-backdrop: color-mix(in srgb, var(--background) 92%, transparent);
   --avatar-hairline: rgb(15 20 25 / 0.08);
   --tone-sky: #1d9bf0;
   --tone-sky-subtle: rgb(29 155 240 / 0.1);
