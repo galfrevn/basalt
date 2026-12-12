@@ -23,6 +23,7 @@ test("settings show appearance layout and plugin sections with required switches
   expect(html).toContain("disabled");
   expect(html).toContain("Move through posts and open them.");
   expect(html).toMatch(/aria-checked="false"[^>]*aria-label="Local bridge"/);
+  expect(html).toContain(">Regenerate<");
   expect(html).toMatch(/aria-label="blue" aria-pressed="true"/);
 });
 

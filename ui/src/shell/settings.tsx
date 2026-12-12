@@ -132,17 +132,17 @@ function BridgeRow({ isEnabled }: { isEnabled: boolean }) {
             >
               Copy token
             </button>
-            <button
-              type="button"
-              className="text-link"
-              disabled={isBusy}
-              onClick={() => void regenerate()}
-            >
-              Regenerate
-            </button>
           </div>
         </div>
       )}
+      <button
+        type="button"
+        className="self-start text-xs text-link"
+        disabled={isBusy}
+        onClick={() => void regenerate()}
+      >
+        Regenerate
+      </button>
       {isEnabled && !status && (
         <span className="text-xs text-secondary">
           Bridge unavailable. Turn it off and on to retry.
