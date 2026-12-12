@@ -167,6 +167,11 @@
   }
 }
 
+html[data-native] img[data-loading] {
+  opacity: 1;
+  filter: none;
+}
+
 :root {
   --font-body:
     -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;

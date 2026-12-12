@@ -15,13 +15,7 @@ function ListThumbnail({ list }: { list: List }) {
   return (
     <span className="relative grid size-thumbnail shrink-0 place-items-center overflow-hidden rounded-thumbnail border border-border bg-surface-muted">
       {list.banner ? (
-        <img
-          className="size-full object-cover"
-          src={list.banner}
-          alt=""
-          loading="lazy"
-          decoding="async"
-        />
+        <img className="size-full object-cover" src={list.banner} alt="" decoding="async" />
       ) : (
         <ListIcon
           className="text-muted"
