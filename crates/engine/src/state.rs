@@ -365,11 +365,11 @@ impl State {
     }
 
     fn missed(&self) -> Vec<&PostEntry> {
-        digest::missed(
-            self.home_entries(),
-            self.visit_baseline.as_deref(),
-            &self.rules,
-        )
+        self.visit_baseline
+            .as_deref()
+            .map_or_else(Vec::new, |baseline| {
+                digest::missed(self.home_entries(), baseline, &self.rules)
+            })
     }
 
     fn is_digest_enabled(&self) -> bool {
@@ -2272,6 +2272,10 @@ mod tests {
             .collect()
     }
 
+    fn returning() -> (tempfile::TempDir, State) {
+        saved(r#"{"theme":"dark","caughtUpAt":"2026-03-01T00:00:00Z"}"#)
+    }
+
     fn digest_identifiers(state: &State) -> Vec<String> {
         state
             .snapshot()
@@ -2300,8 +2304,16 @@ mod tests {
     }
 
     #[test]
-    fn both_home_tabs_count_once_toward_the_offer() {
+    fn a_first_visit_has_missed_nothing() {
         let mut state = state();
+        state.receive(&home_page(Surface::default(), recent("new", 30, 200)));
+        assert_eq!(state.snapshot().missed, None);
+        assert_eq!(state.open_digest(), Some(0));
+    }
+
+    #[test]
+    fn both_home_tabs_count_once_toward_the_offer() {
+        let (_folder, mut state) = returning();
         state.receive(&home_page(Surface::default(), recent("post", 15, 200)));
         state.receive(&home_page(following(), recent("post", 15, 200)));
         assert_eq!(state.snapshot().missed, None);
@@ -2311,7 +2323,9 @@ mod tests {
 
     #[test]
     fn a_disabled_digest_plugin_offers_and_opens_nothing() {
-        let (_folder, mut state) = saved(r#"{"theme":"dark","disabledPlugins":["digest"]}"#);
+        let (_folder, mut state) = saved(
+            r#"{"theme":"dark","caughtUpAt":"2026-03-01T00:00:00Z","disabledPlugins":["digest"]}"#,
+        );
         state.receive(&home_page(Surface::default(), recent("new", 30, 200)));
         assert_eq!(state.snapshot().missed, None);
         assert_eq!(state.open_digest(), None);
@@ -2320,8 +2334,7 @@ mod tests {
 
     #[test]
     fn reading_during_a_visit_keeps_that_visits_digest_and_moves_the_next_one() {
-        let folder = tempfile::tempdir().unwrap();
-        let mut state = State::new(folder.path().to_path_buf());
+        let (folder, mut state) = returning();
         state.receive(&home_page(Surface::default(), recent("new", 25, 200)));
         state.remember_position(&Surface::default(), vec![at("new0", 0)]);
         assert_eq!(state.snapshot().missed, Some(25));
@@ -2335,7 +2348,7 @@ mod tests {
 
     #[test]
     fn an_open_digest_keeps_its_posts_until_its_rules_change() {
-        let mut state = state();
+        let (_folder, mut state) = returning();
         state.receive(&home_page(Surface::default(), vec![dated("first", 100)]));
         assert_eq!(state.open_digest(), Some(1));
         let mut capture = home_page(Surface::default(), vec![dated("arrived", 200)]);
@@ -2359,7 +2372,7 @@ mod tests {
 
     #[test]
     fn hiding_a_post_removes_it_from_the_open_digest() {
-        let mut state = state();
+        let (_folder, mut state) = returning();
         state.receive(&home_page(
             Surface::default(),
             vec![dated("kept", 100), dated("hidden", 90)],
@@ -2371,8 +2384,7 @@ mod tests {
 
     #[test]
     fn marking_all_as_seen_moves_the_reading_position_and_the_next_visit() {
-        let folder = tempfile::tempdir().unwrap();
-        let mut state = State::new(folder.path().to_path_buf());
+        let (folder, mut state) = returning();
         state.receive(&home_page(Surface::default(), recent("mine", 25, 200)));
         state.receive(&home_page(following(), recent("theirs", 25, 300)));
         state.open_digest();

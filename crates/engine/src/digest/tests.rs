@@ -8,6 +8,8 @@ use basalt_model::{
 use super::{missed, normalize, select};
 use crate::filter::Rules;
 
+const LONG_AGO: &str = "2026-02-28T00:00:00Z";
+
 struct Draft {
     identifier: String,
     handle: String,
@@ -162,7 +164,7 @@ fn posts(entries: &[Entry]) -> impl Iterator<Item = &Post> {
 
 fn sections(entries: &[Entry], rules: &DigestRules) -> Vec<(DigestSectionKind, Vec<String>)> {
     let filter = Rules::new();
-    let missed = missed([entries], None, &filter);
+    let missed = missed([entries], LONG_AGO, &filter);
     let selection = select(&missed, posts(entries), rules);
     selection
         .sections
@@ -237,7 +239,7 @@ fn engagement_of_cached_posts_outside_the_digest_sets_the_authors_usual() {
         draft("old-quiet", "quiet").likes(1).entry(),
     ];
     let filter = Rules::new();
-    let missed = missed([new.as_slice()], None, &filter);
+    let missed = missed([new.as_slice()], LONG_AGO, &filter);
     let selection = select(
         &missed,
         posts(&new).chain(posts(&profile)),
@@ -420,11 +422,10 @@ fn only_posts_newer_than_the_baseline_and_not_filtered_are_missed() {
         draft("older", "ada").minute(10).entry(),
     ];
     let filter = Rules::new();
-    let identifiers: Vec<&str> =
-        missed([entries.as_slice()], Some("2026-03-01T00:20:00Z"), &filter)
-            .into_iter()
-            .map(|entry| entry.identifier.0.as_str())
-            .collect();
+    let identifiers: Vec<&str> = missed([entries.as_slice()], "2026-03-01T00:20:00Z", &filter)
+        .into_iter()
+        .map(|entry| entry.identifier.0.as_str())
+        .collect();
     assert_eq!(identifiers, ["new"]);
 }
 
@@ -436,10 +437,14 @@ fn a_post_in_both_tabs_is_missed_once_preferring_the_original_over_a_repost() {
         draft("other", "noa").entry(),
     ];
     let filter = Rules::new();
-    let identifiers: Vec<&str> = missed([following.as_slice(), for_you.as_slice()], None, &filter)
-        .into_iter()
-        .map(|entry| entry.identifier.0.as_str())
-        .collect();
+    let identifiers: Vec<&str> = missed(
+        [following.as_slice(), for_you.as_slice()],
+        LONG_AGO,
+        &filter,
+    )
+    .into_iter()
+    .map(|entry| entry.identifier.0.as_str())
+    .collect();
     assert_eq!(identifiers, ["shared", "other"]);
 }
 
@@ -471,7 +476,7 @@ fn materializing_shows_the_current_copy_and_drops_posts_filtered_since() {
         draft("hidden", "noa").likes(1).entry(),
     ];
     let filter = Rules::new();
-    let missed = missed([entries.as_slice()], None, &filter);
+    let missed = missed([entries.as_slice()], LONG_AGO, &filter);
     let selection = select(&missed, posts(&entries), &unweighted());
     let mut changed = entries.clone();
     if let Some(Entry::Post(post)) = changed.first_mut() {
@@ -541,7 +546,7 @@ fn a_few_thousand_entries_give_the_same_digest_every_time_and_in_any_input_order
 
 #[test]
 #[ignore = "a benchmark: cargo test -p basalt-engine --release digest -- --ignored --nocapture"]
-fn a_few_thousand_entries_are_digested_in_a_fraction_of_a_frame() {
+fn digesting_a_few_thousand_entries_prints_its_timings() {
     let filter = Rules::new();
     let rules = busy_rules();
     for count in [500, 3000, 6000] {
@@ -549,7 +554,7 @@ fn a_few_thousand_entries_are_digested_in_a_fraction_of_a_frame() {
         let mut timings = Vec::new();
         for _ in 0..51 {
             let started = Instant::now();
-            let missed = missed([entries.as_slice()], Some("2026-03-01T02:00:00Z"), &filter);
+            let missed = missed([entries.as_slice()], "2026-03-01T02:00:00Z", &filter);
             let selection = select(&missed, posts(&entries), &rules);
             let digest = selection.materialize(&entries, &filter);
             timings.push(started.elapsed());

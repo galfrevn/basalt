@@ -65,7 +65,7 @@ impl Selection {
 
 pub fn missed<'a>(
     feeds: impl IntoIterator<Item = &'a [Entry]>,
-    baseline: Option<&str>,
+    baseline: &str,
     filter: &Rules,
 ) -> Vec<&'a PostEntry> {
     let mut kept: Vec<&PostEntry> = Vec::new();
@@ -74,7 +74,7 @@ pub fn missed<'a>(
         let Entry::Post(post) = entry else {
             continue;
         };
-        if baseline.is_some_and(|baseline| post.post.created_at.as_str() <= baseline) {
+        if post.post.created_at.as_str() <= baseline {
             continue;
         }
         let existing = positions.get(&post.post.identifier).copied();
