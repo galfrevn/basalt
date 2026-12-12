@@ -5,9 +5,9 @@ import {
   type Destination,
   type Surface,
 } from "@basalt/sdk";
-import { lazy, memo, Suspense, useEffect } from "react";
+import { Component, lazy, memo, Suspense, useEffect, useState, type ReactNode } from "react";
 import { Spinner } from "@/components/spinner";
-import { useRoute } from "@/host/context";
+import { useFeed, useRoute, useSnapshotValue } from "@/host/context";
 import { HomeScreen } from "@/screens/home";
 import { classes } from "@/styles/classes";
 
@@ -18,30 +18,72 @@ const loadNotifications = () => import("@/screens/notifications");
 const loadPost = () => import("@/screens/post");
 const loadProfile = () => import("@/screens/profile");
 const loadSearch = () => import("@/screens/search");
-const BookmarksScreen = lazy(() =>
-  loadBookmarks().then((screen) => ({ default: screen.BookmarksScreen })),
-);
-const ListScreen = lazy(() => loadList().then((screen) => ({ default: screen.ListScreen })));
-const ListsScreen = lazy(() => loadLists().then((screen) => ({ default: screen.ListsScreen })));
-const NotificationsScreen = lazy(() =>
-  loadNotifications().then((screen) => ({ default: screen.NotificationsScreen })),
-);
-const PostScreen = lazy(() => loadPost().then((screen) => ({ default: screen.PostScreen })));
-const ProfileScreen = lazy(() =>
-  loadProfile().then((screen) => ({ default: screen.ProfileScreen })),
-);
-const SearchScreen = lazy(() => loadSearch().then((screen) => ({ default: screen.SearchScreen })));
+function createScreens() {
+  return {
+    BookmarksScreen: lazy(() =>
+      loadBookmarks().then((screen) => ({ default: screen.BookmarksScreen })),
+    ),
+    ListScreen: lazy(() => loadList().then((screen) => ({ default: screen.ListScreen }))),
+    ListsScreen: lazy(() => loadLists().then((screen) => ({ default: screen.ListsScreen }))),
+    NotificationsScreen: lazy(() =>
+      loadNotifications().then((screen) => ({ default: screen.NotificationsScreen })),
+    ),
+    PostScreen: lazy(() => loadPost().then((screen) => ({ default: screen.PostScreen }))),
+    ProfileScreen: lazy(() => loadProfile().then((screen) => ({ default: screen.ProfileScreen }))),
+    SearchScreen: lazy(() => loadSearch().then((screen) => ({ default: screen.SearchScreen }))),
+  };
+}
 
-function prefetch() {
-  void Promise.allSettled([
-    loadBookmarks(),
-    loadList(),
-    loadLists(),
-    loadNotifications(),
-    loadPost(),
-    loadProfile(),
-    loadSearch(),
-  ]);
+export function prefetchScreens(
+  loaders: readonly (() => Promise<unknown>)[],
+  idle: (callback: () => void) => () => void,
+) {
+  let isCancelled = false;
+  let cancelIdle: (() => void) | undefined;
+  let position = 0;
+  function schedule() {
+    if (isCancelled || position >= loaders.length) return;
+    cancelIdle = idle(() => {
+      const load = loaders[position++];
+      if (load)
+        void load()
+          .catch(() => {})
+          .then(schedule);
+    });
+  }
+  schedule();
+  return () => {
+    isCancelled = true;
+    cancelIdle?.();
+  };
+}
+
+class ScreenBoundary extends Component<
+  { children: ReactNode; onRetry: () => void },
+  { hasFailed: boolean }
+> {
+  override state = { hasFailed: false };
+  static getDerivedStateFromError() {
+    return { hasFailed: true };
+  }
+  override render() {
+    if (!this.state.hasFailed) return this.props.children;
+    return (
+      <div role="alert" className="p-space-4 text-secondary">
+        This screen could not load.{" "}
+        <button
+          type="button"
+          className="text-link hover:underline"
+          onClick={() => {
+            this.props.onRetry();
+            this.setState({ hasFailed: false });
+          }}
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
 }
 
 type Home = Extract<Surface, { kind: "home" }>;
@@ -51,7 +93,24 @@ const homeTabs: readonly Home[] = [
   { kind: "home", tab: "following" },
 ];
 
-function Unhomed({ surface, destination }: { surface: Surface | null; destination: Destination }) {
+function Unhomed({
+  surface,
+  destination,
+  screens,
+}: {
+  surface: Surface | null;
+  destination: Destination;
+  screens: ReturnType<typeof createScreens>;
+}) {
+  const {
+    SearchScreen,
+    ProfileScreen,
+    PostScreen,
+    NotificationsScreen,
+    BookmarksScreen,
+    ListsScreen,
+    ListScreen,
+  } = screens;
   if (surface === null)
     return destination === "search" ? (
       <SearchScreen surface={null} />
@@ -79,26 +138,41 @@ function Unhomed({ surface, destination }: { surface: Surface | null; destinatio
 }
 
 export const Screens = memo(function Screens() {
+  const route = useRoute();
+  const surface = shownSurface(route);
+  const feed = useFeed();
+  const feedSurface = useSnapshotValue((snapshot) => snapshot.surface);
+  const isHomeShown = surface?.kind === "home";
+  const isHomeReady = isHomeShown && isSameSurface(surface, feedSurface) && feed.status === "ready";
+  const [screens, setScreens] = useState(createScreens);
+  const [hasRenderedHome, setHasRenderedHome] = useState(false);
   useEffect(() => {
+    if (!isHomeReady || hasRenderedHome) return;
     let second = 0;
-    let idle = 0;
     const first = requestAnimationFrame(() => {
       second = requestAnimationFrame(() => {
-        idle = window.requestIdleCallback
-          ? window.requestIdleCallback(prefetch)
-          : window.setTimeout(prefetch, 0);
+        setHasRenderedHome(true);
       });
     });
     return () => {
       cancelAnimationFrame(first);
       cancelAnimationFrame(second);
-      if (window.cancelIdleCallback) window.cancelIdleCallback(idle);
-      else clearTimeout(idle);
     };
-  }, []);
-  const route = useRoute();
-  const surface = shownSurface(route);
-  const isHomeShown = surface?.kind === "home";
+  }, [isHomeReady, hasRenderedHome]);
+  useEffect(() => {
+    if (!hasRenderedHome) return;
+    return prefetchScreens(
+      [loadBookmarks, loadList, loadLists, loadNotifications, loadPost, loadProfile, loadSearch],
+      (callback) => {
+        if (window.requestIdleCallback) {
+          const handle = window.requestIdleCallback(callback, { timeout: 1500 });
+          return () => window.cancelIdleCallback(handle);
+        }
+        const handle = window.setTimeout(callback, 1500);
+        return () => window.clearTimeout(handle);
+      },
+    );
+  }, [hasRenderedHome]);
   return (
     <>
       {homeTabs.map((tab) => {
@@ -114,15 +188,14 @@ export const Screens = memo(function Screens() {
         );
       })}
       {!isHomeShown && (
-        <Suspense fallback={<Spinner label="Loading screen" />}>
-          <Unhomed
-            surface={surface}
-            destination={route.destination}
-            key={
-              surface === null ? route.destination : `${route.stack.length}${surfaceKey(surface)}`
-            }
-          />
-        </Suspense>
+        <ScreenBoundary
+          key={surface === null ? route.destination : `${route.stack.length}${surfaceKey(surface)}`}
+          onRetry={() => setScreens(createScreens())}
+        >
+          <Suspense fallback={<Spinner label="Loading screen" />}>
+            <Unhomed surface={surface} destination={route.destination} screens={screens} />
+          </Suspense>
+        </ScreenBoundary>
       )}
     </>
   );

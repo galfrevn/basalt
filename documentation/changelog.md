@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- screen loading failures offer a retry, and long posts fold to their actual rendered size
 - long posts expand without a blank gap, and feed images request variants sized for their slots
 - other screens load after home and are prefetched when the app is idle
 - list headers load independently, list pagination continues correctly, and keyboard selection and

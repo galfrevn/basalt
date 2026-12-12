@@ -1,10 +1,40 @@
 import type { Fragment } from "@basalt/sdk";
-import { useId, useMemo, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { useHost } from "@/host/context";
 import { classes } from "@/styles/classes";
 
-const clampedLines = 8;
-const charactersPerLine = 60;
+const measurements = new Map<string, boolean>();
+
+export function isOverflowing(scrollHeight: number, clientHeight: number): boolean {
+  return scrollHeight > clientHeight;
+}
+
+export function isHiddenLink(bottom: number, clampBottom: number): boolean {
+  return bottom > clampBottom;
+}
+
+export function measureText(
+  identifier: string,
+  text: string,
+  font: string,
+  element: Pick<HTMLElement, "clientWidth" | "clientHeight" | "scrollHeight">,
+): boolean {
+  const key = JSON.stringify([identifier, text, element.clientWidth, font]);
+  let result = measurements.get(key);
+  if (result === undefined) {
+    result = isOverflowing(element.scrollHeight, element.clientHeight);
+    measurements.set(key, result);
+  }
+  return result;
+}
+
+export function restorePostPosition(post: {
+  getBoundingClientRect: () => { top: number };
+  scrollIntoView: (options: ScrollIntoViewOptions) => void;
+}) {
+  if (post.getBoundingClientRect().top < 0)
+    post.scrollIntoView({ block: "start", behavior: "instant" });
+}
 
 function label(fragment: Exclude<Fragment, { kind: "text" }>): string {
   if (fragment.kind === "link") return fragment.label;
@@ -41,33 +71,66 @@ export function Fragments({ fragments }: { fragments: Fragment[] }) {
   );
 }
 
-export function PostText({ fragments, className }: { fragments: Fragment[]; className?: string }) {
+export function PostText({
+  identifier,
+  fragments,
+  className,
+}: {
+  identifier: string;
+  fragments: Fragment[];
+  className?: string;
+}) {
   const [isExpanded, setExpanded] = useState(false);
+  const [isLong, setLong] = useState(false);
+  const content = useRef<HTMLDivElement>(null);
+  const shouldRestore = useRef(false);
   const contentIdentifier = useId();
-  const isLong = useMemo(() => {
-    const text = fragments
-      .map((fragment) => (fragment.kind === "text" ? fragment.text : label(fragment)))
-      .join("");
-    return (
-      text
-        .split("\n")
-        .reduce(
-          (lines, line) => lines + Math.max(1, Math.ceil(line.length / charactersPerLine)),
-          0,
-        ) > clampedLines
-    );
-  }, [fragments]);
+  const textKey = JSON.stringify(fragments);
+  useLayoutEffect(() => {
+    const element = content.current;
+    if (!element || isExpanded) return;
+    let lastKey = "";
+    const measure = () => {
+      if (!element.clientWidth) return;
+      const style = getComputedStyle(element);
+      const font = `${style.font} ${style.letterSpacing} ${style.lineHeight}`;
+      const key = JSON.stringify([identifier, textKey, element.clientWidth, font]);
+      if (key === lastKey) return;
+      lastKey = key;
+      setLong(measureText(identifier, textKey, font, element));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [identifier, textKey, isExpanded]);
+  useLayoutEffect(() => {
+    if (isExpanded || !shouldRestore.current) return;
+    shouldRestore.current = false;
+    const post = content.current?.closest("article");
+    if (post) restorePostPosition(post);
+  }, [isExpanded]);
   if (!hasText(fragments)) return null;
   return (
     <div className={classes("text-base text-foreground", className)}>
       <div
         id={contentIdentifier}
+        ref={content}
         className={classes(
           "whitespace-pre-wrap wrap-break-word",
-          isLong && !isExpanded && "line-clamp-(--post-text-lines)",
+          !isExpanded && "line-clamp-(--post-text-lines)",
         )}
-        onFocusCapture={() => {
-          if (isLong && !isExpanded) setExpanded(true);
+        onFocusCapture={(event) => {
+          if (
+            isLong &&
+            !isExpanded &&
+            event.target instanceof HTMLAnchorElement &&
+            isHiddenLink(
+              event.target.getBoundingClientRect().bottom,
+              event.currentTarget.getBoundingClientRect().bottom,
+            )
+          )
+            setExpanded(true);
         }}
       >
         <Fragments fragments={fragments} />
@@ -78,7 +141,10 @@ export function PostText({ fragments, className }: { fragments: Fragment[]; clas
           className="text-link hover:underline"
           aria-expanded={isExpanded}
           aria-controls={contentIdentifier}
-          onClick={() => setExpanded(!isExpanded)}
+          onClick={() => {
+            shouldRestore.current = isExpanded;
+            setExpanded(!isExpanded);
+          }}
         >
           {isExpanded ? "Show less" : "Show more"}
         </button>
