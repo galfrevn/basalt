@@ -102,7 +102,7 @@ const ProfileHeader = memo(function ProfileHeader({ profile }: { profile: Profil
   return (
     <div className="border-b border-border">
       <Banner profile={profile} />
-      <div className="px-space-4 pb-space-4">
+      <div className="reading-padding pb-space-4">
         <div className="-mt-[calc(var(--spacing-avatar-profile)/2)] flex items-end justify-between">
           <Face profile={profile} />
         </div>
@@ -147,7 +147,7 @@ function ProfilePlaceholder() {
     <div className="border-b border-border" role="status">
       <span className="sr-only">Loading profile</span>
       <div className="aspect-profile-banner w-full bg-placeholder motion-safe:animate-pulse" />
-      <div className="px-space-4 pb-space-4">
+      <div className="reading-padding pb-space-4">
         <div className="-mt-[calc(var(--spacing-avatar-profile)/2)]">
           <div className="w-fit rounded-pill bg-background p-avatar-ring">
             <div className="size-avatar-profile rounded-pill bg-placeholder motion-safe:animate-pulse" />

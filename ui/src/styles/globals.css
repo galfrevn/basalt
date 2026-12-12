@@ -91,6 +91,9 @@
   --viewer-pan-step: 48px;
   --spacing-column: var(--column-width);
   --container-column: var(--column-width);
+  --container-reading: calc(
+    var(--column-width) + var(--spacing-avatar) + var(--space-2) + 2 * var(--space-4)
+  );
   --container-pill-label: 512px;
   --spacing-sidebar: 240px;
   --spacing-rail: calc(var(--spacing-row) + 2 * var(--space-2));
@@ -211,6 +214,11 @@
     color: var(--foreground);
     background: var(--background);
   }
+}
+
+@utility reading-padding {
+  padding-left: var(--space-4);
+  padding-right: max(var(--space-4), calc(100cqi - var(--container-reading) + var(--space-4)));
 }
 
 .palette-shortcuts [role="option"] > span:first-child:has(> kbd) {

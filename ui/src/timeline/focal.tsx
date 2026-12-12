@@ -80,7 +80,7 @@ export const FocalPost = memo(function FocalPost({
   return (
     <article
       className={classes(
-        "cursor-pointer border-b border-border px-space-4 transition-colors ease-standard motion-reduce:transition-none [--focus-outline-offset:var(--focus-outline-inset)]",
+        "cursor-pointer border-b border-border reading-padding transition-colors ease-standard motion-reduce:transition-none [--focus-outline-offset:var(--focus-outline-inset)]",
         isSelected ? "bg-selection shadow-selected" : "hover:bg-hover",
       )}
       data-selected={isSelected || undefined}

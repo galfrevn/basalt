@@ -140,13 +140,13 @@ export const VisitRow = memo(function VisitRow({
   return (
     <div>
       {day !== null && (
-        <h2 className="border-b border-border px-space-4 pt-space-4 pb-space-2 text-sm font-bold text-secondary">
+        <h2 className="border-b border-border reading-padding pt-space-4 pb-space-2 text-sm font-bold text-secondary">
           {day}
         </h2>
       )}
       <article
         className={classes(
-          "flex cursor-pointer items-start gap-space-3 border-b border-border px-space-4 py-space-3 transition-colors ease-standard motion-reduce:transition-none [--focus-outline-offset:var(--focus-outline-inset)]",
+          "flex cursor-pointer items-start gap-space-3 border-b border-border reading-padding py-space-3 transition-colors ease-standard motion-reduce:transition-none [--focus-outline-offset:var(--focus-outline-inset)]",
           isSelected ? "bg-selection shadow-selected" : "hover:bg-hover",
         )}
         data-selected={isSelected || undefined}

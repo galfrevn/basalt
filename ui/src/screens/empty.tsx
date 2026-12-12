@@ -13,7 +13,7 @@ export function Empty({
   description: string;
 }) {
   return (
-    <div className="pt-space-16">
+    <div className="max-w-reading pt-space-16">
       <EmptyState
         icon={<Icon size={iconSize.large} strokeWidth={stroke.regular} aria-hidden="true" />}
         title={heading}

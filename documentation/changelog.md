@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- the sidebar keeps its width and sits right against the content, which takes the rest of the
+  window; a wider window widens the rows, header and banners while text stays at the reading width
 - the title bar strip, the sidebar and the window are solid in the theme color, with no
   translucent material showing through
 - tooltips are small, take the theme's colors and show only their label

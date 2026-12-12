@@ -38,8 +38,8 @@ to hover, click and collapse.
 - Headers are opaque in every mode, focus mode included.
 - The context panel is a sheet over the main column. It slides in from the right edge with a
   transform, or only fades with Reduce Motion, and carries a border and the `--shadow-sheet`
-  shadow. The column never moves when it opens or closes. Collapsing the sidebar still glides the
-  column by a transform from its old center.
+  shadow. The column never moves when it opens or closes. Collapsing the sidebar moves the content
+  edge with the sidebar edge in the same frame, with no glide that could open a gap between them.
 - The collapsed rail is the row height plus a small inset on each side, and the row inset centers
   the icon in that square, so icons keep their place when the sidebar folds.
 - Components read single layout values with `useLayoutValue`, so a preference change re-renders

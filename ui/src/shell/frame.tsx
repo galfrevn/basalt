@@ -1,5 +1,4 @@
 import { PanelRight } from "lucide-react";
-import { motion } from "motion/react";
 import { lazy, Suspense, useState, type ReactNode } from "react";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
 import { shownSurface } from "@basalt/sdk";
@@ -11,7 +10,6 @@ import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
 import { Aside, useIsAsideOpen } from "./aside";
 import { Deck } from "./deck";
-import { useGlide } from "./glide";
 import { Screens, ScreensProvider } from "./screens";
 import { Sidebar } from "./sidebar";
 import { Split } from "./split";
@@ -109,7 +107,6 @@ function Covered({ children }: { children: ReactNode }) {
 export function Frame() {
   const isFocusMode = useLayoutValue((layout) => layout.isFocusMode);
   const isSidebarCollapsed = useLayoutValue((layout) => layout.isSidebarCollapsed);
-  const { region, offset } = useGlide();
   return (
     <div className="relative flex h-full min-h-0">
       <div
@@ -119,10 +116,11 @@ export function Frame() {
       >
         <Sidebar />
       </div>
-      <motion.div
-        className="relative isolate min-w-0 flex-1 bg-background"
-        ref={region}
-        style={{ x: offset }}
+      <div
+        className={classes(
+          "relative isolate min-w-0 flex-1 bg-background",
+          !isFocusMode && "border-l border-border",
+        )}
       >
         <Covered>
           <ScreensProvider>
@@ -131,7 +129,7 @@ export function Frame() {
         </Covered>
         <Toast />
         <FocusHint isFocusMode={isFocusMode} />
-      </motion.div>
+      </div>
       <Aside />
       {!isFocusMode && <ContextToggle />}
     </div>

@@ -64,7 +64,7 @@ export const PersonRow = memo(function PersonRow({
   return (
     <article
       className={classes(
-        "cursor-pointer border-b border-border px-space-4 pt-post-top pb-post-bottom transition-colors ease-standard motion-reduce:transition-none [--focus-outline-offset:var(--focus-outline-inset)]",
+        "cursor-pointer border-b border-border reading-padding pt-post-top pb-post-bottom transition-colors ease-standard motion-reduce:transition-none [--focus-outline-offset:var(--focus-outline-inset)]",
         isSelected ? "bg-selection shadow-selected" : "hover:bg-hover",
       )}
       data-selected={isSelected || undefined}

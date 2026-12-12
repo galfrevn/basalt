@@ -86,7 +86,7 @@ const Heading = memo(function Heading({
 }) {
   const { title: heading, icon: Icon } = sections[section];
   return (
-    <h2 className="flex h-row items-center gap-space-2 border-b border-border bg-surface-muted px-space-4 text-sm font-bold text-foreground">
+    <h2 className="flex h-row items-center gap-space-2 border-b border-border bg-surface-muted reading-padding text-sm font-bold text-foreground">
       <Icon
         className="text-secondary"
         size={iconSize.small}
@@ -150,7 +150,7 @@ const DigestPost = memo(function DigestPost({
 function Overview({ digest, rules }: { digest: Digest; rules: DigestRules }) {
   const shown = digest.sections.reduce((total, section) => total + section.entries.length, 0);
   return (
-    <div className="flex flex-col gap-space-4 border-b border-border px-space-4 py-space-4">
+    <div className="flex flex-col gap-space-4 border-b border-border reading-padding py-space-4">
       <p className="text-sm text-secondary">
         {digest.missed === shown
           ? `${countLabel(digest.missed)} since your last visit.`

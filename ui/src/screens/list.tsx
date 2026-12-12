@@ -20,7 +20,7 @@ function ListHeader({ list }: { list: List }) {
   const width = useSnapshotValue((snapshot) => columnWidth[snapshot.preferences.layout.width]);
   return (
     <div className="border-b border-border">
-      <div className="relative aspect-banner overflow-hidden bg-surface-muted">
+      <div className="relative aspect-profile-banner overflow-hidden bg-surface-muted">
         {list.banner && (
           <SizedImage
             className="size-full object-cover"
@@ -30,7 +30,7 @@ function ListHeader({ list }: { list: List }) {
           />
         )}
       </div>
-      <div className="flex flex-col gap-space-2 px-space-4 py-space-3">
+      <div className="flex flex-col gap-space-2 reading-padding py-space-3">
         <p className="text-2xl font-bold tracking-display text-foreground">{list.name}</p>
         {list.description !== null && (
           <p className="text-balance text-foreground">{list.description}</p>

@@ -103,13 +103,14 @@ site's API for this: it opens the post in the hidden page and presses the site's
 only when you click or press a key.
 
 The sidebar on the left leads to Home, Search, Notifications, Bookmarks, Lists, your Profile and
-History, and folds into a rail of icons. The reading column sits in the middle, and a context panel
-can slide in over it from the right. Settings, at the foot of the sidebar, choose among six themes
-and accent colors, a font for text and one for code, from a suggested set or any font installed on
-your Mac, a text size on a slider, which optional plugins are enabled, whether the sidebar is
-collapsed, a comfortable or wide column, a comfortable or compact density and whether the context
-panel shows, and whether the reading position is restored; Basalt remembers them between launches.
-If a chosen font is uninstalled, the next launch goes back to the system font.
+History, and folds into a rail of icons. The reading column sits right beside it and takes the rest
+of the window, and a context panel can slide in over it from the right. Settings, at the foot of the
+sidebar, choose among six themes and accent colors, a font for text and one for code, from a
+suggested set or any font installed on your Mac, a text size on a slider, which optional plugins are
+enabled, whether the sidebar is collapsed, a comfortable or wide column, a comfortable or compact
+density and whether the context panel shows, and whether the reading position is restored; Basalt
+remembers them between launches. If a chosen font is uninstalled, the next launch goes back to the
+system font.
 
 Three arrangements are offered under Layout in settings and in the command palette. Single is one
 reading column. Split puts the feed on the left and a reading pane with the selected post and its

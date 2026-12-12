@@ -176,7 +176,7 @@ export const Timeline = memo(function Timeline({
           )}
           {feed.status === "ready" && !feed.entries.length && empty}
           {feed.status === "loadingMore" && (
-            <div className="grid place-items-center py-space-8">
+            <div className="grid max-w-reading place-items-center py-space-8">
               <Spinner label="Loading more posts" />
             </div>
           )}
