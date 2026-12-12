@@ -30,3 +30,15 @@ export function fullTime(value: string): string {
 export function monthAndYear(value: string): string {
   return monthAndYearFormat.format(new Date(value));
 }
+
+const calendarDay = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+export function calendarDate(value: string): string {
+  const date = new Date(`${value}T00:00:00Z`);
+  return isValidDate(date) ? calendarDay.format(date) : "";
+}

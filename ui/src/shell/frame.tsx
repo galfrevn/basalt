@@ -1,8 +1,11 @@
 import { PanelRight } from "lucide-react";
 import { motion } from "motion/react";
-import { useState } from "react";
+import { lazy, Suspense, useState, type ReactNode } from "react";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
-import { useAssistant, useHost, useInspector, useLayout } from "@/host/context";
+import { CoveredContext } from "@/components/feed/scroller";
+import { Spinner } from "@/components/spinner";
+import { useAssistant, useHost, useInspector, useIsLinkShown, useLayout } from "@/host/context";
+import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
 import { Aside } from "./aside";
 import { useGlide } from "./glide";
@@ -57,6 +60,37 @@ function FocusHint({ isFocusMode }: { isFocusMode: boolean }) {
   );
 }
 
+const LinkedScreen = lazy(() =>
+  import("@/screens/linked").then((screen) => ({ default: screen.LinkedScreen })),
+);
+
+function Covered({ children }: { children: ReactNode }) {
+  const isCovered = useIsLinkShown();
+  return (
+    <>
+      <CoveredContext value={isCovered}>
+        <div
+          className={classes("absolute inset-0", isCovered && "[content-visibility:hidden]")}
+          inert={isCovered}
+        >
+          {children}
+        </div>
+      </CoveredContext>
+      {isCovered && (
+        <Suspense
+          fallback={
+            <div className="flex justify-center pt-space-16">
+              <Spinner className="animate-appear" label="Loading article" />
+            </div>
+          }
+        >
+          <LinkedScreen />
+        </Suspense>
+      )}
+    </>
+  );
+}
+
 export function Frame() {
   const { isContextOpen, isFocusMode } = useLayout();
   const isInspecting = useInspector();
@@ -73,7 +107,9 @@ export function Frame() {
         ref={region}
         style={{ x: offset }}
       >
-        <Screens />
+        <Covered>
+          <Screens />
+        </Covered>
         <Toast />
         <FocusHint isFocusMode={isFocusMode} />
       </motion.div>

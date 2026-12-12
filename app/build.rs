@@ -9,6 +9,8 @@ const COMMANDS: &[&str] = &[
     "portrait",
     "export",
     "export_thread",
+    "read_article",
+    "export_article",
     "set_theme",
     "set_accent",
     "set_font",

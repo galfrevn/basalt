@@ -6,6 +6,7 @@ mod commands;
 mod library;
 mod startup;
 
+use basalt_article::Articles;
 use basalt_assistant::{Assistant, Network};
 use basalt_contract::Contract;
 use basalt_engine::Engine;
@@ -48,6 +49,7 @@ fn open(app: &mut App, startup: Startup) -> Result<(), Box<dyn std::error::Error
         Arc::new(cache::Cached(Arc::clone(&engine))),
     );
     app.manage(engine);
+    app.manage(Arc::new(Articles::default()));
     app.manage(Mutex::new(bridge));
     app.manage(Arc::new(Helper::new(Network)));
     let window = WindowBuilder::new(app, "main")
@@ -94,6 +96,8 @@ fn main() {
             commands::portrait,
             commands::export,
             commands::export_thread,
+            commands::read_article,
+            commands::export_article,
             commands::set_theme,
             commands::set_accent,
             commands::set_font,

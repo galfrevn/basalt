@@ -6,6 +6,7 @@ members = [
   "crates/contract",
   "crates/engine",
   "crates/bridge",
+  "crates/article",
   "crates/assistant",
 ]
 
@@ -20,7 +21,9 @@ basalt-model = { path = "crates/model" }
 basalt-contract = { path = "crates/contract" }
 basalt-engine = { path = "crates/engine" }
 basalt-bridge = { path = "crates/bridge" }
+basalt-article = { path = "crates/article" }
 basalt-assistant = { path = "crates/assistant" }
+dom_smoothie = "0.20"
 getrandom = "0.3"
 httparse = "1"
 log = "0.4"
@@ -36,6 +39,7 @@ thiserror = "2"
 tempfile = "3"
 time = { version = "0.3", features = ["parsing", "formatting", "macros"] }
 ts-rs = "12"
+ureq = { version = "3.5", default-features = false, features = ["native-tls-no-default", "gzip"] }
 url = "2.5"
 
 [profile.dev.package."*"]
