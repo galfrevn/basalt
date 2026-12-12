@@ -3,7 +3,8 @@ use std::path::Path;
 
 use basalt_contract::Contract;
 use basalt_model::{
-    Fragment, HomeTab, Location, Media, Page, Photo, PostEntry, Site, Surface, Video,
+    Fragment, HomeTab, Line, Location, Media, Page, Photo, PostEntry, PostIdentifier, Site,
+    Surface, Video,
 };
 
 mod support;
@@ -11,12 +12,28 @@ use support::post_entry;
 
 const FIRST_ADDRESS: &str = "https://api.x.com/graphql/hash/HomeTimeline";
 const CURSOR_ADDRESS: &str = "https://api.x.com/graphql/hash/HomeTimeline?variables=%7B%22count%22%3A20%2C%22cursor%22%3A%22DAABCgABGlKjBottom0001%22%7D";
+const DETAIL_ADDRESS: &str = "https://api.x.com/graphql/hash/TweetDetail?variables=%7B%22focalTweetId%22%3A%221910000000000000002%22%2C%22withFocalTweet%22%3Atrue%7D";
+const DETAIL_MORE_ADDRESS: &str = "https://api.x.com/graphql/hash/TweetDetail?variables=%7B%22focalTweetId%22%3A%221910000000000000002%22%2C%22cursor%22%3A%22DAACBottom0001%22%2C%22withFocalTweet%22%3Afalse%7D";
+const SINGLE_ADDRESS: &str = "https://api.x.com/graphql/hash/TweetResultByRestId?variables=%7B%22tweetId%22%3A%221910000000000000002%22%7D";
 
 fn fixture(name: &str) -> String {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/timeline")
         .join(format!("{name}.json"));
     fs::read_to_string(path).expect("the fixture exists")
+}
+
+fn conversation_fixture(name: &str) -> String {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/conversation")
+        .join(format!("{name}.json"));
+    fs::read_to_string(path).expect("the fixture exists")
+}
+
+fn post_surface(identifier: &str) -> Surface {
+    Surface::Post {
+        identifier: PostIdentifier(String::from(identifier)),
+    }
 }
 
 fn read(address: &str, name: &str) -> Page {
@@ -458,10 +475,140 @@ fn each_home_operation_maps_to_its_tab() {
     }
 }
 
+fn post<'a>(page: &'a Page, identifier: &str) -> &'a PostEntry {
+    page.entries
+        .iter()
+        .map(post_entry)
+        .find(|entry| entry.post.identifier.0 == identifier)
+        .unwrap_or_else(|| panic!("the post {identifier} is on the page"))
+}
+
+#[test]
+fn a_post_detail_maps_to_the_post_surface_in_reading_order() {
+    let capture = Contract
+        .read(DETAIL_ADDRESS, &conversation_fixture("detail"))
+        .expect("the page parses")
+        .expect("the operation is read");
+    assert_eq!(capture.surface, post_surface("1910000000000000002"));
+    let identifiers: Vec<&str> = capture
+        .page
+        .entries
+        .iter()
+        .map(|entry| post_entry(entry).post.identifier.0.as_str())
+        .collect();
+    assert_eq!(
+        identifiers,
+        vec![
+            "1910000000000000001",
+            "1910000000000000002",
+            "1910000000000000010",
+            "1910000000000000011",
+            "1910000000000000020",
+            "1910000000000000030",
+        ]
+    );
+    assert_eq!(capture.page.requested, None);
+    assert_eq!(
+        capture.page.bottom.expect("a bottom cursor").0,
+        "DAACBottom0001"
+    );
+}
+
+#[test]
+fn ancestors_and_replies_carry_the_line_that_joins_them() {
+    let capture = Contract
+        .read(DETAIL_ADDRESS, &conversation_fixture("detail"))
+        .expect("the page parses")
+        .expect("the operation is read");
+    let line = |identifier: &str| post(&capture.page, identifier).line.clone();
+    assert_eq!(
+        line("1910000000000000001"),
+        Some(Line {
+            has_line_above: false,
+            has_line_below: true,
+            is_focal: false,
+        })
+    );
+    assert_eq!(
+        line("1910000000000000002"),
+        Some(Line {
+            has_line_above: true,
+            has_line_below: false,
+            is_focal: true,
+        })
+    );
+    assert_eq!(
+        line("1910000000000000010"),
+        Some(Line {
+            has_line_above: false,
+            has_line_below: true,
+            is_focal: false,
+        })
+    );
+    assert_eq!(
+        line("1910000000000000011"),
+        Some(Line {
+            has_line_above: true,
+            has_line_below: false,
+            is_focal: false,
+        })
+    );
+    assert_eq!(line("1910000000000000020"), None);
+    assert_eq!(line("1910000000000000030"), None);
+}
+
+#[test]
+fn a_reply_page_carries_its_requested_cursor_and_the_new_threads() {
+    let capture = Contract
+        .read(DETAIL_MORE_ADDRESS, &conversation_fixture("more"))
+        .expect("the page parses")
+        .expect("the operation is read");
+    assert_eq!(capture.surface, post_surface("1910000000000000002"));
+    assert_eq!(
+        capture.page.requested.expect("a requested cursor").0,
+        "DAACBottom0001"
+    );
+    assert_eq!(
+        capture.page.bottom.expect("a bottom cursor").0,
+        "DAACBottom0002"
+    );
+    let identifiers: Vec<&str> = capture
+        .page
+        .entries
+        .iter()
+        .map(|entry| post_entry(entry).post.identifier.0.as_str())
+        .collect();
+    assert_eq!(
+        identifiers,
+        vec!["1910000000000000060", "1910000000000000061"]
+    );
+}
+
+#[test]
+fn a_single_post_is_a_quick_first_paint_of_the_focal_post() {
+    let capture = Contract
+        .read(SINGLE_ADDRESS, &conversation_fixture("post"))
+        .expect("the page parses")
+        .expect("the operation is read");
+    assert_eq!(capture.surface, post_surface("1910000000000000002"));
+    assert_eq!(capture.page.entries.len(), 1);
+    let entry = post_entry(&capture.page.entries[0]);
+    assert_eq!(entry.post.identifier.0, "1910000000000000002");
+    assert_eq!(
+        entry.line,
+        Some(Line {
+            has_line_above: false,
+            has_line_below: false,
+            is_focal: true,
+        })
+    );
+    assert_eq!(capture.page.requested, None);
+}
+
 #[test]
 fn the_hook_watches_every_read_operation() {
     let hook = Contract.hook().expect("the hook is built");
-    assert!(
-        hook.ends_with(r#"(["HomeTimeline","HomeLatestTimeline","HomeLatestTimelineQuery"]);"#)
-    );
+    assert!(hook.ends_with(
+        r#"(["HomeTimeline","HomeLatestTimeline","HomeLatestTimelineQuery","TweetDetail","TweetResultByRestId"]);"#
+    ));
 }
