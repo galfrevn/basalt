@@ -4,6 +4,7 @@ import { useId } from "react";
 import { Kbd } from "@/components/arc/kbd/kbd";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/arc/popover/popover";
 import SegmentedControl from "@/components/arc/segmented-control/segmented-control";
+import { Switch } from "@/components/arc/switch/switch";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
 import { useHost, useLayout, usePanel, useSnapshotValue } from "@/host/context";
 import { Hint, Row } from "./row";
@@ -53,6 +54,23 @@ function Setting({
   );
 }
 
+function Toggle({
+  label,
+  isOn,
+  onChange,
+}: {
+  label: string;
+  isOn: boolean;
+  onChange: (isOn: boolean) => void;
+}) {
+  return (
+    <div className="flex min-h-row items-center justify-between gap-space-4">
+      <span className="text-sm text-secondary">{label}</span>
+      <Switch aria-label={label} checked={isOn} onCheckedChange={onChange} />
+    </div>
+  );
+}
+
 function Choices() {
   const host = useHost();
   const layout = useLayout();
@@ -93,14 +111,10 @@ function Choices() {
           if (isDensity(density)) update({ density });
         }}
       />
-      <Setting
+      <Toggle
         label="Context panel"
-        value={layout.isContextOpen ? "shown" : "hidden"}
-        options={[
-          { value: "hidden", label: "Hidden" },
-          { value: "shown", label: "Shown" },
-        ]}
-        onChange={(value) => update({ isContextOpen: value === "shown" })}
+        isOn={layout.isContextOpen}
+        onChange={(isContextOpen) => update({ isContextOpen })}
       />
     </div>
   );
