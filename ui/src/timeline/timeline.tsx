@@ -1,9 +1,17 @@
 import { isSameSurface, type Entry, type Feed as SurfaceFeed, type Surface } from "@basalt/sdk";
-import { memo, useRef, type ReactNode } from "react";
-import { Feed, type FeedRow } from "@/components/feed/feed";
+import { memo, useEffectEvent, useRef, type ReactNode } from "react";
+import { Feed, type FeedAnchor, type FeedRow } from "@/components/feed/feed";
 import { Spinner } from "@/components/spinner";
-import { useHost, useSelection, useSnapshotValue, useSurfaceFeed } from "@/host/context";
+import {
+  useHost,
+  useLatest,
+  useSelection,
+  useSnapshotValue,
+  useSurfaceFeed,
+  useUnseen,
+} from "@/host/context";
 import { Screen } from "@/shell/screen";
+import { Notice } from "./notice";
 import { Placeholder } from "./placeholder";
 import { Post } from "./post";
 
@@ -44,16 +52,20 @@ export const Timeline = memo(function Timeline({
   title,
   tabs,
   empty,
+  notice = false,
 }: {
   surface: Surface;
   title: string;
   tabs?: ReactNode;
   empty: ReactNode;
+  notice?: boolean;
 }) {
   const host = useHost();
   const feed = useSurfaceFeed(surface) ?? loading;
   const isActive = useSnapshotValue((snapshot) => isSameSurface(surface, snapshot.surface));
-  const selection = useSelection();
+  const selection = useSelection(surface);
+  const unseen = useUnseen();
+  const request = useLatest();
   const pending = useRef(false);
   function loadMore() {
     if (!isActive || feed.status !== "ready" || pending.current) return;
@@ -62,18 +74,29 @@ export const Timeline = memo(function Timeline({
       pending.current = false;
     });
   }
+  const reportAnchor = useEffectEvent((anchor: FeedAnchor) => {
+    host.notice.report({ surface, ...anchor });
+  });
   const isLoading = feed.status === "loading" && !feed.entries.length;
   return (
-    <Screen title={title} label={title} tabs={tabs}>
+    <Screen
+      title={title}
+      label={title}
+      tabs={tabs}
+      notice={notice && isActive && unseen.count > 0 ? <Notice unseen={unseen} /> : null}
+    >
       <Feed
         label={title}
         items={feed.entries}
         identify={identify}
         estimate={estimate}
         renderRow={renderPost}
-        selected={isActive ? selection : null}
+        selected={selection}
         isBusy={feed.status !== "ready"}
+        isActive={isActive}
         onEndReached={loadMore}
+        revealTop={request}
+        {...(notice ? { onAnchorChange: reportAnchor } : {})}
       >
         {isLoading && (
           <div role="status" aria-label="Loading posts">

@@ -36,6 +36,7 @@ const keyNames = new Map<string, string>([
   ["pageup", "pageup"],
   ["pagedown", "pagedown"],
   ["plus", "+"],
+  [".", "."],
 ]);
 
 const physicalLetter = new RegExp("^Key([A-Z])$");

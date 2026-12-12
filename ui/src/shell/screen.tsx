@@ -26,12 +26,14 @@ export function Screen({
   title,
   label,
   tabs,
+  notice,
   onScroll,
   children,
 }: {
   title: string;
   label: string;
   tabs?: ReactNode;
+  notice?: ReactNode;
   onScroll?: (event: UIEvent<HTMLDivElement>) => void;
   children: ReactNode;
 }) {
@@ -61,6 +63,9 @@ export function Screen({
             </h1>
           </div>
           {tabs}
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex translate-y-1/2 justify-center px-space-4">
+            {notice}
+          </div>
         </header>
         <ScrollerContext value={viewport}>{children}</ScrollerContext>
       </div>

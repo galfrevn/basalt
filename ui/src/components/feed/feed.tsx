@@ -20,6 +20,11 @@ export interface FeedRow {
   isSelected: boolean;
 }
 
+export interface FeedAnchor {
+  firstVisible: string | null;
+  isAtTop: boolean;
+}
+
 export interface FeedProps<Item> {
   label: string;
   items: readonly Item[];
@@ -28,7 +33,10 @@ export interface FeedProps<Item> {
   renderRow: (item: Item, row: FeedRow) => ReactNode;
   selected: string | null;
   isBusy: boolean;
+  isActive: boolean;
   onEndReached: () => void;
+  revealTop?: number;
+  onAnchorChange?: (anchor: FeedAnchor) => void;
   children?: ReactNode;
 }
 
@@ -57,7 +65,10 @@ export function Feed<Item>({
   renderRow,
   selected,
   isBusy,
+  isActive,
   onEndReached,
+  revealTop = 0,
+  onAnchorChange,
   children,
 }: FeedProps<Item>) {
   const [virtualizer] = useState(() =>
@@ -68,13 +79,14 @@ export function Feed<Item>({
     setLaidOut(items);
     virtualizer.setItems(items.map(identify), items.map(estimate));
   }
-  const { first, last, isNearEnd } = useSyncExternalStore(
+  const { first, last, isNearEnd, anchor, isAtTop } = useSyncExternalStore(
     virtualizer.subscribe,
     () => virtualizer.span,
     () => virtualizer.span,
   );
   const [focused, setFocused] = useState<string | null>(null);
   const clicked = useRef<string | null>(null);
+  const revealed = useRef(revealTop);
   const scroller = useContext(ScrollerContext);
 
   useEffect(() => virtualizer.attachScroller(scroller?.current ?? null), [virtualizer, scroller]);
@@ -101,6 +113,19 @@ export function Feed<Item>({
   useEffect(() => {
     if (isNearEnd && items.length > 0) reachEnd();
   }, [isNearEnd, items.length]);
+
+  useEffect(() => {
+    if (!onAnchorChange) return;
+    const item = items[anchor];
+    onAnchorChange({ firstVisible: item === undefined ? null : identify(item), isAtTop });
+  }, [onAnchorChange, items, identify, anchor, isAtTop]);
+
+  useEffect(() => {
+    if (revealTop === revealed.current) return;
+    revealed.current = revealTop;
+    if (!isActive) return;
+    virtualizer.reveal(0, prefersReducedMotion());
+  }, [revealTop, isActive, virtualizer]);
 
   return (
     <div
