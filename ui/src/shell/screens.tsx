@@ -5,11 +5,15 @@ import {
   type Destination,
   type Surface,
 } from "@basalt/sdk";
+import { TriangleAlert } from "lucide-react";
 import { Component, lazy, memo, Suspense, useEffect, useState, type ReactNode } from "react";
+import { Button } from "@/components/arc/button/button";
+import { EmptyState } from "@/components/arc/empty-state/empty-state";
 import { Spinner } from "@/components/spinner";
 import { useFeed, useRoute, useSnapshotValue } from "@/host/context";
 import { HomeScreen } from "@/screens/home";
 import { classes } from "@/styles/classes";
+import { iconSize, stroke } from "@/styles/icons";
 
 const loadBookmarks = () => import("@/screens/bookmarks");
 const loadList = () => import("@/screens/list");
@@ -69,18 +73,26 @@ class ScreenBoundary extends Component<
   override render() {
     if (!this.state.hasFailed) return this.props.children;
     return (
-      <div role="alert" className="p-space-4 text-secondary">
-        This screen could not load.{" "}
-        <button
-          type="button"
-          className="text-link hover:underline"
-          onClick={() => {
-            this.props.onRetry();
-            this.setState({ hasFailed: false });
-          }}
-        >
-          Retry
-        </button>
+      <div role="alert" className="pt-space-16">
+        <EmptyState
+          icon={
+            <TriangleAlert size={iconSize.large} strokeWidth={stroke.regular} aria-hidden="true" />
+          }
+          title="This screen could not load"
+          description="Something went wrong while opening it."
+          action={
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                this.props.onRetry();
+                this.setState({ hasFailed: false });
+              }}
+            >
+              Retry
+            </Button>
+          }
+        />
       </div>
     );
   }
@@ -192,7 +204,13 @@ export const Screens = memo(function Screens() {
           key={surface === null ? route.destination : `${route.stack.length}${surfaceKey(surface)}`}
           onRetry={() => setScreens(createScreens())}
         >
-          <Suspense fallback={<Spinner label="Loading screen" />}>
+          <Suspense
+            fallback={
+              <div className="flex justify-center pt-space-16">
+                <Spinner className="animate-appear" label="Loading screen" />
+              </div>
+            }
+          >
             <Unhomed surface={surface} destination={route.destination} screens={screens} />
           </Suspense>
         </ScreenBoundary>

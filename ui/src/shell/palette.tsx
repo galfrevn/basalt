@@ -1,5 +1,5 @@
+import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useRef, useState, useSyncExternalStore } from "react";
-import { Dialog, DialogContent } from "@/components/arc/dialog/dialog";
 import { Kbd } from "@/components/arc/kbd/kbd";
 import { CommandPalette, type CommandItem } from "@/components/arc/palette/palette";
 import { useHost } from "@/host/context";
@@ -82,43 +82,47 @@ export function Palette() {
   const pending = useRef<{ identifier: string; query: string } | null>(null);
   const close = host.palette.close;
   return (
-    <Dialog
+    <DialogPrimitive.Root
       open={isOpen}
       onOpenChange={(open) => {
         if (!open) close();
       }}
     >
-      <DialogContent
-        {...focus}
-        onCloseAutoFocus={(event) => {
-          const result = pending.current;
-          pending.current = null;
-          focus.onCloseAutoFocus(event);
-          if (!result) return;
-          event.preventDefault();
-          queueMicrotask(() => runPaletteResult(host, result.identifier, result.query));
-        }}
-        title="Command palette"
-        description="Find a command, search, or open a profile."
-        onEscapeKeyDown={(event) => {
-          event.preventDefault();
-          close();
-        }}
-      >
-        {isOpen && (
-          <PaletteContent
-            close={close}
-            select={(identifier, query) => {
-              if (identifier.startsWith("command:share.")) {
-                runPaletteResult(host, identifier, query);
-              } else {
-                pending.current = { identifier, query };
-              }
-              close();
-            }}
-          />
-        )}
-      </DialogContent>
-    </Dialog>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-scrim backdrop-blur-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
+        <DialogPrimitive.Content
+          aria-describedby={undefined}
+          className="fixed inset-x-0 top-palette-offset z-50 mx-auto w-palette max-w-[calc(100vw-var(--space-8))] outline-none data-[state=closed]:animate-fade-out"
+          onOpenAutoFocus={focus.onOpenAutoFocus}
+          onCloseAutoFocus={(event) => {
+            const result = pending.current;
+            pending.current = null;
+            focus.onCloseAutoFocus(event);
+            if (!result) return;
+            event.preventDefault();
+            queueMicrotask(() => runPaletteResult(host, result.identifier, result.query));
+          }}
+          onEscapeKeyDown={(event) => {
+            event.preventDefault();
+            close();
+          }}
+        >
+          <DialogPrimitive.Title className="sr-only">Command palette</DialogPrimitive.Title>
+          {isOpen && (
+            <PaletteContent
+              close={close}
+              select={(identifier, query) => {
+                if (identifier.startsWith("command:share.")) {
+                  runPaletteResult(host, identifier, query);
+                } else {
+                  pending.current = { identifier, query };
+                }
+                close();
+              }}
+            />
+          )}
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }

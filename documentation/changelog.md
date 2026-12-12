@@ -7,6 +7,12 @@
 - copying exports preserves the clipboard gesture and keeps code, links and videos readable
 - inline and fenced code in posts appear in a monospaced surface, with a copy button for blocks
 - copy post links, markdown, json and loaded conversations with commands and keyboard shortcuts
+- the command palette floats alone over the dimmed window, and settings show every font and text
+  size choice at every text size
+- loading rows match the posts they stand for, pinned posts get the same top spacing as reposts,
+  initials avatars have a visible fill, rows show a pressed state, and the search header is as
+  tall as the tabbed headers
+- an empty home timeline and a screen that failed to load use the shared empty state
 - screen loading failures offer a retry, and long posts fold to their actual rendered size
 - long posts expand without a blank gap, and feed images request variants sized for their slots
 - other screens load after home and are prefetched when the app is idle
