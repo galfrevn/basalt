@@ -78,7 +78,7 @@ function HiddenPost({ filtered }: { filtered: FilteredPost }) {
       <button
         className="group flex w-full cursor-pointer items-start gap-space-3 rounded-control px-space-3 py-space-3 text-left transition-colors ease-standard hover:bg-hover focus-visible:bg-hover motion-reduce:transition-none"
         type="button"
-        onClick={() => void host.feed.open(post.identifier)}
+        onClick={() => void host.feed.browse(post.identifier)}
       >
         <Avatar
           className="size-avatar-preview! shrink-0"

@@ -1,14 +1,16 @@
-import type { Entry } from "@basalt/sdk";
-import { memo, useRef } from "react";
+import { isSameSurface, type Entry, type Feed as SurfaceFeed, type Surface } from "@basalt/sdk";
+import { memo, useRef, type ReactNode } from "react";
 import { Feed, type FeedRow } from "@/components/feed/feed";
 import { Spinner } from "@/components/spinner";
-import { useFeed, useHost, useSelection } from "@/host/context";
+import { useHost, useSelection, useSnapshotValue, useSurfaceFeed } from "@/host/context";
 import { Screen } from "@/shell/screen";
 import { Placeholder } from "./placeholder";
 import { Post } from "./post";
 
 const placeholders = 8;
 const estimatedHeight = { base: 100, line: 20, charactersPerLine: 60, media: 300, quote: 110 };
+
+const loading: SurfaceFeed = { status: "loading", entries: [], filtered: [] };
 
 function identify(entry: Entry): string {
   return entry.identifier;
@@ -33,24 +35,24 @@ function renderPost(entry: Entry, { position, total, isSelected }: FeedRow) {
   return <Post entry={entry} position={position} total={total} isSelected={isSelected} />;
 }
 
-function Empty() {
-  return (
-    <div className="mx-auto flex max-w-sm flex-col gap-space-2 px-space-8 py-space-16 text-center">
-      <h2 className="text-3xl font-bold tracking-display text-foreground">Nothing to read yet</h2>
-      <p className="text-base text-balance text-secondary">
-        When the people you follow post, it shows up here, without the noise.
-      </p>
-    </div>
-  );
-}
-
-export const Timeline = memo(function Timeline() {
+export const Timeline = memo(function Timeline({
+  surface,
+  title,
+  tabs,
+  empty,
+}: {
+  surface: Surface;
+  title: string;
+  tabs?: ReactNode;
+  empty: ReactNode;
+}) {
   const host = useHost();
-  const feed = useFeed();
-  const selected = useSelection();
+  const feed = useSurfaceFeed(surface) ?? loading;
+  const isActive = useSnapshotValue((snapshot) => isSameSurface(surface, snapshot.surface));
+  const selection = useSelection();
   const pending = useRef(false);
   function loadMore() {
-    if (feed.status !== "ready" || pending.current) return;
+    if (!isActive || feed.status !== "ready" || pending.current) return;
     pending.current = true;
     void host.feed.loadMore().finally(() => {
       pending.current = false;
@@ -58,14 +60,14 @@ export const Timeline = memo(function Timeline() {
   }
   const isLoading = feed.status === "loading" && !feed.entries.length;
   return (
-    <Screen title="Home" label="Timeline">
+    <Screen title={title} label={title} tabs={tabs}>
       <Feed
-        label="Timeline"
+        label={title}
         items={feed.entries}
         identify={identify}
         estimate={estimate}
         renderRow={renderPost}
-        selected={selected}
+        selected={isActive ? selection : null}
         isBusy={feed.status !== "ready"}
         onEndReached={loadMore}
       >
@@ -76,7 +78,7 @@ export const Timeline = memo(function Timeline() {
             ))}
           </div>
         )}
-        {feed.status === "ready" && !feed.entries.length && <Empty />}
+        {feed.status === "ready" && !feed.entries.length && empty}
         {feed.status === "loadingMore" && (
           <div className="grid place-items-center py-space-8">
             <Spinner label="Loading more posts" />

@@ -1,0 +1,396 @@
+{
+  "data": {
+    "search_by_raw_query": {
+      "id": "U2VhcmNoUXVlcnk6ZXhhbXBsZQ==",
+      "search_timeline": {
+        "id": "U2VhcmNoVGltZWxpbmU6ZXhhbXBsZQ==",
+        "timeline": {
+          "id": "VGltZWxpbmU6ZXhhbXBsZQ==",
+          "instructions": [
+            {
+              "__typename": "TimelineClearCache"
+            },
+            {
+              "__typename": "TimelineTerminateTimeline",
+              "direction": "Top"
+            },
+            {
+              "__typename": "TimelineAddEntries",
+              "entries": [
+                {
+                  "content": {
+                    "__typename": "TimelineTimelineCursor",
+                    "cursor_type": "Bottom",
+                    "value": "DAACCgACMediaBottom0001"
+                  },
+                  "entry_id": "cursor-bottom-0",
+                  "sort_index": "0"
+                },
+                {
+                  "content": {
+                    "__typename": "TimelineTimelineCursor",
+                    "cursor_type": "Top",
+                    "value": "DAACCgACMediaTop0001"
+                  },
+                  "entry_id": "cursor-top-2100000000000000098",
+                  "sort_index": "9223372036854775807"
+                },
+                {
+                  "content": {
+                    "__typename": "TimelineTimelineModule",
+                    "client_event_info": {
+                      "component": "result"
+                    },
+                    "display_type": "VerticalGrid",
+                    "items": [
+                      {
+                        "entry_id": "search-grid-0-tweet-2100000000000000011",
+                        "item": {
+                          "__typename": "TimelineTimelineItem",
+                          "client_event_info": {
+                            "component": "result",
+                            "element": "tweet"
+                          },
+                          "content": {
+                            "__isTimelineTimelineItemContent": "TimelineTweet",
+                            "__typename": "TimelineTweet",
+                            "display_type": "MediaGrid",
+                            "tweet_results": {
+                              "id": "VHdlZXQ62100000000000000011",
+                              "rest_id": "2100000000000000011",
+                              "result": {
+                                "__isTweetResult": "Tweet",
+                                "__typename": "Tweet",
+                                "cashtag_attachments": [],
+                                "conversation_muted": false,
+                                "core": {
+                                  "user_results": {
+                                    "id": "VXNlcjo4100000007",
+                                    "result": {
+                                      "__typename": "User",
+                                      "id": "VXNlcjo4100000007",
+                                      "rest_id": "4100000007",
+                                      "avatar": {
+                                        "image_url": "https://media.example.com/profile/orenvale_normal.jpg"
+                                      },
+                                      "core": {
+                                        "name": "Oren Vale",
+                                        "screen_name": "orenvale"
+                                      },
+                                      "follow_request_sent": false,
+                                      "is_following": false,
+                                      "parody_commentary_fan_label": "None",
+                                      "privacy": {
+                                        "protected": false
+                                      },
+                                      "profile_image_shape": "Circle",
+                                      "relationship_counts": {
+                                        "followers": 1200,
+                                        "following": 300
+                                      },
+                                      "verification": {
+                                        "is_blue_verified": false
+                                      }
+                                    }
+                                  }
+                                },
+                                "counts": {
+                                  "favorite_count": 61,
+                                  "quote_count": 0,
+                                  "reply_count": 2,
+                                  "retweet_count": 4,
+                                  "bookmark_count": 5
+                                },
+                                "details": {
+                                  "cashtag_entities": [],
+                                  "created_at_ms": 1765390000000,
+                                  "display_text_range": [0, 29],
+                                  "full_text": "Morning light over the harbor https://short.example/p1",
+                                  "hashtag_entities": [],
+                                  "smarttags": []
+                                },
+                                "edit_control": {
+                                  "__typename": "EditControlInitial",
+                                  "edit_tweet_ids": ["1900000000000000003"],
+                                  "editable_until_msecs": "1765393600000",
+                                  "edits_remaining": "5",
+                                  "is_edit_eligible": true
+                                },
+                                "id": "VHdlZXQ62100000000000000011",
+                                "legacy": {
+                                  "conversation_id_str": "1900000000000000003",
+                                  "entities": {
+                                    "media": [
+                                      {
+                                        "expanded_url": "https://site.example/status/1900000000000000003/photo/1"
+                                      }
+                                    ]
+                                  },
+                                  "lang": "en",
+                                  "possibly_sensitive": false
+                                },
+                                "media_entities2": [
+                                  {
+                                    "__typename": "ApiMediaEntity",
+                                    "display_url": "pic.example.com/harbor",
+                                    "expanded_url": "https://site.example/status/1900000000000000003/photo/1",
+                                    "ext_media_availability": {
+                                      "status": "Available"
+                                    },
+                                    "ext_playlists": [],
+                                    "features": {},
+                                    "id_str": "1900000000000000903",
+                                    "indices": [30, 54],
+                                    "media_url_https": "https://media.example.com/media/harbor.jpg",
+                                    "original_info": {
+                                      "height": 1365,
+                                      "width": 2048
+                                    },
+                                    "type": "photo",
+                                    "url": "https://short.example/p1",
+                                    "ext_alt_text": "Fishing boats at dawn"
+                                  }
+                                ],
+                                "mention_entities": [],
+                                "quick_promote_eligibility": {
+                                  "eligibility": "IneligibleNotProfessional"
+                                },
+                                "rest_id": "2100000000000000011",
+                                "unmention_data": {
+                                  "id": "VW5tZW50aW9uRGF0YTo1900000000000000003"
+                                },
+                                "url_entities": [],
+                                "views": {
+                                  "count": "2400"
+                                }
+                              }
+                            },
+                            "highlights": {
+                              "text_highlights": [
+                                {
+                                  "end_index": 12,
+                                  "start_index": 4
+                                }
+                              ]
+                            }
+                          },
+                          "feedback_info": {
+                            "feedback_keys": ["3000002"]
+                          }
+                        }
+                      },
+                      {
+                        "entry_id": "search-grid-0-tweet-2100000000000000012",
+                        "item": {
+                          "__typename": "TimelineTimelineItem",
+                          "client_event_info": {
+                            "component": "result",
+                            "element": "tweet"
+                          },
+                          "content": {
+                            "__isTimelineTimelineItemContent": "TimelineTweet",
+                            "__typename": "TimelineTweet",
+                            "display_type": "MediaGrid",
+                            "tweet_results": {
+                              "id": "VHdlZXQ62100000000000000012",
+                              "rest_id": "2100000000000000012",
+                              "result": {
+                                "__isTweetResult": "Tweet",
+                                "__typename": "Tweet",
+                                "cashtag_attachments": [],
+                                "conversation_muted": false,
+                                "core": {
+                                  "user_results": {
+                                    "id": "VXNlcjo4100000008",
+                                    "result": {
+                                      "__typename": "User",
+                                      "id": "VXNlcjo4100000008",
+                                      "rest_id": "4100000008",
+                                      "avatar": {
+                                        "image_url": "https://media.example.com/profile/solambry_normal.jpg"
+                                      },
+                                      "core": {
+                                        "name": "Sol Ambry",
+                                        "screen_name": "solambry"
+                                      },
+                                      "follow_request_sent": false,
+                                      "is_following": false,
+                                      "parody_commentary_fan_label": "None",
+                                      "privacy": {
+                                        "protected": false
+                                      },
+                                      "profile_image_shape": "Circle",
+                                      "relationship_counts": {
+                                        "followers": 1200,
+                                        "following": 300
+                                      },
+                                      "verification": {
+                                        "is_blue_verified": false
+                                      }
+                                    }
+                                  }
+                                },
+                                "counts": {
+                                  "favorite_count": 12,
+                                  "quote_count": 0,
+                                  "reply_count": 0,
+                                  "retweet_count": 1,
+                                  "bookmark_count": 0
+                                },
+                                "details": {
+                                  "cashtag_entities": [],
+                                  "created_at_ms": 1765380000000,
+                                  "display_text_range": [0, 24],
+                                  "full_text": "https://short.example/p4",
+                                  "hashtag_entities": [],
+                                  "smarttags": []
+                                },
+                                "edit_control": {
+                                  "__typename": "EditControlInitial",
+                                  "edit_tweet_ids": ["1900000000000000004"],
+                                  "editable_until_msecs": "1765383600000",
+                                  "edits_remaining": "5",
+                                  "is_edit_eligible": true
+                                },
+                                "id": "VHdlZXQ62100000000000000012",
+                                "legacy": {
+                                  "conversation_id_str": "1900000000000000004",
+                                  "entities": {
+                                    "media": [
+                                      {
+                                        "expanded_url": "https://site.example/status/1900000000000000004/photo/1"
+                                      },
+                                      {
+                                        "expanded_url": "https://site.example/status/1900000000000000004/photo/2"
+                                      },
+                                      {
+                                        "expanded_url": "https://site.example/status/1900000000000000004/photo/3"
+                                      },
+                                      {
+                                        "expanded_url": "https://site.example/status/1900000000000000004/photo/4"
+                                      }
+                                    ]
+                                  },
+                                  "lang": "en",
+                                  "possibly_sensitive": false
+                                },
+                                "media_entities2": [
+                                  {
+                                    "__typename": "ApiMediaEntity",
+                                    "display_url": "pic.example.com/garden-one",
+                                    "expanded_url": "https://site.example/status/1900000000000000004/photo/1",
+                                    "ext_media_availability": {
+                                      "status": "Available"
+                                    },
+                                    "ext_playlists": [],
+                                    "features": {},
+                                    "id_str": "1900000000000000904",
+                                    "indices": [0, 24],
+                                    "media_url_https": "https://media.example.com/media/garden-one.jpg",
+                                    "original_info": {
+                                      "height": 1600,
+                                      "width": 1200
+                                    },
+                                    "type": "photo",
+                                    "url": "https://short.example/p4"
+                                  },
+                                  {
+                                    "__typename": "ApiMediaEntity",
+                                    "display_url": "pic.example.com/garden-two",
+                                    "expanded_url": "https://site.example/status/1900000000000000004/photo/2",
+                                    "ext_media_availability": {
+                                      "status": "Available"
+                                    },
+                                    "ext_playlists": [],
+                                    "features": {},
+                                    "id_str": "1900000000000000914",
+                                    "indices": [0, 24],
+                                    "media_url_https": "https://media.example.com/media/garden-two.jpg",
+                                    "original_info": {
+                                      "height": 1200,
+                                      "width": 1600
+                                    },
+                                    "type": "photo",
+                                    "url": "https://short.example/p4"
+                                  },
+                                  {
+                                    "__typename": "ApiMediaEntity",
+                                    "display_url": "pic.example.com/garden-three",
+                                    "expanded_url": "https://site.example/status/1900000000000000004/photo/3",
+                                    "ext_media_availability": {
+                                      "status": "Available"
+                                    },
+                                    "ext_playlists": [],
+                                    "features": {},
+                                    "id_str": "1900000000000000924",
+                                    "indices": [0, 24],
+                                    "media_url_https": "https://media.example.com/media/garden-three.jpg",
+                                    "original_info": {
+                                      "height": 1080,
+                                      "width": 1080
+                                    },
+                                    "type": "photo",
+                                    "url": "https://short.example/p4"
+                                  },
+                                  {
+                                    "__typename": "ApiMediaEntity",
+                                    "display_url": "pic.example.com/garden-four",
+                                    "expanded_url": "https://site.example/status/1900000000000000004/photo/4",
+                                    "ext_media_availability": {
+                                      "status": "Available"
+                                    },
+                                    "ext_playlists": [],
+                                    "features": {},
+                                    "id_str": "1900000000000000934",
+                                    "indices": [0, 24],
+                                    "media_url_https": "https://media.example.com/media/garden-four.jpg",
+                                    "original_info": {
+                                      "height": 1200,
+                                      "width": 900
+                                    },
+                                    "type": "photo",
+                                    "url": "https://short.example/p4",
+                                    "ext_alt_text": "Seedlings in a tray"
+                                  }
+                                ],
+                                "mention_entities": [],
+                                "quick_promote_eligibility": {
+                                  "eligibility": "IneligibleNotProfessional"
+                                },
+                                "rest_id": "2100000000000000012",
+                                "unmention_data": {
+                                  "id": "VW5tZW50aW9uRGF0YTo1900000000000000004"
+                                },
+                                "url_entities": [],
+                                "views": {
+                                  "count": "340"
+                                }
+                              }
+                            },
+                            "highlights": {
+                              "text_highlights": [
+                                {
+                                  "end_index": 12,
+                                  "start_index": 4
+                                }
+                              ]
+                            }
+                          },
+                          "feedback_info": {
+                            "feedback_keys": ["3000002"]
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "entry_id": "search-grid-0",
+                  "sort_index": "2100000000000000097"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  }
+}

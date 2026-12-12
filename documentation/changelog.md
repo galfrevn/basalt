@@ -24,3 +24,6 @@
   stay smooth on long feeds, and a post re-renders only when its own data changes
 - the timeline reads the site's current response format, so posts appear again and later pages
   continue the feed instead of replacing it
+- home has for you and following tabs, switched from the app with `<` and `>`; names, avatars,
+  mentions and posts open inside the app, the browser stays one `o` away, and the last eight
+  feeds are kept so going back is instant

@@ -1,40 +1,87 @@
 import { describe, expect, test } from "bun:test";
+import { shownSurface, type Surface } from "@basalt/sdk";
 
 import { createNavigation } from "./navigation";
 
+const reader: Surface = { kind: "profile", handle: "reader", tab: "posts" };
+const post: Surface = { kind: "post", identifier: "1900000000000000001" };
+const following: Surface = { kind: "home", tab: "following" };
+
+function shown(navigation: ReturnType<typeof createNavigation>): Surface | null {
+  return shownSurface(navigation.route.value);
+}
+
 describe("navigation", () => {
-  test("it starts at home with nothing stacked", () => {
-    expect(createNavigation().route.value).toEqual({ destination: "home", stack: [] });
-  });
-
-  test("going to a destination clears the views stacked on the previous one", () => {
+  test("it starts at home on the for you tab with nothing stacked", () => {
     const navigation = createNavigation();
-    navigation.open({ kind: "profile", handle: "reader" });
-    navigation.go("search");
-    expect(navigation.route.value).toEqual({ destination: "search", stack: [] });
+    expect(navigation.route.value).toEqual({
+      destination: "home",
+      surface: { kind: "home", tab: "forYou" },
+      stack: [],
+    });
   });
 
-  test("views stack on the destination and back returns one at a time", () => {
+  test("each destination maps to its own surface", () => {
+    const navigation = createNavigation();
+    const surfaces = (["notifications", "bookmarks", "lists", "search", "profile"] as const).map(
+      (destination) => {
+        navigation.go(destination);
+        return shown(navigation);
+      },
+    );
+    expect(surfaces).toEqual([
+      { kind: "notifications", tab: "all" },
+      { kind: "bookmarks" },
+      { kind: "lists" },
+      null,
+      null,
+    ]);
+  });
+
+  test("the surface on top of the stack is the one shown", () => {
     const navigation = createNavigation();
     navigation.go("notifications");
-    navigation.open({ kind: "post", post: "first" });
-    navigation.open({ kind: "profile", handle: "reader" });
+    navigation.open(post);
+    navigation.open(reader);
+    expect(shown(navigation)).toEqual(reader);
     navigation.back();
-    expect(navigation.route.value).toEqual({
-      destination: "notifications",
-      stack: [{ kind: "post", post: "first" }],
-    });
+    expect(shown(navigation)).toEqual(post);
     navigation.back();
     navigation.back();
-    expect(navigation.route.value).toEqual({ destination: "notifications", stack: [] });
+    expect(navigation.route.value.stack).toEqual([]);
+    expect(shown(navigation)).toEqual({ kind: "notifications", tab: "all" });
   });
 
-  test("going to the destination already shown notifies nobody", () => {
+  test("going to a destination clears the surfaces stacked on the previous one", () => {
+    const navigation = createNavigation();
+    navigation.open(reader);
+    navigation.go("search");
+    expect(navigation.route.value.stack).toEqual([]);
+  });
+
+  test("a selected tab replaces the surface shown and is remembered by its destination", () => {
+    const navigation = createNavigation();
+    navigation.select(following);
+    navigation.go("bookmarks");
+    navigation.go("home");
+    expect(shown(navigation)).toEqual(following);
+  });
+
+  test("a tab selected on a stacked surface replaces it without growing the stack", () => {
+    const navigation = createNavigation();
+    navigation.open(reader);
+    navigation.select({ ...reader, tab: "media" });
+    expect(navigation.route.value.stack).toEqual([{ ...reader, tab: "media" }]);
+  });
+
+  test("opening or selecting the surface already shown notifies nobody", () => {
     const navigation = createNavigation();
     let notified = 0;
     navigation.route.subscribe(() => (notified += 1));
     navigation.go("home");
     navigation.back();
+    navigation.select({ tab: "forYou", kind: "home" });
+    navigation.open({ kind: "home", tab: "forYou" });
     expect(notified).toBe(0);
   });
 });

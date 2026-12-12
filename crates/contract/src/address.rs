@@ -1,6 +1,8 @@
 use basalt_model::Location;
 use url::Url;
 
+use crate::request::Request;
+
 const HOSTS: [&str; 2] = ["x.com", "twitter.com"];
 
 const OPERATION_HOSTS: [&str; 3] = ["x.com", "api.x.com", "twitter.com"];
@@ -9,12 +11,11 @@ const SIGN_IN_PATHS: &[&str] = &[
     "/",
     "/login",
     "/logout",
+    "/account/access",
     "/i/flow/login",
     "/i/flow/signup",
     "/i/flow/single_sign_on",
 ];
-
-const HOME_TIMELINE_ENDPOINTS: [&str; 2] = ["HomeTimeline", "HomeLatestTimeline"];
 
 pub(super) fn locate(address: &str) -> Result<Location, url::ParseError> {
     let url = Url::parse(address)?;
@@ -36,126 +37,112 @@ pub(super) fn locate(address: &str) -> Result<Location, url::ParseError> {
         return Ok(Location::SignIn);
     }
 
-    Ok(Location::Elsewhere)
+    Ok(Location::Reading)
 }
 
-pub(super) fn is_timeline_operation(address: &str) -> bool {
-    let Ok(url) = Url::parse(address) else {
-        return false;
-    };
-    let Some(host) = url.host_str() else {
-        return false;
-    };
-    if !OPERATION_HOSTS.contains(&host) {
-        return false;
-    }
-    let Some(last_segment) = url
-        .path_segments()
-        .and_then(|mut segments| segments.next_back())
-    else {
-        return false;
-    };
-    HOME_TIMELINE_ENDPOINTS.contains(&last_segment)
-}
-
-pub(super) fn requested_cursor(address: &str) -> Option<String> {
+pub(super) fn operation(address: &str) -> Option<(String, Request)> {
     let url = Url::parse(address).ok()?;
-    url.query_pairs()
+    if !OPERATION_HOSTS.contains(&url.host_str()?) {
+        return None;
+    }
+    let segments: Vec<&str> = url.path_segments()?.collect();
+    let name = match segments.as_slice() {
+        ["graphql", _, name] | ["i", "api", "graphql", _, name] => *name,
+        _ => return None,
+    };
+    let variables = url
+        .query_pairs()
         .find(|(parameter_key, _)| parameter_key == "variables")
-        .and_then(|(_, value)| {
-            let parsed: serde_json::Value = serde_json::from_str(&value).ok()?;
-            parsed.get("cursor")?.as_str().map(String::from)
-        })
+        .map(|(_, value)| value.into_owned());
+    Some((name.to_string(), Request::new(variables)))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    #[test]
-    fn timeline_endpoints_on_the_api_host_match() {
-        assert!(is_timeline_operation(
-            "https://api.x.com/graphql/abc/HomeTimeline?variables=%7B%7D"
-        ));
-        assert!(is_timeline_operation(
-            "https://api.x.com/graphql/abc/HomeLatestTimeline"
-        ));
-        assert!(!is_timeline_operation(
-            "https://api.x.com/graphql/abc/HomeTimelineSettings"
-        ));
+    fn name(address: &str) -> Option<String> {
+        operation(address).map(|(name, _)| name)
     }
 
     #[test]
-    fn exact_timeline_endpoints_match() {
-        assert!(is_timeline_operation(
-            "https://x.com/i/api/graphql/abc/HomeTimeline"
-        ));
-        assert!(is_timeline_operation(
-            "https://x.com/i/api/graphql/abc/HomeLatestTimeline"
-        ));
+    fn operations_on_the_api_host_and_the_older_path_are_named() {
+        assert_eq!(
+            name("https://api.x.com/graphql/abc/HomeTimeline?variables=%7B%7D").as_deref(),
+            Some("HomeTimeline")
+        );
+        assert_eq!(
+            name("https://x.com/i/api/graphql/abc/HomeLatestTimelineQuery").as_deref(),
+            Some("HomeLatestTimelineQuery")
+        );
     }
 
     #[test]
-    fn home_timeline_something_is_rejected() {
-        assert!(!is_timeline_operation(
-            "https://x.com/i/api/graphql/abc/HomeTimelineSomething"
-        ));
-    }
-
-    #[test]
-    fn unrelated_paths_are_rejected() {
-        assert!(!is_timeline_operation(
-            "https://x.com/i/api/graphql/abc/SomeOtherOperation"
-        ));
-        assert!(!is_timeline_operation("https://x.com/home"));
-        assert!(!is_timeline_operation(
-            "https://other.com/i/api/graphql/abc/HomeTimeline"
-        ));
+    fn pages_and_other_hosts_are_not_operations() {
+        assert_eq!(name("https://x.com/home"), None);
+        assert_eq!(name("https://x.com/graphql/abc"), None);
+        assert_eq!(
+            name("https://other.com/i/api/graphql/abc/HomeTimeline"),
+            None
+        );
     }
 
     #[test]
     fn the_cursor_in_the_variables_parameter_is_the_requested_cursor() {
+        let (_, request) = operation(
+            "https://api.x.com/graphql/abc/HomeTimeline?variables=%7B%22count%22%3A20%2C%22cursor%22%3A%22DAABCgAB%2B%2F%3D%3D%22%7D",
+        )
+        .expect("an operation");
         assert_eq!(
-            requested_cursor(
-                "https://api.x.com/graphql/abc/HomeTimeline?variables=%7B%22count%22%3A20%2C%22cursor%22%3A%22DAABCgAB%2B%2F%3D%3D%22%7D"
-            )
-            .as_deref(),
-            Some("DAABCgAB+/==")
+            request.cursor().map(|cursor| cursor.0),
+            Some(String::from("DAABCgAB+/=="))
         );
     }
 
     #[test]
-    fn an_address_without_variables_requests_no_cursor() {
-        assert_eq!(
-            requested_cursor("https://api.x.com/graphql/abc/HomeTimeline"),
-            None
-        );
-    }
-
-    #[test]
-    fn variables_without_a_cursor_request_no_cursor() {
-        assert_eq!(
-            requested_cursor(
-                "https://api.x.com/graphql/abc/HomeTimeline?variables=%7B%22count%22%3A20%2C%22seenTweetIds%22%3A%5B%5D%7D"
-            ),
-            None
-        );
+    fn an_address_without_variables_or_cursor_requests_no_cursor() {
+        let (_, bare) =
+            operation("https://api.x.com/graphql/abc/HomeTimeline").expect("an operation");
+        assert_eq!(bare.cursor(), None);
+        let (_, uncursored) = operation(
+            "https://api.x.com/graphql/abc/HomeTimeline?variables=%7B%22count%22%3A20%2C%22cursor%22%3Anull%7D",
+        )
+        .expect("an operation");
+        assert_eq!(uncursored.cursor(), None);
     }
 
     #[test]
     fn sign_in_paths_are_located() {
+        for path in [
+            "/i/flow/login",
+            "/i/flow/signup",
+            "/i/flow/single_sign_on",
+            "/login",
+            "/account/access",
+        ] {
+            assert_eq!(
+                locate(&format!("https://x.com{path}")).unwrap(),
+                Location::SignIn
+            );
+        }
+    }
+
+    #[test]
+    fn every_other_path_on_the_site_is_reading() {
+        for path in [
+            "/search?q=calm",
+            "/notifications",
+            "/reader/status/1",
+            "/i/bookmarks",
+        ] {
+            assert_eq!(
+                locate(&format!("https://x.com{path}")).unwrap(),
+                Location::Reading
+            );
+        }
         assert_eq!(
-            locate("https://x.com/i/flow/login").unwrap(),
-            Location::SignIn
+            locate("https://other.com/home").unwrap(),
+            Location::Elsewhere
         );
-        assert_eq!(
-            locate("https://x.com/i/flow/signup").unwrap(),
-            Location::SignIn
-        );
-        assert_eq!(
-            locate("https://x.com/i/flow/single_sign_on").unwrap(),
-            Location::SignIn
-        );
-        assert_eq!(locate("https://x.com/login").unwrap(), Location::SignIn);
     }
 }

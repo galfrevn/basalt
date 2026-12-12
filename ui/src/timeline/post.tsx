@@ -45,14 +45,15 @@ export const Post = memo(function Post({
       onClick={() => host.selection.set(entry.identifier)}
       onDoubleClick={(event) => {
         if (!(event.target as HTMLElement).closest("a, button, video"))
-          void host.feed.open(post.identifier);
+          host.navigation.open({ kind: "post", identifier: post.identifier });
       }}
       onKeyDown={(event) => {
         if (event.target === event.currentTarget && (event.key === " " || event.key === "Enter")) {
           event.preventDefault();
           event.stopPropagation();
           host.selection.set(entry.identifier);
-          if (event.key === "Enter") void host.feed.open(post.identifier);
+          if (event.key === "Enter")
+            host.navigation.open({ kind: "post", identifier: post.identifier });
         }
       }}
     >
@@ -74,7 +75,7 @@ export const Post = memo(function Post({
           <PostText fragments={post.text} />
           <PostMedia media={post.media} />
           {post.quote && <Quote post={post.quote} />}
-          <PostCounts counts={post.counts} onOpen={() => void host.feed.open(post.identifier)} />
+          <PostCounts counts={post.counts} onOpen={() => void host.feed.browse(post.identifier)} />
         </div>
       </div>
     </article>

@@ -5,5 +5,6 @@ export type * from "./model";
 export type { Panel } from "./panel";
 export { definePlugin } from "./plugin";
 export type { Plugin } from "./plugin";
-export type { Destination, Route, View } from "./route";
+export type { Destination, Route } from "./route";
+export { isSameSurface, shownSurface, surfaceKey, surfaceTabs } from "./surface";
 export type { Appearance, Theme, Token } from "./theme";

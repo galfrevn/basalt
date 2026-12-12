@@ -33,6 +33,8 @@ fn settle(session: Session, location: Location, sightings: u32) -> Session {
         (Location::Timeline, _) => Session::SignedIn,
         (_, Session::SigningIn) => Session::SigningIn,
         (Location::SignIn, _) => Session::SignedOut,
+        (Location::Reading, Session::Starting | Session::SignedIn) => Session::SignedIn,
+        (Location::Reading, Session::SignedOut) => Session::SignedOut,
         (Location::Elsewhere, Session::Starting | Session::SignedIn) if sightings >= ABANDONED => {
             Session::SignedOut
         }
@@ -156,6 +158,28 @@ mod tests {
         assert_eq!(
             steady(Session::SignedOut, Location::Elsewhere, ABANDONED),
             Session::SignedOut
+        );
+    }
+
+    #[test]
+    fn any_reading_page_keeps_a_session_signed_in() {
+        for session in [Session::Starting, Session::SignedIn] {
+            assert_eq!(
+                steady(session, Location::Reading, ABANDONED * 2),
+                Session::SignedIn
+            );
+        }
+    }
+
+    #[test]
+    fn a_reading_page_does_not_sign_in_without_a_session_or_end_signing_in() {
+        assert_eq!(
+            steady(Session::SignedOut, Location::Reading, ABANDONED),
+            Session::SignedOut
+        );
+        assert_eq!(
+            steady(Session::SigningIn, Location::Reading, ABANDONED),
+            Session::SigningIn
         );
     }
 

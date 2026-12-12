@@ -11,8 +11,8 @@
   },
   "overrides": [
     {
-      "files": ["crates/contract/src/hook.js"],
-      "rules": { "unicorn/consistent-function-scoping": "off" }
+      "files": ["crates/contract/src/hook.js", "crates/contract/src/navigate.js"],
+      "rules": { "unicorn/consistent-function-scoping": "off", "no-unused-expressions": "off" }
     }
   ],
   "env": {

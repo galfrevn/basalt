@@ -6,8 +6,10 @@ import type {
   Panel,
   Route,
   Snapshot,
+  Surface,
 } from "@basalt/sdk";
-import { createContext, useContext, useSyncExternalStore, type ReactNode } from "react";
+import { isSameSurface } from "@basalt/sdk";
+import { createContext, useContext, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import type { ApplicationHost } from "./host";
 
@@ -45,6 +47,18 @@ export function useSnapshotValue<Value>(select: (snapshot: Snapshot) => Value): 
 export function useFeed(): Feed {
   const host = useHost();
   return useObserved(host.subscribe, () => host.snapshot.feed);
+}
+
+export function useSurfaceFeed(surface: Surface): Feed | null {
+  const host = useHost();
+  const shown = useObserved(host.subscribe, () => host.snapshot.surface);
+  const feed = useFeed();
+  const isShown = isSameSurface(shown, surface);
+  const [kept, setKept] = useState<{ surface: Surface; feed: Feed } | null>(null);
+  if (isShown && (kept?.feed !== feed || !isSameSurface(kept.surface, surface)))
+    setKept({ surface, feed });
+  if (isShown) return feed;
+  return kept !== null && isSameSurface(kept.surface, surface) ? kept.feed : null;
 }
 
 export function useLayout(): Layout {

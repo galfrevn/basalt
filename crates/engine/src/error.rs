@@ -8,6 +8,12 @@ pub enum EngineError {
     Address(#[from] url::ParseError),
     #[error(transparent)]
     Tauri(#[from] tauri::Error),
+    #[error("the site could not prepare its script")]
+    Site,
+    #[error("the surface cannot be reached")]
+    Unreachable,
+    #[error(transparent)]
+    Script(#[from] serde_json::Error),
     #[error(transparent)]
     Storage(#[from] std::io::Error),
 }

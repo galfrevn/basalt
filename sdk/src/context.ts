@@ -1,8 +1,8 @@
 import type { Command } from "./command";
 import type { Disposable } from "./disposable";
-import type { EntryIdentifier, Layout, PostIdentifier, Snapshot } from "./model";
+import type { EntryIdentifier, Layout, PostIdentifier, Snapshot, Surface } from "./model";
 import type { Panel } from "./panel";
-import type { Destination, Route, View } from "./route";
+import type { Destination, Route } from "./route";
 import type { Theme } from "./theme";
 
 export type Listener<Value> = (value: Value) => void;
@@ -23,7 +23,7 @@ export interface Context {
   };
   readonly feed: {
     loadMore(): Promise<void>;
-    open(post: PostIdentifier): Promise<void>;
+    browse(post: PostIdentifier): Promise<void>;
   };
   readonly selection: {
     readonly current: EntryIdentifier | null;
@@ -36,7 +36,8 @@ export interface Context {
   readonly navigation: {
     readonly current: Route;
     go(destination: Destination): void;
-    open(view: View): void;
+    open(surface: Surface): void;
+    select(surface: Surface): void;
     back(): void;
   };
   readonly layout: {

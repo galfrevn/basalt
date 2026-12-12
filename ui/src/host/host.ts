@@ -7,8 +7,10 @@ import type {
   Plugin,
   Route,
   Snapshot,
+  Surface,
   Theme,
 } from "@basalt/sdk";
+import { isSameSurface, shownSurface } from "@basalt/sdk";
 
 import { createCommands, type ListedCommand } from "./commands";
 import { applyTheme } from "./document";
@@ -54,6 +56,7 @@ export interface ApplicationHost {
 
 const initial: Snapshot = {
   session: "starting",
+  surface: { kind: "home", tab: "forYou" },
   feed: { status: "loading", entries: [], filtered: [] },
   preferences: {
     theme: "dark",
@@ -79,6 +82,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
   const commands = createCommands(report);
   const themes = createThemes(report);
   const activePlugins = new Set<string>();
+  let opened: Surface | null = null;
 
   const attempt = async (action: () => Promise<void>, message: string) => {
     try {
@@ -90,6 +94,14 @@ export function createHost(transport: Transport, report: Report = () => {}): App
 
   const publishWords = (source: string, words: readonly string[]) =>
     void attempt(() => transport.setWords(source, words), "The filter could not be updated.");
+
+  const openShown = () => {
+    const surface = shownSurface(navigation.route.value);
+    if (surface === null || isSameSurface(surface, opened)) return;
+    opened = surface;
+    void attempt(() => transport.open(surface), "That page could not be opened.");
+  };
+  navigation.route.subscribe(openShown);
 
   const start = (plugin: Plugin): Disposable | undefined => {
     if (activePlugins.has(plugin.identifier)) {
@@ -153,7 +165,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
     },
     feed: {
       loadMore: () => attempt(() => transport.loadMore(), "More posts could not be loaded."),
-      open: (post) => attempt(() => transport.open(post), "The post could not be opened."),
+      browse: (post) => attempt(() => transport.browse(post), "The post could not be opened."),
     },
     links: {
       open: (address) =>
@@ -188,6 +200,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       },
       go: navigation.go,
       open: navigation.open,
+      select: navigation.select,
       back: navigation.back,
       subscribe: navigation.route.subscribe,
     },
@@ -213,6 +226,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
         const first = await transport.snapshot();
         if (!received) snapshot.set(reconcile(snapshot.value, first));
       }, "Basalt could not reach its core. Restart the app.");
+      openShown();
     },
   };
   return host;

@@ -17,13 +17,13 @@ export function Quote({ post }: { post: Post }) {
       onDoubleClick={(event) => {
         event.stopPropagation();
         if (!(event.target as HTMLElement).closest("a, button, video"))
-          void host.feed.open(post.identifier);
+          host.navigation.open({ kind: "post", identifier: post.identifier });
       }}
       onKeyDown={(event) => {
         if (event.target !== event.currentTarget || event.key !== "Enter") return;
         event.preventDefault();
         event.stopPropagation();
-        void host.feed.open(post.identifier);
+        host.navigation.open({ kind: "post", identifier: post.identifier });
       }}
     >
       <div className={classes("px-space-3 pt-space-3", !isMediaShown && "pb-space-3")}>

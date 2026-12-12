@@ -61,7 +61,8 @@ fn every_recorded_response_yields_readable_entries() {
         let page = contract
             .read(address.trim(), &body)
             .expect("the response parses")
-            .expect("the response is a timeline page");
+            .expect("the response is a timeline page")
+            .page;
         assert!(!page.entries.is_empty(), "no entries in {response}");
         assert!(page.bottom.is_some(), "no bottom cursor in {response}");
         for entry in &page.entries {

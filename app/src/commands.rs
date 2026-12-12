@@ -1,4 +1,4 @@
-use basalt_model::{Layout, PostIdentifier, Snapshot};
+use basalt_model::{Layout, PostIdentifier, Snapshot, Surface};
 use tauri::{AppHandle, State};
 use tauri_plugin_opener::OpenerExt;
 
@@ -31,10 +31,15 @@ pub fn load_more(engine: State<'_, Core>) {
 }
 
 #[tauri::command]
-pub fn open(post: PostIdentifier, engine: State<'_, Core>, handle: AppHandle) -> Outcome {
+pub fn open(surface: Surface, engine: State<'_, Core>) -> Outcome {
+    engine.open(surface).map_err(describe)
+}
+
+#[tauri::command]
+pub fn browse(post: PostIdentifier, engine: State<'_, Core>, handle: AppHandle) -> Outcome {
     let permalink = engine
         .permalink(&post)
-        .ok_or_else(|| String::from("the post is no longer in the timeline"))?;
+        .ok_or_else(|| String::from("the post is no longer in a feed"))?;
     handle
         .opener()
         .open_url(permalink, None::<&str>)

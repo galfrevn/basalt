@@ -1,4 +1,4 @@
-use crate::{Location, Page};
+use crate::{Capture, Location, Navigation, Surface};
 
 pub trait Site: Send + Sync + 'static {
     type Error: std::error::Error + Send + Sync + 'static;
@@ -7,9 +7,13 @@ pub trait Site: Send + Sync + 'static {
 
     fn sign_in(&self) -> &str;
 
-    fn hook(&self) -> &str;
+    fn hook(&self) -> Result<String, Self::Error>;
+
+    fn navigator(&self) -> &str;
 
     fn locate(&self, address: &str) -> Location;
 
-    fn read(&self, address: &str, body: &str) -> Result<Option<Page>, Self::Error>;
+    fn navigation(&self, surface: &Surface) -> Result<Navigation, Self::Error>;
+
+    fn read(&self, address: &str, body: &str) -> Result<Option<Capture>, Self::Error>;
 }

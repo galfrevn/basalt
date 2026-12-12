@@ -11,6 +11,7 @@
     "allow-cancel-sign-in",
     "allow-load-more",
     "allow-open",
+    "allow-browse",
     "allow-set-theme",
     "allow-set-layout",
     "allow-set-words"

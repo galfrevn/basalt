@@ -91,6 +91,7 @@ export function createScope(plugin: Plugin, services: Services): Scope {
       },
       go: host.navigation.go,
       open: host.navigation.open,
+      select: host.navigation.select,
       back: host.navigation.back,
     },
     layout: host.layout,
