@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- restore the exact home feed row, including a repost of a post also shown separately
+- restore to the next remembered row when the top one is no longer in the first page
+- keep the latest reading position when the window is hidden right after scrolling
+- scrolling before the saved position is restored, or a refreshed home feed, cancels the restore
+- restore the reading position separately for each home tab when its first page contains the post
+- mark where you left off when newer home posts arrive above the newest one you have seen
+- turn reading position restoration on or off in settings under layout
 - inspector controls retain keyboard focus without triggering reading shortcuts
 - inspector selection follows the current route instead of showing a previous feed
 - preview exports use the current feed's copy of a post

@@ -1299,6 +1299,8 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
     surface: { kind: "home", tab: "forYou" },
     header: null,
     viewer: "maravale",
+    restorePosition: null,
+    leftOff: null,
     preferences: {
       theme: "light",
       accent: "blue",
@@ -1307,11 +1309,14 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
       disabledPlugins: ["bridge", "inspector"],
       hiddenPosts: [],
       mutedHandles: [],
+      forYouReading: { positions: [], seen: null },
+      followingReading: { positions: [], seen: null },
       layout: {
         isSidebarCollapsed: false,
         width: "comfortable",
         density: "comfortable",
         isContextOpen: false,
+        isReadingPositionRemembered: true,
       },
     },
     feed: { status: "ready", entries: timeline(now), filtered: filtered(now) },

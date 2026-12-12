@@ -1,13 +1,21 @@
-import type { Entry, Feed as SurfaceFeed, Surface } from "@basalt/sdk";
-import { memo, useEffect, useEffectEvent, useRef, type ReactNode } from "react";
+import { isSameSurface, type Entry, type Feed as SurfaceFeed, type Surface } from "@basalt/sdk";
+import { memo, useEffect, useEffectEvent, useMemo, useRef, type ReactNode } from "react";
 import { Feed, type FeedAnchor, type FeedRow } from "@/components/feed/feed";
 import { Spinner } from "@/components/spinner";
-import { useHost, useRouteValue, useSelection, useSurfaceFeed, useUnseen } from "@/host/context";
+import {
+  useHost,
+  useSelection,
+  useRouteValue,
+  useSnapshotValue,
+  useSurfaceFeed,
+  useUnseen,
+} from "@/host/context";
 import { Screen } from "@/shell/screen";
 import { isActiveSurface } from "./activity";
 import { Notice } from "./notice";
 import { Placeholder } from "./placeholder";
 import { Post } from "./post";
+import { PositionContext } from "./position";
 
 const placeholders = 8;
 const estimatedHeight = { base: 100, line: 20, charactersPerLine: 60, media: 300, quote: 110 };
@@ -67,6 +75,27 @@ export const Timeline = memo(function Timeline({
   const isActive = useRouteValue((route) => isActiveSurface(route, surface));
   const selection = useSelection(surface);
   const unseen = useUnseen();
+  const restore = useSnapshotValue((snapshot) =>
+    isSameSurface(snapshot.surface, surface) ? snapshot.restorePosition : null,
+  );
+  const readingPosition = useMemo(
+    () =>
+      surface.kind === "home"
+        ? {
+            restore: restore ? { key: restore.identifier, offset: restore.offset } : null,
+            report: (rows: readonly { key: string; offset: number }[]) => {
+              void host.transport.rememberPosition(
+                surface,
+                rows.map(({ key, offset }) => ({ identifier: key, offset })),
+              );
+            },
+            acknowledge: () => {
+              void host.transport.acknowledgeRestore(surface);
+            },
+          }
+        : null,
+    [surface, restore, host],
+  );
   const pending = useRef(false);
   function loadMore() {
     if (!isActive || feed.status !== "ready" || pending.current) return;
@@ -108,34 +137,36 @@ export const Timeline = memo(function Timeline({
       tabs={tabs}
       notice={notice && isActive && unseen.count > 0 ? <Notice unseen={unseen} /> : null}
     >
-      <Feed
-        label={title}
-        items={feed.entries}
-        identify={identify}
-        estimate={estimate}
-        renderRow={renderRow}
-        selected={selection}
-        isBusy={feed.status !== "ready"}
-        isActive={isActive}
-        onEndReached={loadMore}
-        header={header}
-        isFocusRequired={isFocusRequired}
-        {...(notice ? { onAnchorChange: reportAnchor } : {})}
-      >
-        {isLoading && (
-          <div role="status" aria-label="Loading posts">
-            {Array.from({ length: placeholders }, (_, position) => (
-              <Placeholder key={position} position={position} />
-            ))}
-          </div>
-        )}
-        {feed.status === "ready" && !feed.entries.length && empty}
-        {feed.status === "loadingMore" && (
-          <div className="grid place-items-center py-space-8">
-            <Spinner label="Loading more posts" />
-          </div>
-        )}
-      </Feed>
+      <PositionContext value={readingPosition}>
+        <Feed
+          label={title}
+          items={feed.entries}
+          identify={identify}
+          estimate={estimate}
+          renderRow={renderRow}
+          selected={selection}
+          isBusy={feed.status !== "ready"}
+          isActive={isActive}
+          onEndReached={loadMore}
+          header={header}
+          isFocusRequired={isFocusRequired}
+          {...(notice ? { onAnchorChange: reportAnchor } : {})}
+        >
+          {isLoading && (
+            <div role="status" aria-label="Loading posts">
+              {Array.from({ length: placeholders }, (_, position) => (
+                <Placeholder key={position} position={position} />
+              ))}
+            </div>
+          )}
+          {feed.status === "ready" && !feed.entries.length && empty}
+          {feed.status === "loadingMore" && (
+            <div className="grid place-items-center py-space-8">
+              <Spinner label="Loading more posts" />
+            </div>
+          )}
+        </Feed>
+      </PositionContext>
     </Screen>
   );
 });

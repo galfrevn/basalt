@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::Layout;
+use crate::{HomeTab, Layout, Reading};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -22,6 +22,10 @@ pub struct Preferences {
     pub muted_handles: Vec<String>,
     #[serde(default)]
     pub layout: Layout,
+    #[serde(default)]
+    pub for_you_reading: Reading,
+    #[serde(default)]
+    pub following_reading: Reading,
 }
 
 impl Default for Preferences {
@@ -35,6 +39,24 @@ impl Default for Preferences {
             hidden_posts: Vec::new(),
             muted_handles: Vec::new(),
             layout: Layout::default(),
+            for_you_reading: Reading::default(),
+            following_reading: Reading::default(),
+        }
+    }
+}
+
+impl Preferences {
+    pub fn reading(&self, tab: HomeTab) -> &Reading {
+        match tab {
+            HomeTab::ForYou => &self.for_you_reading,
+            HomeTab::Following => &self.following_reading,
+        }
+    }
+
+    pub fn reading_mut(&mut self, tab: HomeTab) -> &mut Reading {
+        match tab {
+            HomeTab::ForYou => &mut self.for_you_reading,
+            HomeTab::Following => &mut self.following_reading,
         }
     }
 }

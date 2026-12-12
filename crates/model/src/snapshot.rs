@@ -1,7 +1,10 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::{Feed, Header, Notice, Post, PostIdentifier, Preferences, Session, Surface, Trend};
+use crate::{
+    EntryIdentifier, Feed, Header, Notice, Position, Post, PostIdentifier, Preferences, Session,
+    Surface, Trend,
+};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -17,4 +20,8 @@ pub struct Snapshot {
     pub trends: Vec<Trend>,
     pub pending: Vec<PostIdentifier>,
     pub notice: Option<Notice>,
+    #[serde(default)]
+    pub restore_position: Option<Position>,
+    #[serde(default)]
+    pub left_off: Option<EntryIdentifier>,
 }

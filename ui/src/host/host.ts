@@ -116,6 +116,8 @@ const initial: Snapshot = {
   surface: { kind: "home", tab: "forYou" },
   header: null,
   viewer: null,
+  restorePosition: null,
+  leftOff: null,
   feed: { status: "loading", entries: [], filtered: [] },
   thread: null,
   trends: [],
@@ -129,11 +131,14 @@ const initial: Snapshot = {
     disabledPlugins: ["bridge", "inspector"],
     hiddenPosts: [],
     mutedHandles: [],
+    forYouReading: { positions: [], seen: null },
+    followingReading: { positions: [], seen: null },
     layout: {
       isSidebarCollapsed: false,
       width: "comfortable",
       density: "comfortable",
       isContextOpen: false,
+      isReadingPositionRemembered: true,
     },
   },
 };

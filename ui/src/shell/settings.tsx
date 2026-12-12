@@ -261,6 +261,11 @@ export function Choices() {
           isOn={layout.isContextOpen}
           onChange={(isContextOpen) => update({ isContextOpen })}
         />
+        <Toggle
+          label="Remember reading position"
+          isOn={layout.isReadingPositionRemembered}
+          onChange={(isReadingPositionRemembered) => update({ isReadingPositionRemembered })}
+        />
       </section>
       <section aria-labelledby="settings-plugins" className="flex flex-col gap-space-2">
         <h3 id="settings-plugins" className="text-base font-bold text-foreground">

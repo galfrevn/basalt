@@ -10,7 +10,9 @@ use std::sync::{Arc, Mutex};
 use tauri::utils::config::WindowEffectsConfig;
 use tauri::webview::WebviewBuilder;
 use tauri::window::{Effect, EffectState, EffectsBuilder, WindowBuilder};
-use tauri::{App, LogicalPosition, LogicalSize, Manager, TitleBarStyle, WebviewUrl, WindowEvent};
+use tauri::{
+    App, LogicalPosition, LogicalSize, Manager, RunEvent, TitleBarStyle, WebviewUrl, WindowEvent,
+};
 
 type Core = Engine<Contract>;
 
@@ -86,12 +88,20 @@ fn main() {
             commands::set_bridge_enabled,
             commands::regenerate_bridge_token,
             commands::set_layout,
+            commands::remember_position,
+            commands::acknowledge_restore,
             commands::set_words,
             commands::set_hidden,
             commands::set_muted,
             commands::capture,
         ])
         .on_window_event(|window, event| {
+            if matches!(event, WindowEvent::CloseRequested { .. })
+                && let Some(engine) = window.try_state::<Arc<Core>>()
+                && engine.flush_positions().is_err()
+            {
+                log::warn!("reading position not saved on close");
+            }
             if let WindowEvent::Resized(_) = event
                 && let Some(engine) = window.try_state::<Arc<Core>>()
                 && engine.resize().is_err()
@@ -99,7 +109,17 @@ fn main() {
                 log::warn!("site placement failed after a resize");
             }
         })
-        .run(tauri::generate_context!());
+        .build(tauri::generate_context!());
+    let outcome = outcome.map(|app| {
+        app.run(|handle, event| {
+            if matches!(event, RunEvent::ExitRequested { .. })
+                && let Some(engine) = handle.try_state::<Arc<Core>>()
+                && engine.flush_positions().is_err()
+            {
+                log::warn!("reading position not saved on exit");
+            }
+        })
+    });
     if outcome.is_err() {
         log::error!("basalt stopped with an error");
         std::process::exit(1);

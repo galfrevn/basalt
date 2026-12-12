@@ -27,5 +27,6 @@ posts must not be lost either.
 
 ## Consequences
 
-- New posts never move the reader; the pill is the only way they are announced.
+- New posts never move the reader; the pill announces their count and the divider marks the newest
+  post the reader had seen.
 - The count is interface state, so a front end that is not this one would rebuild it.
