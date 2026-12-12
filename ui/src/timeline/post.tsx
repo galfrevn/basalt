@@ -5,6 +5,7 @@ import { useHost, useSnapshotValue } from "@/host/context";
 import { classes } from "@/styles/classes";
 import { stroke } from "@/styles/icons";
 import { Byline } from "./author";
+import { Continuation, describe, Fold, indent, Rails } from "./branch";
 import { PostActions } from "./counts";
 import { PostMedia } from "./media";
 import { Quote } from "./quote";
@@ -13,10 +14,11 @@ import { ThreadAvatar } from "./thread";
 import { relativeTime } from "./time";
 
 const PostBody = memo(function PostBody({ entry }: { entry: PostEntry }) {
-  const { post, repostedBy, isPinned } = entry;
+  const { post, repostedBy, isPinned, line } = entry;
   const hasContextAbove = isPinned || repostedBy !== null;
   return (
     <>
+      {line && <Rails line={line} />}
       {isPinned && (
         <div className="mb-space-1 flex items-center gap-space-2 pt-post-top text-sm font-bold text-secondary">
           <div className="flex w-avatar shrink-0 justify-end">
@@ -46,8 +48,10 @@ const PostBody = memo(function PostBody({ entry }: { entry: PostEntry }) {
           <PostMedia media={post.media} />
           {post.quote && <Quote post={post.quote} />}
           <PostActions post={post} />
+          {line && <Continuation line={line} post={post.identifier} />}
         </div>
       </div>
+      {line && <Fold line={line} post={post.identifier} />}
     </>
   );
 });
@@ -67,19 +71,23 @@ export const Post = memo(function Post({
   const isLeftOff = useSnapshotValue(
     (snapshot) => snapshot.surface.kind === "home" && snapshot.leftOff === entry.identifier,
   );
-  const { post, repostedBy, isPinned } = entry;
+  const { post, repostedBy, isPinned, line } = entry;
+  const placement = indent(line);
   return (
     <article
       className={classes(
-        "relative cursor-pointer border-b border-border px-space-4 transition-colors ease-standard motion-reduce:transition-none [--focus-outline-offset:var(--focus-outline-inset)]",
+        "group relative cursor-pointer border-b border-border px-space-4 transition-colors ease-standard motion-reduce:transition-none [--focus-outline-offset:var(--focus-outline-inset)]",
         isSelected ? "bg-selection shadow-selected" : "hover:bg-hover",
+        placement && "thread-indent",
       )}
+      style={placement}
       data-selected={isSelected || undefined}
       aria-label={[
         post.author.name,
         isPinned && "pinned",
         repostedBy && `reposted by ${repostedBy.name}`,
         relativeTime(post.createdAt),
+        describe(line),
       ]
         .filter(Boolean)
         .join(", ")}
