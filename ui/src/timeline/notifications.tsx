@@ -80,7 +80,8 @@ export const NotificationTimeline = memo(function NotificationTimeline({
         onEndReached={loadMore}
       >
         {isLoading && (
-          <div role="status" aria-label="Loading notifications">
+          <div role="status">
+            <span className="sr-only">Loading notifications</span>
             {Array.from({ length: placeholders }, (_, position) => (
               <Placeholder key={position} position={position} />
             ))}

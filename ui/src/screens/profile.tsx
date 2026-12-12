@@ -138,7 +138,8 @@ function ProfileHeader({ profile }: { profile: Profile }) {
 
 function ProfilePlaceholder() {
   return (
-    <div className="border-b border-border" role="status" aria-label="Loading profile">
+    <div className="border-b border-border" role="status">
+      <span className="sr-only">Loading profile</span>
       <div className="aspect-profile-banner w-full bg-placeholder motion-safe:animate-pulse" />
       <div className="px-space-4 pb-space-4">
         <div className="-mt-[calc(var(--spacing-avatar-profile)/2)]">

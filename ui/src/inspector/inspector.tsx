@@ -55,7 +55,11 @@ export function Inspector() {
         <p className="text-sm text-secondary">Select a post to inspect it.</p>
       ) : (
         <>
-          <div className="mb-space-4 flex flex-wrap gap-space-2" aria-label="Copy post data">
+          <div
+            className="mb-space-4 flex flex-wrap gap-space-2"
+            role="group"
+            aria-label="Copy post data"
+          >
             <Button
               size="sm"
               variant="secondary"

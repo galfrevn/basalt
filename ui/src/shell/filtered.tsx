@@ -189,9 +189,10 @@ function ReasonSection({
       >
         <Icon size={iconSize.small} strokeWidth={stroke.regular} aria-hidden="true" />
         <span>{title}</span>
-        <span className="text-muted tabular-nums" aria-label={postCount(posts.length)}>
+        <span className="text-muted tabular-nums" aria-hidden="true">
           {posts.length}
         </span>
+        <span className="sr-only">{postCount(posts.length)}</span>
       </h3>
       <ul className="-mx-space-3">
         {posts.map((filtered) => (

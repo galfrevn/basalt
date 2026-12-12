@@ -153,7 +153,8 @@ export const Timeline = memo(function Timeline({
           {...(notice ? { onAnchorChange: reportAnchor } : {})}
         >
           {isLoading && (
-            <div role="status" aria-label="Loading posts">
+            <div role="status">
+              <span className="sr-only">Loading posts</span>
               {Array.from({ length: placeholders }, (_, position) => (
                 <Placeholder key={position} position={position} />
               ))}

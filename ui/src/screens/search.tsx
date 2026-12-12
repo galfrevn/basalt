@@ -191,7 +191,8 @@ function Results({ surface }: { surface: Search }) {
   const children = (
     <>
       {isLoading && (
-        <div role="status" aria-label="Loading results">
+        <div role="status">
+          <span className="sr-only">Loading results</span>
           {Array.from({ length: placeholders }, (_, position) => (
             <Placeholder key={position} position={position} />
           ))}
