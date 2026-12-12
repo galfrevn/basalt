@@ -129,7 +129,15 @@ export function createPreview(session: Session = "signedIn"): Transport {
             .slice(0, 5)
             .flatMap((entry) => (entry.kind === "post" ? [entry.post] : []))
         : [];
-    current = { ...next, thread: thread.length === 5 ? thread : null };
+    const identifiers = ["just-now", "article-2", "article-3", "article-4", "article-5"];
+    current = {
+      ...next,
+      thread:
+        thread.length === identifiers.length &&
+        thread.every((post, position) => post.identifier === identifiers[position])
+          ? thread
+          : null,
+    };
     feeds.set(surfaceKey(current.surface), current.feed);
     listeners.forEach((listener) => listener(current));
   };

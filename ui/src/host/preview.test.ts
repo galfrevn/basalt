@@ -43,6 +43,8 @@ test("preview exposes a five post author thread only on its conversation", async
   expect((await preview.snapshot()).thread).toBeNull();
   await preview.open({ kind: "post", identifier: "just-now" });
   expect((await preview.snapshot()).thread).toHaveLength(5);
+  await preview.setHidden("article-3", true);
+  expect((await preview.snapshot()).thread).toBeNull();
 });
 
 test("preview exports a clearly marked sample instead of rendering posts", async () => {
