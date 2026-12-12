@@ -5,6 +5,7 @@ const dayWithYear = new Intl.DateTimeFormat("en-US", {
   year: "numeric",
 });
 const clock = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
+const monthAndYearFormat = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" });
 
 export function relativeTime(value: string, now: Date = new Date()): string {
   const date = new Date(value);
@@ -18,4 +19,8 @@ export function relativeTime(value: string, now: Date = new Date()): string {
 export function fullTime(value: string): string {
   const date = new Date(value);
   return `${clock.format(date)} · ${dayWithYear.format(date)}`;
+}
+
+export function monthAndYear(value: string): string {
+  return monthAndYearFormat.format(new Date(value));
 }

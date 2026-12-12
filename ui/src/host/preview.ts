@@ -1,5 +1,5 @@
 import { isSameSurface, surfaceKey, type Feed, type Session, type Snapshot } from "@basalt/sdk";
-import { sampleEntries, sampleNextPage, sampleSnapshot } from "../preview/snapshot";
+import { sampleEntries, sampleHeader, sampleNextPage, sampleSnapshot } from "../preview/snapshot";
 import type { Transport } from "./transport";
 
 const arrival = 400;
@@ -33,7 +33,7 @@ export function createPreview(session: Session = "signedIn"): Transport {
       update({
         ...current,
         surface,
-        header: null,
+        header: sampleHeader(surface),
         feed: cached ?? { status: "loading", entries: [], filtered: [] },
       });
       if (cached) return;

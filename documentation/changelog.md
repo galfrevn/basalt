@@ -27,3 +27,6 @@
 - home has for you and following tabs, switched from the app with `<` and `>`; names, avatars,
   mentions and posts open inside the app, the browser stays one `o` away, and the last eight
   feeds are kept so going back is instant
+- profiles show the banner, avatar, name with its badge, bio with links and mentions, location,
+  website and join date, the following and followers counts, and the posts, replies and media
+  tabs, with the pinned post first; the profile in the sidebar is your own

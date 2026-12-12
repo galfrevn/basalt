@@ -38,6 +38,12 @@ describe("navigation", () => {
     ]);
   });
 
+  test("the profile destination opens the reader's own profile once it is known", () => {
+    const navigation = createNavigation(() => "reader");
+    navigation.go("profile");
+    expect(shown(navigation)).toEqual({ kind: "profile", handle: "reader", tab: "posts" });
+  });
+
   test("the surface on top of the stack is the one shown", () => {
     const navigation = createNavigation();
     navigation.go("notifications");

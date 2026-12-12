@@ -16,23 +16,35 @@ export interface Navigation {
   back(): void;
 }
 
-const starting: Readonly<Record<Destination, Surface | null>> = {
-  home: { kind: "home", tab: "forYou" },
-  search: null,
-  notifications: { kind: "notifications", tab: "all" },
-  bookmarks: { kind: "bookmarks" },
-  lists: { kind: "lists" },
-  profile: null,
-};
+function starting(destination: Destination, viewer: string | null): Surface | null {
+  switch (destination) {
+    case "home":
+      return { kind: "home", tab: "forYou" };
+    case "search":
+      return null;
+    case "notifications":
+      return { kind: "notifications", tab: "all" };
+    case "bookmarks":
+      return { kind: "bookmarks" };
+    case "lists":
+      return { kind: "lists" };
+    case "profile":
+      return viewer === null ? null : { kind: "profile", handle: viewer, tab: "posts" };
+  }
+}
 
-export function createNavigation(): Navigation {
+export function createNavigation(viewer: () => string | null = () => null): Navigation {
   const remembered = new Map<Destination, Surface | null>();
-  const route = createStore<Route>({ destination: "home", surface: starting.home, stack: [] });
+  const route = createStore<Route>({
+    destination: "home",
+    surface: starting("home", viewer()),
+    stack: [],
+  });
   return {
     route,
     go(destination) {
       if (route.value.destination === destination && route.value.stack.length === 0) return;
-      const surface = remembered.get(destination) ?? starting[destination];
+      const surface = remembered.get(destination) ?? starting(destination, viewer());
       route.set({ destination, surface, stack: [] });
     },
     open(surface) {

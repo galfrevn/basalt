@@ -26,6 +26,22 @@ test("preview sign in and cancellation change the session", async () => {
   expect((await preview.snapshot()).session).toBe("signedOut");
 });
 
+test("preview opens a profile with its header and one pinned post", async () => {
+  const preview = createPreview("signedIn");
+  const profile = { kind: "profile", handle: "maravale", tab: "posts" } as const;
+  await preview.open(profile);
+  const opened = await preview.snapshot();
+  expect(opened.header?.kind).toBe("profile");
+  expect(
+    opened.feed.entries.filter((entry) => entry.kind === "post" && entry.isPinned),
+  ).toHaveLength(1);
+  await preview.loadMore();
+  const more = await preview.snapshot();
+  expect(more.feed.entries.filter((entry) => entry.kind === "post" && entry.isPinned)).toHaveLength(
+    1,
+  );
+});
+
 test("preview opens every surface with sample posts and keeps them for going back", async () => {
   const preview = createPreview("signedIn");
   const search = { kind: "search", query: "calm", tab: "latest" } as const;
