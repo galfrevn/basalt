@@ -173,6 +173,7 @@ function Results({ surface }: { surface: Search }) {
         estimate={() => gridRowHeight}
         renderRow={renderGridRow}
         {...shared}
+        selected={null}
       />
     );
   if (surface.tab === "people")
