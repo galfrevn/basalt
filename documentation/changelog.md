@@ -6,6 +6,11 @@
   pause and clear; it stays on your computer and its plugin can be turned off
 - replies in an open post nest under the post they answer, with thread lines, folding with `h` and
   the arrows, `shift p` for the parent post and a header that shows which reply you are reading
+- drag the window from a slim title bar strip across the top, clear of the traffic lights
+- headers stay opaque in every mode, focus mode included
+- the context panel slides in over the reading column instead of pushing it aside
+- the collapsed sidebar is only as wide as its icons
+- hovering, clicking and collapsing the sidebar and toggling the context panel redraw far less
 - returning to a feed keeps your place: home, its tabs, profiles, lists, bookmarks,
   notifications and search go back to the row you left, and newer posts wait behind the pill
 - images download once at the smallest size that covers their place on screen and come from a

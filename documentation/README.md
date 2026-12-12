@@ -93,11 +93,12 @@ site's API for this: it opens the post in the hidden page and presses the site's
 only when you click or press a key.
 
 The sidebar on the left leads to Home, Search, Notifications, Bookmarks, Lists, your Profile and
-History, and folds into a rail of icons. The reading column sits in the middle, and a context panel can
-open on the right. Settings, at the foot of the sidebar, choose among six themes and accent colors,
-four fonts and four text sizes, which optional plugins are enabled, whether the sidebar is
-collapsed, a comfortable or wide column, a comfortable or compact density and whether the context
-panel shows, and whether the reading position is restored; Basalt remembers them between launches.
+History, and folds into a rail of icons. The reading column sits in the middle, and a context panel
+can slide in over it from the right. Settings, at the foot of the sidebar, choose among six themes
+and accent colors, four fonts and four text sizes, which optional plugins are enabled, whether the
+sidebar is collapsed, a comfortable or wide column, a comfortable or compact density and whether
+the context panel shows, and whether the reading position is restored; Basalt remembers them
+between launches.
 
 Focus mode hides the sidebar and context panel, centers the reading column and keeps post actions
 quiet until hovered or selected. Turn it on in Layout settings or with `z`; press `z` or Escape to
