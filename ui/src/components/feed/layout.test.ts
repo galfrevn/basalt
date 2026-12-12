@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  aheadOf,
   createEndTracker,
   createLayout,
   feedTop,
@@ -227,5 +228,58 @@ describe("layout", () => {
       lastVisible: 4,
       isAtTop: false,
     });
+  });
+});
+
+describe("rows ahead", () => {
+  const tenRows = Array.from({ length: 10 }, (_, index) => `row-${index}`);
+  const tenEstimates = tenRows.map(() => 100);
+
+  test("the rows ahead lie one viewport beyond the overscan in the direction of travel", () => {
+    const starts = startsOf(tenRows, new Map(), tenEstimates);
+    expect(aheadOf(starts, 300, 100, 100, true)).toEqual({ first: 6, last: 6 });
+    expect(aheadOf(starts, 300, 200, 200, true)).toEqual({ first: 8, last: 9 });
+    expect(aheadOf(starts, 600, 100, 100, false)).toEqual({ first: 4, last: 4 });
+  });
+
+  test("nothing lies ahead past either end of the feed", () => {
+    const starts = startsOf(tenRows, new Map(), tenEstimates);
+    expect(aheadOf(starts, 800, 100, 100, true)).toBeNull();
+    expect(aheadOf(starts, 100, 100, 100, false)).toBeNull();
+    expect(aheadOf([0], 0, 100, 100, true)).toBeNull();
+  });
+
+  test("nothing is ahead until the reader scrolls, then it follows the direction", () => {
+    const layout = createLayout(100, 1);
+    layout.setItems(tenRows, tenEstimates);
+    layout.scrolled(0);
+    expect(layout.ahead).toBeNull();
+    layout.scrolled(300);
+    expect(layout.ahead).toEqual({ first: 6, last: 6 });
+    layout.scrolled(250);
+    expect(layout.ahead).toEqual({ first: 0, last: 0 });
+  });
+
+  test("a scroll correction for a row measured above the viewport is not travel", () => {
+    const layout = createLayout(100, 1);
+    layout.setItems(tenRows, tenEstimates);
+    layout.scrolled(600);
+    layout.scrolled(500);
+    const before = layout.ahead;
+    layout.measured([{ key: "row-1", size: 300 }]);
+    const corrected = layout.takeCorrectedTop();
+    expect(corrected).toBe(700);
+    layout.scrolled(corrected ?? 0);
+    expect(layout.ahead).toEqual({ first: 3, last: 3 });
+    expect(before).toEqual({ first: 3, last: 3 });
+  });
+
+  test("a header that grows moves the feed but is not travel", () => {
+    const layout = createLayout(100, 1);
+    layout.setItems(tenRows, tenEstimates);
+    layout.scrolled(400, 0);
+    expect(layout.ahead).toEqual({ first: 7, last: 7 });
+    layout.scrolled(300, 100);
+    expect(layout.ahead).toEqual({ first: 6, last: 6 });
   });
 });

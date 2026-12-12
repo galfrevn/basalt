@@ -7,6 +7,11 @@ export interface Span {
   isAtTop: boolean;
 }
 
+export interface Reach {
+  first: number;
+  last: number;
+}
+
 export interface LaidOutSpan<Item> {
   items: readonly Item[];
   span: Span;
@@ -96,6 +101,27 @@ export function spanOf(
   };
 }
 
+export function aheadOf(
+  starts: readonly number[],
+  top: number,
+  height: number,
+  overscan: number,
+  isDescending: boolean,
+): Reach | null {
+  const count = starts.length - 1;
+  if (count < 1) return null;
+  const reach = isDescending
+    ? {
+        first: indexAt(starts, top + height + overscan) + 1,
+        last: indexAt(starts, top + height * 2 + overscan),
+      }
+    : {
+        first: indexAt(starts, top - overscan - height),
+        last: indexAt(starts, top - overscan) - 1,
+      };
+  return reach.first <= reach.last && reach.first < count && reach.last >= 0 ? reach : null;
+}
+
 export function mountedSpan<Item>(current: LaidOutSpan<Item>, deferred: LaidOutSpan<Item>): Span {
   const isVisibleCovered =
     deferred.items === current.items &&
@@ -119,6 +145,7 @@ export function revealedTop(
 
 export interface Layout {
   readonly span: Span;
+  readonly ahead: Reach | null;
   readonly starts: readonly number[];
   readonly top: number;
   readonly height: number;
@@ -139,6 +166,8 @@ export function createLayout(initialHeight: number, overscanRatio: number): Layo
   let offset = 0;
   let height = initialHeight;
   let span = empty;
+  let isDescending: boolean | null = null;
+  let ahead: Reach | null = null;
   let correctedTop: number | null = null;
   const measured = new Map<string, number>();
 
@@ -153,11 +182,19 @@ export function createLayout(initialHeight: number, overscanRatio: number): Layo
       next.isAtTop !== span.isAtTop
     )
       span = next;
+    const reach =
+      isDescending === null
+        ? null
+        : aheadOf(starts, top, height, height * overscanRatio, isDescending);
+    if (reach?.first !== ahead?.first || reach?.last !== ahead?.last) ahead = reach;
   };
 
   return {
     get span() {
       return span;
+    },
+    get ahead() {
+      return ahead;
     },
     get starts() {
       return starts;
@@ -199,6 +236,8 @@ export function createLayout(initialHeight: number, overscanRatio: number): Layo
       refresh();
     },
     scrolled(nextTop, nextOffset = 0) {
+      const travel = nextTop + nextOffset - (top + offset);
+      if (Math.abs(travel) > negligible) isDescending = travel > 0;
       top = nextTop;
       offset = nextOffset;
       refresh();

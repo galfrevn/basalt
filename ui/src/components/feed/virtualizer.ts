@@ -4,6 +4,7 @@ import {
   firstFullyVisible,
   revealedTop,
   scrollerTop,
+  type Reach,
   type Span,
 } from "./layout";
 
@@ -30,6 +31,7 @@ export interface Virtualizer {
   readonly top: number;
   positionOf(key: string): string;
   subscribe(listener: () => void): () => void;
+  subscribeAhead(listener: (ahead: Reach | null) => void): () => void;
   setItems(keys: readonly string[], estimates: readonly number[]): void;
   attachScroller(
     element: HTMLElement | null,
@@ -50,14 +52,18 @@ export function createVirtualizer(initialHeight: number, overscanRatio: number):
   const layout = createLayout(initialHeight, overscanRatio);
   const rows = new Map<string, HTMLElement>();
   const listeners = new Set<() => void>();
+  const aheadListeners = new Set<(ahead: Reach | null) => void>();
   let scroller: HTMLElement | null = null;
   let container: HTMLElement | null = null;
   let offset = 0;
   let keys: readonly string[] = [];
   let pendingReveal: { key: string; isMotionReduced: boolean; isTopRequest: boolean } | null = null;
 
-  const notifyIfMoved = (before: Span) => {
-    if (layout.span !== before) listeners.forEach((listener) => listener());
+  const moment = () => ({ span: layout.span, ahead: layout.ahead });
+  const notifyIfMoved = (before: ReturnType<typeof moment>) => {
+    if (layout.span !== before.span) listeners.forEach((listener) => listener());
+    const { ahead } = layout;
+    if (ahead !== before.ahead) aheadListeners.forEach((listener) => listener(ahead));
   };
 
   const positionOf = (key: string) => `translateY(${layout.startOf(key) ?? 0}px)`;
@@ -92,7 +98,7 @@ export function createVirtualizer(initialHeight: number, overscanRatio: number):
     typeof ResizeObserver === "undefined"
       ? null
       : new ResizeObserver((entries) => {
-          const before = layout.span;
+          const before = moment();
           layout.measured(
             entries.flatMap(({ target, borderBoxSize, contentRect }) => {
               const key = target instanceof HTMLElement ? target.dataset.row : undefined;
@@ -116,6 +122,10 @@ export function createVirtualizer(initialHeight: number, overscanRatio: number):
       listeners.add(listener);
       return () => void listeners.delete(listener);
     },
+    subscribeAhead(listener) {
+      aheadListeners.add(listener);
+      return () => void aheadListeners.delete(listener);
+    },
     setItems(next, estimates) {
       keys = next;
       layout.setItems(next, estimates);
@@ -126,7 +136,7 @@ export function createVirtualizer(initialHeight: number, overscanRatio: number):
       scroller = element;
       let previousScroll = element.scrollTop;
       const scrolled = () => {
-        const before = layout.span;
+        const before = moment();
         const scroll = element.scrollTop;
         layout.scrolled(feedTop(scroll, offset), offset);
         if (onDirectionChange && scroll !== previousScroll)
@@ -137,7 +147,7 @@ export function createVirtualizer(initialHeight: number, overscanRatio: number):
       const measureViewport = () => {
         const padding = sticky?.offsetHeight ?? 0;
         offset = (container ? documentOffset(container) - documentOffset(element) : 0) - padding;
-        const before = layout.span;
+        const before = moment();
         layout.scrolled(feedTop(element.scrollTop, offset), offset);
         layout.resized(Math.max(0, element.clientHeight - padding));
         notifyIfMoved(before);

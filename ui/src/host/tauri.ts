@@ -24,6 +24,7 @@ export const tauri: Transport = {
       size: String(Math.ceil(size)),
       density: String(window.devicePixelRatio),
     })}`,
+  prefetchImages: (sources) => invoke("prefetch_images", { sources }),
   readArticle: (address) => invoke<Article>("read_article", { address }),
   exportArticle: (address) => invoke<string>("export_article", { address }),
   setTheme: (theme) => invoke("set_theme", { theme }),

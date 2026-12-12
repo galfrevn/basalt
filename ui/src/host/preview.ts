@@ -37,6 +37,7 @@ import {
 } from "../preview/snapshot";
 import { isUnreadable, sampleArticle } from "../preview/article";
 import { createPreviewAssistant } from "../preview/assistant";
+import { createWarmer } from "../preview/warm";
 import type { Transport } from "./transport";
 
 const arrival = 400;
@@ -255,6 +256,7 @@ export function createPreview(
     }
   };
   const readings = { forYou: loadReading("forYou"), following: loadReading("following") };
+  const warm = createWarmer();
   const saveReading = (tab: "forYou" | "following") => {
     try {
       storage?.setItem(`basalt-reading-${tab}`, JSON.stringify(readings[tab]));
@@ -654,6 +656,7 @@ export function createPreview(
       window.open(address, "_blank", "noopener,noreferrer");
     },
     image: (address) => address,
+    prefetchImages: warm,
     readArticle: async (address) => {
       await wait(arrival);
       if (isUnreadable(address)) throw "The site could not be reached.";

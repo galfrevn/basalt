@@ -114,6 +114,7 @@ export function linkedArticle(address: string): Article {
 export interface TransportDouble extends Transport {
   readonly opened: Surface[];
   readonly kept: (readonly Surface[])[];
+  readonly prefetched: (readonly string[])[];
   readonly readArticles: string[];
   readonly exportedArticles: string[];
   readonly words: Map<string, readonly string[]>;
@@ -141,6 +142,7 @@ export function createTransport(): TransportDouble {
   const layouts: Layout[] = [];
   const opened: Surface[] = [];
   const kept: (readonly Surface[])[] = [];
+  const prefetched: (readonly string[])[] = [];
   const acted: Action[] = [];
   const hidden: [string, boolean][] = [];
   const muted: [string, boolean][] = [];
@@ -166,6 +168,7 @@ export function createTransport(): TransportDouble {
     layouts,
     opened,
     kept,
+    prefetched,
     acted,
     hidden,
     muted,
@@ -199,6 +202,9 @@ export function createTransport(): TransportDouble {
     exportThread: async () => "",
     openLink: async () => {},
     image: (address) => address,
+    prefetchImages: async (sources) => {
+      prefetched.push(sources);
+    },
     readArticle: async (address) => {
       readArticles.push(address);
       if (address.includes("unreachable")) throw "The site could not be reached.";

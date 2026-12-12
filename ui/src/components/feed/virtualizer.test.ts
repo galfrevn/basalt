@@ -359,3 +359,46 @@ test("the last scroll position outlives a scroller that is detached when a scree
     globalThis.ResizeObserver = previous;
   }
 });
+
+test("the rows ahead are announced when scrolling moves them and not otherwise", () => {
+  const previous = globalThis.ResizeObserver;
+  globalThis.ResizeObserver = class {
+    observe() {}
+    disconnect() {}
+    unobserve() {}
+  } as unknown as typeof ResizeObserver;
+  try {
+    let onScroll = nothing;
+    const scroller = {
+      scrollTop: 0,
+      clientHeight: 100,
+      addEventListener: (_type: string, listener: () => void) => {
+        onScroll = listener;
+      },
+      removeEventListener: nothing,
+    };
+    const virtualizer = createVirtualizer(100, 1);
+    virtualizer.setItems(
+      Array.from({ length: 20 }, (_, index) => `row-${index}`),
+      Array.from({ length: 20 }, () => 100),
+    );
+    virtualizer.attachScroller(scroller as unknown as HTMLElement, unsurrounded);
+    const announced: unknown[] = [];
+    const unsubscribe = virtualizer.subscribeAhead((ahead) => announced.push(ahead));
+    scroller.scrollTop = 300;
+    onScroll();
+    scroller.scrollTop = 350;
+    onScroll();
+    scroller.scrollTop = 250;
+    onScroll();
+    unsubscribe();
+    scroller.scrollTop = 900;
+    onScroll();
+    expect(announced).toEqual([
+      { first: 6, last: 6 },
+      { first: 0, last: 0 },
+    ]);
+  } finally {
+    globalThis.ResizeObserver = previous;
+  }
+});

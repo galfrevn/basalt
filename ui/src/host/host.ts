@@ -29,6 +29,7 @@ import { createLinked, readableLink, type LinkedArticle } from "./linked";
 import { createLive } from "./live";
 import { createNavigation } from "./navigation";
 import { findPost } from "./posts";
+import { createPrefetch, type Prefetch } from "./prefetch";
 import { createNotices, type Notices } from "./notice";
 import { reconcileSnapshot } from "./reconcile";
 import type { Report } from "./report";
@@ -115,6 +116,7 @@ export interface ApplicationHost {
   readonly bridge: NonNullable<Context["bridge"]> & { settled(): Promise<void> };
   readonly assistant: Assistant;
   readonly hover: Hover;
+  readonly prefetch: Prefetch;
   readonly copied: Store<boolean>;
   readonly appearance: {
     setAccent(accent: string): Promise<void>;
@@ -404,6 +406,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
   });
   navigation.route.subscribe(() => linked.close());
   const hover = createHover((handle) => transport.portrait(handle));
+  const prefetch = createPrefetch((sources) => transport.prefetchImages(sources));
   navigation.route.subscribe(() => hover.dismiss());
   snapshot.subscribe(() => navigation.viewerArrived());
 
@@ -437,6 +440,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
   const host: ApplicationHost = {
     transport,
     hover,
+    prefetch,
     filter: {
       setHidden: (post, isHidden) =>
         attempt(() => transport.setHidden(post, isHidden), "The filter could not be updated."),

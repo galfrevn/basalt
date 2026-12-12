@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- while you scroll, the photos and avatars of the next screen of posts in that direction download
+  quietly in the background, so a fast scroll or a jump finds them ready
 - choose how screens are arranged in layout settings or the command palette: single, split with a
   reading pane beside the feed, or two to three columns
 - the reading pane shows the selected post with its replies as `j` and `k` move, `Enter` moves into

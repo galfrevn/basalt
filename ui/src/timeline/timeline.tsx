@@ -12,11 +12,13 @@ import {
 } from "@/host/context";
 import { isFirstPostReported, reportFirstPost } from "@/host/startup";
 import { Screen } from "@/shell/screen";
+import { columnWidth } from "@/styles/images";
 import { isActiveSurface } from "./activity";
 import { CatchingUp, Notice } from "./notice";
 import { Placeholder } from "./placeholder";
 import { Post } from "./post";
 import { PositionContext, useSurfacePosition } from "./position";
+import { postSources } from "./sources";
 
 const placeholders = 8;
 const estimatedHeight = { base: 100, line: 20, charactersPerLine: 60, media: 300, quote: 110 };
@@ -92,7 +94,24 @@ export const Timeline = memo(function Timeline({
   const host = useHost();
   const feed = useSurfaceFeed(surface) ?? loading;
   const density = useSnapshotValue((snapshot) => snapshot.preferences.layout.density);
-  const isCompact = density === "compact" && renderRow === renderPost;
+  const isPostRow = renderRow === renderPost;
+  const isCompact = density === "compact" && isPostRow;
+  const width = useSnapshotValue((snapshot) => columnWidth[snapshot.preferences.layout.width]);
+  const images = useMemo(
+    () =>
+      isPostRow
+        ? (entry: Entry) =>
+            entry.kind === "post"
+              ? postSources(
+                  entry.post,
+                  width,
+                  isCompact && !host.selection.isExpanded(entry.identifier),
+                  host.transport.image,
+                )
+              : []
+        : null,
+    [isPostRow, isCompact, width, host],
+  );
   const estimateRow = useMemo(
     () =>
       isCompact
@@ -158,6 +177,7 @@ export const Timeline = memo(function Timeline({
           identify={identify}
           estimate={estimateRow}
           renderRow={isCompact ? renderCompactPost : renderRow}
+          {...(images ? { images } : {})}
           selected={selection}
           isBusy={feed.status !== "ready"}
           isActive={isActive}
