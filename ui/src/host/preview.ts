@@ -435,7 +435,10 @@ export function createPreview(
       if (isSeenChanged && isSameSurface(current.surface, surface)) update(current);
     },
     acknowledgeRestore: async (surface) => {
-      if (surface.kind === "home") requests[surface.tab] = null;
+      if (surface.kind === "home") {
+        requests[surface.tab] = null;
+        candidates[surface.tab] = [];
+      }
       if (isSameSurface(current.surface, surface)) update({ ...current, restorePosition: null });
     },
     setWords: async () => {},

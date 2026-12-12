@@ -1,9 +1,10 @@
-import { createContext, useContext, useEffect, useRef, type RefObject } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type RefObject } from "react";
 import type { Virtualizer } from "@/components/feed/virtualizer";
 import { watchReports } from "./report";
+import { createRestorer } from "./restore";
 
 export interface ReadingPosition {
-  restore: { key: string; offset: number; scope: string } | null;
+  restore: { key: string; offset: number } | null;
   report(rows: readonly { key: string; offset: number }[]): void;
   acknowledge(): void;
 }
@@ -33,7 +34,7 @@ export function useReadingPosition<Item>(
 ) {
   const position = useContext(PositionContext);
   const feedTop = useRef(0);
-  const restored = useRef<string | null>(null);
+  const [restorer] = useState(createRestorer);
 
   useEffect(
     () =>
@@ -58,14 +59,8 @@ export function useReadingPosition<Item>(
     observer.observe(heading);
     if (stickyHeader?.current) observer.observe(stickyHeader.current);
     const request = position.restore;
-    const key = request && JSON.stringify([request.scope, request.key, request.offset]);
-    let frame = 0;
-    const cancel = () => {
-      if (!request) return;
-      cancelAnimationFrame(frame);
-      restored.current = key;
-      position.acknowledge();
-    };
+    const acknowledge = () => position.acknowledge();
+    const cancel = () => restorer.cancel(acknowledge);
     const cancelOnKey = (event: KeyboardEvent) => {
       if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(event.key))
         cancel();
@@ -77,35 +72,26 @@ export function useReadingPosition<Item>(
     element.addEventListener("touchmove", cancel, { passive: true });
     element.addEventListener("keydown", cancelOnKey);
     element.addEventListener("pointerdown", cancelOnPointer);
-    if (
-      request &&
-      restored.current !== key &&
-      items.some((item) => identify(item) === request.key)
-    ) {
-      element.scrollTo({
-        top: restoredTop(feedTop.current, virtualizer.positionOf(request.key), request.offset),
-        behavior: "instant",
-      });
-      frame = requestAnimationFrame(() => {
-        frame = requestAnimationFrame(() => {
-          element.scrollTo({
-            top: restoredTop(feedTop.current, virtualizer.positionOf(request.key), request.offset),
-            behavior: "instant",
-          });
-          restored.current = key;
-          position.acknowledge();
+    restorer.restore(
+      request !== null && items.some((item) => identify(item) === request.key),
+      () => {
+        if (!request) return;
+        element.scrollTo({
+          top: restoredTop(feedTop.current, virtualizer.positionOf(request.key), request.offset),
+          behavior: "instant",
         });
-      });
-    }
+      },
+      acknowledge,
+    );
     return () => {
       observer.disconnect();
-      cancelAnimationFrame(frame);
+      restorer.release();
       element.removeEventListener("wheel", cancel);
       element.removeEventListener("touchmove", cancel);
       element.removeEventListener("keydown", cancelOnKey);
       element.removeEventListener("pointerdown", cancelOnPointer);
     };
-  }, [scroller, header, stickyHeader, position, isActive, items, identify, virtualizer]);
+  }, [scroller, header, stickyHeader, position, isActive, items, identify, virtualizer, restorer]);
 
   useEffect(() => {
     const element = scroller?.current;

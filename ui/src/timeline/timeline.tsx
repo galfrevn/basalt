@@ -82,9 +82,7 @@ export const Timeline = memo(function Timeline({
     () =>
       surface.kind === "home"
         ? {
-            restore: restore
-              ? { key: restore.identifier, offset: restore.offset, scope: surface.tab }
-              : null,
+            restore: restore ? { key: restore.identifier, offset: restore.offset } : null,
             report: (rows: readonly { key: string; offset: number }[]) => {
               void host.transport.rememberPosition(
                 surface,

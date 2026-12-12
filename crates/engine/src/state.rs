@@ -192,23 +192,21 @@ impl State {
         {
             let index = home_index(tab);
             let candidates = std::mem::take(&mut self.restore_candidates[index]);
-            if self
+            let is_remembered = self
                 .preferences
                 .current()
                 .layout
-                .is_reading_position_remembered
-                && let Some(position) = candidates.into_iter().find(|position| {
+                .is_reading_position_remembered;
+            self.restore_requests[index] = if is_remembered {
+                candidates.into_iter().find(|position| {
                     capture.page.entries.iter().any(|entry| {
                         entry.identifier() == &position.identifier
                             && self.rules.apply(entry).is_none()
                     })
                 })
-            {
-                self.restore_requests[index] = Some(position);
-            }
-        }
-        if arrival == Arrival::Replace {
-            self.prune_restores();
+            } else {
+                None
+            };
         }
         for action in self.ledger.actions() {
             let (identifier, kind) = (action.identifier(), action.kind());
@@ -894,6 +892,39 @@ mod tests {
         assert!(state.snapshot().restore_position.is_none());
         state.receive(&page(&["first", "second"], None));
         assert!(state.snapshot().restore_position.is_none());
+    }
+
+    #[test]
+    fn replacing_the_feed_cancels_a_pending_restore_even_when_its_row_remains() {
+        let (_folder, mut state) = saved(
+            r#"{"theme":"dark","forYouReading":{"positions":[{"identifier":"second","offset":1}]}}"#,
+        );
+        state.receive(&page(&["first", "second"], None));
+        assert!(state.snapshot().restore_position.is_some());
+        state.receive(&page(&["newer", "first", "second"], None));
+        assert!(state.snapshot().restore_position.is_none());
+    }
+
+    #[test]
+    fn a_scroll_before_the_restore_lands_cancels_it_for_later_pages() {
+        let (_folder, mut state) = saved(
+            r#"{"theme":"dark","forYouReading":{"positions":[{"identifier":"second","offset":1}]}}"#,
+        );
+        state.receive(&page(&["first", "second"], None));
+        assert!(state.snapshot().restore_position.is_some());
+        state.acknowledge_restore(&Surface::default());
+        state.receive(&page(&["older"], Some("bottom-after-first-second")));
+        assert!(state.snapshot().restore_position.is_none());
+    }
+
+    #[test]
+    fn replacing_the_other_tab_keeps_a_pending_restore() {
+        let (_folder, mut state) = saved(
+            r#"{"theme":"dark","forYouReading":{"positions":[{"identifier":"second","offset":1}]}}"#,
+        );
+        state.receive(&page(&["first", "second"], None));
+        state.receive(&captured(following(), &["other"], None));
+        assert_eq!(state.snapshot().restore_position, Some(at("second", 1)));
     }
 
     #[test]
