@@ -22,6 +22,7 @@ const COMMANDS: &[&str] = &[
     "set_words",
     "set_hidden",
     "set_muted",
+    "set_collapsed",
     "capture",
 ];
 

@@ -28,6 +28,7 @@
     "allow-acknowledge-restore",
     "allow-set-words",
     "allow-set-hidden",
-    "allow-set-muted"
+    "allow-set-muted",
+    "allow-set-collapsed"
   ]
 }

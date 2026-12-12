@@ -93,6 +93,7 @@ fn main() {
             commands::set_words,
             commands::set_hidden,
             commands::set_muted,
+            commands::set_collapsed,
             commands::capture,
         ])
         .on_window_event(|window, event| {
