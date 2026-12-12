@@ -4,6 +4,7 @@ import type {
   AssistantEvent,
   AssistantSettings,
   AssistantTask,
+  DigestRules,
   ExportFormat,
   Layout,
   Portrait,
@@ -16,6 +17,7 @@ import type {
 export interface BridgeStatus {
   address: string;
   token: string;
+  mcpConfiguration: string | null;
 }
 
 export interface Transport {
@@ -31,6 +33,7 @@ export interface Transport {
   export(identifiers: readonly PostIdentifier[], format: ExportFormat): Promise<string>;
   exportThread(): Promise<string>;
   openLink(address: string): Promise<void>;
+  image(address: string, size: number): string;
   readArticle(address: string): Promise<Article>;
   exportArticle(address: string): Promise<string>;
   setTheme(theme: string): Promise<void>;
@@ -44,9 +47,14 @@ export interface Transport {
   setLayout(layout: Layout): Promise<void>;
   rememberPosition(surface: Surface, positions: readonly Position[]): Promise<void>;
   acknowledgeRestore(surface: Surface): Promise<void>;
+  openDigest(): Promise<void>;
+  closeDigest(): Promise<void>;
+  setDigestRules(rules: DigestRules): Promise<void>;
+  markDigestSeen(): Promise<void>;
   setWords(source: string, words: readonly string[]): Promise<void>;
   setHidden(post: PostIdentifier, isHidden: boolean): Promise<void>;
   setMuted(handle: string, isMuted: boolean): Promise<void>;
+  setCollapsed(post: PostIdentifier, isCollapsed: boolean): Promise<void>;
   setAssistant(settings: AssistantSettings): Promise<void>;
   consentAssistant(): Promise<void>;
   assistantKey(): Promise<boolean>;

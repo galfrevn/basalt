@@ -61,6 +61,12 @@ function applyChanges(snapshot: Snapshot, update: Update): Snapshot | null {
       case "leftOff":
         next.leftOff = change.value;
         break;
+      case "missed":
+        next.missed = change.value;
+        break;
+      case "digest":
+        next.digest = change.value;
+        break;
     }
   }
   return next;

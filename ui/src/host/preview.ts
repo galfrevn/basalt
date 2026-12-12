@@ -1,20 +1,26 @@
 import {
+  digestEntries,
   isSameSurface,
   surfaceKey,
   type Action,
+  type Digest,
   type Entry,
   type Feed,
   type Post,
+  type PostEntry,
   type PostIdentifier,
   type Position,
+  type Preferences,
   type Session,
   type Snapshot,
   type Surface,
 } from "@basalt/sdk";
+import { normalizedRules, sampleDigest } from "../preview/digest";
 import {
   sampleArrivals,
   sampleEntries,
   sampleHeader,
+  sampleMissed,
   sampleMoreReplies,
   sampleNextMentions,
   sampleNextNotifications,
@@ -31,6 +37,7 @@ const arrival = 400;
 const refresh = 20_000;
 export const resumeDelay = 1500;
 const failingEvery = 7;
+const offerThreshold = 20;
 
 type Kind = Action["kind"];
 type Change = {
@@ -109,6 +116,42 @@ function withReply(feed: Feed, parent: PostIdentifier, reply: Entry): Feed {
   return { ...feed, entries };
 }
 
+function withReplies(entries: readonly Entry[], more: readonly Entry[]): Entry[] {
+  const focal = entries.find((entry) => entry.kind === "post" && entry.line?.isFocal);
+  const line = focal?.kind === "post" ? focal.line : null;
+  if (!focal || !line) return [...entries, ...more];
+  const first = line.ordinal + line.replies + 1;
+  return [
+    ...entries.map((entry) =>
+      entry === focal
+        ? { ...focal, line: { ...line, replies: line.replies + more.length } }
+        : entry,
+    ),
+    ...more.map((entry, position): Entry =>
+      entry.kind === "post"
+        ? {
+            ...entry,
+            line: {
+              hasLineAbove: false,
+              hasLineBelow: false,
+              isFocal: false,
+              rails: [],
+              parent: focal.identifier,
+              ordinal: first + position,
+              replies: 0,
+              isCollapsed: false,
+              hasMore: false,
+            },
+          }
+        : entry,
+    ),
+  ];
+}
+
+function isDigestEnabled(preferences: Preferences): boolean {
+  return !preferences.disabledPlugins.includes("digest");
+}
+
 function wait(duration: number): Promise<void> {
   return new Promise<void>((resolve) => setTimeout(resolve, duration));
 }
@@ -121,6 +164,14 @@ function isPosition(value: unknown): value is Position {
     "offset" in value &&
     typeof value.identifier === "string" &&
     typeof value.offset === "number"
+  );
+}
+
+function firstPresent(positions: readonly Position[], feed: Feed): Position | null {
+  return (
+    positions.find((position) =>
+      feed.entries.some((entry) => entry.identifier === position.identifier),
+    ) ?? null
   );
 }
 
@@ -154,10 +205,8 @@ export function createPreview(
     forYou: readings.forYou.positions,
     following: readings.following.positions,
   };
-  const requests: Record<"forYou" | "following", Position | null> = {
-    forYou: null,
-    following: null,
-  };
+  const requests = new Map<string, Position>();
+  const places = new Map<string, Position[]>();
   const marker = (surface: Surface, feed: Feed) => {
     if (surface.kind !== "home") return null;
     const index = feed.entries.findIndex(
@@ -174,16 +223,20 @@ export function createPreview(
     }
   } catch {}
   const restore = (surface: Surface, feed: Feed): Position | null => {
-    if (surface.kind !== "home") return null;
-    if (requests[surface.tab]) return requests[surface.tab];
+    const key = surfaceKey(surface);
+    const pending = requests.get(key);
+    if (pending || surface.kind !== "home") return pending ?? null;
     const saved = candidates[surface.tab];
     candidates[surface.tab] = [];
     if (!current.preferences.layout.isReadingPositionRemembered) return null;
-    requests[surface.tab] =
-      saved.find((position) =>
-        feed.entries.some((entry) => entry.identifier === position.identifier),
-      ) ?? null;
-    return requests[surface.tab];
+    const found = firstPresent(saved, feed);
+    if (found) requests.set(key, found);
+    return found;
+  };
+  const restoreReturn = (surface: Surface, feed: Feed): Position | null => {
+    const found = firstPresent(places.get(surfaceKey(surface)) ?? [], feed);
+    if (found) requests.set(surfaceKey(surface), found);
+    return found ?? restore(surface, feed);
   };
   current.restorePosition = restore(current.surface, current.feed);
   current.leftOff = marker(current.surface, current.feed);
@@ -197,8 +250,42 @@ export function createPreview(
   let bridgeToken = 1;
   let isBridgeRunning = false;
   const history: ((post: Post) => Post)[] = [];
-  const replay = (entries: readonly Entry[]): Entry[] =>
-    history.reduce((changed, touch) => changedPosts(changed, touch), [...entries]);
+  const replay = (entries: readonly Entry[], from = 0): Entry[] =>
+    history.slice(from).reduce((changed, touch) => changedPosts(changed, touch), [...entries]);
+  const folded = new Map<PostIdentifier, { entries: Entry[]; from: number }>();
+  const missedEntries = sampleMissed();
+  let isCaughtUp = false;
+  let digestSelection: Digest | null = null;
+  const visibleMissed = (preferences: Preferences): PostEntry[] =>
+    isCaughtUp
+      ? []
+      : history
+          .reduce(
+            (entries, touch) => entries.map((entry) => ({ ...entry, post: touch(entry.post) })),
+            missedEntries,
+          )
+          .filter(
+            (entry) =>
+              !preferences.hiddenPosts.includes(entry.post.identifier) &&
+              !preferences.mutedHandles.includes(entry.post.author.handle.toLowerCase()),
+          );
+  const materializedDigest = (preferences: Preferences): Digest | null => {
+    if (!digestSelection || !isDigestEnabled(preferences)) return null;
+    const latest = new Map(visibleMissed(preferences).map((entry) => [entry.identifier, entry]));
+    return {
+      missed: digestSelection.missed,
+      sections: digestSelection.sections.flatMap((section) => {
+        const entries = section.entries.flatMap((entry) => latest.get(entry.identifier) ?? []);
+        return entries.length ? [{ kind: section.kind, entries }] : [];
+      }),
+    };
+  };
+  const missedCount = (next: Snapshot): number | null => {
+    if (next.surface.kind !== "home" || !isDigestEnabled(next.preferences)) return null;
+    const count = visibleMissed(next.preferences).length;
+    return count >= offerThreshold ? count : null;
+  };
+  current.missed = missedCount(current);
   const update = (next: Snapshot) => {
     const identifiers = ["just-now", "article-2", "article-3", "article-4", "article-5"];
     const thread =
@@ -212,6 +299,8 @@ export function createPreview(
         : [];
     current = {
       ...next,
+      missed: missedCount(next),
+      digest: materializedDigest(next.preferences),
       leftOff: marker(next.surface, next.feed),
       thread:
         thread.length === identifiers.length &&
@@ -297,19 +386,33 @@ export function createPreview(
       if (!isSameSurface(current.surface, surface) && current.feed.status === "loadingMore") {
         feeds.set(surfaceKey(current.surface), { ...current.feed, status: "ready" });
       }
+      const isReturn = !isSameSurface(current.surface, surface);
       const cached = feeds.get(surfaceKey(surface));
       update({
         ...current,
         surface,
-        restorePosition: isSameSurface(current.surface, surface)
+        restorePosition: !isReturn
           ? current.restorePosition
           : cached
-            ? restore(surface, cached)
+            ? restoreReturn(surface, cached)
             : null,
         header: sampleHeader(surface),
         feed: cached ?? { status: "loading", entries: [], filtered: [] },
       });
-      if (cached) return;
+      if (cached) {
+        if (!isReturn || surface.kind !== "home") return;
+        await wait(arrival);
+        if (!isSameSurface(current.surface, surface)) return;
+        sequence += 1;
+        update({
+          ...current,
+          feed: {
+            ...current.feed,
+            entries: [...sampleArrivals(sequence), ...current.feed.entries],
+          },
+        });
+        return;
+      }
       await wait(arrival);
       const filtered = sampleSnapshot().feed.filtered;
       settle(surface, { status: "ready", entries: replay(sampleEntries(surface)), filtered });
@@ -334,7 +437,11 @@ export function createPreview(
                 ? sampleNextMentions(request)
                 : sampleNextNotifications(request)
               : sampleNextPage(surface, request);
-      settle(surface, { ...feed, status: "ready", entries: [...feed.entries, ...replay(more)] });
+      const entries =
+        surface.kind === "post"
+          ? withReplies(feed.entries, replay(more))
+          : [...feed.entries, ...replay(more)];
+      settle(surface, { ...feed, status: "ready", entries });
     },
     act: async (action) => {
       const { identifier } = action;
@@ -366,7 +473,7 @@ export function createPreview(
       update({ ...current, pending, feed });
     },
     browse: async (post) => {
-      const entry = current.feed.entries.find(
+      const entry = [...current.feed.entries, ...digestEntries(current)].find(
         (item) => item.kind === "post" && item.post.identifier === post,
       );
       if (entry?.kind === "post" && typeof window !== "undefined")
@@ -379,6 +486,7 @@ export function createPreview(
         const entry = [
           ...current.feed.entries,
           ...current.feed.filtered.map((item) => item.entry),
+          ...digestEntries(current),
         ].find((item) => item.kind === "post" && item.post.identifier === identifier);
         if (!entry || entry.kind !== "post") throw new Error("Post unavailable");
         const post = entry.post;
@@ -406,6 +514,7 @@ export function createPreview(
     openLink: async (address) => {
       window.open(address, "_blank", "noopener,noreferrer");
     },
+    image: (address) => address,
     readArticle: async (address) => {
       await wait(arrival);
       if (isUnreadable(address)) throw "The site could not be reached.";
@@ -426,7 +535,19 @@ export function createPreview(
       }),
     bridgeStatus: async () =>
       isBridgeRunning
-        ? { address: "http://127.0.0.1:4747", token: `preview-token-${bridgeToken}` }
+        ? {
+            address: "http://127.0.0.1:4747",
+            token: `preview-token-${bridgeToken}`,
+            mcpConfiguration: JSON.stringify(
+              {
+                mcpServers: {
+                  basalt: { command: "/Applications/Basalt.app/Contents/MacOS/basalt-mcp" },
+                },
+              },
+              null,
+              2,
+            ),
+          }
         : null,
     setBridgeEnabled: async (isEnabled) => {
       isBridgeRunning = isEnabled;
@@ -438,8 +559,7 @@ export function createPreview(
       if (!layout.isReadingPositionRemembered) {
         candidates.forYou = [];
         candidates.following = [];
-        requests.forYou = null;
-        requests.following = null;
+        requests.clear();
       }
       try {
         storage?.setItem("basalt-remember-position", String(layout.isReadingPositionRemembered));
@@ -451,12 +571,13 @@ export function createPreview(
       });
     },
     rememberPosition: async (surface, positions) => {
-      if (surface.kind !== "home") return;
       const feed = feeds.get(surfaceKey(surface));
       const anchor = positions[0];
       if (!feed || !anchor) return;
       const index = feed.entries.findIndex((entry) => entry.identifier === anchor.identifier);
       if (index < 0) return;
+      places.set(surfaceKey(surface), positions.slice(0, 3));
+      if (surface.kind !== "home") return;
       const reading = readings[surface.tab];
       const previous = feed.entries.findIndex((entry) => entry.identifier === reading.seen);
       const isSeenChanged = previous < 0 || index < previous;
@@ -466,14 +587,69 @@ export function createPreview(
       saveReading(surface.tab);
       if (isSeenChanged && isSameSurface(current.surface, surface)) update(current);
     },
+    openDigest: async () => {
+      if (!isDigestEnabled(current.preferences)) return;
+      digestSelection = sampleDigest(
+        visibleMissed(current.preferences),
+        current.preferences.digest,
+      );
+      update(current);
+    },
+    closeDigest: async () => {
+      digestSelection = null;
+      update(current);
+    },
+    setDigestRules: async (rules) => {
+      const preferences = { ...current.preferences, digest: normalizedRules(rules) };
+      if (digestSelection)
+        digestSelection = sampleDigest(visibleMissed(preferences), preferences.digest);
+      update({ ...current, preferences });
+    },
+    markDigestSeen: async () => {
+      isCaughtUp = true;
+      digestSelection = null;
+      update(current);
+    },
     acknowledgeRestore: async (surface) => {
-      if (surface.kind === "home") {
-        requests[surface.tab] = null;
-        candidates[surface.tab] = [];
-      }
+      requests.delete(surfaceKey(surface));
+      if (surface.kind === "home") candidates[surface.tab] = [];
       if (isSameSurface(current.surface, surface)) update({ ...current, restorePosition: null });
     },
     setWords: async () => {},
+    setCollapsed: async (post, isCollapsed) => {
+      if (current.surface.kind !== "post") return;
+      const entries = [...current.feed.entries];
+      const position = entries.findIndex(
+        (entry) => entry.kind === "post" && entry.post.identifier === post,
+      );
+      const row = entries[position];
+      if (row?.kind !== "post" || !row.line || row.line.isFocal || row.line.replies === 0) return;
+      if (row.line.isCollapsed === isCollapsed) return;
+      const { ordinal, replies } = row.line;
+      const isInside = (entry: Entry) =>
+        entry.kind === "post" &&
+        entry.line !== null &&
+        entry.line.ordinal > ordinal &&
+        entry.line.ordinal <= ordinal + replies;
+      if (isCollapsed) {
+        folded.set(post, { entries: entries.filter(isInside), from: history.length });
+      } else {
+        const saved = folded.get(post);
+        folded.delete(post);
+        entries.splice(position + 1, 0, ...(saved ? replay(saved.entries, saved.from) : []));
+      }
+      entries[position] = {
+        ...row,
+        line: { ...row.line, isCollapsed, hasLineBelow: !isCollapsed },
+      };
+      update({
+        ...current,
+        feed: {
+          ...current.feed,
+          entries: isCollapsed ? entries.filter((entry) => !isInside(entry)) : entries,
+        },
+      });
+    },
     setHidden: async (identifier, isHidden) => {
       const hiddenPosts = current.preferences.hiddenPosts.filter((item) => item !== identifier);
       if (isHidden) hiddenPosts.push(identifier);

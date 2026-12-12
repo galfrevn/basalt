@@ -282,3 +282,80 @@ test("the newest posts request reaches the scroller top above a feed header", ()
     }
   }
 });
+
+test("restoring a row scrolls its saved offset below its start under a feed header", () => {
+  const previousElement = Object.getOwnPropertyDescriptor(globalThis, "HTMLElement");
+  const previousObserver = Object.getOwnPropertyDescriptor(globalThis, "ResizeObserver");
+  class ElementDouble {
+    offsetTop = 0;
+    offsetParent: ElementDouble | null = null;
+    scrollTop = 0;
+    clientHeight = 100;
+    request: ScrollToOptions | undefined;
+    addEventListener() {}
+    removeEventListener() {}
+    scrollTo(options: ScrollToOptions) {
+      this.request = options;
+    }
+  }
+  Object.defineProperty(globalThis, "HTMLElement", { configurable: true, value: ElementDouble });
+  Object.defineProperty(globalThis, "ResizeObserver", {
+    configurable: true,
+    value: class {
+      observe() {}
+      disconnect() {}
+      unobserve() {}
+    },
+  });
+  try {
+    const scroller = new ElementDouble();
+    const container = new ElementDouble();
+    container.offsetTop = 120;
+    container.offsetParent = scroller;
+    const virtualizer = createVirtualizer(100, 0);
+    virtualizer.setItems(["first", "second", "third"], [300, 200, 400]);
+    virtualizer.attachContainer(container as unknown as HTMLElement);
+    virtualizer.attachScroller(scroller as unknown as HTMLElement, unsurrounded);
+    virtualizer.restoreRow("third", -40);
+    expect(scroller.request).toEqual({ top: 580, behavior: "instant" });
+  } finally {
+    for (const [key, descriptor] of [
+      ["HTMLElement", previousElement],
+      ["ResizeObserver", previousObserver],
+    ] as const) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else Reflect.deleteProperty(globalThis, key);
+    }
+  }
+});
+
+test("the last scroll position outlives a scroller that is detached when a screen is left", () => {
+  const previous = globalThis.ResizeObserver;
+  globalThis.ResizeObserver = class {
+    observe() {}
+    disconnect() {}
+    unobserve() {}
+  } as unknown as typeof ResizeObserver;
+  try {
+    let onScroll = nothing;
+    const scroller = {
+      scrollTop: 0,
+      clientHeight: 100,
+      addEventListener: (_type: string, listener: () => void) => {
+        onScroll = listener;
+      },
+      removeEventListener: nothing,
+    };
+    const virtualizer = createVirtualizer(100, 0);
+    virtualizer.setItems(["first", "second", "third"], [300, 200, 400]);
+    const detach = virtualizer.attachScroller(scroller as unknown as HTMLElement, unsurrounded);
+    scroller.scrollTop = 340;
+    onScroll();
+    detach?.();
+    scroller.scrollTop = 0;
+    expect(virtualizer.top).toBe(340);
+    expect(virtualizer.span.anchor).toBe(1);
+  } finally {
+    globalThis.ResizeObserver = previous;
+  }
+});

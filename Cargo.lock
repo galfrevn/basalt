@@ -240,8 +240,12 @@ dependencies = [
  "basalt-contract",
  "basalt-engine",
  "basalt-model",
+ "block2",
  "log",
+ "objc2",
+ "objc2-foundation",
  "serde",
+ "serde_json",
  "tauri",
  "tauri-build",
  "tauri-plugin-log",
@@ -315,6 +319,19 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "url",
+]
+
+[[package]]
+name = "basalt-mcp"
+version = "0.1.0"
+dependencies = [
+ "basalt-bridge",
+ "basalt-model",
+ "httparse",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

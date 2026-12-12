@@ -52,55 +52,66 @@ fn changes(previous: &Snapshot, next: &Snapshot) -> Vec<Change> {
         notice,
         restore_position,
         left_off,
-    } = next;
+        missed,
+        digest,
+    } = previous;
     let mut changes = Vec::new();
-    if &previous.session != session {
-        changes.push(Change::Session(*session));
+    if session != &next.session {
+        changes.push(Change::Session(next.session));
     }
-    if &previous.surface != surface {
-        changes.push(Change::Surface(surface.clone()));
+    if surface != &next.surface {
+        changes.push(Change::Surface(next.surface.clone()));
     }
-    if &previous.header != header {
-        changes.push(Change::Header(header.clone()));
+    if header != &next.header {
+        changes.push(Change::Header(next.header.clone()));
     }
-    if &previous.viewer != viewer {
-        changes.push(Change::Viewer(viewer.clone()));
+    if viewer != &next.viewer {
+        changes.push(Change::Viewer(next.viewer.clone()));
     }
-    if &previous.feed != feed {
-        changes.push(Change::Feed(feed_change(&previous.feed, feed)));
+    if feed != &next.feed {
+        changes.push(Change::Feed(feed_change(feed, &next.feed)));
     }
-    if &previous.thread != thread {
-        changes.push(Change::Thread(thread.clone()));
+    if thread != &next.thread {
+        changes.push(Change::Thread(next.thread.clone()));
     }
-    if &previous.preferences != preferences {
-        changes.push(Change::Preferences(preferences.clone()));
+    if preferences != &next.preferences {
+        changes.push(Change::Preferences(Box::new(next.preferences.clone())));
     }
-    if &previous.trends != trends {
-        changes.push(Change::Trends(trends.clone()));
+    if trends != &next.trends {
+        changes.push(Change::Trends(next.trends.clone()));
     }
-    if &previous.pending != pending {
-        changes.push(Change::Pending(pending.clone()));
+    if pending != &next.pending {
+        changes.push(Change::Pending(next.pending.clone()));
     }
-    if &previous.notice != notice {
-        changes.push(Change::Notice(notice.clone()));
+    if notice != &next.notice {
+        changes.push(Change::Notice(next.notice.clone()));
     }
-    if &previous.restore_position != restore_position {
-        changes.push(Change::RestorePosition(restore_position.clone()));
+    if restore_position != &next.restore_position {
+        changes.push(Change::RestorePosition(next.restore_position.clone()));
     }
-    if &previous.left_off != left_off {
-        changes.push(Change::LeftOff(left_off.clone()));
+    if left_off != &next.left_off {
+        changes.push(Change::LeftOff(next.left_off.clone()));
+    }
+    if missed != &next.missed {
+        changes.push(Change::Missed(next.missed));
+    }
+    if digest != &next.digest {
+        changes.push(Change::Digest(next.digest.clone()));
     }
     changes
 }
 
 fn feed_change(previous: &Feed, next: &Feed) -> FeedChange {
-    let is_reordered = !previous
-        .entries
+    let Feed {
+        status: _,
+        entries,
+        filtered,
+    } = previous;
+    let is_reordered = !entries
         .iter()
         .map(Entry::identifier)
         .eq(next.entries.iter().map(Entry::identifier));
-    let known = previous
-        .entries
+    let known = entries
         .iter()
         .map(|entry| (entry.identifier(), entry))
         .collect::<HashMap<_, _>>();
@@ -118,7 +129,7 @@ fn feed_change(previous: &Feed, next: &Feed) -> FeedChange {
             .filter(|entry| known.get(entry.identifier()) != Some(entry))
             .cloned()
             .collect(),
-        filtered: (previous.filtered != next.filtered).then(|| next.filtered.clone()),
+        filtered: (filtered != &next.filtered).then(|| next.filtered.clone()),
     }
 }
 

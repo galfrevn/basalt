@@ -11,8 +11,9 @@ session stays on your computer between launches. Home has a For you and a Follow
 reaching the end of any feed loads more. Inline and fenced code stays readable in a monospaced
 surface, and code blocks have a copy button. When newer posts arrive while you read further down, a
 pill at the top of the column says how many, and clicking it or pressing `.` takes you back to
-them. Names, avatars and mentions open the profile, and a post opens with its replies, inside the
-app; going back is instant.
+them; newer posts never move what you are reading, even at the very top. Going back to a feed you
+opened earlier in the session returns to the row you left. Names, avatars and mentions open the
+profile, and a post opens with its replies, inside the app; going back is instant.
 
 Home opens at once with the posts you were reading, at your reading position, while the site
 connects in the background; a Catching up pill shows until the newest posts arrive, and they arrive
@@ -26,10 +27,28 @@ off; it is on by default. A “You left off here” divider marks the newest pos
 newer posts appear above it. This marker is remembered separately for each tab, even when position
 restoration is off.
 
+When many posts arrived on Home since your last visit, a What I missed pill appears next to the
+title. It opens, as `g m` or the palette do, a digest of the posts from both tabs that are newer
+than the newest one you had seen last time, without duplicates or anything the filter hides.
+They are ranked by how much attention each got compared with what its author usually gets, and
+grouped into people you never want to miss, topics you follow, most discussed, links, media and
+the rest. Add a person from any post with Always show me this person, add or remove people and
+topics at the top of the digest, and in Settings under the plugin cap how many posts each person
+gets and count reposts or replies for less. Mark all as seen moves both Home tabs to their newest
+post. The plugin can be turned off in Settings.
+
 When an open post has a connected thread by its author, choose Read as article or press
 `Shift U` to read it in a wider column. Escape returns to the conversation. Copy as Markdown
 or `Command Shift C` copies the author thread, including links, code, media and quotes. Only
 posts already loaded and not filtered are included. The Reader plugin can be turned off in Settings.
+
+Replies in an open post nest under the post they answer, the author's own replies first. Thread
+lines show which reply answers which, up to four levels deep; deeper replies, and replies the page
+has not loaded, sit behind Continue this thread, which opens that reply as its own post. Press `h`
+or the left arrow on a selected reply to fold its replies, again to go to its parent, and the right
+arrow to show them again or step into the first one; `shift p` selects the parent post. The header
+shows which reply sits at the top of the screen, how many there are and how long after the post it
+came. The Conversation plugin can be turned off in Settings to show replies in the site's order.
 
 Rest the pointer on an author's name or avatar, or on a mention, for half a second to see a card
 with their avatar, name, handle, bio, counts and whether they follow you, as far as Basalt already
@@ -60,7 +79,8 @@ computer and without cookies, so the linked site sees your address as it would i
 Links plugin can be turned off in Settings; see [decisions/links.md](decisions/links.md).
 
 The optional, off-by-default [local bridge](bridge.md) lets agents and scripts read already cached
-posts without navigating the site or performing actions.
+posts without navigating the site or performing actions. The [MCP server](mcp.md) gives agents the
+same reads as tools.
 
 The optional, off-by-default Assistant explains the selected post with the post it replies to and
 its quote (`a e`), summarizes the open conversation (`a s`), translates a post into your language
@@ -70,8 +90,10 @@ key is kept only in the Keychain. Before the first remote request, the panel sho
 sent and where. Answers stream into the context panel; Escape stops them and Copy copies them. See
 [decisions/assistant.md](decisions/assistant.md).
 
-Long posts can be expanded in place with Show more. Feed images use variants sized for their
-display, and other screens are prepared after Home appears.
+Long posts can be expanded in place with Show more. Each image is downloaded once, at the smallest
+size the media host offers that covers its place on the screen, and kept in a disk cache of at
+most 512 MB, so scrolling back or reopening the app shows it without another download. Other
+screens are prepared after Home appears.
 
 Under each post you can like, repost, bookmark and reply. The change shows at once and settles
 when the site confirms it; if the site refuses or does not answer, the post goes back to how it
@@ -82,7 +104,7 @@ only when you click or press a key.
 
 The sidebar on the left leads to Home, Search, Notifications, Bookmarks, Lists and your Profile,
 and folds into a rail of icons. The reading column sits in the middle, and a context panel can
-open on the right. Settings, at the foot of the sidebar, choose among six themes and accent colors,
+slide in over it from the right. Settings, at the foot of the sidebar, choose among six themes and accent colors,
 four fonts and four text sizes, which optional plugins are enabled, whether the sidebar is
 collapsed, a comfortable or wide column, a comfortable or compact density and whether the context
 panel shows, and whether the reading position is restored; Basalt remembers them between launches.
@@ -124,6 +146,7 @@ Press `?` to open the shortcuts sheet and type immediately to filter its command
 | `1` to `6`                      | Go to Home, Search, Notifications, ...                     |
 | `g h` / `g s` / `g n`           | Go to Home, Search or Notifications                        |
 | `g b` / `g l` / `g p`           | Go to Bookmarks, Lists or Profile                          |
+| `g m`                           | Open what you missed on Home                               |
 | `Command [` or Esc              | Go back; Esc also clears selection                         |
 | `[` / `]`                       | Collapse the sidebar, show the context                     |
 | `Command ,`                     | Open the settings                                          |
@@ -167,13 +190,14 @@ To check the contract against real recorded responses, point `BASALT_RECORDED` a
 - `app` the desktop app and composition root
 - `ui` the interface
 - `sdk` the plugin surface and the generated model types
-- `plugins` the built-in plugins, such as appearance, navigation, panels and links
+- `plugins` the built-in plugins, such as appearance, navigation, panels, links and the digest
 - `crates/model` the stable types
 - `crates/contract` the site's responses turned into the model
 - `crates/engine` the site webview, the feed, the filter and the session
 - `crates/bridge` the authenticated, read-only local listener
 - `crates/article` linked pages fetched on a gesture and turned into a safe article
 - `crates/assistant` the assistant's providers, prompts, streaming client and Keychain item
+- `crates/mcp` the MCP server that reads through the bridge
 - `fixtures` synthetic responses for tests, in the site's real shape; real recordings stay in the
   git-ignored `fixtures/recorded`
 - `documentation` the guide, the changelog and the decisions

@@ -10,26 +10,23 @@ type Rule = fn(&Rules, &PostEntry, &Words) -> Option<Reason>;
 const ORDER: &[Rule] = &[promoted, bait, words];
 
 struct Phrase {
-    source: String,
     text: String,
     words: Words,
 }
 
 impl Phrase {
-    fn new(source: &str, text: &str) -> Option<Self> {
-        let words = Words::normalize(text);
-        (!words.is_blank()).then(|| Self {
-            source: String::from(source),
+    fn new(text: &str) -> Self {
+        Self {
             text: String::from(text),
-            words,
-        })
+            words: Words::normalize(text),
+        }
     }
 }
 
 pub struct Rules {
-    contributed: BTreeMap<String, Vec<String>>,
     bait: Vec<Phrase>,
-    vocabulary: Vec<Phrase>,
+    built_in: Vec<Phrase>,
+    contributed: BTreeMap<String, Vec<Phrase>>,
     hidden: HashSet<String>,
     muted: HashSet<String>,
     revision: u64,
@@ -39,21 +36,16 @@ pub struct Rules {
 
 impl Rules {
     pub fn new() -> Self {
-        let mut rules = Self {
+        Self {
+            bait: BAIT.iter().map(|phrase| Phrase::new(phrase)).collect(),
+            built_in: WORDS.iter().map(|word| Phrase::new(word)).collect(),
             contributed: BTreeMap::new(),
-            bait: BAIT
-                .iter()
-                .filter_map(|phrase| Phrase::new(BUILT_IN, phrase))
-                .collect(),
-            vocabulary: Vec::new(),
             hidden: HashSet::new(),
             muted: HashSet::new(),
             revision: 0,
             #[cfg(test)]
             applications: std::cell::Cell::new(0),
-        };
-        rules.collect_vocabulary();
-        rules
+        }
     }
 
     pub fn revision(&self) -> u64 {
@@ -64,9 +56,10 @@ impl Rules {
         if words.is_empty() {
             self.contributed.remove(&source);
         } else {
-            self.contributed.insert(source, words);
+            self.contributed
+                .insert(source, words.iter().map(|word| Phrase::new(word)).collect());
         }
-        self.collect_vocabulary();
+        self.revision += 1;
     }
 
     pub fn set_hidden(&mut self, identifiers: Vec<String>) {
@@ -114,18 +107,13 @@ impl Rules {
         })
     }
 
-    fn collect_vocabulary(&mut self) {
-        let built_in = WORDS.iter().map(|word| (BUILT_IN, *word));
-        let contributed = self.contributed.iter().flat_map(|(source, words)| {
-            words
-                .iter()
-                .map(move |word| (source.as_str(), word.as_str()))
-        });
-        self.vocabulary = built_in
-            .chain(contributed)
-            .filter_map(|(source, word)| Phrase::new(source, word))
-            .collect();
-        self.revision += 1;
+    fn vocabulary(&self) -> impl Iterator<Item = (&str, &Phrase)> {
+        let built_in = self.built_in.iter().map(|word| (BUILT_IN, word));
+        let contributed = self
+            .contributed
+            .iter()
+            .flat_map(|(source, words)| words.iter().map(move |word| (source.as_str(), word)));
+        built_in.chain(contributed)
     }
 }
 
@@ -153,12 +141,11 @@ fn bait(rules: &Rules, _: &PostEntry, text: &Words) -> Option<Reason> {
 
 fn words(rules: &Rules, _: &PostEntry, text: &Words) -> Option<Reason> {
     rules
-        .vocabulary
-        .iter()
-        .find(|phrase| text.contains(&phrase.words))
-        .map(|phrase| Reason::Word {
-            word: phrase.text.clone(),
-            source: phrase.source.clone(),
+        .vocabulary()
+        .find(|(_, word)| text.contains(&word.words))
+        .map(|(source, word)| Reason::Word {
+            word: word.text.clone(),
+            source: String::from(source),
         })
 }
 

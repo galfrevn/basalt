@@ -29,11 +29,7 @@ impl Words {
         Self(format!(" {} ", words.join(" ")))
     }
 
-    pub fn is_blank(&self) -> bool {
-        self.0.trim().is_empty()
-    }
-
     pub fn contains(&self, phrase: &Words) -> bool {
-        self.0.contains(&phrase.0)
+        !phrase.0.trim().is_empty() && self.0.contains(&phrase.0)
     }
 }

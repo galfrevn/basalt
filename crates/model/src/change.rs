@@ -2,8 +2,8 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::{
-    Entry, EntryIdentifier, FeedStatus, Filtered, Header, Notice, Position, Post, PostIdentifier,
-    Preferences, Session, Surface, Trend,
+    Digest, Entry, EntryIdentifier, FeedStatus, Filtered, Header, Notice, Position, Post,
+    PostIdentifier, Preferences, Session, Surface, Trend,
 };
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -16,12 +16,14 @@ pub enum Change {
     Viewer(Option<String>),
     Feed(FeedChange),
     Thread(Option<Vec<Post>>),
-    Preferences(Preferences),
+    Preferences(Box<Preferences>),
     Trends(Vec<Trend>),
     Pending(Vec<PostIdentifier>),
     Notice(Option<Notice>),
     RestorePosition(Option<Position>),
     LeftOff(Option<EntryIdentifier>),
+    Missed(Option<u32>),
+    Digest(Option<Digest>),
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]

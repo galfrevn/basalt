@@ -896,6 +896,7 @@ describe("host", () => {
     const host = createHost(connection);
     host.activate(plugins);
     await host.start();
+    host.navigation.open({ kind: "post", identifier: "first" });
     connection.emit({ ...snapshot, surface: { kind: "post", identifier: "first" } });
     host.selection.set("first");
     await host.commands.run("post.open");

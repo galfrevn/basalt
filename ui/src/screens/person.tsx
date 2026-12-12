@@ -4,6 +4,7 @@ import { memo } from "react";
 import { useHost } from "@/host/context";
 import { classes } from "@/styles/classes";
 import { stroke } from "@/styles/icons";
+import { avatarSize } from "@/styles/images";
 import { AuthorAvatar } from "@/timeline/author";
 import { compactNumber } from "@/timeline/number";
 import { Fragments, hasText } from "@/timeline/text";
@@ -20,7 +21,7 @@ function Bio({ bio }: { bio: Fragment[] }) {
 const PersonBody = memo(function PersonBody({ person }: { person: PersonEntry["person"] }) {
   return (
     <div className="flex items-start gap-space-2">
-      <AuthorAvatar author={person} className="size-avatar! text-sm!" />
+      <AuthorAvatar author={person} size={avatarSize.regular} className="size-avatar! text-sm!" />
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-center gap-badge-gap">
           <span className="min-w-0 truncate text-base font-bold text-foreground">

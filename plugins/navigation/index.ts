@@ -1,4 +1,4 @@
-import { definePlugin, selectedPost } from "@basalt/sdk";
+import { definePlugin, selectedPost, shownSurface } from "@basalt/sdk";
 
 export const navigation = definePlugin({
   identifier: "navigation",
@@ -32,8 +32,8 @@ export const navigation = definePlugin({
       run: () => {
         const post = selectedPost(context);
         if (!post) return;
-        const surface = context.snapshot.surface;
-        if (surface.kind === "post" && surface.identifier === post.identifier)
+        const surface = shownSurface(context.navigation.current);
+        if (surface?.kind === "post" && surface.identifier === post.identifier)
           return context.feed.browse(post.identifier);
         context.navigation.open({ kind: "post", identifier: post.identifier });
       },

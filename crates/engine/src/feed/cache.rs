@@ -1,7 +1,8 @@
 use basalt_model::{
-    Entry, EntryIdentifier, FeedStatus, Header, Page, Post, PostEntry, PostIdentifier, Profile,
-    Surface,
+    Entry, EntryIdentifier, FeedStatus, Header, Page, Position, Post, PostEntry, PostIdentifier,
+    Profile, Surface,
 };
+use std::collections::HashSet;
 use std::time::SystemTime;
 
 use super::store::{Arrival, Store, is_empty};
@@ -16,6 +17,9 @@ pub struct Slot {
     pub header: Option<Header>,
     pub updated_at: Option<SystemTime>,
     pub has_conversation: bool,
+    pub collapsed: HashSet<PostIdentifier>,
+    pub positions: Vec<Position>,
+    pub restore: Option<Position>,
 }
 
 impl Slot {
@@ -31,6 +35,9 @@ impl Slot {
             header: None,
             updated_at: None,
             has_conversation: false,
+            collapsed: HashSet::new(),
+            positions: Vec::new(),
+            restore: None,
         }
     }
 
@@ -44,6 +51,9 @@ impl Slot {
         }
         if matches!(arrival, Arrival::Replace | Arrival::Merge | Arrival::Append) {
             self.status = FeedStatus::Ready;
+        }
+        if arrival == Arrival::Replace && !page.is_placeholder {
+            self.restore = None;
         }
         arrival
     }
@@ -74,6 +84,15 @@ impl Cache {
         self.slots.iter().find(|slot| &slot.surface == surface)
     }
 
+    pub fn get_mut(&mut self, surface: &Surface) -> Option<&mut Slot> {
+        let surface = normalize(surface.clone());
+        self.slots.iter_mut().find(|slot| slot.surface == surface)
+    }
+
+    pub fn slots_mut(&mut self) -> impl Iterator<Item = &mut Slot> {
+        self.slots.iter_mut()
+    }
+
     pub fn open(&mut self, surface: Surface) {
         let surface = normalize(surface);
         let slot = match self.position(&surface) {
@@ -86,7 +105,7 @@ impl Cache {
                 other.status = FeedStatus::Ready;
             }
         }
-        self.slots.truncate(CAPACITY);
+        self.evict();
     }
 
     pub fn restore(&mut self, surface: Surface, entries: Vec<Entry>) {
@@ -189,9 +208,22 @@ impl Cache {
         let surface = normalize(surface);
         self.position(&surface).unwrap_or_else(|| {
             self.slots.insert(1, Slot::new(surface));
-            self.slots.truncate(CAPACITY);
+            self.evict();
             1
         })
+    }
+
+    fn evict(&mut self) {
+        while self.slots.len() > CAPACITY {
+            let Some(oldest) = self
+                .slots
+                .iter()
+                .rposition(|slot| !matches!(slot.surface, Surface::Home { .. }))
+            else {
+                return;
+            };
+            self.slots.remove(oldest);
+        }
     }
 
     fn position(&self, surface: &Surface) -> Option<usize> {
@@ -320,6 +352,28 @@ mod tests {
         assert_eq!(kept.len(), CAPACITY);
         assert_eq!(kept[0], post(&CAPACITY.to_string()));
         assert!(!kept.contains(&post("0")));
+    }
+
+    #[test]
+    fn home_feeds_stay_cached_however_many_surfaces_open_after_them() {
+        let mut cache = Cache::new(Surface::default());
+        cache.receive(
+            Surface::Home {
+                tab: HomeTab::Following,
+            },
+            &page("following"),
+            None,
+        );
+        for identifier in 1..=CAPACITY * 2 {
+            cache.open(post(&identifier.to_string()));
+        }
+        let kept = surfaces(&cache);
+        assert_eq!(kept.len(), CAPACITY);
+        assert_eq!(kept[0], post(&(CAPACITY * 2).to_string()));
+        assert!(kept.contains(&Surface::default()));
+        assert!(kept.contains(&Surface::Home {
+            tab: HomeTab::Following
+        }));
     }
 
     #[test]

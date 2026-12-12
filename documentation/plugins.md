@@ -111,6 +111,7 @@ before anything goes to a remote provider; see
 | `context.feed.loadMore()`                                             | loads the next posts                                                                                         |
 | `context.feed.browse(post)`                                           | opens a post in the browser                                                                                  |
 | `context.reader.toggle()`                                             | opens or closes the article reader when the current post has an author thread                                |
+| `context.conversation.setCollapsed(post, isCollapsed)`                | folds or shows the replies under a reply in the open post                                                    |
 | `context.inspector.toggle()`                                          | opens or closes the inspector for the selected post when the plugin is enabled                               |
 | `context.links.toggle()`                                              | reads the selected post's web link inside the app, or closes the article when it is open                     |
 | `context.links.copy()`                                                | copies the open linked article as markdown with its source                                                   |
@@ -120,12 +121,40 @@ before anything goes to a remote provider; see
 | `context.selection.set(entry)`                                        | selects an entry, or clears with `null`                                                                      |
 | `context.panels.toggle(panel)`                                        | opens or closes `"filtered"`, `"shortcuts"` or `"settings"`                                                  |
 | `context.navigation.current`                                          | the destination, its surface and the surfaces stacked on it                                                  |
-| `context.navigation.go(destination)`                                  | shows a destination, such as `"home"` or `"search"`                                                          |
+| `context.navigation.go(destination)`                                  | shows a destination, such as `"home"`, `"search"` or `"digest"`                                              |
 | `context.navigation.open(surface)`                                    | stacks a surface, such as a profile or a post, on the current                                                |
 | `context.navigation.select(surface)`                                  | replaces the surface shown, such as another tab, without a step                                              |
 | `context.navigation.back()`                                           | returns from the last stacked surface                                                                        |
 | `context.layout.update(change)`                                       | changes the sidebar, column width, density or context panel                                                  |
 | `context.hover.start()`                                               | shows cards for people and links under the pointer or keyboard focus until disposed                          |
+| `context.digest.markSeen()`                                           | marks everything on Home as seen and returns there, when the digest plugin is enabled                        |
+| `context.digest.summarize(summarizer)`                                | offers a summary for the top of the digest; see below                                                        |
 
-`register`, `contribute` and `subscribe` return a `Disposable`. The types live in `sdk/src`; the
+`register`, `contribute`, `subscribe` and `summarize` return a `Disposable`. The types live in `sdk/src`; the
 model types are generated from the Rust model by `bun run generate`.
+
+## Digest summaries
+
+The digest plugin, on by default, shows the Home posts that arrived since the last visit. The core
+chooses, ranks and groups them; a plugin can add a short text at the top through a `Summarizer`:
+
+```ts
+import { definePlugin, type Summarizer } from "@basalt/sdk";
+
+const overview: Summarizer = async (digest) =>
+  `${digest.missed} posts arrived in ${digest.sections.length} sections.`;
+
+export const summaries = definePlugin({
+  identifier: "summaries",
+  title: "Summaries",
+  setup(context) {
+    context.digest.summarize(overview);
+  },
+});
+```
+
+The screen calls the summarizer with the digest when it opens and again when its posts change,
+and shows the text it resolves to as plain text. The `AbortSignal` fires when the reader leaves or
+the posts change, so a slow summarizer can stop. A summarizer that rejects or throws shows that the
+summary could not be written. When several plugins register one, the latest is used. The digest
+holds the text of the posts, so a summarizer that sends it anywhere should ask the reader first.
