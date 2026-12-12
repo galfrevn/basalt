@@ -75,6 +75,15 @@ impl State {
         Ok(())
     }
 
+    pub fn set_layout(&mut self, layout: basalt_model::Layout) -> std::io::Result<()> {
+        self.preferences.set_layout(layout)?;
+        if !layout.is_reading_position_remembered {
+            self.restore_candidates = [None, None];
+            self.restore_requests = [None, None];
+        }
+        Ok(())
+    }
+
     pub fn set_muted(&mut self, handle: String, is_muted: bool) -> std::io::Result<()> {
         self.preferences.set_muted(handle, is_muted)?;
         self.rules
@@ -734,6 +743,27 @@ mod tests {
                 .offset,
             1
         );
+    }
+
+    #[test]
+    fn disabling_restoration_cancels_a_pending_restore_request() {
+        let folder = tempfile::tempdir().unwrap();
+        std::fs::write(
+            folder.path().join("preferences.json"),
+            r#"{"theme":"dark","forYouPosition":{"identifier":"first","offset":1}}"#,
+        )
+        .unwrap();
+        let mut state = State::new(folder.path().to_path_buf());
+        state.receive(&page(&["first"], None));
+        assert!(state.snapshot().restore_position.is_some());
+        state
+            .set_layout(basalt_model::Layout {
+                is_reading_position_remembered: false,
+                ..basalt_model::Layout::default()
+            })
+            .unwrap();
+        state.set_layout(basalt_model::Layout::default()).unwrap();
+        assert!(state.snapshot().restore_position.is_none());
     }
 
     #[test]

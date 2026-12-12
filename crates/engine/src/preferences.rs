@@ -7,13 +7,18 @@ use basalt_model::{HomeTab, Layout, Position, PostIdentifier, Preferences};
 pub struct PreferencesFile {
     path: PathBuf,
     preferences: Preferences,
+    persisted: Preferences,
 }
 
 impl PreferencesFile {
     pub fn open(folder: PathBuf) -> Self {
         let path = folder.join("preferences.json");
         let preferences = read(&path).unwrap_or_default();
-        Self { path, preferences }
+        Self {
+            path,
+            persisted: preferences.clone(),
+            preferences,
+        }
     }
 
     pub fn current(&self) -> &Preferences {
@@ -41,7 +46,12 @@ impl PreferencesFile {
     }
 
     pub fn set_layout(&mut self, layout: Layout) -> io::Result<()> {
-        self.update(|preferences| preferences.layout = layout)
+        self.update(|preferences| preferences.layout = layout)?;
+        if !layout.is_reading_position_remembered {
+            self.preferences.for_you_position = self.persisted.for_you_position.clone();
+            self.preferences.following_position = self.persisted.following_position.clone();
+        }
+        Ok(())
     }
 
     pub fn remember_position(&mut self, tab: HomeTab, position: Position) {
@@ -51,8 +61,10 @@ impl PreferencesFile {
         }
     }
 
-    pub fn save_positions(&self) -> io::Result<()> {
-        write(&self.path, &self.preferences)
+    pub fn save_positions(&mut self) -> io::Result<()> {
+        write(&self.path, &self.preferences)?;
+        self.persisted = self.preferences.clone();
+        Ok(())
     }
 
     pub fn remember_seen(&mut self, tab: HomeTab, identifier: PostIdentifier) {
@@ -79,8 +91,14 @@ impl PreferencesFile {
     fn update(&mut self, change: impl FnOnce(&mut Preferences)) -> io::Result<()> {
         let mut next = self.preferences.clone();
         change(&mut next);
-        write(&self.path, &next)?;
+        let mut persisted = next.clone();
+        persisted.for_you_position = self.persisted.for_you_position.clone();
+        persisted.following_position = self.persisted.following_position.clone();
+        persisted.for_you_seen = self.persisted.for_you_seen.clone();
+        persisted.following_seen = self.persisted.following_seen.clone();
+        write(&self.path, &persisted)?;
         self.preferences = next;
+        self.persisted = persisted;
         Ok(())
     }
 }
@@ -192,21 +210,25 @@ mod tests {
 
     #[test]
     fn reading_positions_for_home_tabs_survive_reopening() {
-        use basalt_model::{Position, PostIdentifier};
+        use basalt_model::{HomeTab, Position, PostIdentifier};
 
         let location = tempfile::tempdir().unwrap();
         let mut file = PreferencesFile::open(location.path().to_path_buf());
-        file.update(|preferences| {
-            preferences.for_you_position = Some(Position {
+        file.remember_position(
+            HomeTab::ForYou,
+            Position {
                 identifier: PostIdentifier("first".into()),
                 offset: 31,
-            });
-            preferences.following_position = Some(Position {
+            },
+        );
+        file.remember_position(
+            HomeTab::Following,
+            Position {
                 identifier: PostIdentifier("second".into()),
                 offset: 7,
-            });
-        })
-        .unwrap();
+            },
+        );
+        file.save_positions().unwrap();
         let reopened = PreferencesFile::open(location.path().to_path_buf());
         assert_eq!(
             reopened
@@ -247,6 +269,62 @@ mod tests {
                 .current()
                 .for_you_position,
             Some(position)
+        );
+    }
+
+    #[test]
+    fn another_preference_does_not_flush_a_pending_reading_position() {
+        use basalt_model::{HomeTab, Position, PostIdentifier};
+
+        let location = tempfile::tempdir().unwrap();
+        let mut file = PreferencesFile::open(location.path().to_path_buf());
+        file.remember_position(
+            HomeTab::ForYou,
+            Position {
+                identifier: PostIdentifier("first".into()),
+                offset: 12,
+            },
+        );
+        file.set_theme("light".into()).unwrap();
+        let reopened = PreferencesFile::open(location.path().to_path_buf());
+        assert_eq!(reopened.current().theme, "light");
+        assert!(reopened.current().for_you_position.is_none());
+        file.save_positions().unwrap();
+        assert_eq!(
+            PreferencesFile::open(location.path().to_path_buf())
+                .current()
+                .for_you_position
+                .as_ref()
+                .unwrap()
+                .offset,
+            12
+        );
+    }
+
+    #[test]
+    fn disabling_the_setting_discards_a_pending_reading_position() {
+        use basalt_model::{HomeTab, Position, PostIdentifier};
+
+        let location = tempfile::tempdir().unwrap();
+        let mut file = PreferencesFile::open(location.path().to_path_buf());
+        file.remember_position(
+            HomeTab::ForYou,
+            Position {
+                identifier: PostIdentifier("first".into()),
+                offset: 12,
+            },
+        );
+        file.set_layout(Layout {
+            is_reading_position_remembered: false,
+            ..Layout::default()
+        })
+        .unwrap();
+        file.save_positions().unwrap();
+        assert!(
+            PreferencesFile::open(location.path().to_path_buf())
+                .current()
+                .for_you_position
+                .is_none()
         );
     }
 

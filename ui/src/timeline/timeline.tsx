@@ -1,5 +1,5 @@
 import { isSameSurface, type Entry, type Feed as SurfaceFeed, type Surface } from "@basalt/sdk";
-import { memo, useEffect, useEffectEvent, useRef, type ReactNode } from "react";
+import { memo, useEffect, useEffectEvent, useMemo, useRef, type ReactNode } from "react";
 import { Feed, type FeedAnchor, type FeedRow } from "@/components/feed/feed";
 import { Spinner } from "@/components/spinner";
 import {
@@ -83,6 +83,29 @@ export const Timeline = memo(function Timeline({
     feed.entries.find(
       (entry) => entry.kind === "post" && entry.post.identifier === restore.identifier,
     );
+  const readingPosition = useMemo(
+    () =>
+      surface.kind === "home"
+        ? {
+            restore:
+              restore && restoreEntry
+                ? { key: restoreEntry.identifier, offset: restore.offset, scope: surface.tab }
+                : null,
+            report: (key: string, offset: number) => {
+              const entry = feed.entries.find((candidate) => candidate.identifier === key);
+              if (entry?.kind === "post")
+                void host.transport.rememberPosition(surface, {
+                  identifier: entry.post.identifier,
+                  offset,
+                });
+            },
+            acknowledge: () => {
+              void host.transport.acknowledgeRestore(surface);
+            },
+          }
+        : null,
+    [surface, restore, restoreEntry, feed.entries, host],
+  );
   const pending = useRef(false);
   function loadMore() {
     if (!isActive || feed.status !== "ready" || pending.current) return;
@@ -124,29 +147,7 @@ export const Timeline = memo(function Timeline({
       tabs={tabs}
       notice={notice && isActive && unseen.count > 0 ? <Notice unseen={unseen} /> : null}
     >
-      <PositionContext
-        value={
-          surface.kind === "home"
-            ? {
-                restore:
-                  restore && restoreEntry
-                    ? { key: restoreEntry.identifier, offset: restore.offset, scope: surface.tab }
-                    : null,
-                report: (key, offset) => {
-                  const entry = feed.entries.find((candidate) => candidate.identifier === key);
-                  if (entry?.kind === "post")
-                    void host.transport.rememberPosition(surface, {
-                      identifier: entry.post.identifier,
-                      offset,
-                    });
-                },
-                acknowledge: () => {
-                  void host.transport.acknowledgeRestore(surface);
-                },
-              }
-            : null
-        }
-      >
+      <PositionContext value={readingPosition}>
         <Feed
           label={title}
           items={feed.entries}

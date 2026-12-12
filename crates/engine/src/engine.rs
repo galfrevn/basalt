@@ -13,6 +13,7 @@ use tauri::{AppHandle, Emitter, LogicalSize, Manager, Runtime, Url, Webview, Web
 use crate::action::Step;
 use crate::error::EngineError;
 use crate::placement::Placement;
+use crate::position::Deadline;
 use crate::pursuit::{self, Pursuit};
 use crate::refresh::{self, Refresh};
 use crate::state::State;
@@ -46,7 +47,7 @@ struct Shared<S: Site, R: Runtime> {
     state: Mutex<State>,
     window: OnceLock<Window<R>>,
     webview: OnceLock<Webview<R>>,
-    position_deadline: Mutex<Option<Instant>>,
+    position_deadline: Mutex<Deadline>,
 }
 
 pub struct Engine<S: Site, R: Runtime = tauri::Wry> {
@@ -62,7 +63,7 @@ impl<S: Site, R: Runtime> Engine<S, R> {
                 state: Mutex::new(State::new(storage)),
                 window: OnceLock::new(),
                 webview: OnceLock::new(),
-                position_deadline: Mutex::new(None),
+                position_deadline: Mutex::new(Deadline::default()),
             }),
         }
     }
@@ -252,9 +253,7 @@ impl<S: Site, R: Runtime> Engine<S, R> {
     }
 
     pub fn set_layout(&self, layout: Layout) -> Result<(), EngineError> {
-        Ok(self
-            .shared
-            .update(|state| state.preferences.set_layout(layout))?)
+        Ok(self.shared.update(|state| state.set_layout(layout))?)
     }
 
     pub fn remember_position(&self, surface: Surface, position: Position) {
@@ -271,8 +270,7 @@ impl<S: Site, R: Runtime> Engine<S, R> {
             self.shared.emit(&state);
         }
         drop(state);
-        let is_new = deadline.is_none();
-        *deadline = Some(Instant::now() + Duration::from_secs(1));
+        let is_new = deadline.schedule(Instant::now());
         drop(deadline);
         if is_new {
             let shared = Arc::downgrade(&self.shared);
@@ -316,15 +314,14 @@ fn save_position<S: Site, R: Runtime>(shared: Weak<Shared<S, R>>) {
             .position_deadline
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
-        let Some(remaining) = deadline.map(|time| time.saturating_duration_since(Instant::now()))
-        else {
+        let Some(remaining) = deadline.remaining(Instant::now()) else {
             return;
         };
         if remaining.is_zero() {
             if shared.state().preferences.save_positions().is_err() {
                 log::warn!("reading position not saved");
             }
-            *deadline = None;
+            deadline.clear();
             return;
         }
         drop(deadline);

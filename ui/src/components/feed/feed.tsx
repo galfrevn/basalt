@@ -106,11 +106,6 @@ export function Feed<Item>({
   const host = useHost();
   const headerElement = useRef<HTMLDivElement>(null);
 
-  useLayoutEffect(
-    () => virtualizer.attachScroller(scroller?.current ?? null, headerElement.current),
-    [virtualizer, scroller],
-  );
-
   useLayoutEffect(() => virtualizer.place());
 
   useReadingPosition(virtualizer, scroller, headerElement, items, identify, isActive);
