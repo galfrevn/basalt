@@ -90,10 +90,10 @@ export function Screen({
             {actions && <div className="ml-auto">{actions}</div>}
           </div>
           {tabs}
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex translate-y-1/2 justify-center px-space-4">
-            {notice}
-          </div>
         </header>
+        <div className="pointer-events-none sticky top-0 z-30 flex h-0 justify-center px-space-4">
+          <div className="-translate-y-1/2">{notice}</div>
+        </div>
         <ScrollerContext value={viewport}>{children}</ScrollerContext>
       </div>
     </ScrollArea>
