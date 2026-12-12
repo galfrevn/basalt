@@ -1,0 +1,375 @@
+{
+  "data": {
+    "user_result_by_screen_name": {
+      "id": "VXNlclJlc3VsdHM64200000001",
+      "result": {
+        "__typename": "User",
+        "id": "VXNlcjo4200000001",
+        "profile_user_replies_timeline": {
+          "id": "VGltZWxpbmU64200000001",
+          "timeline": {
+            "id": "VGltZWxpbmU6U3ludGhldGlj",
+            "instructions": [
+              {
+                "__typename": "TimelineClearCache"
+              },
+              {
+                "__typename": "TimelineAddEntries",
+                "entries": [
+                  {
+                    "content": {
+                      "__typename": "TimelineTimelineCursor",
+                      "cursor_type": "Bottom",
+                      "value": "DAAHCgABRepliesBottom0001"
+                    },
+                    "entry_id": "cursor-bottom-1920000000000000099",
+                    "sort_index": "1920000000000000099"
+                  },
+                  {
+                    "content": {
+                      "__typename": "TimelineTimelineCursor",
+                      "cursor_type": "Top",
+                      "value": "DAAHCgABRepliesTop0001"
+                    },
+                    "entry_id": "cursor-top-1920000000000000100",
+                    "sort_index": "1920000000000000100"
+                  },
+                  {
+                    "content": {
+                      "__typename": "TimelineTimelineModule",
+                      "client_event_info": {
+                        "component": "suggest_ranked_organic_tweet"
+                      },
+                      "display_type": "VerticalConversation",
+                      "items": [
+                        {
+                          "entry_id": "profile-conversation-1920000000000000011-tweet-1920000000000000111",
+                          "item": {
+                            "__typename": "TimelineModuleItem",
+                            "client_event_info": {
+                              "component": "suggest_ranked_organic_tweet",
+                              "element": "tweet"
+                            },
+                            "content": {
+                              "__isTimelineTimelineItemContent": "TimelineTweet",
+                              "__typename": "TimelineTweet",
+                              "display_type": "Tweet",
+                              "tweet_results": {
+                                "id": "VHdlZXQ61920000000000000111",
+                                "rest_id": "1920000000000000111",
+                                "result": {
+                                  "__isTweetResult": "Tweet",
+                                  "__typename": "Tweet",
+                                  "cashtag_attachments": [],
+                                  "conversation_muted": false,
+                                  "core": {
+                                    "user_results": {
+                                      "id": "VXNlcjo4200000002",
+                                      "result": {
+                                        "__typename": "User",
+                                        "id": "VXNlcjo4200000002",
+                                        "rest_id": "4200000002",
+                                        "avatar": {
+                                          "image_url": "https://media.example.com/profile/rowanpike_normal.jpg"
+                                        },
+                                        "core": {
+                                          "name": "Rowan Pike",
+                                          "screen_name": "rowanpike"
+                                        },
+                                        "follow_request_sent": false,
+                                        "is_following": false,
+                                        "parody_commentary_fan_label": "None",
+                                        "privacy": {
+                                          "protected": false
+                                        },
+                                        "profile_image_shape": "Circle",
+                                        "relationship_counts": {
+                                          "followers": 800,
+                                          "following": 120
+                                        },
+                                        "verification": {
+                                          "is_blue_verified": false
+                                        }
+                                      }
+                                    }
+                                  },
+                                  "counts": {
+                                    "favorite_count": 42,
+                                    "quote_count": 2,
+                                    "reply_count": 5,
+                                    "retweet_count": 10,
+                                    "bookmark_count": 3
+                                  },
+                                  "details": {
+                                    "cashtag_entities": [],
+                                    "created_at_ms": 1765400000000,
+                                    "display_text_range": [0, 34],
+                                    "full_text": "Does anyone keep a garden journal?",
+                                    "hashtag_entities": [],
+                                    "smarttags": []
+                                  },
+                                  "edit_control": {
+                                    "__typename": "EditControlInitial",
+                                    "edit_tweet_ids": ["1920000000000000111"],
+                                    "editable_until_msecs": "1765403600000",
+                                    "edits_remaining": "5",
+                                    "is_edit_eligible": true
+                                  },
+                                  "id": "VHdlZXQ61920000000000000111",
+                                  "legacy": {
+                                    "conversation_id_str": "1920000000000000111",
+                                    "entities": {},
+                                    "lang": "en",
+                                    "possibly_sensitive": false
+                                  },
+                                  "media_entities2": [],
+                                  "mention_entities": [],
+                                  "quick_promote_eligibility": {
+                                    "eligibility": "IneligibleNotProfessional"
+                                  },
+                                  "rest_id": "1920000000000000111",
+                                  "unmention_data": {
+                                    "id": "VW5tZW50aW9uRGF0YTo1920000000000000111"
+                                  },
+                                  "url_entities": [],
+                                  "views": {
+                                    "count": "240"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "entry_id": "profile-conversation-1920000000000000011-tweet-1920000000000000112",
+                          "item": {
+                            "__typename": "TimelineModuleItem",
+                            "client_event_info": {
+                              "component": "suggest_ranked_organic_tweet",
+                              "element": "tweet"
+                            },
+                            "content": {
+                              "__isTimelineTimelineItemContent": "TimelineTweet",
+                              "__typename": "TimelineTweet",
+                              "display_type": "Tweet",
+                              "tweet_results": {
+                                "id": "VHdlZXQ61920000000000000112",
+                                "rest_id": "1920000000000000112",
+                                "result": {
+                                  "__isTweetResult": "Tweet",
+                                  "__typename": "Tweet",
+                                  "cashtag_attachments": [],
+                                  "conversation_muted": false,
+                                  "core": {
+                                    "user_results": {
+                                      "id": "VXNlcjo4200000001",
+                                      "result": {
+                                        "__typename": "User",
+                                        "id": "VXNlcjo4200000001",
+                                        "rest_id": "4200000001",
+                                        "avatar": {
+                                          "image_url": "https://media.example.com/profile/juniperhale_normal.jpg"
+                                        },
+                                        "core": {
+                                          "name": "Juniper Hale",
+                                          "screen_name": "juniperhale"
+                                        },
+                                        "follow_request_sent": false,
+                                        "is_following": false,
+                                        "parody_commentary_fan_label": "None",
+                                        "privacy": {
+                                          "protected": false
+                                        },
+                                        "profile_image_shape": "Circle",
+                                        "relationship_counts": {
+                                          "followers": 800,
+                                          "following": 120
+                                        },
+                                        "verification": {
+                                          "is_blue_verified": false
+                                        }
+                                      }
+                                    }
+                                  },
+                                  "counts": {
+                                    "favorite_count": 42,
+                                    "quote_count": 2,
+                                    "reply_count": 5,
+                                    "retweet_count": 10,
+                                    "bookmark_count": 3
+                                  },
+                                  "details": {
+                                    "cashtag_entities": [],
+                                    "created_at_ms": 1765400000000,
+                                    "display_text_range": [0, 33],
+                                    "full_text": "Every season, in a paper notebook",
+                                    "hashtag_entities": [],
+                                    "smarttags": []
+                                  },
+                                  "edit_control": {
+                                    "__typename": "EditControlInitial",
+                                    "edit_tweet_ids": ["1920000000000000112"],
+                                    "editable_until_msecs": "1765403600000",
+                                    "edits_remaining": "5",
+                                    "is_edit_eligible": true
+                                  },
+                                  "id": "VHdlZXQ61920000000000000112",
+                                  "legacy": {
+                                    "conversation_id_str": "1920000000000000112",
+                                    "entities": {},
+                                    "lang": "en",
+                                    "possibly_sensitive": false
+                                  },
+                                  "media_entities2": [],
+                                  "mention_entities": [],
+                                  "quick_promote_eligibility": {
+                                    "eligibility": "IneligibleNotProfessional"
+                                  },
+                                  "rest_id": "1920000000000000112",
+                                  "unmention_data": {
+                                    "id": "VW5tZW50aW9uRGF0YTo1920000000000000112"
+                                  },
+                                  "url_entities": [],
+                                  "views": {
+                                    "count": "240"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ],
+                      "metadata": {
+                        "conversation_metadata": {
+                          "all_tweet_ids": ["1920000000000000111", "1920000000000000112"]
+                        }
+                      }
+                    },
+                    "entry_id": "profile-conversation-1920000000000000011",
+                    "sort_index": "1920000000000000011"
+                  },
+                  {
+                    "content": {
+                      "__typename": "TimelineTimelineModule",
+                      "client_event_info": {
+                        "component": "suggest_ranked_organic_tweet"
+                      },
+                      "display_type": "VerticalConversation",
+                      "items": [
+                        {
+                          "entry_id": "profile-conversation-1920000000000000012-tweet-1920000000000000121",
+                          "item": {
+                            "__typename": "TimelineModuleItem",
+                            "client_event_info": {
+                              "component": "suggest_ranked_organic_tweet",
+                              "element": "tweet"
+                            },
+                            "content": {
+                              "__isTimelineTimelineItemContent": "TimelineTweet",
+                              "__typename": "TimelineTweet",
+                              "display_type": "Tweet",
+                              "tweet_results": {
+                                "id": "VHdlZXQ61920000000000000121",
+                                "rest_id": "1920000000000000121",
+                                "result": {
+                                  "__isTweetResult": "Tweet",
+                                  "__typename": "Tweet",
+                                  "cashtag_attachments": [],
+                                  "conversation_muted": false,
+                                  "core": {
+                                    "user_results": {
+                                      "id": "VXNlcjo4200000001",
+                                      "result": {
+                                        "__typename": "User",
+                                        "id": "VXNlcjo4200000001",
+                                        "rest_id": "4200000001",
+                                        "avatar": {
+                                          "image_url": "https://media.example.com/profile/juniperhale_normal.jpg"
+                                        },
+                                        "core": {
+                                          "name": "Juniper Hale",
+                                          "screen_name": "juniperhale"
+                                        },
+                                        "follow_request_sent": false,
+                                        "is_following": false,
+                                        "parody_commentary_fan_label": "None",
+                                        "privacy": {
+                                          "protected": false
+                                        },
+                                        "profile_image_shape": "Circle",
+                                        "relationship_counts": {
+                                          "followers": 800,
+                                          "following": 120
+                                        },
+                                        "verification": {
+                                          "is_blue_verified": false
+                                        }
+                                      }
+                                    }
+                                  },
+                                  "counts": {
+                                    "favorite_count": 42,
+                                    "quote_count": 2,
+                                    "reply_count": 5,
+                                    "retweet_count": 10,
+                                    "bookmark_count": 3
+                                  },
+                                  "details": {
+                                    "cashtag_entities": [],
+                                    "created_at_ms": 1765400000000,
+                                    "display_text_range": [0, 38],
+                                    "full_text": "Replying to my own note from yesterday",
+                                    "hashtag_entities": [],
+                                    "smarttags": []
+                                  },
+                                  "edit_control": {
+                                    "__typename": "EditControlInitial",
+                                    "edit_tweet_ids": ["1920000000000000121"],
+                                    "editable_until_msecs": "1765403600000",
+                                    "edits_remaining": "5",
+                                    "is_edit_eligible": true
+                                  },
+                                  "id": "VHdlZXQ61920000000000000121",
+                                  "legacy": {
+                                    "conversation_id_str": "1920000000000000121",
+                                    "entities": {},
+                                    "lang": "en",
+                                    "possibly_sensitive": false
+                                  },
+                                  "media_entities2": [],
+                                  "mention_entities": [],
+                                  "quick_promote_eligibility": {
+                                    "eligibility": "IneligibleNotProfessional"
+                                  },
+                                  "rest_id": "1920000000000000121",
+                                  "unmention_data": {
+                                    "id": "VW5tZW50aW9uRGF0YTo1920000000000000121"
+                                  },
+                                  "url_entities": [],
+                                  "views": {
+                                    "count": "240"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ],
+                      "metadata": {
+                        "conversation_metadata": {
+                          "all_tweet_ids": ["1920000000000000121"]
+                        }
+                      }
+                    },
+                    "entry_id": "profile-conversation-1920000000000000012",
+                    "sort_index": "1920000000000000012"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

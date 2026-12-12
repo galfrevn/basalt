@@ -1,0 +1,265 @@
+{
+  "data": {
+    "user_result_by_screen_name": {
+      "id": "VXNlclJlc3VsdHM64200000001",
+      "result": {
+        "__typename": "User",
+        "id": "VXNlcjo4200000001",
+        "profile_user_originals_timeline": {
+          "id": "VGltZWxpbmU64200000001",
+          "timeline": {
+            "id": "VGltZWxpbmU6U3ludGhldGlj",
+            "instructions": [
+              {
+                "__typename": "TimelineClearCache"
+              },
+              {
+                "__typename": "TimelinePinEntry",
+                "entry": {
+                  "content": {
+                    "__typename": "TimelineTimelineItem",
+                    "client_event_info": {
+                      "component": "pinned_tweets",
+                      "element": "tweet"
+                    },
+                    "content": {
+                      "__isTimelineTimelineItemContent": "TimelineTweet",
+                      "__typename": "TimelineTweet",
+                      "display_type": "Tweet",
+                      "tweet_results": {
+                        "id": "VHdlZXQ61940000000000000001",
+                        "rest_id": "1940000000000000001",
+                        "result": {
+                          "__isTweetResult": "Tweet",
+                          "__typename": "Tweet",
+                          "cashtag_attachments": [],
+                          "conversation_muted": false,
+                          "core": {
+                            "user_results": {
+                              "id": "VXNlcjo4200000001",
+                              "result": {
+                                "__typename": "User",
+                                "id": "VXNlcjo4200000001",
+                                "rest_id": "4200000001",
+                                "avatar": {
+                                  "image_url": "https://media.example.com/profile/juniperhale_normal.jpg"
+                                },
+                                "core": {
+                                  "name": "Juniper Hale",
+                                  "screen_name": "juniperhale"
+                                },
+                                "follow_request_sent": false,
+                                "is_following": false,
+                                "parody_commentary_fan_label": "None",
+                                "privacy": {
+                                  "protected": false
+                                },
+                                "profile_image_shape": "Circle",
+                                "relationship_counts": {
+                                  "followers": 800,
+                                  "following": 120
+                                },
+                                "verification": {
+                                  "is_blue_verified": false
+                                }
+                              }
+                            }
+                          },
+                          "counts": {
+                            "favorite_count": 42,
+                            "quote_count": 2,
+                            "reply_count": 5,
+                            "retweet_count": 10,
+                            "bookmark_count": 3
+                          },
+                          "details": {
+                            "cashtag_entities": [],
+                            "created_at_ms": 1765400000000,
+                            "display_text_range": [0, 18],
+                            "full_text": "The only post here",
+                            "hashtag_entities": [],
+                            "smarttags": []
+                          },
+                          "edit_control": {
+                            "__typename": "EditControlInitial",
+                            "edit_tweet_ids": ["1940000000000000001"],
+                            "editable_until_msecs": "1765403600000",
+                            "edits_remaining": "5",
+                            "is_edit_eligible": true
+                          },
+                          "id": "VHdlZXQ61940000000000000001",
+                          "legacy": {
+                            "conversation_id_str": "1940000000000000001",
+                            "entities": {},
+                            "lang": "en",
+                            "possibly_sensitive": false
+                          },
+                          "media_entities2": [],
+                          "mention_entities": [],
+                          "quick_promote_eligibility": {
+                            "eligibility": "IneligibleNotProfessional"
+                          },
+                          "rest_id": "1940000000000000001",
+                          "unmention_data": {
+                            "id": "VW5tZW50aW9uRGF0YTo1940000000000000001"
+                          },
+                          "url_entities": [],
+                          "views": {
+                            "count": "240"
+                          }
+                        }
+                      },
+                      "social_context": {
+                        "__isTimelineSocialContext": "TimelineGeneralContext",
+                        "__typename": "TimelineGeneralContext",
+                        "context_type": "Pin",
+                        "text": "Pinned"
+                      }
+                    }
+                  },
+                  "entry_id": "tweet-1940000000000000001",
+                  "sort_index": "1940000000000000001"
+                }
+              },
+              {
+                "__typename": "TimelineAddEntries",
+                "entries": [
+                  {
+                    "content": {
+                      "__typename": "TimelineTimelineCursor",
+                      "cursor_type": "Bottom",
+                      "value": "DAAHCgABEmptyBottom0001"
+                    },
+                    "entry_id": "cursor-bottom-1940000000000000099",
+                    "sort_index": "1940000000000000099"
+                  },
+                  {
+                    "content": {
+                      "__typename": "TimelineTimelineCursor",
+                      "cursor_type": "Top",
+                      "value": "DAAHCgABEmptyTop0001"
+                    },
+                    "entry_id": "cursor-top-1940000000000000100",
+                    "sort_index": "1940000000000000100"
+                  },
+                  {
+                    "content": {
+                      "__typename": "TimelineTimelineModule",
+                      "client_event_info": {
+                        "component": "suggest_who_to_follow",
+                        "details": {
+                          "timelines_details": {
+                            "injection_type": "WhoToFollow",
+                            "source_data": "DAABCgABSynthetic0001"
+                          }
+                        }
+                      },
+                      "display_type": "Vertical",
+                      "footer": {
+                        "display_type": "Classic",
+                        "landing_url": {
+                          "url": "site://connect_people",
+                          "url_type": "DeepLink"
+                        },
+                        "text": "Show more"
+                      },
+                      "header": {
+                        "text": "Who to follow"
+                      },
+                      "items": [
+                        {
+                          "entry_id": "who-to-follow-1940000000000000013-user-4200000007",
+                          "item": {
+                            "__typename": "TimelineModuleItem",
+                            "content": {
+                              "__typename": "TimelineUser",
+                              "display_type": "User",
+                              "user_results": {
+                                "id": "VXNlcjo4200000007",
+                                "result": {
+                                  "__typename": "User",
+                                  "id": "VXNlcjo4200000007",
+                                  "rest_id": "4200000007",
+                                  "avatar": {
+                                    "image_url": "https://media.example.com/profile/suggested7_normal.jpg"
+                                  },
+                                  "core": {
+                                    "name": "Suggested Person",
+                                    "screen_name": "suggested7"
+                                  },
+                                  "follow_request_sent": false,
+                                  "is_following": false,
+                                  "parody_commentary_fan_label": "None",
+                                  "privacy": {
+                                    "protected": false
+                                  },
+                                  "profile_image_shape": "Circle",
+                                  "relationship_counts": {
+                                    "followers": 1200,
+                                    "following": 300
+                                  },
+                                  "verification": {
+                                    "is_blue_verified": false
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "entry_id": "who-to-follow-1940000000000000013-user-4200000008",
+                          "item": {
+                            "__typename": "TimelineModuleItem",
+                            "content": {
+                              "__typename": "TimelineUser",
+                              "display_type": "User",
+                              "user_results": {
+                                "id": "VXNlcjo4200000008",
+                                "result": {
+                                  "__typename": "User",
+                                  "id": "VXNlcjo4200000008",
+                                  "rest_id": "4200000008",
+                                  "avatar": {
+                                    "image_url": "https://media.example.com/profile/suggested8_normal.jpg"
+                                  },
+                                  "core": {
+                                    "name": "Suggested Person",
+                                    "screen_name": "suggested8"
+                                  },
+                                  "follow_request_sent": false,
+                                  "is_following": false,
+                                  "parody_commentary_fan_label": "None",
+                                  "privacy": {
+                                    "protected": false
+                                  },
+                                  "profile_image_shape": "Circle",
+                                  "relationship_counts": {
+                                    "followers": 1200,
+                                    "following": 300
+                                  },
+                                  "verification": {
+                                    "is_blue_verified": false
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "entry_id": "who-to-follow-1940000000000000013",
+                    "sort_index": "1940000000000000013"
+                  }
+                ]
+              },
+              {
+                "__typename": "TimelineTerminateTimeline",
+                "direction": "Bottom"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,130 @@
+{
+  "data": {
+    "user_result_by_screen_name": {
+      "id": "VXNlclJlc3VsdHM64200000001",
+      "result": {
+        "__typename": "User",
+        "affiliates_highlighted_label": {},
+        "avatar": {
+          "image_url": "https://media.example.com/profile/juniperhale_normal.jpg"
+        },
+        "banner": {
+          "image_url": "https://media.example.com/banners/4200000001/1765000000"
+        },
+        "business_account": {},
+        "can_view_expanded_profile": false,
+        "core": {
+          "created_at_ms": 1539202764000,
+          "name": "Juniper Hale",
+          "screen_name": "juniperhale"
+        },
+        "creator_subscriptions_count": 0,
+        "follow_request_sent": false,
+        "grok_translated_bio_with_availability": {
+          "is_available": false
+        },
+        "has_hidden_subscriptions_on_profile": false,
+        "highlights_info": {
+          "can_highlight_tweets": false,
+          "highlighted_tweets": "0"
+        },
+        "id": "VXNlcjo4200000001",
+        "identity_profile_labels_highlighted_label": {},
+        "is_followed_by": false,
+        "is_following": true,
+        "is_profile_translatable": false,
+        "legacy": {
+          "can_dm": true,
+          "notifications": false,
+          "want_retweets": true,
+          "withheld_scope": ""
+        },
+        "legacy_extended_profile": {},
+        "location": {
+          "location": "Harbor Town"
+        },
+        "parody_commentary_fan_label": "None",
+        "possibly_sensitive": false,
+        "privacy": {
+          "protected": false
+        },
+        "profile_bio": {
+          "description": "Gardener and note keeper. Notes at https://short.example/n1 with @rowanpike #slowweb",
+          "entities": {
+            "description": {
+              "urls": [
+                {
+                  "display_url": "notes.example.com",
+                  "expanded_url": "https://notes.example.com",
+                  "indices": [35, 59],
+                  "url": "https://short.example/n1"
+                }
+              ],
+              "user_mentions": [
+                {
+                  "indices": [65, 75],
+                  "is_unmentioned": false,
+                  "screen_name": "rowanpike"
+                }
+              ],
+              "hashtags": [
+                {
+                  "indices": [76, 84],
+                  "text": "slowweb"
+                }
+              ]
+            },
+            "url": {
+              "urls": [
+                {
+                  "display_url": "garden.example.com",
+                  "expanded_url": "https://garden.example.com/",
+                  "url": "https://short.example/w1"
+                }
+              ]
+            }
+          }
+        },
+        "profile_description_language": "en",
+        "profile_image_shape": "Circle",
+        "profile_metadata": {
+          "profile_interstitial_type": ""
+        },
+        "profilemodules": {
+          "v1": []
+        },
+        "relationship_counts": {
+          "followers": 2604,
+          "following": 422
+        },
+        "relationship_perspectives": {
+          "blocked_by": false,
+          "blocking": false,
+          "followed_by": false,
+          "following": true,
+          "muting": false
+        },
+        "rest_id": "4200000001",
+        "subscribers_count": 0,
+        "super_follow_eligible": false,
+        "super_followed_by": false,
+        "super_following": false,
+        "tweet_counts": {
+          "media_tweets": 57,
+          "tweets": 4044
+        },
+        "user_seed_tweet_count": 0,
+        "verification": {
+          "is_blue_verified": true
+        },
+        "verification_info": {
+          "id": "VXNlclZlcmlmaWNhdGlvbkluZm86NDIwMDAwMDAwMQ=="
+        },
+        "verified_phone_status": false,
+        "work_experience": {
+          "entries": []
+        }
+      }
+    }
+  }
+}

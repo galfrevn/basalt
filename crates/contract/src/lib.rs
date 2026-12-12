@@ -8,6 +8,7 @@ mod entry;
 mod error;
 mod media;
 mod post;
+pub mod profile;
 mod text;
 mod wire;
 
