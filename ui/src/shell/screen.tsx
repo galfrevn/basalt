@@ -89,7 +89,7 @@ export function Screen({
             className="focus-header sticky top-0 z-20 shrink-0 border-b border-border bg-background"
           >
             <div
-              className="flex h-column-header items-center gap-space-4 px-space-4"
+              className="@container flex h-column-header items-center gap-space-4 px-space-4"
               data-tauri-drag-region
             >
               {(hasBack || onBack) && <Back {...(onBack ? { onBack } : {})} />}

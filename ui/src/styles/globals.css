@@ -91,6 +91,7 @@
   --viewer-pan-step: 48px;
   --spacing-column: var(--column-width);
   --container-column: var(--column-width);
+  --container-pill-label: 512px;
   --spacing-sidebar: 240px;
   --spacing-rail: calc(var(--spacing-row) + 2 * var(--space-2));
   --spacing-row: 40px;
