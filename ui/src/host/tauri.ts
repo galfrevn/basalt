@@ -1,7 +1,7 @@
 import { Channel, convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import type { Article, AssistantEvent, Portrait, Snapshot } from "@basalt/sdk";
+import type { Article, AssistantEvent, FontCatalog, Portrait, Snapshot } from "@basalt/sdk";
 import type { BridgeStatus, Transport } from "./transport";
 
 export const tauri: Transport = {
@@ -28,6 +28,8 @@ export const tauri: Transport = {
   setTheme: (theme) => invoke("set_theme", { theme }),
   setAccent: (accent) => invoke("set_accent", { accent }),
   setFont: (font) => invoke("set_font", { font }),
+  setCodeFont: (codeFont) => invoke("set_code_font", { codeFont }),
+  fonts: () => invoke<FontCatalog>("fonts"),
   setTextSize: (textSize) => invoke("set_text_size", { textSize }),
   setDisabledPlugins: (disabledPlugins) => invoke("set_disabled_plugins", { disabledPlugins }),
   bridgeStatus: () => invoke<BridgeStatus | null>("bridge_status"),

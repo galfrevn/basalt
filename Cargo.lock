@@ -313,6 +313,8 @@ version = "0.1.0"
 dependencies = [
  "basalt-model",
  "log",
+ "objc2-core-foundation",
+ "objc2-core-text",
  "serde",
  "serde_json",
  "tauri",

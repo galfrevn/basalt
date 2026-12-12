@@ -16,6 +16,7 @@ mod entry;
 mod feed;
 mod figure;
 mod filtered;
+mod font;
 mod fragment;
 mod header;
 mod inline;
@@ -67,6 +68,7 @@ pub use entry::{
 pub use feed::{Feed, FeedStatus};
 pub use figure::Figure;
 pub use filtered::Filtered;
+pub use font::{FontCatalog, FontChoice, FontGroup};
 pub use fragment::Fragment;
 pub use header::Header;
 pub use inline::Inline;

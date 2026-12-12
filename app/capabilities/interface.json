@@ -22,6 +22,8 @@
     "allow-set-theme",
     "allow-set-accent",
     "allow-set-font",
+    "allow-set-code-font",
+    "allow-fonts",
     "allow-set-text-size",
     "allow-set-disabled-plugins",
     "allow-bridge-status",

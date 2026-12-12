@@ -1691,6 +1691,7 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
       theme: "light",
       accent: "blue",
       font: "system",
+      codeFont: "mono",
       textSize: "medium",
       disabledPlugins: ["bridge", "inspector", "assistant"],
       hiddenPosts: [],
