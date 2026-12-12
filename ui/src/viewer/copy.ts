@@ -19,6 +19,16 @@ export async function copyImage(
   }
 }
 
+export async function loadCopyImage(
+  address: string,
+  image: HTMLImageElement,
+): Promise<HTMLImageElement> {
+  image.crossOrigin = "anonymous";
+  image.src = address;
+  await image.decode();
+  return image;
+}
+
 export function imageBlob(image: HTMLImageElement): Promise<Blob> {
   const canvas = document.createElement("canvas");
   canvas.width = image.naturalWidth;

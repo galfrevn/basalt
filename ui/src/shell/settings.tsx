@@ -8,6 +8,7 @@ import SegmentedControl from "@/components/arc/segmented-control/segmented-contr
 import { Switch } from "@/components/arc/switch/switch";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
 import { useHost, useLayout, usePanel, useSnapshotValue } from "@/host/context";
+import { classes } from "@/styles/classes";
 import { Hint, Row } from "./row";
 import { useReturnFocus } from "./focus";
 
@@ -40,10 +41,16 @@ function Setting({
   options: readonly { value: string; label: string }[];
   onChange: (value: string) => void;
 }) {
+  const isCrowded = options.length > 3;
   return (
-    <div className="flex min-h-row items-center justify-between gap-space-4">
+    <div
+      className={classes(
+        "flex min-h-row gap-space-4",
+        isCrowded ? "flex-col gap-space-2 pb-space-3" : "items-center justify-between",
+      )}
+    >
       <span className="text-sm text-secondary">{label}</span>
-      <div className="w-choice shrink-0">
+      <div className={isCrowded ? "w-full" : "w-choice shrink-0"}>
         <SegmentedControl
           label={label}
           value={value}
@@ -248,12 +255,12 @@ export function Settings() {
         {...focus}
         title="Settings"
         description="Make the reader your own."
-        className="w-settings! max-w-none! p-space-4!"
+        className="w-settings! max-w-[calc(100vw-var(--space-8))]!"
       >
         <Choices />
         <div className="mt-space-3 flex flex-col border-t border-border pt-space-3">
           <button
-            className="-mx-space-2 flex h-row cursor-pointer items-center justify-between rounded-control px-space-2 text-sm text-foreground transition-colors ease-standard hover:bg-row-hover motion-reduce:transition-none"
+            className="-mx-space-2 flex h-row cursor-pointer items-center justify-between rounded-control px-space-2 text-sm text-foreground transition-colors ease-standard hover:bg-row-hover active:bg-row-selected motion-reduce:transition-none"
             type="button"
             onClick={() => host.panels.toggle("shortcuts")}
           >

@@ -280,7 +280,7 @@ function Field({ surface }: { surface: Search | null }) {
         submit();
       }}
     >
-      <div className="flex h-control items-center gap-space-2 rounded-control border border-border bg-surface-muted px-space-3 focus-within:border-accent">
+      <div className="flex h-row items-center gap-space-2 rounded-control border border-border bg-surface-muted px-space-3 focus-within:border-accent">
         <Search
           size={iconSize.small}
           strokeWidth={stroke.regular}

@@ -1,16 +1,29 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import type { Media } from "@basalt/sdk";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Clipboard,
+  Copy,
+  ExternalLink,
+  Maximize,
+  Minimize,
+  X,
+} from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Dialog } from "@/components/arc/dialog/dialog";
-import { motionTokens } from "@/components/arc/motion-tokens";
+import { Tooltip } from "@/components/arc/tooltip/tooltip";
 import { useHost } from "@/host/context";
 import { prefersReducedMotion } from "@/host/document";
-import { copyImage, imageBlob, writeLink } from "./copy";
+import { Hint } from "@/shell/row";
+import { iconSize, stroke } from "@/styles/icons";
+import { copyImage, imageBlob, loadCopyImage, writeLink } from "./copy";
 import { boundedPan } from "./pan";
+import { Picture } from "./picture";
 import { mediaPosition } from "./position";
 
 const control =
-  "rounded-control bg-overlay px-space-3 py-space-2 text-overlay-foreground focus-visible:outline-2 focus-visible:outline-accent";
+  "grid size-icon-control shrink-0 cursor-pointer place-items-center rounded-pill text-foreground hover:bg-control-hover focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-default disabled:opacity-pending";
 
 export function MediaViewer() {
   const host = useHost();
@@ -42,13 +55,13 @@ function Viewer({ items, initialPosition }: { items: Media[]; initialPosition: n
   const [isZoomed, setZoomed] = useState(false);
   const [message, setMessage] = useState("");
   const image = useRef<HTMLImageElement>(null);
+  const dialog = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const copyGeneration = useRef(0);
   const dimensions = useRef({ width: 0, height: 0, stageWidth: 0, stageHeight: 0 });
   const [origin] = useState(() =>
     document.activeElement instanceof HTMLElement ? document.activeElement : null,
   );
-  const thumbnail = useRef<DOMRect | undefined>(undefined);
   const pan = useRef({ horizontal: 0, vertical: 0 });
   const drag = useRef<{ horizontal: number; vertical: number } | null>(null);
   const item = items[position];
@@ -64,7 +77,6 @@ function Viewer({ items, initialPosition }: { items: Media[]; initialPosition: n
       image.current.style.transform = `translate(${pan.current.horizontal}px, ${pan.current.vertical}px)`;
   }, []);
   useEffect(() => {
-    thumbnail.current = origin?.getBoundingClientRect();
     return () => origin?.focus();
   }, [origin]);
   useEffect(() => {
@@ -120,8 +132,7 @@ function Viewer({ items, initialPosition }: { items: Media[]; initialPosition: n
     try {
       const result = await copyImage(address, {
         prepare: async () => {
-          if (!image.current) throw new Error("Image unavailable");
-          return imageBlob(image.current);
+          return imageBlob(await loadCopyImage(address, new Image()));
         },
         image: async (blob) => {
           if (!navigator.clipboard?.write || typeof ClipboardItem === "undefined")
@@ -151,9 +162,14 @@ function Viewer({ items, initialPosition }: { items: Media[]; initialPosition: n
   };
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-overlay" />
+      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-viewer-backdrop backdrop-blur-glass" />
       <DialogPrimitive.Content
-        className="fixed inset-0 z-50 flex flex-col overflow-hidden text-overlay-foreground outline-none"
+        ref={dialog}
+        className="fixed inset-0 z-50 flex flex-col overflow-hidden text-foreground outline-none"
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          dialog.current?.focus();
+        }}
         onKeyDown={(event) => {
           if (event.key === "Escape") {
             event.preventDefault();
@@ -198,13 +214,12 @@ function Viewer({ items, initialPosition }: { items: Media[]; initialPosition: n
         <DialogPrimitive.Description className="sr-only">
           View media from the selected post
         </DialogPrimitive.Description>
-        <header className="flex items-center justify-between gap-space-3 p-space-3">
-          <span>
-            {position + 1} of {items.length}
-          </span>
-          <DialogPrimitive.Close className={control} aria-label="Close media viewer">
-            Close
-          </DialogPrimitive.Close>
+        <header className="flex justify-end p-space-3">
+          <Tooltip content={<Hint label="Close" shortcut="esc" />} side="bottom">
+            <DialogPrimitive.Close className={control} aria-label="Close media viewer">
+              <X size={iconSize.regular} strokeWidth={stroke.regular} aria-hidden="true" />
+            </DialogPrimitive.Close>
+          </Tooltip>
         </header>
         <div
           className="flex min-h-0 flex-1 items-center justify-center gap-space-3 overflow-hidden px-space-3"
@@ -212,15 +227,23 @@ function Viewer({ items, initialPosition }: { items: Media[]; initialPosition: n
             if (event.target === event.currentTarget) host.media.close();
           }}
         >
-          <button
-            className={control}
-            type="button"
-            disabled={position === 0}
-            aria-label="Previous media"
-            onClick={() => move(-1)}
-          >
-            Previous
-          </button>
+          {items.length > 1 && (
+            <Tooltip content={<Hint label="Previous" shortcut="left" />} side="right">
+              <button
+                className={`${control} bg-surface-muted`}
+                type="button"
+                disabled={position === 0}
+                aria-label="Previous media"
+                onClick={() => move(-1)}
+              >
+                <ChevronLeft
+                  size={iconSize.regular}
+                  strokeWidth={stroke.regular}
+                  aria-hidden="true"
+                />
+              </button>
+            </Tooltip>
+          )}
           <div
             ref={stage}
             className="flex h-full min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden"
@@ -248,39 +271,14 @@ function Viewer({ items, initialPosition }: { items: Media[]; initialPosition: n
             }}
           >
             {item.kind === "photo" ? (
-              <img
+              <Picture
                 ref={image}
-                src={item.original}
-                crossOrigin="anonymous"
-                alt={item.description ?? "Image"}
-                draggable={false}
-                decoding="async"
-                className={
-                  isZoomed ? "max-w-none cursor-grab" : "max-h-full max-w-full object-contain"
-                }
-                style={isZoomed ? { width: item.width || undefined } : undefined}
-                onDoubleClick={toggleZoom}
-                onLoad={(event) => {
-                  if (!thumbnail.current || prefersReducedMotion() || position !== initialPosition)
-                    return;
-                  const target = event.currentTarget.getBoundingClientRect();
-                  if (!target.width || !target.height) return;
-                  const source = thumbnail.current;
-                  event.currentTarget.animate(
-                    [
-                      {
-                        opacity: 0,
-                        transform: `translate(${source.left + source.width / 2 - target.left - target.width / 2}px, ${source.top + source.height / 2 - target.top - target.height / 2}px) scale(${source.width / target.width}, ${source.height / target.height})`,
-                      },
-                      { opacity: 1, transform: "translate(0, 0) scale(1)" },
-                    ],
-                    {
-                      duration: motionTokens.duration.standard * 1000,
-                      easing: `cubic-bezier(${motionTokens.ease.enter.join(",")})`,
-                    },
-                  );
-                  thumbnail.current = undefined;
-                }}
+                address={item.original}
+                description={item.description}
+                width={item.width}
+                height={item.height}
+                isZoomed={isZoomed}
+                onZoom={toggleZoom}
               />
             ) : (
               <video
@@ -296,42 +294,110 @@ function Viewer({ items, initialPosition }: { items: Media[]; initialPosition: n
               />
             )}
           </div>
-          <button
-            className={control}
-            type="button"
-            disabled={position === items.length - 1}
-            aria-label="Next media"
-            onClick={() => move(1)}
-          >
-            Next
-          </button>
+          {items.length > 1 && (
+            <Tooltip content={<Hint label="Next" shortcut="right" />} side="left">
+              <button
+                className={`${control} bg-surface-muted`}
+                type="button"
+                disabled={position === items.length - 1}
+                aria-label="Next media"
+                onClick={() => move(1)}
+              >
+                <ChevronRight
+                  size={iconSize.regular}
+                  strokeWidth={stroke.regular}
+                  aria-hidden="true"
+                />
+              </button>
+            </Tooltip>
+          )}
         </div>
-        <footer className="flex max-h-viewer-bar flex-wrap items-center justify-center gap-space-3 overflow-auto p-space-3">
-          <span>
-            {item.width} × {item.height}
-          </span>
-          {item.kind === "photo" && item.description && (
-            <details>
-              <summary>ALT</summary>
-              <p>{item.description}</p>
-            </details>
-          )}
-          {item.kind === "photo" && (
-            <button className={control} type="button" onClick={toggleZoom}>
-              {isZoomed ? "Fit image" : "Actual size"}
-            </button>
-          )}
-          {item.kind === "photo" && (
-            <button className={control} type="button" onClick={() => void copy()}>
-              Copy image
-            </button>
-          )}
-          <button className={control} type="button" onClick={() => void copyLink()}>
-            Copy link
-          </button>
-          <button className={control} type="button" onClick={() => void host.links.open(address)}>
-            Open original
-          </button>
+        <footer className="flex max-h-viewer-bar justify-center overflow-auto p-space-3">
+          <div className="flex flex-wrap items-center justify-center gap-space-2 rounded-surface bg-surface-raised px-space-3 py-space-1 text-sm shadow-raised">
+            <span>
+              {position + 1} of {items.length}
+            </span>
+            <span>
+              {item.width} × {item.height}
+            </span>
+            {item.kind === "photo" && item.description && (
+              <details>
+                <summary>ALT</summary>
+                <p>{item.description}</p>
+              </details>
+            )}
+            {item.kind === "photo" && (
+              <Tooltip
+                content={
+                  <Hint
+                    label={isZoomed ? "Fit image" : "Actual size"}
+                    shortcut={isZoomed ? "0" : "z"}
+                  />
+                }
+              >
+                <button
+                  className={control}
+                  type="button"
+                  aria-label={isZoomed ? "Fit image" : "Actual size"}
+                  onClick={toggleZoom}
+                >
+                  {isZoomed ? (
+                    <Minimize
+                      size={iconSize.regular}
+                      strokeWidth={stroke.regular}
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <Maximize
+                      size={iconSize.regular}
+                      strokeWidth={stroke.regular}
+                      aria-hidden="true"
+                    />
+                  )}
+                </button>
+              </Tooltip>
+            )}
+            {item.kind === "photo" && (
+              <Tooltip content="Copy image">
+                <button
+                  className={control}
+                  type="button"
+                  aria-label="Copy image"
+                  onClick={() => void copy()}
+                >
+                  <Clipboard
+                    size={iconSize.regular}
+                    strokeWidth={stroke.regular}
+                    aria-hidden="true"
+                  />
+                </button>
+              </Tooltip>
+            )}
+            <Tooltip content="Copy link">
+              <button
+                className={control}
+                type="button"
+                aria-label="Copy link"
+                onClick={() => void copyLink()}
+              >
+                <Copy size={iconSize.regular} strokeWidth={stroke.regular} aria-hidden="true" />
+              </button>
+            </Tooltip>
+            <Tooltip content="Open original">
+              <button
+                className={control}
+                type="button"
+                aria-label="Open original"
+                onClick={() => void host.links.open(address)}
+              >
+                <ExternalLink
+                  size={iconSize.regular}
+                  strokeWidth={stroke.regular}
+                  aria-hidden="true"
+                />
+              </button>
+            </Tooltip>
+          </div>
         </footer>
         <div
           className="pointer-events-none absolute inset-x-0 bottom-notice-offset flex justify-center px-space-4"

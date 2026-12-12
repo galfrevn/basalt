@@ -32,7 +32,7 @@ export function Row({
   return (
     <button
       className={classes(
-        "relative flex h-row w-full shrink-0 cursor-pointer items-center gap-space-4 overflow-hidden rounded-control pr-space-3 pl-row-inset text-base text-foreground transition-colors ease-standard hover:bg-row-hover motion-reduce:transition-none",
+        "relative flex h-row w-full shrink-0 cursor-pointer items-center gap-space-4 overflow-hidden rounded-control pr-space-3 pl-row-inset text-base text-foreground transition-colors ease-standard hover:bg-row-hover active:bg-row-selected motion-reduce:transition-none",
         isCurrent && "font-bold",
         className,
       )}

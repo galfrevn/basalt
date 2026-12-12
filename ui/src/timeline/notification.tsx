@@ -72,7 +72,7 @@ function People({ people }: { people: Author[] }) {
         <Avatar
           key={person.identifier}
           className={classes(
-            "size-avatar-small! border-background! text-2xs!",
+            "size-avatar-small! border-background! bg-placeholder! text-2xs!",
             position > 0 && "-ml-space-1",
           )}
           name={person.name}

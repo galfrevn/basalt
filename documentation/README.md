@@ -16,8 +16,9 @@ app; going back is instant.
 
 Open a photo or press `v` on a selected post to view its media at full size. Use the arrows to
 move between items, `z` or a double click to zoom, and drag, scroll or use the arrows to pan;
-`0` returns to fit. The viewer offers
-image and link copying, the original address, dimensions and expandable alternative text.
+`0` returns to fit. A quiet backdrop and icon toolbar keep the photo in focus, with image and
+link copying, the original address, dimensions and expandable alternative text. Image copying
+falls back to the link when the image host does not permit copying.
 
 The command palette can copy the loaded conversation as markdown. The JSON fields are described in
 [export.md](export.md).

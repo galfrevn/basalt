@@ -20,6 +20,7 @@
   --color-danger: var(--danger);
   --color-overlay: var(--media-overlay);
   --color-overlay-foreground: var(--media-overlay-foreground);
+  --color-viewer-backdrop: var(--viewer-backdrop);
   --color-tone-sky: var(--tone-sky);
   --color-tone-sky-subtle: var(--tone-sky-subtle);
   --color-tone-green: var(--tone-green);
@@ -95,8 +96,12 @@
   --spacing-row: 40px;
   --spacing-row-inset: 18px;
   --spacing-aside: 300px;
-  --spacing-settings: 380px;
-  --spacing-choice: 216px;
+  --spacing-settings: 560px;
+  --spacing-palette: 600px;
+  --spacing-palette-offset: 18vh;
+  --color-scrim: oklch(10% 0 0 / 0.46);
+  --blur-scrim: 7px;
+  --spacing-choice: calc(240px * var(--text-scale, 1));
   --spacing-theme-preview: 32px;
   --spacing-theme-preview-line: 3px;
   --shadow-swatch-selected: inset 0 0 0 2px var(--surface), inset 0 0 0 4px var(--foreground);
@@ -141,6 +146,14 @@
   --default-transition-duration: var(--duration-fast);
   --default-transition-timing-function: var(--ease-standard);
   --animate-appear: appear var(--duration-considered) var(--ease-enter) var(--delay-appear) both;
+  --animate-fade-in: appear var(--duration-standard) var(--ease-enter) both;
+  --animate-fade-out: vanish var(--duration-fast) var(--ease-standard) both;
+
+  @keyframes vanish {
+    to {
+      opacity: 0;
+    }
+  }
 
   @keyframes appear {
     from {
@@ -240,6 +253,7 @@ html[data-native] img[data-loading] {
   --selection: rgb(29 155 240 / 0.06);
   --media-overlay: rgb(0 0 0 / 0.77);
   --media-overlay-foreground: #ffffff;
+  --viewer-backdrop: color-mix(in srgb, var(--background) 92%, transparent);
   --avatar-hairline: rgb(15 20 25 / 0.08);
   --tone-sky: #1d9bf0;
   --tone-sky-subtle: rgb(29 155 240 / 0.1);
