@@ -26,7 +26,7 @@ function identify(entry: Entry): string {
   return entry.identifier;
 }
 
-function estimatePost(entry: Entry): number {
+export function estimatePost(entry: Entry): number {
   if (entry.kind !== "post") return 0;
   const { post, repostedBy } = entry;
   const characters = post.text.reduce(
@@ -59,6 +59,7 @@ export const Timeline = memo(function Timeline({
   estimate = estimatePost,
   isFocusRequired = false,
   notice = false,
+  actions = null,
 }: {
   surface: Surface;
   title: string;
@@ -69,6 +70,7 @@ export const Timeline = memo(function Timeline({
   estimate?: (entry: Entry) => number;
   isFocusRequired?: boolean;
   notice?: boolean;
+  actions?: ReactNode;
 }) {
   const host = useHost();
   const feed = useSurfaceFeed(surface) ?? loading;
@@ -136,6 +138,7 @@ export const Timeline = memo(function Timeline({
       title={title}
       label={title}
       tabs={tabs}
+      actions={actions}
       notice={hasNotice ? <Notice unseen={unseen} /> : null}
     >
       {notice && (
