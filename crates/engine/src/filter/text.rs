@@ -2,19 +2,23 @@ use basalt_model::{Fragment, PostEntry};
 
 pub struct Words(String);
 
+pub fn visible(fragment: &Fragment) -> &str {
+    match fragment {
+        Fragment::Text { text } | Fragment::Code { text } | Fragment::CodeBlock { text, .. } => {
+            text.as_str()
+        }
+        Fragment::Link { label, .. } | Fragment::Tag { label, .. } => label.as_str(),
+        Fragment::Mention { handle, .. } => handle.as_str(),
+    }
+}
+
 impl Words {
     pub fn of(entry: &PostEntry) -> Self {
         let joined = entry
             .post
             .text
             .iter()
-            .map(|fragment| match fragment {
-                Fragment::Text { text }
-                | Fragment::Code { text }
-                | Fragment::CodeBlock { text, .. } => text.as_str(),
-                Fragment::Link { label, .. } | Fragment::Tag { label, .. } => label.as_str(),
-                Fragment::Mention { handle, .. } => handle.as_str(),
-            })
+            .map(visible)
             .collect::<Vec<_>>()
             .join(" ");
         Self::normalize(&joined)

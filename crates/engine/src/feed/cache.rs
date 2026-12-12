@@ -131,6 +131,13 @@ impl Cache {
         }
     }
 
+    pub fn profile(&self, handle: &str) -> Option<&basalt_model::Profile> {
+        self.profiles.iter().find_map(|(key, header)| match header {
+            Header::Profile(profile) if key.eq_ignore_ascii_case(handle) => Some(profile),
+            _ => None,
+        })
+    }
+
     pub fn profile_handle(&self, identifier: &basalt_model::AuthorIdentifier) -> Option<&str> {
         self.profiles
             .iter()

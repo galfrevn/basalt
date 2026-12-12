@@ -70,6 +70,10 @@ impl PreferencesFile {
         self.preferences.reading_mut(tab).seen = Some(identifier);
     }
 
+    pub fn set_history_paused(&mut self, is_paused: bool) -> io::Result<()> {
+        self.update(|preferences| preferences.is_history_paused = is_paused)
+    }
+
     pub fn set_hidden(&mut self, identifier: String, is_hidden: bool) -> io::Result<()> {
         self.update(|preferences| change(&mut preferences.hidden_posts, identifier, is_hidden))
     }
