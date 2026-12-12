@@ -7,6 +7,10 @@ use crate::operation::{find, names};
 const HOOK: &str = include_str!("hook.js");
 const NAVIGATOR: &str = include_str!("navigate.js");
 
+fn expression(source: &str) -> &str {
+    source.trim_end().trim_end_matches(';')
+}
+
 pub struct Contract;
 
 impl Site for Contract {
@@ -21,11 +25,15 @@ impl Site for Contract {
     }
 
     fn hook(&self) -> Result<String, Self::Error> {
-        Ok(format!("({HOOK})({});", serde_json::to_string(&names())?))
+        Ok(format!(
+            "({})({});",
+            expression(HOOK),
+            serde_json::to_string(&names())?
+        ))
     }
 
     fn navigator(&self) -> &str {
-        NAVIGATOR
+        expression(NAVIGATOR)
     }
 
     fn locate(&self, address: &str) -> Location {

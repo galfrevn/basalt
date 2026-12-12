@@ -926,6 +926,14 @@ fn the_hook_watches_every_read_operation() {
 }
 
 #[test]
+fn the_page_scripts_are_called_as_single_function_expressions() {
+    let hook = Contract.hook().expect("the hook is built");
+    assert!(hook.starts_with("((operations) =>"));
+    assert!(hook.contains("})([\""));
+    assert!(Contract.navigator().ends_with('}'));
+}
+
+#[test]
 fn each_profile_operation_maps_to_its_tab() {
     let cases = [
         ("UserByScreenName", "header", ProfileTab::Posts, true),
