@@ -24,6 +24,7 @@ export default {
       [
         "app",
         "bridge",
+        "article",
         "ui",
         "engine",
         "contract",
@@ -35,6 +36,7 @@ export default {
         "documentation",
         "repo",
         "ci",
+        "assistant",
       ],
     ],
     "scope-empty": [2, "never"],

@@ -1,11 +1,21 @@
+use basalt_article::Articles;
+use basalt_assistant::{Keychain, Request, Secret, SystemKeychain, Target};
 use basalt_engine::ExportFormat;
-use basalt_model::{Action, DigestRules, Layout, Position, PostIdentifier, Snapshot, Surface};
+use basalt_model::{
+    Action, Article, AssistantEvent, AssistantFailure, AssistantSettings, AssistantTask,
+    DigestRules, Layout, Portrait, Position, PostIdentifier, Snapshot, Surface,
+};
 use std::sync::{Arc, Mutex};
+use std::thread;
+use std::time::Instant;
+use tauri::ipc::Channel;
 use tauri::{AppHandle, State};
 use tauri_plugin_opener::OpenerExt;
 
-use crate::Core;
 use crate::bridge::{Bridge, BridgeStatus};
+use crate::cache::Cached;
+use crate::startup::Startup;
+use crate::{Core, Helper};
 
 type Outcome = Result<(), String>;
 
@@ -55,6 +65,11 @@ pub fn browse(post: PostIdentifier, engine: State<'_, Arc<Core>>, handle: AppHan
 }
 
 #[tauri::command]
+pub fn portrait(handle: String, engine: State<'_, Arc<Core>>) -> Option<Portrait> {
+    engine.portrait(&handle)
+}
+
+#[tauri::command]
 pub fn export(
     identifiers: Vec<PostIdentifier>,
     format: ExportFormat,
@@ -66,6 +81,44 @@ pub fn export(
 #[tauri::command]
 pub fn export_thread(engine: State<'_, Arc<Core>>) -> Result<String, String> {
     engine.export_thread().map_err(describe)
+}
+
+#[tauri::command]
+pub async fn read_article(
+    address: String,
+    articles: State<'_, Arc<Articles>>,
+) -> Result<Article, String> {
+    let articles = Arc::clone(&articles);
+    let started = Instant::now();
+    let outcome = tauri::async_runtime::spawn_blocking(move || articles.read(&address))
+        .await
+        .map_err(describe)?;
+    match outcome {
+        Ok(article) => {
+            log::info!(
+                "article read in {} ms with {} blocks",
+                started.elapsed().as_millis(),
+                article.blocks.len()
+            );
+            Ok(Article::clone(&article))
+        }
+        Err(failure) => {
+            log::warn!("article not read: {failure}");
+            Err(describe(failure))
+        }
+    }
+}
+
+#[tauri::command]
+pub async fn export_article(
+    address: String,
+    articles: State<'_, Arc<Articles>>,
+) -> Result<String, String> {
+    let articles = Arc::clone(&articles);
+    tauri::async_runtime::spawn_blocking(move || articles.markdown(&address))
+        .await
+        .map_err(describe)?
+        .map_err(describe)
 }
 
 #[tauri::command]
@@ -176,9 +229,71 @@ pub fn set_muted(handle: String, is_muted: bool, engine: State<'_, Arc<Core>>) -
     engine.set_muted(handle, is_muted).map_err(describe)
 }
 
+#[tauri::command]
+pub fn set_assistant(settings: AssistantSettings, engine: State<'_, Arc<Core>>) -> Outcome {
+    engine.set_assistant(settings).map_err(describe)
+}
+
+#[tauri::command]
+pub fn consent_assistant(engine: State<'_, Arc<Core>>) -> Outcome {
+    engine.consent_assistant().map_err(describe)
+}
+
+#[tauri::command(async)]
+pub fn assistant_key() -> Result<bool, AssistantFailure> {
+    Ok(SystemKeychain.contains()?)
+}
+
+#[tauri::command(async)]
+pub fn save_assistant_key(key: String) -> Result<(), AssistantFailure> {
+    Ok(SystemKeychain.save(&Secret::new(&key)?)?)
+}
+
+#[tauri::command(async)]
+pub fn delete_assistant_key() -> Result<(), AssistantFailure> {
+    Ok(SystemKeychain.delete()?)
+}
+
+#[tauri::command(async)]
+pub fn run_assistant(
+    task: AssistantTask,
+    events: Channel<AssistantEvent>,
+    engine: State<'_, Arc<Core>>,
+    assistant: State<'_, Arc<Helper>>,
+) -> Result<(), AssistantFailure> {
+    let preferences = engine.preferences();
+    let target = Target::choose(
+        &preferences.assistant,
+        preferences.assistant_consent.as_deref(),
+        &SystemKeychain,
+    )?;
+    let request = Request::resolve(&task, &Cached(Arc::clone(&engine)))?;
+    let abort = assistant.begin();
+    let assistant = Arc::clone(&assistant);
+    let language = preferences.assistant.language;
+    thread::spawn(move || {
+        assistant.run(&target, &request, &language, &abort, &mut |event| {
+            if events.send(event).is_err() {
+                log::warn!("assistant event not delivered");
+            }
+        });
+    });
+    Ok(())
+}
+
+#[tauri::command]
+pub fn cancel_assistant(assistant: State<'_, Arc<Helper>>) {
+    assistant.cancel();
+}
+
 #[tauri::command(async)]
 pub fn capture(address: String, body: String, engine: State<'_, Arc<Core>>) {
     engine.capture(&address, &body);
+}
+
+#[tauri::command]
+pub fn painted(startup: State<'_, Startup>) {
+    startup.painted();
 }
 
 #[cfg(test)]
@@ -187,6 +302,12 @@ mod tests {
 
     type ExportCommand =
         fn(Vec<PostIdentifier>, ExportFormat, State<'_, Arc<Core>>) -> Result<String, String>;
+    type RunCommand = fn(
+        AssistantTask,
+        Channel<AssistantEvent>,
+        State<'_, Arc<Core>>,
+        State<'_, Arc<Helper>>,
+    ) -> Result<(), AssistantFailure>;
 
     #[test]
     fn every_command_accepts_its_managed_state() {
@@ -197,6 +318,7 @@ mod tests {
         let _: fn(Surface, State<'_, Arc<Core>>) -> Outcome = open;
         let _: fn(Action, State<'_, Arc<Core>>) = act;
         let _: fn(PostIdentifier, State<'_, Arc<Core>>, AppHandle) -> Outcome = browse;
+        let _: fn(String, State<'_, Arc<Core>>) -> Option<Portrait> = portrait;
         let _: ExportCommand = export;
         let _: fn(String, State<'_, Arc<Core>>) -> Outcome = set_theme;
         let _: fn(String, State<'_, Arc<Core>>) -> Outcome = set_accent;
@@ -216,7 +338,25 @@ mod tests {
         let _: fn(String, Vec<String>, State<'_, Arc<Core>>) = set_words;
         let _: fn(String, bool, State<'_, Arc<Core>>) -> Outcome = set_hidden;
         let _: fn(String, bool, State<'_, Arc<Core>>) -> Outcome = set_muted;
+        let _: fn(AssistantSettings, State<'_, Arc<Core>>) -> Outcome = set_assistant;
+        let _: fn(State<'_, Arc<Core>>) -> Outcome = consent_assistant;
+        let _: fn() -> Result<bool, AssistantFailure> = assistant_key;
+        let _: fn(String) -> Result<(), AssistantFailure> = save_assistant_key;
+        let _: fn() -> Result<(), AssistantFailure> = delete_assistant_key;
+        let _: RunCommand = run_assistant;
+        let _: fn(State<'_, Arc<Helper>>) = cancel_assistant;
         let _: fn(String, String, State<'_, Arc<Core>>) = capture;
+        let _: fn(State<'_, Startup>) = painted;
+    }
+
+    #[test]
+    fn reading_linked_articles_is_available_only_to_the_interface() {
+        let interface = include_str!("../capabilities/interface.json");
+        let site = include_str!("../capabilities/site.json");
+        for permission in ["allow-read-article", "allow-export-article"] {
+            assert!(interface.contains(permission));
+            assert!(!site.contains(permission));
+        }
     }
 
     #[test]
@@ -236,6 +376,15 @@ mod tests {
             "allow-close-digest",
             "allow-set-digest-rules",
             "allow-mark-digest-seen",
+            "allow-portrait",
+            "allow-set-assistant",
+            "allow-consent-assistant",
+            "allow-assistant-key",
+            "allow-save-assistant-key",
+            "allow-delete-assistant-key",
+            "allow-run-assistant",
+            "allow-cancel-assistant",
+            "allow-painted",
         ] {
             assert!(interface.contains(permission));
             assert!(!site.contains(permission));

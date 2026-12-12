@@ -163,7 +163,7 @@ export const Screens = memo(function Screens() {
     (snapshot) =>
       surface?.kind === "home" &&
       isSameSurface(surface, snapshot.surface) &&
-      snapshot.feed.status === "ready",
+      (snapshot.feed.status === "ready" || snapshot.feed.status === "cached"),
   );
   const [screens, setScreens] = useState(createScreens);
   const [hasRenderedHome, setHasRenderedHome] = useState(false);

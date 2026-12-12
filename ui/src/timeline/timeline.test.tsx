@@ -55,3 +55,28 @@ test("arriving posts are announced once and not again as the count grows", async
   expect(status(render())).toBe(first);
   expect(render()).toContain('aria-label="Show 2 new posts"');
 });
+
+test("a cached home says it is catching up until the live page arrives", async () => {
+  const connection = createTransport();
+  const host = createHost(connection);
+  await host.start();
+  const render = () =>
+    renderToStaticMarkup(
+      <HostProvider host={host}>
+        <HomeScreen surface={surface} />
+      </HostProvider>,
+    );
+  connection.emit({
+    ...snapshot,
+    session: "resuming",
+    feed: { ...snapshot.feed, status: "cached" },
+  });
+  const cached = render();
+  expect(status(cached)).toBe("Showing your last home feed while newer posts load");
+  expect(cached).toContain("Catching up");
+  expect(cached).toContain('aria-busy="true"');
+  connection.emit(snapshot);
+  const live = render();
+  expect(status(live)).toBe("");
+  expect(live).not.toContain("Catching up");
+});

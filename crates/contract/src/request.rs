@@ -23,6 +23,10 @@ impl Request {
             .unwrap_or_default()
     }
 
+    pub(crate) fn text(&self) -> Option<&str> {
+        self.variables.as_deref()
+    }
+
     pub(crate) fn cursor(&self) -> Option<Cursor> {
         self.variables::<Paging>().cursor.map(Cursor)
     }
