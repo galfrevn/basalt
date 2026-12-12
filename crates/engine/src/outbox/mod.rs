@@ -52,6 +52,7 @@ fn changes(previous: &Snapshot, next: &Snapshot) -> Vec<Change> {
         notice,
         restore_position,
         left_off,
+        kept,
         missed,
         digest,
     } = previous;
@@ -91,6 +92,9 @@ fn changes(previous: &Snapshot, next: &Snapshot) -> Vec<Change> {
     }
     if left_off != &next.left_off {
         changes.push(Change::LeftOff(next.left_off.clone()));
+    }
+    if kept != &next.kept {
+        changes.push(Change::Kept(next.kept.clone()));
     }
     if missed != &next.missed {
         changes.push(Change::Missed(next.missed));

@@ -1,4 +1,18 @@
-import { definePlugin, selectedPost, shownSurface } from "@basalt/sdk";
+import {
+  definePlugin,
+  selectedPost,
+  shownSurface,
+  type Context,
+  type EntryIdentifier,
+} from "@basalt/sdk";
+
+function compactSelection(context: Context): EntryIdentifier | null {
+  const selected = context.selection.current;
+  const shown = shownSurface(context.navigation.current);
+  const isCompact =
+    context.snapshot.preferences.layout.density === "compact" && shown?.kind !== "post";
+  return isCompact && selected !== null && selectedPost(context) ? selected : null;
+}
 
 export const navigation = definePlugin({
   identifier: "navigation",
@@ -32,6 +46,10 @@ export const navigation = definePlugin({
       run: () => {
         const post = selectedPost(context);
         if (!post) return;
+        const compact = compactSelection(context);
+        const isBesidePane = context.snapshot.preferences.layout.arrangement === "split";
+        if (compact !== null && !isBesidePane && !context.selection.isExpanded(compact))
+          return context.selection.toggleExpanded(compact);
         const surface = shownSurface(context.navigation.current);
         if (surface?.kind === "post" && surface.identifier === post.identifier)
           return context.feed.browse(post.identifier);
@@ -51,7 +69,11 @@ export const navigation = definePlugin({
       identifier: "feed.pageDown",
       title: "Page down",
       keys: ["space"],
-      run: () => context.feed.page("down"),
+      run: () => {
+        const compact = compactSelection(context);
+        if (compact === null) context.feed.page("down");
+        else context.selection.toggleExpanded(compact);
+      },
     });
     context.commands.register({
       identifier: "feed.pageUp",

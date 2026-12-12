@@ -140,6 +140,10 @@ impl<S: Site, R: Runtime> Engine<S, R> {
         self.shared.navigate()
     }
 
+    pub fn keep(&self, surfaces: Vec<Surface>) {
+        self.shared.update(|state| state.keep(surfaces));
+    }
+
     pub fn record_article(&self) {
         if self.shared.update(State::record_article) {
             self.shared.schedule_history();

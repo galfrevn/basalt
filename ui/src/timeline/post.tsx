@@ -1,14 +1,16 @@
-import type { PostEntry } from "@basalt/sdk";
+import type { Fragment, PostEntry } from "@basalt/sdk";
 import { Pin, Repeat2 } from "lucide-react";
-import { memo } from "react";
-import { useHost, useSnapshotValue } from "@/host/context";
+import { memo, useContext } from "react";
+import { useHost, useIsExpanded, useSnapshotValue } from "@/host/context";
 import { classes } from "@/styles/classes";
 import { stroke } from "@/styles/icons";
-import { Byline } from "./author";
+import { avatarSize } from "@/styles/images";
+import { AuthorAvatar, Byline } from "./author";
 import { Continuation, describe, Fold, indent, Rails } from "./branch";
 import { PostActions } from "./counts";
 import { PostLink } from "./link";
 import { PostMedia } from "./media";
+import { BesidePaneContext } from "./pane";
 import { Quote } from "./quote";
 import { PostText } from "./text";
 import { ThreadAvatar } from "./thread";
@@ -58,17 +60,73 @@ const PostBody = memo(function PostBody({ entry }: { entry: PostEntry }) {
   );
 });
 
+function plainText(fragments: readonly Fragment[]): string {
+  return fragments
+    .map((fragment) => {
+      switch (fragment.kind) {
+        case "link":
+          return fragment.label;
+        case "mention":
+          return `@${fragment.handle.replace(/^@+/, "")}`;
+        case "tag":
+          return `#${fragment.label.replace(/^#+/, "")}`;
+        case "text":
+        case "code":
+        case "codeBlock":
+          return fragment.text;
+      }
+    })
+    .join("")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+const CompactLine = memo(function CompactLine({ entry }: { entry: PostEntry }) {
+  const { post, repostedBy } = entry;
+  const created = relativeTime(post.createdAt);
+  return (
+    <div className="flex h-full min-w-0 items-center gap-space-3">
+      <AuthorAvatar
+        author={post.author}
+        size={avatarSize.compact}
+        className="size-avatar-compact! text-xs!"
+        isBesideName
+      />
+      <span className="flex min-w-0 shrink-0 items-center gap-space-1 max-w-compact-name">
+        {repostedBy && (
+          <Repeat2
+            className="size-repost-icon shrink-0 text-secondary"
+            strokeWidth={stroke.strong}
+            aria-label={`Reposted by ${repostedBy.name}`}
+          />
+        )}
+        <span className="min-w-0 truncate font-bold text-foreground">{post.author.name}</span>
+      </span>
+      <span className="min-w-0 flex-1 truncate text-secondary">
+        {plainText(post.text) || (post.media.length > 0 ? "Media" : "")}
+      </span>
+      {created !== "" && (
+        <time className="shrink-0 text-sm text-secondary tabular-nums" dateTime={post.createdAt}>
+          {created}
+        </time>
+      )}
+    </div>
+  );
+});
+
 export const Post = memo(function Post({
   entry,
   position,
   total,
   isSelected,
+  isCompact = false,
   isLeftOffShown = true,
 }: {
   entry: PostEntry;
   position: number;
   total: number;
   isSelected: boolean;
+  isCompact?: boolean;
   isLeftOffShown?: boolean;
 }) {
   const host = useHost();
@@ -76,6 +134,10 @@ export const Post = memo(function Post({
     (snapshot) =>
       isLeftOffShown && snapshot.surface.kind === "home" && snapshot.leftOff === entry.identifier,
   );
+  const isExpanded = useIsExpanded(entry.identifier);
+  const isBesidePane = useContext(BesidePaneContext);
+  const isLine = isCompact && !isExpanded;
+  const expandsOnOpen = isLine && !isBesidePane;
   const { post, repostedBy, isPinned, line } = entry;
   const placement = indent(line);
   return (
@@ -83,6 +145,7 @@ export const Post = memo(function Post({
       className={classes(
         "group relative cursor-pointer border-b border-border px-space-4 transition-colors ease-standard motion-reduce:transition-none [--focus-outline-offset:var(--focus-outline-inset)]",
         isSelected ? "bg-selection shadow-selected" : "hover:bg-hover",
+        isLine && "h-compact-row",
         placement && "thread-indent",
       )}
       style={placement}
@@ -97,6 +160,7 @@ export const Post = memo(function Post({
         .filter(Boolean)
         .join(", ")}
       aria-current={isSelected || undefined}
+      aria-expanded={isCompact ? isExpanded : undefined}
       aria-posinset={position}
       aria-setsize={total}
       tabIndex={0}
@@ -104,15 +168,18 @@ export const Post = memo(function Post({
         host.selection.set(entry.identifier);
         const isOnControl = (event.target as HTMLElement).closest("a, button, video");
         const isSelectingText = Boolean(window.getSelection()?.toString());
-        if (!isOnControl && !isSelectingText)
-          host.navigation.open({ kind: "post", identifier: post.identifier });
+        if (isOnControl || isSelectingText) return;
+        if (expandsOnOpen) host.selection.toggleExpanded(entry.identifier);
+        else host.navigation.open({ kind: "post", identifier: post.identifier });
       }}
       onKeyDown={(event) => {
         if (event.target === event.currentTarget && (event.key === " " || event.key === "Enter")) {
           event.preventDefault();
           event.stopPropagation();
           host.selection.set(entry.identifier);
-          if (event.key === "Enter")
+          if (isCompact && (event.key === " " || expandsOnOpen))
+            host.selection.toggleExpanded(entry.identifier);
+          else if (event.key === "Enter")
             host.navigation.open({ kind: "post", identifier: post.identifier });
         }
       }}
@@ -124,7 +191,7 @@ export const Post = memo(function Post({
           <span className="h-divider flex-1 bg-accent" />
         </div>
       )}
-      <PostBody entry={entry} />
+      {isLine ? <CompactLine entry={entry} /> : <PostBody entry={entry} />}
     </article>
   );
 });

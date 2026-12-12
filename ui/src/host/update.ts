@@ -61,6 +61,9 @@ function applyChanges(snapshot: Snapshot, update: Update): Snapshot | null {
       case "leftOff":
         next.leftOff = change.value;
         break;
+      case "kept":
+        next.kept = change.value;
+        break;
       case "missed":
         next.missed = change.value;
         break;

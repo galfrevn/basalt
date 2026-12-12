@@ -51,6 +51,11 @@ export const snapshot: Snapshot = {
       isContextOpen: false,
       isFocusMode: false,
       isReadingPositionRemembered: true,
+      arrangement: "single",
+      columns: [
+        { kind: "home", tab: "forYou" },
+        { kind: "notifications", tab: "all" },
+      ],
     },
     assistant: {
       provider: "local",
@@ -90,6 +95,7 @@ export const snapshot: Snapshot = {
   trends: [],
   pending: [],
   notice: null,
+  kept: [],
 };
 
 export function linkedArticle(address: string): Article {
@@ -107,6 +113,7 @@ export function linkedArticle(address: string): Article {
 
 export interface TransportDouble extends Transport {
   readonly opened: Surface[];
+  readonly kept: (readonly Surface[])[];
   readonly readArticles: string[];
   readonly exportedArticles: string[];
   readonly words: Map<string, readonly string[]>;
@@ -133,6 +140,7 @@ export function createTransport(): TransportDouble {
   const words = new Map<string, readonly string[]>();
   const layouts: Layout[] = [];
   const opened: Surface[] = [];
+  const kept: (readonly Surface[])[] = [];
   const acted: Action[] = [];
   const hidden: [string, boolean][] = [];
   const muted: [string, boolean][] = [];
@@ -157,6 +165,7 @@ export function createTransport(): TransportDouble {
     assistant,
     layouts,
     opened,
+    kept,
     acted,
     hidden,
     muted,
@@ -177,6 +186,9 @@ export function createTransport(): TransportDouble {
     loadMore: async () => {},
     open: async (surface) => {
       opened.push(surface);
+    },
+    keep: async (surfaces) => {
+      kept.push(surfaces);
     },
     act: async (action) => {
       acted.push(action);

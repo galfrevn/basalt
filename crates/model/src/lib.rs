@@ -1,6 +1,7 @@
 #![deny(unused, dead_code)]
 
 mod action;
+mod arrangement;
 mod article;
 mod assistant;
 mod author;
@@ -21,6 +22,7 @@ mod font;
 mod fragment;
 mod header;
 mod inline;
+mod kept;
 mod layout;
 mod line;
 mod lists;
@@ -54,6 +56,7 @@ mod website;
 mod width;
 
 pub use action::{Action, ActionKind};
+pub use arrangement::Arrangement;
 pub use article::Article;
 pub use assistant::{AssistantEvent, AssistantFailure, AssistantSettings, AssistantTask, Provider};
 pub use author::{Author, AuthorIdentifier};
@@ -76,6 +79,7 @@ pub use font::{FontCatalog, FontChoice, FontGroup};
 pub use fragment::Fragment;
 pub use header::Header;
 pub use inline::Inline;
+pub use kept::KeptFeed;
 pub use layout::Layout;
 pub use line::Line;
 pub use lists::{List, ListIdentifier, ListSection, ListSectionKind, ListsOverview, Owner};

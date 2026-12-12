@@ -130,6 +130,7 @@ fn apply(snapshot: &mut Snapshot, changes: Vec<Change>) {
             Change::Notice(value) => snapshot.notice = value,
             Change::RestorePosition(value) => snapshot.restore_position = value,
             Change::LeftOff(value) => snapshot.left_off = value,
+            Change::Kept(value) => snapshot.kept = value,
             Change::Missed(value) => snapshot.missed = value,
             Change::Digest(value) => snapshot.digest = value,
         }
@@ -343,6 +344,15 @@ fn every_update_rebuilds_the_snapshot_a_full_fetch_returns() {
             offset: -40,
         }],
     );
+    state.keep(vec![Surface::default(), Surface::Bookmarks]);
+    reader.follow(&state);
+    assert_eq!(state.snapshot().kept.len(), 1);
+    state.open(Surface::default());
+    reader.follow(&state);
+    state.open(Surface::Bookmarks);
+    reader.follow(&state);
+    state.keep(Vec::new());
+    reader.follow(&state);
     let (post, folded) = conversation();
     state.open(post);
     state.receive(&folded);

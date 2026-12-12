@@ -87,6 +87,8 @@ export interface Context {
     readonly current: EntryIdentifier | null;
     move(offset: number): void;
     set(entry: EntryIdentifier | null): void;
+    isExpanded(entry: EntryIdentifier): boolean;
+    toggleExpanded(entry: EntryIdentifier): void;
   };
   readonly media: {
     open(items: Media[], position: number): void;
@@ -96,7 +98,7 @@ export interface Context {
   };
   readonly navigation: {
     readonly current: Route;
-    go(destination: Destination): void;
+    go(destination: Destination, surface?: Surface): void;
     open(surface: Surface): void;
     select(surface: Surface): void;
     back(): void;

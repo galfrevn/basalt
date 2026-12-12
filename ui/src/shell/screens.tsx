@@ -1,12 +1,17 @@
-import {
-  isSameSurface,
-  shownSurface,
-  surfaceKey,
-  type Destination,
-  type Surface,
-} from "@basalt/sdk";
+import { isSameSurface, surfaceKey, type Destination, type Surface } from "@basalt/sdk";
 import { TriangleAlert } from "lucide-react";
-import { Component, lazy, memo, Suspense, useEffect, useState, type ReactNode } from "react";
+import {
+  Component,
+  createContext,
+  lazy,
+  memo,
+  Suspense,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import { Button } from "@/components/arc/button/button";
 import { EmptyState } from "@/components/arc/empty-state/empty-state";
 import { Spinner } from "@/components/spinner";
@@ -15,6 +20,7 @@ import { HomeScreen } from "@/screens/home";
 import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
 import { dialogLoaders } from "./dialogs";
+import { DepthContext } from "./screen";
 
 const loadBookmarks = () => import("@/screens/bookmarks");
 const loadHistory = () => import("@/screens/history");
@@ -41,6 +47,19 @@ function createScreens() {
     ProfileScreen: lazy(() => loadProfile().then((screen) => ({ default: screen.ProfileScreen }))),
     SearchScreen: lazy(() => loadSearch().then((screen) => ({ default: screen.SearchScreen }))),
   };
+}
+
+type ScreenModules = ReturnType<typeof createScreens>;
+
+const ScreensContext = createContext<{ screens: ScreenModules; retry: () => void }>({
+  screens: createScreens(),
+  retry: () => {},
+});
+
+export function ScreensProvider({ children }: { children: ReactNode }) {
+  const [screens, setScreens] = useState(createScreens);
+  const value = useMemo(() => ({ screens, retry: () => setScreens(createScreens()) }), [screens]);
+  return <ScreensContext value={value}>{children}</ScreensContext>;
 }
 
 export function prefetchChunks(
@@ -110,14 +129,12 @@ const homeTabs: readonly Home[] = [
   { kind: "home", tab: "following" },
 ];
 
-function Unhomed({
+function SurfaceScreen({
   surface,
   destination,
-  screens,
 }: {
   surface: Surface | null;
   destination: Destination;
-  screens: ReturnType<typeof createScreens>;
 }) {
   const {
     SearchScreen,
@@ -129,7 +146,7 @@ function Unhomed({
     ListScreen,
     HistoryScreen,
     DigestScreen,
-  } = screens;
+  } = useContext(ScreensContext).screens;
   if (surface === null) {
     if (destination === "digest") return <DigestScreen />;
     return destination === "search" ? (
@@ -140,7 +157,7 @@ function Unhomed({
   }
   switch (surface.kind) {
     case "home":
-      return null;
+      return <HomeScreen surface={surface} />;
     case "profile":
       return <ProfileScreen surface={surface} />;
     case "post":
@@ -160,9 +177,44 @@ function Unhomed({
   }
 }
 
-export const Screens = memo(function Screens() {
+export function SurfaceView({
+  surface,
+  destination,
+  depth,
+}: {
+  surface: Surface | null;
+  destination: Destination;
+  depth: number;
+}) {
+  const { retry } = useContext(ScreensContext);
+  return (
+    <DepthContext value={depth}>
+      <ScreenBoundary
+        key={surface === null ? destination : `${depth}${surfaceKey(surface)}`}
+        onRetry={retry}
+      >
+        <Suspense
+          fallback={
+            <div className="flex justify-center pt-space-16">
+              <Spinner className="animate-appear" label="Loading screen" />
+            </div>
+          }
+        >
+          <SurfaceScreen surface={surface} destination={destination} />
+        </Suspense>
+      </ScreenBoundary>
+    </DepthContext>
+  );
+}
+
+export const Screens = memo(function Screens({
+  surface,
+  depth,
+}: {
+  surface: Surface | null;
+  depth: number;
+}) {
   const route = useRoute();
-  const surface = shownSurface(route);
   const isHomeShown = surface?.kind === "home";
   const isHomeReady = useSnapshotValue(
     (snapshot) =>
@@ -170,7 +222,6 @@ export const Screens = memo(function Screens() {
       isSameSurface(surface, snapshot.surface) &&
       (snapshot.feed.status === "ready" || snapshot.feed.status === "cached"),
   );
-  const [screens, setScreens] = useState(createScreens);
   const [hasRenderedHome, setHasRenderedHome] = useState(false);
   useEffect(() => {
     if (!isHomeReady || hasRenderedHome) return;
@@ -225,20 +276,7 @@ export const Screens = memo(function Screens() {
         );
       })}
       {!isHomeShown && (
-        <ScreenBoundary
-          key={surface === null ? route.destination : `${route.stack.length}${surfaceKey(surface)}`}
-          onRetry={() => setScreens(createScreens())}
-        >
-          <Suspense
-            fallback={
-              <div className="flex justify-center pt-space-16">
-                <Spinner className="animate-appear" label="Loading screen" />
-              </div>
-            }
-          >
-            <Unhomed surface={surface} destination={route.destination} screens={screens} />
-          </Suspense>
-        </ScreenBoundary>
+        <SurfaceView surface={surface} destination={route.destination} depth={depth} />
       )}
     </>
   );
