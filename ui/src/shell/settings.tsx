@@ -260,7 +260,7 @@ export function Settings() {
         <Choices />
         <div className="mt-space-3 flex flex-col border-t border-border pt-space-3">
           <button
-            className="-mx-space-2 flex h-row cursor-pointer items-center justify-between rounded-control px-space-2 text-sm text-foreground transition-colors ease-standard hover:bg-row-hover motion-reduce:transition-none"
+            className="-mx-space-2 flex h-row cursor-pointer items-center justify-between rounded-control px-space-2 text-sm text-foreground transition-colors ease-standard hover:bg-row-hover active:bg-row-selected motion-reduce:transition-none"
             type="button"
             onClick={() => host.panels.toggle("shortcuts")}
           >
