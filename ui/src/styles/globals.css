@@ -132,6 +132,11 @@
   --preview-line-opacity: 0.6;
   --spacing-post-top: var(--post-top);
   --spacing-post-bottom: var(--post-bottom);
+  --spacing-post-focal-top: var(--post-focal-top);
+  --spacing-post-focal-gap: var(--post-focal-gap);
+  --spacing-stat-gap: var(--stat-gap);
+  --spacing-avatar-focal: var(--avatar-focal);
+  --spacing-avatar-reader: var(--avatar-reader);
   --spacing-column-header: 53px;
   --spacing-icon-action: 16px;
   --spacing-action: 30px;
@@ -148,7 +153,12 @@
   --container-title: 560px;
   --spacing-title-action: 28px;
   --spacing-avatar: 36px;
+  --spacing-avatar-focal: 44px;
   --spacing-avatar-account: 26px;
+  --spacing-post-focal-top: 20px;
+  --spacing-post-focal-gap: 14px;
+  --spacing-stat-gap: 18px;
+  --spacing-avatar-reader: 40px;
   --spacing-avatar-notice: 22px;
   --spacing-notice: 34px;
   --spacing-selection-bar: 2px;
@@ -465,6 +475,11 @@ html[data-native] img[data-loading] {
   --post-text-lines: 8;
   --post-top: 14px;
   --post-bottom: 8px;
+  --post-focal-top: 20px;
+  --post-focal-gap: 14px;
+  --stat-gap: 18px;
+  --avatar-focal: 44px;
+  --avatar-reader: 40px;
   --thread-indent: 36px;
   --thread-fold: 18px;
   --thread-elbow: 12px;
