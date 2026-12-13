@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::{Author, Counts, Fragment, Language, Media, Poll, Preview};
+use crate::{Author, Counts, Fragment, Media, Poll, Preview};
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -36,10 +36,9 @@ pub struct Post {
 
 impl Post {
     pub fn needs_translation(&self, reading: &str) -> bool {
-        self.language.as_deref().is_some_and(|code| {
-            Language::is_known(code)
-                && Language::name(code).is_none_or(|name| !name.eq_ignore_ascii_case(reading))
-        })
+        self.language
+            .as_deref()
+            .is_some_and(|language| !language.eq_ignore_ascii_case(reading))
     }
 }
 
@@ -77,17 +76,16 @@ mod tests {
 
     #[test]
     fn a_post_written_in_another_language_is_worth_translating() {
-        assert!(post(Some("ja")).needs_translation("English"));
+        assert!(post(Some("Japanese")).needs_translation("English"));
     }
 
     #[test]
     fn a_post_already_in_the_reading_language_is_not_translated() {
-        assert!(!post(Some("en")).needs_translation("english"));
+        assert!(!post(Some("English")).needs_translation("english"));
     }
 
     #[test]
     fn a_post_whose_language_the_site_did_not_report_is_not_translated() {
         assert!(!post(None).needs_translation("English"));
-        assert!(!post(Some("und")).needs_translation("English"));
     }
 }

@@ -1,5 +1,5 @@
 use basalt_model::{
-    Author, AuthorIdentifier, Counts, Fragment, Poll, Post, PostIdentifier, Preview,
+    Author, AuthorIdentifier, Counts, Fragment, Language, Poll, Post, PostIdentifier, Preview,
 };
 
 use crate::date::{format_account_date, format_milliseconds};
@@ -52,7 +52,10 @@ pub(crate) fn build_post(tweet: &WireTweet, includes_quote: bool) -> Option<Post
         quote,
         is_quote_unavailable: quoted.is_some_and(|quoted| quoted.tweet().is_none()),
         permalink,
-        language: legacy.and_then(|legacy| legacy.language.clone()),
+        language: legacy
+            .and_then(|legacy| legacy.language.as_deref())
+            .and_then(Language::name)
+            .map(str::to_owned),
         is_sensitive: legacy.is_some_and(|legacy| legacy.is_sensitive),
         is_liked: is_marked(|perspective| perspective.is_liked),
         is_reposted: is_marked(|perspective| perspective.is_reposted),
@@ -233,7 +236,7 @@ mod tests {
             true,
         )
         .expect("a post");
-        assert_eq!(post.language.as_deref(), Some("ja"));
+        assert_eq!(post.language.as_deref(), Some("Japanese"));
         assert!(post.is_sensitive);
     }
 

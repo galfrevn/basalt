@@ -288,6 +288,14 @@ fn capture(surface: Surface, entries: Vec<Entry>) -> Capture {
     }
 }
 
+fn spoken(identifier: &PostIdentifier) -> Entry {
+    let mut entry = make_entry(&identifier.0);
+    if let Entry::Post(post) = &mut entry {
+        post.post.language = Some(String::from("Japanese"));
+    }
+    entry
+}
+
 fn conversation() -> (Surface, Capture) {
     let surface = Surface::Post {
         identifier: PostIdentifier(String::from("focal")),
@@ -481,6 +489,12 @@ fn every_update_rebuilds_the_snapshot_a_full_fetch_returns() {
     reader.follow(&state);
 
     let translated = PostIdentifier(String::from("first"));
+    state.receive(&capture(
+        Surface::Post {
+            identifier: translated.clone(),
+        },
+        vec![spoken(&translated)],
+    ));
     assert!(state.translate(translated.clone()));
     reader.follow(&state);
     state.finish_translation(&translated, String::from("good morning"));

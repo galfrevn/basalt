@@ -6,8 +6,8 @@ use std::time::{Duration, Instant, SystemTime};
 use basalt_model::{
     Action, ActionKind, Author, AuthorIdentifier, Capture, Confirmation, Connection, Counts,
     Delivery, DigestRules, Entry, EntryIdentifier, Feed, FeedStatus, FilterPreview, FilterSettings,
-    Filtered, Fragment, Header, HomeTab, KeptFeed, Language, Location, MutedAccount, Page,
-    Portrait, Position, Post, PostEntry, PostIdentifier, Session, Snapshot, Surface, Trend, Visit,
+    Filtered, Fragment, Header, HomeTab, KeptFeed, Location, MutedAccount, Page, Portrait,
+    Position, Post, PostEntry, PostIdentifier, Session, Snapshot, Surface, Trend, Visit,
 };
 
 use crate::action::{Begun, Failure, Ledger, Step, Wish, apply, inverse, is_sendable, posts_in};
@@ -1338,13 +1338,15 @@ impl State {
             self.translations.turn(&post);
             return false;
         }
-        let source = self
+        let reading = self.preferences.current().assistant.language.clone();
+        let Some(source) = self
             .post(&post)
-            .and_then(|post| post.language)
-            .as_deref()
-            .and_then(Language::name)
-            .map(str::to_owned);
-        self.translations.begin(post, source)
+            .filter(|found| found.needs_translation(&reading))
+            .and_then(|found| found.language)
+        else {
+            return false;
+        };
+        self.translations.begin(post, Some(source))
     }
 
     pub fn finish_translation(&mut self, post: &PostIdentifier, text: String) {
@@ -1390,7 +1392,7 @@ mod tests {
     use crate::session::{ABANDONED, STEADY};
     use basalt_model::{
         Author, AuthorIdentifier, Counts, Cursor, Delivery, Entry, EntryIdentifier, Fragment,
-        Header, HomeTab, Outgoing, Page, Post, PostEntry, Profile, ProfileTab,
+        Header, HomeTab, Outgoing, Page, Post, PostEntry, Profile, ProfileTab, TranslationPhase,
     };
 
     fn state() -> State {
@@ -3720,6 +3722,83 @@ mod tests {
                     && matches!(&*hidden.entry, Entry::Post(post) if post.identifier.0 == "2")
         ));
         assert_eq!(snapshot.feed.filtered.len(), 1);
+    }
+
+    fn page_of(entries: Vec<Entry>) -> Capture {
+        Capture {
+            surface: Surface::default(),
+            header: None,
+            profile_identifier: None,
+            page: Page {
+                focal_position: None,
+                entries,
+                is_placeholder: false,
+                requested: None,
+                top: None,
+                bottom: None,
+            },
+            trends: Vec::new(),
+        }
+    }
+
+    fn spoken(identifier: &str, language: &str) -> Entry {
+        let mut entry = entry(identifier);
+        if let Entry::Post(post) = &mut entry {
+            post.post.language = Some(String::from(language));
+        }
+        entry
+    }
+
+    fn translating(state: &State) -> Vec<(String, TranslationPhase)> {
+        state
+            .snapshot()
+            .translations
+            .into_iter()
+            .map(|translation| (translation.post.0, translation.phase))
+            .collect()
+    }
+
+    #[test]
+    fn a_post_in_another_language_is_translated_once_and_then_turned() {
+        let (_folder, mut state) = saved(r#"{"theme":"dark"}"#);
+        state.receive(&page_of(vec![spoken("1", "Japanese")]));
+        let post = PostIdentifier(String::from("1"));
+        assert!(state.translate(post.clone()));
+        assert_eq!(
+            translating(&state),
+            [(String::from("1"), TranslationPhase::Translating)]
+        );
+        state.finish_translation(&post, String::from("good morning"));
+        assert_eq!(
+            translating(&state),
+            [(String::from("1"), TranslationPhase::Shown)]
+        );
+        assert!(!state.translate(post.clone()));
+        assert_eq!(
+            translating(&state),
+            [(String::from("1"), TranslationPhase::Original)]
+        );
+    }
+
+    #[test]
+    fn a_post_in_the_reading_language_is_never_sent_to_be_translated() {
+        let (_folder, mut state) = saved(r#"{"theme":"dark"}"#);
+        state.receive(&page_of(vec![spoken("1", "English")]));
+        assert!(!state.translate(PostIdentifier(String::from("1"))));
+        assert!(state.snapshot().translations.is_empty());
+    }
+
+    #[test]
+    fn a_translation_that_did_not_arrive_says_so_on_its_post() {
+        let (_folder, mut state) = saved(r#"{"theme":"dark"}"#);
+        state.receive(&page_of(vec![spoken("1", "Japanese")]));
+        let post = PostIdentifier(String::from("1"));
+        state.translate(post.clone());
+        state.fail_translation(&post);
+        assert_eq!(
+            translating(&state),
+            [(String::from("1"), TranslationPhase::Failed)]
+        );
     }
 
     #[test]
