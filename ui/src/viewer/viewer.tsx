@@ -1,15 +1,5 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import type { Media } from "@basalt/sdk";
-import {
-  ChevronLeft,
-  ChevronRight,
-  ArrowUpRight,
-  Clipboard,
-  Link2,
-  Maximize2,
-  Minimize2,
-  X,
-} from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Dialog } from "@/components/arc/dialog/dialog";
 import { useHost, useMedia } from "@/host/context";
@@ -21,6 +11,8 @@ import { boundedPan } from "./pan";
 import { Picture } from "./picture";
 import { mediaPosition } from "./position";
 import { fullSize } from "./size";
+import { Icon } from "@/components/icon";
+import { glyph } from "@/styles/glyphs";
 
 const circleButton =
   "grid size-[40px] shrink-0 cursor-pointer place-items-center rounded-pill bg-viewer-control text-foreground transition-colors ease-standard hover:bg-control-hover motion-reduce:transition-none";
@@ -221,7 +213,12 @@ function Viewer({ items, initialPosition }: { items: Media[]; initialPosition: n
           className="absolute top-space-3 right-space-3 z-10 grid size-notice cursor-pointer place-items-center rounded-pill bg-viewer-control text-foreground transition-colors ease-standard hover:bg-control-hover motion-reduce:transition-none"
           aria-label="Close"
         >
-          <X size={iconSize.small} strokeWidth={stroke.strong} aria-hidden="true" />
+          <Icon
+            glyph={glyph.close}
+            size={iconSize.small}
+            strokeWidth={stroke.strong}
+            aria-hidden="true"
+          />
         </DialogPrimitive.Close>
         <div
           className="flex min-h-0 flex-1 items-center justify-center gap-space-3 overflow-hidden px-[72px] pt-[64px] pb-[96px]"
@@ -237,7 +234,12 @@ function Viewer({ items, initialPosition }: { items: Media[]; initialPosition: n
               aria-label="Previous"
               onClick={() => move(-1)}
             >
-              <ChevronLeft size={iconSize.rail} strokeWidth={stroke.strong} aria-hidden="true" />
+              <Icon
+                glyph={glyph.chevronLeft}
+                size={iconSize.rail}
+                strokeWidth={stroke.strong}
+                aria-hidden="true"
+              />
             </button>
           )}
           <div
@@ -299,7 +301,12 @@ function Viewer({ items, initialPosition }: { items: Media[]; initialPosition: n
               aria-label="Next"
               onClick={() => move(1)}
             >
-              <ChevronRight size={iconSize.rail} strokeWidth={stroke.strong} aria-hidden="true" />
+              <Icon
+                glyph={glyph.chevronRight}
+                size={iconSize.rail}
+                strokeWidth={stroke.strong}
+                aria-hidden="true"
+              />
             </button>
           )}
         </div>
@@ -340,9 +347,19 @@ function Viewer({ items, initialPosition }: { items: Media[]; initialPosition: n
                 onClick={toggleZoom}
               >
                 {isZoomed ? (
-                  <Minimize2 size={15} strokeWidth={stroke.regular} aria-hidden="true" />
+                  <Icon
+                    glyph={glyph.minimize}
+                    size={15}
+                    strokeWidth={stroke.regular}
+                    aria-hidden="true"
+                  />
                 ) : (
-                  <Maximize2 size={15} strokeWidth={stroke.regular} aria-hidden="true" />
+                  <Icon
+                    glyph={glyph.maximize}
+                    size={15}
+                    strokeWidth={stroke.regular}
+                    aria-hidden="true"
+                  />
                 )}
               </button>
             </>
@@ -353,7 +370,12 @@ function Viewer({ items, initialPosition }: { items: Media[]; initialPosition: n
             aria-label="Copy image"
             onClick={() => void copy()}
           >
-            <Clipboard size={15} strokeWidth={stroke.regular} aria-hidden="true" />
+            <Icon
+              glyph={glyph.clipboard}
+              size={15}
+              strokeWidth={stroke.regular}
+              aria-hidden="true"
+            />
           </button>
           <button
             className={iconButton}
@@ -361,7 +383,7 @@ function Viewer({ items, initialPosition }: { items: Media[]; initialPosition: n
             aria-label="Copy link"
             onClick={() => void copyLink()}
           >
-            <Link2 size={15} strokeWidth={stroke.regular} aria-hidden="true" />
+            <Icon glyph={glyph.link} size={15} strokeWidth={stroke.regular} aria-hidden="true" />
           </button>
           <button
             className={iconButton}
@@ -369,7 +391,7 @@ function Viewer({ items, initialPosition }: { items: Media[]; initialPosition: n
             aria-label="Open original"
             onClick={() => void host.links.open(address)}
           >
-            <ArrowUpRight size={15} strokeWidth={stroke.regular} aria-hidden="true" />
+            <Icon glyph={glyph.outward} size={15} strokeWidth={stroke.regular} aria-hidden="true" />
           </button>
         </div>
         <div

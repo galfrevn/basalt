@@ -1,8 +1,9 @@
-import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { EmptyState } from "@/components/arc/empty-state/empty-state";
 import { Screen } from "@/shell/screen";
 import { iconSize, stroke } from "@/styles/icons";
+import { Icon } from "@/components/icon";
+import type { Glyph } from "@/styles/glyphs";
 
 export function EmptyAction({ title, onPress }: { title: string; onPress: () => void }) {
   return (
@@ -17,12 +18,12 @@ export function EmptyAction({ title, onPress }: { title: string; onPress: () => 
 }
 
 export function Empty({
-  icon: Icon,
+  icon,
   heading,
   description,
   action,
 }: {
-  icon: LucideIcon;
+  icon: Glyph;
   heading: string;
   description: string;
   action?: ReactNode;
@@ -30,7 +31,9 @@ export function Empty({
   return (
     <div className="max-w-reading pt-space-16">
       <EmptyState
-        icon={<Icon size={iconSize.rail} strokeWidth={stroke.regular} aria-hidden="true" />}
+        icon={
+          <Icon glyph={icon} size={iconSize.rail} strokeWidth={stroke.regular} aria-hidden="true" />
+        }
         title={heading}
         description={description}
         {...(action ? { action } : {})}
@@ -46,7 +49,7 @@ export function Unopened({
   description,
 }: {
   title: string;
-  icon: LucideIcon;
+  icon: Glyph;
   heading: string;
   description: string;
 }) {

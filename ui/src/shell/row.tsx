@@ -1,10 +1,11 @@
-import type { LucideIcon } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
+import { Icon } from "@/components/icon";
+import type { Glyph } from "@/styles/glyphs";
 
 export function Row({
-  icon: Icon,
+  icon,
   label,
   isCurrent = false,
   accessory,
@@ -12,7 +13,7 @@ export function Row({
   "aria-label": description,
   ...props
 }: ComponentProps<"button"> & {
-  icon: LucideIcon;
+  icon: Glyph;
   label: string;
   isCurrent?: boolean;
   accessory?: ReactNode;
@@ -32,6 +33,7 @@ export function Row({
       {...props}
     >
       <Icon
+        glyph={icon}
         className="shrink-0"
         size={iconSize.rail}
         strokeWidth={stroke.regular}

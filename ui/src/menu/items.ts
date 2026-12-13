@@ -1,19 +1,5 @@
-import {
-  ArrowUpRight,
-  Bookmark,
-  Code,
-  Copy,
-  EyeOff,
-  Filter,
-  Languages,
-  Link2,
-  MessageCircle,
-  Repeat,
-  Sparkle,
-  VolumeX,
-  type LucideIcon,
-} from "lucide-react";
 import type { ListedCommand } from "@/host/commands";
+import { glyph, type Glyph } from "@/styles/glyphs";
 
 type MenuAction =
   | { readonly kind: "command"; readonly command: string }
@@ -21,7 +7,7 @@ type MenuAction =
 
 export interface MenuItem {
   readonly label: string;
-  readonly icon: LucideIcon;
+  readonly icon: Glyph;
   readonly caption: string | null;
   readonly action: MenuAction;
 }
@@ -29,7 +15,7 @@ export interface MenuItem {
 interface Definition {
   readonly command: string | null;
   readonly label: string;
-  readonly icon: LucideIcon;
+  readonly icon: Glyph;
 }
 
 const modifiers = new Map([
@@ -54,24 +40,24 @@ export function menuGroups(
 ): readonly (readonly MenuItem[])[] {
   const definitions: readonly (readonly Definition[])[] = [
     [
-      { command: "post.reply", label: "Reply", icon: MessageCircle },
-      { command: "post.repost", label: "Repost", icon: Repeat },
-      { command: "post.bookmark", label: "Bookmark", icon: Bookmark },
+      { command: "post.reply", label: "Reply", icon: glyph.reply },
+      { command: "post.repost", label: "Repost", icon: glyph.repost },
+      { command: "post.bookmark", label: "Bookmark", icon: glyph.bookmark },
     ],
     [
-      { command: "share.link", label: "Copy link", icon: Link2 },
-      { command: "share.markdown", label: "Copy as Markdown", icon: Copy },
-      { command: "post.browse", label: "Open in browser", icon: ArrowUpRight },
+      { command: "share.link", label: "Copy link", icon: glyph.link },
+      { command: "share.markdown", label: "Copy as Markdown", icon: glyph.copy },
+      { command: "post.browse", label: "Open in browser", icon: glyph.outward },
     ],
     [
-      { command: "assistant.explain", label: "Explain", icon: Sparkle },
-      { command: "assistant.translate", label: "Translate", icon: Languages },
-      { command: "inspector.toggle", label: "Inspect", icon: Code },
+      { command: "assistant.explain", label: "Explain", icon: glyph.sparkle },
+      { command: "assistant.translate", label: "Translate", icon: glyph.languages },
+      { command: "inspector.toggle", label: "Inspect", icon: glyph.code },
     ],
     [
-      { command: "quiet.hide", label: "Hide this post", icon: EyeOff },
-      { command: "quiet.mute", label: `Mute @${handle}`, icon: VolumeX },
-      { command: null, label: "Filter a word from this post…", icon: Filter },
+      { command: "quiet.hide", label: "Hide this post", icon: glyph.hidden },
+      { command: "quiet.mute", label: `Mute @${handle}`, icon: glyph.mute },
+      { command: null, label: "Filter a word from this post…", icon: glyph.funnel },
     ],
   ];
   return definitions

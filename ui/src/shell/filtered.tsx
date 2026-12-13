@@ -1,19 +1,6 @@
 import type { Filtered as FilteredPost, Reason } from "@basalt/sdk";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import {
-  Copy as CopyIcon,
-  EyeOff,
-  Megaphone,
-  MessageCircleWarning,
-  Shield,
-  Smile,
-  UserRoundPlus,
-  UserRoundX,
-  WholeWord,
-  X,
-  type LucideIcon,
-} from "lucide-react";
-import { createElement, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Avatar } from "@/components/arc/avatar/avatar";
 import { EmptyState } from "@/components/arc/empty-state/empty-state";
 import { useHost, usePanel, useSnapshotValue } from "@/host/context";
@@ -23,18 +10,20 @@ import { avatarSize } from "@/styles/images";
 import { plainText } from "@/timeline/text";
 import { relativeTime } from "@/timeline/time";
 import { useReturnFocus } from "./focus";
+import { Icon } from "@/components/icon";
+import { glyph, type Glyph } from "@/styles/glyphs";
 
 type Kind = Reason["kind"];
 
-const reasons: readonly { kind: Kind; title: string; icon: LucideIcon }[] = [
-  { kind: "promoted", title: "Ads", icon: Megaphone },
-  { kind: "bait", title: "Engagement bait", icon: MessageCircleWarning },
-  { kind: "word", title: "Words", icon: WholeWord },
-  { kind: "muted", title: "Muted", icon: UserRoundX },
-  { kind: "hidden", title: "Hidden by you", icon: EyeOff },
-  { kind: "emojiReply", title: "Replies with only emoji", icon: Smile },
-  { kind: "youngAccount", title: "New accounts", icon: UserRoundPlus },
-  { kind: "repeatedPost", title: "Repeated posts", icon: CopyIcon },
+const reasons: readonly { kind: Kind; title: string; icon: Glyph }[] = [
+  { kind: "promoted", title: "Ads", icon: glyph.megaphone },
+  { kind: "bait", title: "Engagement bait", icon: glyph.bait },
+  { kind: "word", title: "Words", icon: glyph.word },
+  { kind: "muted", title: "Muted", icon: glyph.personMuted },
+  { kind: "hidden", title: "Hidden by you", icon: glyph.hidden },
+  { kind: "emojiReply", title: "Replies with only emoji", icon: glyph.smile },
+  { kind: "youngAccount", title: "New accounts", icon: glyph.personAdded },
+  { kind: "repeatedPost", title: "Repeated posts", icon: glyph.copy },
 ];
 
 function titleOf(kind: Kind): string {
@@ -42,12 +31,15 @@ function titleOf(kind: Kind): string {
 }
 
 function reasonIcon(kind: Kind): ReactNode {
-  return createElement(reasons.find((reason) => reason.kind === kind)?.icon ?? EyeOff, {
-    className: "shrink-0",
-    size: iconSize.status,
-    strokeWidth: stroke.strong,
-    "aria-hidden": "true",
-  });
+  return (
+    <Icon
+      glyph={reasons.find((reason) => reason.kind === kind)?.icon ?? glyph.hidden}
+      className="shrink-0"
+      size={iconSize.status}
+      strokeWidth={stroke.strong}
+      aria-hidden="true"
+    />
+  );
 }
 
 function reasonLabel(reason: Reason): string {
@@ -219,7 +211,12 @@ export function FilteredPosts() {
           className="pressable grid size-title-action shrink-0 cursor-pointer place-items-center rounded-control text-secondary transition-colors ease-standard hover:bg-control-hover hover:text-foreground motion-reduce:transition-none"
           aria-label="Close filtered posts"
         >
-          <X size={iconSize.action} strokeWidth={stroke.strong} aria-hidden="true" />
+          <Icon
+            glyph={glyph.close}
+            size={iconSize.action}
+            strokeWidth={stroke.strong}
+            aria-hidden="true"
+          />
         </DialogPrimitive.Close>
       </div>
       {kinds.length > 0 && (
@@ -255,7 +252,14 @@ export function FilteredPosts() {
       ) : (
         <div className="grid min-h-0 flex-1 place-items-center p-space-5">
           <EmptyState
-            icon={<Shield size={iconSize.rail} strokeWidth={stroke.regular} aria-hidden="true" />}
+            icon={
+              <Icon
+                glyph={glyph.shield}
+                size={iconSize.rail}
+                strokeWidth={stroke.regular}
+                aria-hidden="true"
+              />
+            }
             title="Nothing filtered yet"
             description="When a post is hidden, it shows up here with the reason why."
             label="Filtered posts"

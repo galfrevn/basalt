@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- every icon is the one the design draws: the post actions, the views chart, the arrow that opens
+  a post in the browser, the sidebar rail, the menus and the command palette now share one set of
+  glyphs, and the verified badge carries a white tick as drawn
+- a notification sets the whole list of people who acted in bold, "Mara Ellison, Theo Marsh and
+  18 others", instead of bolding each name and leaving the commas and the "and" between them light
+- a post, quote or notification from yesterday reads "1d", as the design draws it, instead of its
+  date; from two days old it still reads its date
 - on a 120 Hz display the app now draws at 120 frames per second instead of the 60 the system's
   web view holds pages to, so scrolling and every transition move twice as smoothly
 - the command palette opens in about half the time it took, the first time of a session as well

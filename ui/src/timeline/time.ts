@@ -29,6 +29,7 @@ export function relativeTime(value: string, now: Date = new Date()): string {
   if (seconds < 60) return "now";
   if (seconds < 3600) return `${Math.floor(seconds / 60)}m`;
   if (seconds < 86400) return `${Math.floor(seconds / 3600)}h`;
+  if (seconds < 172800) return "1d";
   return (date.getFullYear() === now.getFullYear() ? dayOfYear : dayWithYear).format(date);
 }
 

@@ -1,10 +1,9 @@
 import type { Fragment, Portrait } from "@basalt/sdk";
-import { BadgeCheck } from "lucide-react";
 import { Avatar } from "@/components/arc/avatar/avatar";
 import { useHost } from "@/host/context";
-import { stroke } from "@/styles/icons";
 import { avatarSize } from "@/styles/images";
 import { fragmentLabel, hasText } from "@/timeline/text";
+import { Verified } from "@/components/verified";
 
 function Bio({ fragments }: { fragments: Fragment[] }) {
   return (
@@ -59,15 +58,7 @@ export function PersonCard({ handle, portrait }: { handle: string; portrait: Por
           <span className="min-w-0 truncate text-heading leading-metric font-semibold tracking-title text-foreground">
             {portrait.name}
           </span>
-          {portrait.isVerified && (
-            <BadgeCheck
-              className="size-badge shrink-0 text-background"
-              fill="var(--accent)"
-              strokeWidth={stroke.strong}
-              role="img"
-              aria-label="Verified"
-            />
-          )}
+          {portrait.isVerified && <Verified className="size-badge" />}
         </div>
         <div className="flex min-w-0 items-center gap-snug text-sm text-muted">
           <span className="min-w-0 truncate">@{portrait.handle}</span>

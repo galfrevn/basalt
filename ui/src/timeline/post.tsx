@@ -1,5 +1,4 @@
 import type { Delivery, Fragment, PostEntry } from "@basalt/sdk";
-import { Pin, Repeat } from "lucide-react";
 import { memo, useContext } from "react";
 import { CaughtUp } from "@/caught/caught";
 import { useHost, useIsExpanded, useSnapshotValue } from "@/host/context";
@@ -22,6 +21,8 @@ import { UnavailableQuote } from "./unavailable";
 import { ThreadAvatar } from "./thread";
 import { relativeTime } from "./time";
 import { WaitingWish } from "./waiting";
+import { Icon } from "@/components/icon";
+import { glyph } from "@/styles/glyphs";
 
 const PostBody = memo(function PostBody({
   entry,
@@ -38,7 +39,8 @@ const PostBody = memo(function PostBody({
       {line && <Rails line={line} />}
       {isPinned && (
         <div className="mb-space-1 flex items-center gap-space-2 pt-post-top pl-context text-xs font-semibold text-muted">
-          <Pin
+          <Icon
+            glyph={glyph.pin}
             className="size-repost-icon shrink-0"
             strokeWidth={stroke.strong}
             aria-hidden="true"
@@ -48,7 +50,8 @@ const PostBody = memo(function PostBody({
       )}
       {repostedBy && (
         <div className="mb-space-1 flex items-center gap-space-2 pt-post-top pl-context text-xs font-semibold text-muted">
-          <Repeat
+          <Icon
+            glyph={glyph.repost}
             className="size-repost-icon shrink-0"
             strokeWidth={stroke.strong}
             aria-hidden="true"
@@ -130,7 +133,8 @@ const CompactLine = memo(function CompactLine({ entry }: { entry: PostEntry }) {
         isBesideName
       />
       {repostedBy && (
-        <Repeat
+        <Icon
+          glyph={glyph.repost}
           className="size-repost-icon shrink-0 text-tone-green"
           strokeWidth={stroke.strong}
           aria-label={`Reposted by ${repostedBy.name}`}

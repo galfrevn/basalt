@@ -1,5 +1,4 @@
 import { feedOf, type Entry, type Feed as SurfaceFeed, type Surface } from "@basalt/sdk";
-import { Play } from "lucide-react";
 import { memo, useState, type ReactNode } from "react";
 import { Feed } from "@/components/feed/feed";
 import { SizedImage } from "@/components/image";
@@ -17,6 +16,8 @@ import { isActiveSurface } from "@/timeline/activity";
 import { openPhotoLabel } from "@/timeline/photo";
 import { Placeholder } from "@/timeline/placeholder";
 import { coverLength } from "@/timeline/slot";
+import { Icon } from "@/components/icon";
+import { glyph } from "@/styles/glyphs";
 
 type PostItem = Extract<Entry, { kind: "post" }>;
 
@@ -111,7 +112,7 @@ const GridCell = memo(function GridCell({
               className="absolute top-space-2 right-space-2 grid size-space-8 place-items-center rounded-pill bg-overlay text-overlay-foreground"
               aria-hidden="true"
             >
-              <Play size={iconSize.small} fill="currentColor" strokeWidth={0} />
+              <Icon glyph={glyph.play} size={iconSize.small} fill="currentColor" strokeWidth={0} />
             </span>
           ) : (
             <span

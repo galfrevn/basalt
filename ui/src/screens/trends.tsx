@@ -1,10 +1,10 @@
 import type { Trend } from "@basalt/sdk";
-import { TrendingUp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useHost, useSnapshotValue } from "@/host/context";
 import { classes } from "@/styles/classes";
 import { freshnessTime } from "@/timeline/time";
 import { Empty } from "./empty";
+import { glyph } from "@/styles/glyphs";
 
 const tick = 30_000;
 
@@ -106,7 +106,7 @@ export function Trends() {
     return (
       <div className="pt-space-16">
         <Empty
-          icon={TrendingUp}
+          icon={glyph.trending}
           heading="Nothing trending yet"
           description="Trends will show up here in a moment."
         />

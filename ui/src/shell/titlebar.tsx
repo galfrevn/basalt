@@ -1,4 +1,3 @@
-import { ArrowLeft, ChevronRight, LockKeyhole } from "lucide-react";
 import { createContext, useContext, type ReactNode, type Ref } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "@/components/arc/button/button";
@@ -8,6 +7,8 @@ import { useFind, useHost, useLayoutValue, useSnapshotValue } from "@/host/conte
 import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
 import { ConnectionPill } from "./offline";
+import { Icon } from "@/components/icon";
+import { glyph } from "@/styles/glyphs";
 
 export interface Crumb {
   readonly title: string;
@@ -56,7 +57,12 @@ function Back({ onBack }: { onBack: () => void }) {
         aria-label="Back"
         onClick={onBack}
       >
-        <ArrowLeft size={iconSize.small} strokeWidth={stroke.regular} aria-hidden="true" />
+        <Icon
+          glyph={glyph.arrowLeft}
+          size={iconSize.small}
+          strokeWidth={stroke.regular}
+          aria-hidden="true"
+        />
       </button>
     </Tooltip>
   );
@@ -78,7 +84,8 @@ function Breadcrumb({ crumbs, title }: { crumbs: readonly Crumb[]; title: string
           >
             {crumb.title}
           </button>
-          <ChevronRight
+          <Icon
+            glyph={glyph.chevronRight}
             className="shrink-0 text-muted"
             size={iconSize.tiny}
             strokeWidth={stroke.strong}
@@ -201,7 +208,8 @@ function SigningIn() {
       role="status"
       data-tauri-drag-region
     >
-      <LockKeyhole
+      <Icon
+        glyph={glyph.lock}
         className="shrink-0"
         size={iconSize.action}
         strokeWidth={stroke.strong}

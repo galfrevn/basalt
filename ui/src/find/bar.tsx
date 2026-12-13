@@ -1,9 +1,10 @@
-import { ChevronDown, ChevronUp, Search, X } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 
 import { useFind, useHost } from "@/host/context";
 import { iconSize, stroke } from "@/styles/icons";
 import { findTally } from "./state";
+import { Icon } from "@/components/icon";
+import { glyph } from "@/styles/glyphs";
 
 function Step({
   label,
@@ -36,7 +37,8 @@ export function FindBar() {
   if (!view.isOpen) return null;
   return (
     <div className="flex shrink-0 items-center gap-space-2 border-b border-border bg-surface-muted py-space-2 pr-cozy pl-row-block">
-      <Search
+      <Icon
+        glyph={glyph.search}
         className="shrink-0 text-secondary"
         size={iconSize.item}
         strokeWidth={stroke.regular}
@@ -66,13 +68,28 @@ export function FindBar() {
         {findTally(view)}
       </span>
       <Step label="Previous match" onPress={() => host.find.step(-1)}>
-        <ChevronUp size={iconSize.small} strokeWidth={stroke.regular} aria-hidden="true" />
+        <Icon
+          glyph={glyph.chevronUp}
+          size={iconSize.small}
+          strokeWidth={stroke.regular}
+          aria-hidden="true"
+        />
       </Step>
       <Step label="Next match" onPress={() => host.find.step(1)}>
-        <ChevronDown size={iconSize.small} strokeWidth={stroke.regular} aria-hidden="true" />
+        <Icon
+          glyph={glyph.chevronDown}
+          size={iconSize.small}
+          strokeWidth={stroke.regular}
+          aria-hidden="true"
+        />
       </Step>
       <Step label="Close find" onPress={() => host.find.close()}>
-        <X size={iconSize.small} strokeWidth={stroke.regular} aria-hidden="true" />
+        <Icon
+          glyph={glyph.close}
+          size={iconSize.small}
+          strokeWidth={stroke.regular}
+          aria-hidden="true"
+        />
       </Step>
     </div>
   );

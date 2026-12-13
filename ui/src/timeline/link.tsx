@@ -1,5 +1,4 @@
 import type { Post } from "@basalt/sdk";
-import { Link2 } from "lucide-react";
 import { memo } from "react";
 import { useHost, useSnapshotValue } from "@/host/context";
 import { linkAnchor } from "@/host/hover";
@@ -7,6 +6,8 @@ import { readableLink } from "@/host/linked";
 import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
 import { LinkPreview } from "./preview";
+import { Icon } from "@/components/icon";
+import { glyph } from "@/styles/glyphs";
 
 export function linkParts(address: string): { site: string; path: string } {
   try {
@@ -44,7 +45,7 @@ export const PostLink = memo(function PostLink({
         className="grid size-thumbnail-small shrink-0 place-items-center rounded-control bg-surface-raised text-secondary"
         aria-hidden="true"
       >
-        <Link2 size={iconSize.small} strokeWidth={stroke.regular} />
+        <Icon glyph={glyph.link} size={iconSize.small} strokeWidth={stroke.regular} />
       </span>
       <a
         href={address}

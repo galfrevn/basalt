@@ -1,6 +1,7 @@
-import { X } from "lucide-react";
 import type { ReactNode } from "react";
 import { iconSize, stroke } from "@/styles/icons";
+import { Icon } from "@/components/icon";
+import { glyph } from "@/styles/glyphs";
 
 export function PanelHeader({
   title,
@@ -23,7 +24,12 @@ export function PanelHeader({
         aria-label={closeLabel}
         onClick={onClose}
       >
-        <X size={iconSize.action} strokeWidth={stroke.strong} aria-hidden="true" />
+        <Icon
+          glyph={glyph.close}
+          size={iconSize.action}
+          strokeWidth={stroke.strong}
+          aria-hidden="true"
+        />
       </button>
     </div>
   );

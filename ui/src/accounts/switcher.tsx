@@ -1,10 +1,11 @@
 import { accountTitle, type AccountSummary } from "@basalt/sdk";
 import * as Popover from "@radix-ui/react-popover";
-import { Check, LogOut, Plus, Settings } from "lucide-react";
 import { Avatar } from "@/components/arc/avatar/avatar";
 import { useHost, useSnapshotValue } from "@/host/context";
 import { iconSize, stroke } from "@/styles/icons";
 import { avatarSize } from "@/styles/images";
+import { Icon } from "@/components/icon";
+import { glyph, type Glyph } from "@/styles/glyphs";
 
 const railOverlap = 30;
 
@@ -58,7 +59,8 @@ function Row({ summary, position }: { summary: AccountSummary; position: number 
         <span className="truncate text-xs leading-metric text-muted">{caption(summary)}</span>
       </span>
       {summary.isActive ? (
-        <Check
+        <Icon
+          glyph={glyph.check}
           className="shrink-0 text-accent"
           size={iconSize.item}
           strokeWidth={stroke.mark}
@@ -76,13 +78,13 @@ function Row({ summary, position }: { summary: AccountSummary; position: number 
 }
 
 function Item({
-  icon: Icon,
+  icon,
   title,
   caption: shortcut,
   isDangerous,
   onRun,
 }: {
-  icon: typeof Plus;
+  icon: Glyph;
   title: string;
   caption?: string;
   isDangerous?: boolean;
@@ -96,6 +98,7 @@ function Item({
       onClick={onRun}
     >
       <Icon
+        glyph={icon}
         className="shrink-0"
         size={iconSize.item}
         strokeWidth={stroke.regular}
@@ -122,19 +125,19 @@ export function AccountMenu({ onClose }: { onClose: () => void }) {
       ))}
       <Separator />
       <Item
-        icon={Plus}
+        icon={glyph.plus}
         title="Add another account"
         onRun={() => run(() => void host.accounts.add())}
       />
       <Item
-        icon={Settings}
+        icon={glyph.gear}
         title="Settings"
         caption="⌘,"
         onRun={() => run(() => host.panels.toggle("settings"))}
       />
       <Separator />
       <Item
-        icon={LogOut}
+        icon={glyph.signOut}
         title={active?.account.handle ? `Sign out of @${active.account.handle}` : "Sign out"}
         isDangerous
         onRun={() =>

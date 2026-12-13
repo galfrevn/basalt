@@ -1,5 +1,4 @@
 import type { DigestRules, Plugin } from "@basalt/sdk";
-import { ChevronDown } from "lucide-react";
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { Switch } from "@/components/arc/switch/switch";
 import { Interests } from "@/digest/interests";
@@ -8,6 +7,8 @@ import type { BridgeStatus } from "@/host/transport";
 import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
 import { Choice, Heading, Toggle, type Option } from "./row";
+import { Icon } from "@/components/icon";
+import { glyph } from "@/styles/glyphs";
 
 const AssistantChoices = lazy(() =>
   import("@/assistant/settings").then((settings) => ({ default: settings.AssistantChoices })),
@@ -183,7 +184,8 @@ function PluginRow({ plugin, isOn }: { plugin: Plugin; isOn: boolean }) {
             className="flex size-hint cursor-pointer items-center justify-center rounded-item text-secondary hover:text-foreground"
             onClick={() => setExpanded(!isExpanded)}
           >
-            <ChevronDown
+            <Icon
+              glyph={glyph.chevronDown}
               size={iconSize.tiny}
               strokeWidth={stroke.strong}
               className={classes(isExpanded && "rotate-180")}

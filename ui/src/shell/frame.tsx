@@ -1,4 +1,3 @@
-import { PanelRight } from "lucide-react";
 import { lazy, Suspense, useState, type ReactNode } from "react";
 import { Kbd } from "@/components/arc/kbd/kbd";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
@@ -24,6 +23,8 @@ import { Sidebar } from "./sidebar";
 import { Split } from "./split";
 import { StartingView } from "./starting";
 import { TitleBarActive } from "./titlebar";
+import { Icon } from "@/components/icon";
+import { glyph } from "@/styles/glyphs";
 
 export function ContextToggle() {
   const host = useHost();
@@ -46,7 +47,12 @@ export function ContextToggle() {
             void host.layout.update({ isContextOpen: !isOpen });
         }}
       >
-        <PanelRight size={iconSize.small} strokeWidth={stroke.regular} aria-hidden="true" />
+        <Icon
+          glyph={glyph.panelRight}
+          size={iconSize.small}
+          strokeWidth={stroke.regular}
+          aria-hidden="true"
+        />
       </button>
     </Tooltip>
   );

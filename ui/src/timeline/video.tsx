@@ -1,10 +1,11 @@
 import type { Video as VideoMedia } from "@basalt/sdk";
-import { Play } from "lucide-react";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { useHost } from "@/host/context";
 import { prefersReducedMotion } from "@/host/document";
 import { iconSize } from "@/styles/icons";
 import { MediaBadge } from "./badge";
+import { Icon } from "@/components/icon";
+import { glyph } from "@/styles/glyphs";
 
 const autoplayVisibility = 0.5;
 
@@ -64,7 +65,8 @@ export function Video({ video: media, size }: { video: VideoMedia; size: number 
             void video.current?.play().catch(() => {});
           }}
         >
-          <Play
+          <Icon
+            glyph={glyph.play}
             className="translate-x-px"
             size={iconSize.play}
             fill="currentColor"

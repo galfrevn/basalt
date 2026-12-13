@@ -5,9 +5,11 @@ import type { Person } from "@basalt/sdk";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/arc/avatar/avatar";
 import { Kbd } from "@/components/arc/kbd/kbd";
+import { Icon } from "@/components/icon";
 import { CommandPalette, type CommandItem } from "@/components/arc/palette/palette";
 import { useHost, useIsPaletteOpen } from "@/host/context";
 import { avatarSize } from "@/styles/images";
+import { glyph } from "@/styles/glyphs";
 import { iconSize, stroke } from "@/styles/icons";
 import { useReturnFocus } from "./focus";
 import {
@@ -22,7 +24,6 @@ import {
   runPaletteResult,
 } from "./results";
 
-const personGlyph = "M20 21a8 8 0 1 0-16 0M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z";
 const peopleWanted = 3;
 const warmFrames = 2;
 
@@ -35,24 +36,6 @@ function RestOfTheAppHidden({ dialog }: { dialog: RefObject<HTMLDivElement | nul
     return hideOthers(new Set([opened]), opened.ownerDocument.body);
   }, [dialog]);
   return null;
-}
-
-function Glyph({ path, size = iconSize.item }: { path: string; size?: number }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={stroke.regular}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d={path} />
-    </svg>
-  );
 }
 
 function ModeChip({ mode }: { mode: PaletteMode }) {
@@ -126,7 +109,12 @@ function PaletteContent({ close, select }: { close(): void; select(choice: Palet
           : {})}
       />
     ) : (
-      <Glyph path={result.icon} />
+      <Icon
+        glyph={result.icon}
+        size={iconSize.item}
+        strokeWidth={stroke.regular}
+        aria-hidden="true"
+      />
     ),
     ...(result.person ? { sublabel: `@${result.person.handle}`, height: "person" as const } : {}),
     ...(result.person?.followsReader ? { badge: "Follows you" } : {}),
@@ -135,16 +123,34 @@ function PaletteContent({ close, select }: { close(): void; select(choice: Palet
       : {}),
     ...(result.isAction ? { height: "compact" as const } : {}),
     ...(result.person?.handle === chosen ? { shortcut: "enter" } : {}),
-    ...(result.isCurrent ? { trailing: "check" as const } : {}),
+    ...(result.isCurrent
+      ? {
+          trailing: (
+            <Icon
+              glyph={glyph.check}
+              size={iconSize.action}
+              strokeWidth={stroke.notice}
+              role="img"
+              aria-label="Current"
+            />
+          ),
+        }
+      : {}),
     ...(result.keys[0] ? { shortcut: result.keys[0] } : {}),
   }));
 
   return (
     <CommandPalette
       items={items}
-      {...(mode === "people"
-        ? { fieldIcon: <Glyph path={personGlyph} size={iconSize.small} /> }
-        : {})}
+      emptyIcon={<Icon glyph={glyph.search} size={iconSize.regular} aria-hidden="true" />}
+      fieldIcon={
+        <Icon
+          glyph={mode === "people" ? glyph.person : glyph.search}
+          size={iconSize.small}
+          strokeWidth={stroke.regular}
+          aria-hidden="true"
+        />
+      }
       {...(mode === "all" ? {} : { field: <ModeChip mode={mode} /> })}
       footer={
         mode === "all" ? (

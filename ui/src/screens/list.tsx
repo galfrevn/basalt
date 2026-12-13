@@ -1,5 +1,4 @@
 import { isSameSurface, type List, type Surface } from "@basalt/sdk";
-import { List as ListIcon } from "lucide-react";
 import { Avatar } from "@/components/arc/avatar/avatar";
 import { Skeleton } from "@/components/arc/skeleton/skeleton";
 import { SizedImage } from "@/components/image";
@@ -8,6 +7,8 @@ import { iconSize, stroke } from "@/styles/icons";
 import { compactNumber } from "@/timeline/number";
 import { Timeline } from "@/timeline/timeline";
 import { Empty } from "./empty";
+import { Icon } from "@/components/icon";
+import { glyph } from "@/styles/glyphs";
 
 const thumbnail = 72;
 
@@ -30,7 +31,8 @@ function ListHeader({ list }: { list: List }) {
             alt=""
           />
         ) : (
-          <ListIcon
+          <Icon
+            glyph={glyph.list}
             className="text-foreground opacity-55"
             size={iconSize.feature}
             strokeWidth={stroke.regular}
@@ -83,7 +85,7 @@ export function ListScreen({ surface }: { surface: Extract<Surface, { kind: "lis
       }
       empty={
         <Empty
-          icon={ListIcon}
+          icon={glyph.list}
           heading="No posts in this list"
           description="Posts from its members will show up here."
         />

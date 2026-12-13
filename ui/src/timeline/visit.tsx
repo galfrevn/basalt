@@ -1,5 +1,4 @@
 import type { Entry, SearchTab, Visit, VisitEntry } from "@basalt/sdk";
-import { BookOpen, MessageCircle, Search, UserRound } from "lucide-react";
 import { memo } from "react";
 import { useHost } from "@/host/context";
 import { searchTabTitles } from "@/screens/tabs";
@@ -7,6 +6,8 @@ import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
 import { plainText } from "./text";
 import { clockTime, dayLabel, isSameLocalDay } from "./time";
+import { Icon } from "@/components/icon";
+import { glyph } from "@/styles/glyphs";
 
 export function dayHeading(
   previous: Entry | undefined,
@@ -34,13 +35,13 @@ function Badge({ visit }: { visit: Visit }) {
   const icon = (() => {
     switch (visit.kind) {
       case "post":
-        return <MessageCircle size={iconSize.item} strokeWidth={stroke.regular} />;
+        return <Icon glyph={glyph.reply} size={iconSize.item} strokeWidth={stroke.regular} />;
       case "article":
-        return <BookOpen size={iconSize.item} strokeWidth={stroke.regular} />;
+        return <Icon glyph={glyph.book} size={iconSize.item} strokeWidth={stroke.regular} />;
       case "profile":
-        return <UserRound size={iconSize.item} strokeWidth={stroke.regular} />;
+        return <Icon glyph={glyph.person} size={iconSize.item} strokeWidth={stroke.regular} />;
       case "search":
-        return <Search size={iconSize.item} strokeWidth={stroke.regular} />;
+        return <Icon glyph={glyph.search} size={iconSize.item} strokeWidth={stroke.regular} />;
     }
   })();
   return (

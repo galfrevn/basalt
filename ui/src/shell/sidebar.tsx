@@ -1,33 +1,21 @@
 import type { Destination } from "@basalt/sdk";
-import {
-  Bell,
-  Bookmark,
-  Command,
-  History,
-  House,
-  List,
-  ListFilter,
-  PanelLeft,
-  Search,
-  Settings2,
-  UserRound,
-  type LucideIcon,
-} from "lucide-react";
 import { memo } from "react";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
 import { useHost, useLayoutValue, usePanel, useRouteValue, useSnapshotValue } from "@/host/context";
 import { iconSize, stroke } from "@/styles/icons";
 import { Account } from "./account";
 import { Row } from "./row";
+import { Icon } from "@/components/icon";
+import { glyph, type Glyph } from "@/styles/glyphs";
 
-const places: readonly { destination: Destination; title: string; icon: LucideIcon }[] = [
-  { destination: "home", title: "Home", icon: House },
-  { destination: "search", title: "Search", icon: Search },
-  { destination: "notifications", title: "Notifications", icon: Bell },
-  { destination: "bookmarks", title: "Bookmarks", icon: Bookmark },
-  { destination: "lists", title: "Lists", icon: List },
-  { destination: "profile", title: "Profile", icon: UserRound },
-  { destination: "history", title: "History", icon: History },
+const places: readonly { destination: Destination; title: string; icon: Glyph }[] = [
+  { destination: "home", title: "Home", icon: glyph.house },
+  { destination: "search", title: "Search", icon: glyph.search },
+  { destination: "notifications", title: "Notifications", icon: glyph.bell },
+  { destination: "bookmarks", title: "Bookmarks", icon: glyph.bookmark },
+  { destination: "lists", title: "Lists", icon: glyph.list },
+  { destination: "profile", title: "Profile", icon: glyph.person },
+  { destination: "history", title: "History", icon: glyph.history },
 ];
 
 function filteredLabel(count: number): string {
@@ -68,7 +56,8 @@ function Palette() {
         aria-label="Go to or run a command"
         onClick={() => host.palette.toggle()}
       >
-        <Command
+        <Icon
+          glyph={glyph.command}
           className="shrink-0"
           size={iconSize.small}
           strokeWidth={stroke.regular}
@@ -90,7 +79,7 @@ function Place({
 }: {
   destination: Destination;
   title: string;
-  icon: LucideIcon;
+  icon: Glyph;
 }) {
   const host = useHost();
   const isCurrent = useRouteValue((route) => route.destination === destination);
@@ -120,7 +109,7 @@ function SettingsRow() {
   return (
     <Tooltip content="Settings" side="right">
       <Row
-        icon={Settings2}
+        icon={glyph.sliders}
         label="Settings"
         aria-haspopup="dialog"
         aria-expanded={isOpen}
@@ -137,7 +126,7 @@ function FilteredRow() {
   return (
     <Tooltip content="Filtered posts" side="right">
       <Row
-        icon={ListFilter}
+        icon={glyph.filtered}
         label="Filtered"
         aria-label={filteredLabel(count)}
         aria-haspopup="dialog"
@@ -173,7 +162,7 @@ function Collapse() {
   return (
     <Tooltip content={label} side="right">
       <Row
-        icon={PanelLeft}
+        icon={glyph.panelLeft}
         label={label}
         aria-label={label}
         aria-expanded={!isCollapsed}

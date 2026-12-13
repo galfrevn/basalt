@@ -5,7 +5,6 @@ import {
   type PostEntry,
   type Surface,
 } from "@basalt/sdk";
-import { MessageSquareText, BookOpen } from "lucide-react";
 import { lazy, Suspense, useMemo, useState } from "react";
 import { Feed, type FeedRow } from "@/components/feed/feed";
 import { Spinner } from "@/components/spinner";
@@ -27,6 +26,8 @@ import { previewHeight } from "@/timeline/preview";
 import { createAnchor, ProgressBar, ProgressText } from "@/timeline/progress";
 import { Empty } from "./empty";
 import { createPager } from "@/host/pager";
+import { Icon } from "@/components/icon";
+import { glyph } from "@/styles/glyphs";
 
 const Reader = lazy(() => import("./reader").then((screen) => ({ default: screen.Reader })));
 
@@ -138,7 +139,12 @@ export function PostScreen({ surface }: { surface: Extract<Surface, { kind: "pos
               className="flex h-title-action shrink-0 cursor-pointer items-center gap-snug rounded-control px-cozy text-xs font-medium text-foreground shadow-ring transition-colors ease-standard hover:bg-surface-muted motion-reduce:transition-none"
               onClick={host.reader.toggle}
             >
-              <BookOpen className="size-count" strokeWidth={stroke.regular} aria-hidden="true" />
+              <Icon
+                glyph={glyph.book}
+                className="size-count"
+                strokeWidth={stroke.regular}
+                aria-hidden="true"
+              />
               Read as article
             </button>
           )}
@@ -171,7 +177,7 @@ export function PostScreen({ surface }: { surface: Extract<Surface, { kind: "pos
           )}
           {feed.status === "ready" && !feed.entries.length && (
             <Empty
-              icon={MessageSquareText}
+              icon={glyph.reply}
               heading="A post and its replies"
               description="The post and the conversation under it will show up here."
             />

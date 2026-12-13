@@ -1,5 +1,4 @@
 import type { Entry, Surface } from "@basalt/sdk";
-import { History, Search, SearchX } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import {
   Popover,
@@ -14,6 +13,8 @@ import { iconSize, stroke } from "@/styles/icons";
 import { Timeline } from "@/timeline/timeline";
 import { dayHeading, VisitRow } from "@/timeline/visit";
 import { Empty } from "./empty";
+import { Icon } from "@/components/icon";
+import { glyph } from "@/styles/glyphs";
 
 type HistorySurface = Extract<Surface, { kind: "history" }>;
 
@@ -43,7 +44,8 @@ function Controls() {
   return (
     <div className="flex items-center gap-cozy">
       <label className="flex h-action w-65 items-center gap-space-2 rounded-control px-cozy shadow-ring bg-surface-raised focus-within:shadow-field-focus">
-        <Search
+        <Icon
+          glyph={glyph.search}
           size={iconSize.action}
           strokeWidth={stroke.regular}
           className="text-secondary shrink-0"
@@ -108,10 +110,10 @@ function Nothing() {
   const host = useHost();
   const isPaused = usePaused();
   if (host.history.query.trim())
-    return <Empty icon={SearchX} heading="No matches" description="Try other words." />;
+    return <Empty icon={glyph.search} heading="No matches" description="Try other words." />;
   return (
     <Empty
-      icon={History}
+      icon={glyph.history}
       heading="Nothing here yet"
       description={
         isPaused

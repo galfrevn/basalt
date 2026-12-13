@@ -1,5 +1,4 @@
 import type { Counts, PostEntry } from "@basalt/sdk";
-import { BadgeCheck, Repeat } from "lucide-react";
 import { memo } from "react";
 import { useHost } from "@/host/context";
 import { classes } from "@/styles/classes";
@@ -13,6 +12,9 @@ import { Quote } from "./quote";
 import { PostText } from "./text";
 import { fullTime } from "./time";
 import { PostActions } from "./counts";
+import { Verified } from "@/components/verified";
+import { Icon } from "@/components/icon";
+import { glyph } from "@/styles/glyphs";
 
 type Tally = { key: string; value: number; label: string };
 
@@ -108,7 +110,12 @@ export const FocalPost = memo(function FocalPost({
       {repostedBy && (
         <div className="flex items-center gap-space-2 pt-post-focal-top text-xs font-semibold text-muted">
           <div className="flex w-avatar-focal shrink-0 justify-end">
-            <Repeat className="size-repost-icon" strokeWidth={stroke.strong} aria-hidden="true" />
+            <Icon
+              glyph={glyph.repost}
+              className="size-repost-icon"
+              strokeWidth={stroke.strong}
+              aria-hidden="true"
+            />
           </div>
           <span className="flex min-w-0 gap-space-1">
             <span className="min-w-0 truncate">{repostedBy.name}</span>
@@ -132,15 +139,7 @@ export const FocalPost = memo(function FocalPost({
           <div className="flex min-w-0 flex-col">
             <span className="flex items-center gap-badge-gap text-base font-semibold tracking-title">
               {post.author.name}
-              {post.author.isVerified && (
-                <BadgeCheck
-                  className="size-verified shrink-0 text-surface"
-                  fill="var(--accent)"
-                  strokeWidth={stroke.strong}
-                  role="img"
-                  aria-label="Verified"
-                />
-              )}
+              {post.author.isVerified && <Verified className="size-verified" />}
             </span>
             <span className="text-sm text-muted">@{post.author.handle}</span>
           </div>

@@ -1,5 +1,4 @@
 import { feedOf, type Entry, type Feed as SurfaceFeed, type Surface } from "@basalt/sdk";
-import { Images, Search, Users } from "lucide-react";
 import { memo, useEffect, useRef, useState, type ReactNode } from "react";
 import { Feed, type FeedRow } from "@/components/feed/feed";
 import { Spinner } from "@/components/spinner";
@@ -22,6 +21,8 @@ import { MediaFeed } from "./grid";
 import { PersonRow } from "./person";
 import { SurfaceTabs } from "./tabs";
 import { Trends } from "./trends";
+import { Icon } from "@/components/icon";
+import { glyph } from "@/styles/glyphs";
 
 type Search = Extract<Surface, { kind: "search" }>;
 
@@ -70,10 +71,22 @@ function renderPerson(entry: Entry, row: FeedRow): ReactNode {
 
 function emptyState(tab: Search["tab"]): ReactNode {
   if (tab === "people")
-    return <Empty icon={Users} heading="No people" description="Try other words or another tab." />;
+    return (
+      <Empty
+        icon={glyph.people}
+        heading="No people"
+        description="Try other words or another tab."
+      />
+    );
   if (tab === "media")
-    return <Empty icon={Images} heading="No media" description="Try other words or another tab." />;
-  return <Empty icon={Search} heading="No results" description="Try other words." />;
+    return (
+      <Empty
+        icon={glyph.picture}
+        heading="No media"
+        description="Try other words or another tab."
+      />
+    );
+  return <Empty icon={glyph.search} heading="No results" description="Try other words." />;
 }
 
 function Results({ surface }: { surface: Search }) {
@@ -190,7 +203,8 @@ function Field({ surface, isCompact = false }: { surface: Search | null; isCompa
             : "h-field gap-cozy rounded-panel px-space-3 shadow-ring focus-within:shadow-field-focus",
         )}
       >
-        <Search
+        <Icon
+          glyph={glyph.search}
           className="shrink-0 text-secondary"
           size={isCompact ? iconSize.item : iconSize.small}
           strokeWidth={stroke.regular}

@@ -61,7 +61,7 @@ test("notification names are bold only as whole words and the strip stops after 
   expect(markup).not.toContain("<time");
 });
 
-test("the longest name wins where names overlap and names keep their punctuation", () => {
+test("the longest name wins where names overlap and the list of actors is bold as one clause", () => {
   const people = [
     person,
     { ...person, identifier: "lee", name: "Ann Lee" },
@@ -85,5 +85,32 @@ test("the longest name wins where names overlap and names keep their punctuation
     createElement(NotificationRow, { entry, position: 1, total: 1, isSelected: false }),
   );
   const bold = [...markup.matchAll(/<strong[^>]*>([^<]*)<\/strong>/g)].map((match) => match[1]);
-  expect(bold).toEqual(["Ann Lee", "Ann", "Bob (he/him)", "Ann"]);
+  expect(bold).toEqual(["Ann Lee, Ann", "Bob (he/him) and Ann"]);
+});
+
+test("a notification bolds its actors and the others they stand for, not the words between", () => {
+  const people = [
+    person,
+    { ...person, identifier: "lee", name: "Lee" },
+    { ...person, identifier: "kim", name: "Kim" },
+  ];
+  const entry: NotificationEntry = {
+    identifier: "notification",
+    notification: {
+      identifier: "notification",
+      kind: "liked",
+      people,
+      peopleCount: 20,
+      message: [{ kind: "text", text: "Ann, Lee and 18 others liked a post Kim shared" }],
+      createdAt: "invalid",
+      post: null,
+      target: null,
+      isUnread: false,
+    },
+  };
+  const markup = render(
+    createElement(NotificationRow, { entry, position: 1, total: 1, isSelected: false }),
+  );
+  const bold = [...markup.matchAll(/<strong[^>]*>([^<]*)<\/strong>/g)].map((match) => match[1]);
+  expect(bold).toEqual(["Ann, Lee and 18 others", "Kim"]);
 });

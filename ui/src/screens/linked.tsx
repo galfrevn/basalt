@@ -1,5 +1,4 @@
 import type { Article, Block, Figure, Inline, Media } from "@basalt/sdk";
-import { ArrowUpRight, Link2Off } from "lucide-react";
 import { memo, useEffect, useMemo, useRef } from "react";
 import { EmptyState } from "@/components/arc/empty-state/empty-state";
 import { Feed } from "@/components/feed/feed";
@@ -11,6 +10,8 @@ import { Screen } from "@/shell/screen";
 import { iconSize, stroke } from "@/styles/icons";
 import { linkParts } from "@/timeline/link";
 import { calendarDate, readingTime } from "@/timeline/time";
+import { Icon } from "@/components/icon";
+import { glyph } from "@/styles/glyphs";
 
 type Row = { readonly key: string; readonly block: Block };
 
@@ -324,7 +325,12 @@ export function LinkedScreen() {
               void host.links.open(linked.address);
             }}
           >
-            <ArrowUpRight size={iconSize.action} strokeWidth={stroke.regular} aria-hidden="true" />
+            <Icon
+              glyph={glyph.outward}
+              size={iconSize.action}
+              strokeWidth={stroke.regular}
+              aria-hidden="true"
+            />
           </a>
         </div>
       }
@@ -339,7 +345,12 @@ export function LinkedScreen() {
           <div role="alert" className="pt-space-16">
             <EmptyState
               icon={
-                <Link2Off size={iconSize.rail} strokeWidth={stroke.regular} aria-hidden="true" />
+                <Icon
+                  glyph={glyph.linkBroken}
+                  size={iconSize.rail}
+                  strokeWidth={stroke.regular}
+                  aria-hidden="true"
+                />
               }
               title="This page could not be read here"
               description={linked.reason}

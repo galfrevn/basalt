@@ -1,5 +1,4 @@
 import { destinationOf, isSameSurface, surfaceKey, type Surface } from "@basalt/sdk";
-import { X } from "lucide-react";
 import { memo, useEffect, useState } from "react";
 import { Kbd } from "@/components/arc/kbd/kbd";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
@@ -9,6 +8,8 @@ import { iconSize, stroke } from "@/styles/icons";
 import { useRegionFocus } from "./regions";
 import { SurfaceView } from "./screens";
 import { ScreenTitle, TitleBarActive } from "./titlebar";
+import { Icon } from "@/components/icon";
+import { glyph } from "@/styles/glyphs";
 
 const minute = 60;
 const hour = 60 * minute;
@@ -182,7 +183,12 @@ const Column = memo(function Column({
               aria-label={`Remove column ${position + 1}`}
               onClick={() => void host.commands.run("column.remove")}
             >
-              <X size={iconSize.tiny} strokeWidth={stroke.regular} aria-hidden="true" />
+              <Icon
+                glyph={glyph.close}
+                size={iconSize.tiny}
+                strokeWidth={stroke.regular}
+                aria-hidden="true"
+              />
             </button>
           </Tooltip>
         )}

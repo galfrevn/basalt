@@ -1,19 +1,12 @@
 import type { Post } from "@basalt/sdk";
-import {
-  BarChart3,
-  Bookmark,
-  Heart,
-  MessageCircle,
-  Repeat,
-  Share,
-  type LucideIcon,
-} from "lucide-react";
 import { useState } from "react";
 import { LazyTooltip } from "@/components/tooltip";
 import { useHost, useSnapshotValue } from "@/host/context";
 import { classes } from "@/styles/classes";
 import { stroke } from "@/styles/icons";
 import { compactNumber, wholeNumber } from "./number";
+import { Icon } from "@/components/icon";
+import { glyph, type Glyph } from "@/styles/glyphs";
 
 type Control = {
   key: string;
@@ -22,7 +15,7 @@ type Control = {
   singular: string;
   plural: string;
   value: number;
-  Icon: LucideIcon;
+  glyph: Glyph;
   tone: string;
   activeTone: string;
   halo: string;
@@ -55,7 +48,7 @@ function ActionButton({
   isPending: boolean;
   isFocal: boolean;
 }) {
-  const { label, activeLabel, singular, plural, value, Icon, isActive, isFilled } = control;
+  const { label, activeLabel, singular, plural, value, isActive, isFilled } = control;
   const isPopping = usePop(isFilled && isActive === true);
   const sizeClass = isFocal ? focalIconClass : iconClass;
   return (
@@ -87,6 +80,7 @@ function ActionButton({
             aria-hidden="true"
           />
           <Icon
+            glyph={control.glyph}
             className={classes(
               "relative",
               sizeClass,
@@ -130,7 +124,7 @@ export function PostActions({
       singular: "reply",
       plural: "replies",
       value: shown(counts.replies),
-      Icon: MessageCircle,
+      glyph: glyph.reply,
       tone: "hover:text-tone-sky",
       activeTone: "text-tone-sky",
       halo: "group-hover:bg-tone-sky-subtle",
@@ -145,7 +139,7 @@ export function PostActions({
       singular: "repost",
       plural: "reposts",
       value: shown(counts.reposts),
-      Icon: Repeat,
+      glyph: glyph.repost,
       tone: "hover:text-tone-green",
       activeTone: "text-tone-green",
       halo: "group-hover:bg-tone-green-subtle",
@@ -160,7 +154,7 @@ export function PostActions({
       singular: "like",
       plural: "likes",
       value: shown(counts.likes),
-      Icon: Heart,
+      glyph: glyph.like,
       tone: "hover:text-tone-pink",
       activeTone: "text-tone-pink",
       halo: "group-hover:bg-tone-pink-subtle",
@@ -175,7 +169,7 @@ export function PostActions({
       singular: "bookmark",
       plural: "bookmarks",
       value: shown(counts.bookmarks),
-      Icon: Bookmark,
+      glyph: glyph.bookmark,
       tone: "hover:text-accent",
       activeTone: "text-accent",
       halo: "group-hover:bg-accent-subtle",
@@ -206,7 +200,12 @@ export function PostActions({
       <div className="flex min-w-0 flex-1">
         {hasCounts && counts.views !== null && (
           <span className="flex h-action items-center gap-snug px-space-2">
-            <BarChart3 className={iconClass} strokeWidth={stroke.regular} aria-hidden="true" />
+            <Icon
+              glyph={glyph.views}
+              className={iconClass}
+              strokeWidth={stroke.regular}
+              aria-hidden="true"
+            />
             <span className="sr-only">{spoken(counts.views, "view", "views")}</span>
             {counts.views > 0 && (
               <span className="post-action-count" aria-hidden="true">
@@ -229,7 +228,12 @@ export function PostActions({
             void host.feed.browse(identifier);
           }}
         >
-          <Share className={iconClass} strokeWidth={stroke.regular} aria-hidden="true" />
+          <Icon
+            glyph={glyph.outward}
+            className={iconClass}
+            strokeWidth={stroke.regular}
+            aria-hidden="true"
+          />
         </button>
       </LazyTooltip>
     </div>

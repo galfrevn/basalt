@@ -1,10 +1,10 @@
 import type { Surface } from "@basalt/sdk";
-import { Bell } from "lucide-react";
 import { Button } from "@/components/arc/button/button";
 import { useHost } from "@/host/context";
 import { NotificationTimeline } from "@/timeline/notifications";
 import { Empty } from "./empty";
 import { SurfaceTabs } from "./tabs";
+import { glyph } from "@/styles/glyphs";
 
 export function NotificationsScreen({
   surface,
@@ -32,7 +32,7 @@ export function NotificationsScreen({
       tabs={<SurfaceTabs surface={surface} label="Notifications" />}
       empty={
         <Empty
-          icon={Bell}
+          icon={glyph.bell}
           heading={
             author !== null
               ? `No mentions from @${author}`

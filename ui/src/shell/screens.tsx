@@ -1,5 +1,4 @@
 import { isSameSurface, surfaceKey, type Destination, type Surface } from "@basalt/sdk";
-import { TriangleAlert } from "lucide-react";
 import {
   Component,
   createContext,
@@ -22,6 +21,8 @@ import { iconSize, stroke } from "@/styles/icons";
 import { dialogLoaders } from "./dialogs";
 import { DepthContext } from "./screen";
 import { TitleBarActive } from "./titlebar";
+import { Icon } from "@/components/icon";
+import { glyph } from "@/styles/glyphs";
 
 const loadBookmarks = () => import("@/screens/bookmarks");
 const loadHistory = () => import("@/screens/history");
@@ -101,7 +102,12 @@ class ScreenBoundary extends Component<
       <div role="alert" className="pt-space-16">
         <EmptyState
           icon={
-            <TriangleAlert size={iconSize.rail} strokeWidth={stroke.regular} aria-hidden="true" />
+            <Icon
+              glyph={glyph.warning}
+              size={iconSize.rail}
+              strokeWidth={stroke.regular}
+              aria-hidden="true"
+            />
           }
           title="This screen could not load"
           description="Something went wrong while opening it."
