@@ -6,6 +6,7 @@ export const stroke = {
 } as const;
 
 export const iconSize = {
+  status: 11,
   tiny: 12,
   action: 14,
   small: 16,

@@ -107,6 +107,7 @@ fn main() {
             commands::snapshot,
             commands::sign_in,
             commands::cancel_sign_in,
+            commands::retry_connection,
             commands::load_more,
             commands::prefetch_images,
             commands::open,

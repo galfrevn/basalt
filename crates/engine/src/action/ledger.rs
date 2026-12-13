@@ -1,4 +1,6 @@
-use basalt_model::{Action, ActionKind, Delivery, Notice, Post, PostEntry, PostIdentifier};
+use basalt_model::{
+    Action, ActionKind, Delivery, Notice, Outgoing, Post, PostEntry, PostIdentifier,
+};
 
 use super::wish::Wish;
 
@@ -187,6 +189,14 @@ impl Ledger {
         Some(Failure::Reverted(failed.action))
     }
 
+    pub fn requeue(&mut self, token: u64) -> bool {
+        let Some(position) = self.running_position(token) else {
+            return false;
+        };
+        self.tracked[position].phase = Phase::Queued;
+        true
+    }
+
     pub fn release(&mut self, token: u64) -> bool {
         let count = self.tracked.len();
         self.tracked
@@ -219,14 +229,33 @@ impl Ledger {
         pending
     }
 
-    pub fn drafts(&self) -> impl Iterator<Item = (&PostEntry, Delivery)> {
-        self.tracked.iter().filter_map(|tracked| {
+    pub fn drafts(&self) -> impl Iterator<Item = &PostEntry> {
+        self.tracked
+            .iter()
+            .filter(|tracked| tracked.phase != Phase::Kept)
+            .filter_map(|tracked| tracked.draft.as_ref())
+    }
+
+    pub fn outgoing(&self, queued: Delivery) -> impl Iterator<Item = Outgoing> {
+        self.tracked.iter().filter_map(move |tracked| {
             let delivery = match tracked.phase {
-                Phase::Queued | Phase::Running => Delivery::Sending,
+                Phase::Queued => queued,
+                Phase::Running => Delivery::Sending,
                 Phase::Unsent => Delivery::Failed,
                 Phase::Kept => return None,
             };
-            Some((tracked.draft.as_ref()?, delivery))
+            let kind = tracked.action.kind();
+            match kind {
+                ActionKind::Reply => Some(Outgoing::Reply {
+                    entry: tracked.draft.as_ref()?.identifier.clone(),
+                    delivery,
+                }),
+                kind => Some(Outgoing::Action {
+                    post: tracked.action.identifier().clone(),
+                    kind,
+                    delivery,
+                }),
+            }
         })
     }
 
@@ -448,10 +477,62 @@ mod tests {
         assert_eq!(ledger.drafts().count(), 1);
         let token = run(&mut ledger);
         assert_eq!(ledger.fail(token), Some(Failure::Unsent));
-        let delivery: Vec<Delivery> = ledger.drafts().map(|(_, delivery)| delivery).collect();
-        assert_eq!(delivery, [Delivery::Failed]);
+        assert_eq!(
+            ledger
+                .outgoing(Delivery::Sending)
+                .collect::<Vec<Outgoing>>(),
+            [Outgoing::Reply {
+                entry: draft.identifier.clone(),
+                delivery: Delivery::Failed
+            }]
+        );
         assert!(ledger.release(token));
         assert_eq!(ledger.drafts().count(), 0);
+    }
+
+    #[test]
+    fn a_wish_that_cannot_leave_yet_is_reported_as_waiting_on_its_post() {
+        let mut ledger = Ledger::default();
+        ledger.toggle(like("1"));
+        assert_eq!(
+            ledger
+                .outgoing(Delivery::Waiting)
+                .collect::<Vec<Outgoing>>(),
+            [Outgoing::Action {
+                post: PostIdentifier(String::from("1")),
+                kind: ActionKind::Like,
+                delivery: Delivery::Waiting
+            }]
+        );
+        let token = run(&mut ledger);
+        assert_eq!(
+            ledger
+                .outgoing(Delivery::Waiting)
+                .map(|outgoing| match outgoing {
+                    Outgoing::Action { delivery, .. } | Outgoing::Reply { delivery, .. } =>
+                        delivery,
+                })
+                .collect::<Vec<Delivery>>(),
+            [Delivery::Sending]
+        );
+        ledger.succeed(token);
+        assert_eq!(ledger.outgoing(Delivery::Waiting).count(), 0);
+    }
+
+    #[test]
+    fn a_wish_that_timed_out_while_unreachable_is_queued_again() {
+        let mut ledger = Ledger::default();
+        ledger.toggle(like("1"));
+        let token = run(&mut ledger);
+        assert!(ledger.requeue(token));
+        assert!(!ledger.requeue(token));
+        assert_eq!(
+            ledger.step(),
+            Step::Run {
+                token,
+                action: like("1")
+            }
+        );
     }
 
     #[test]
