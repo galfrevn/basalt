@@ -131,7 +131,7 @@ export function FilterChoices() {
   return (
     <section aria-labelledby="settings-filters" className="flex flex-col">
       <div className="mb-space-1 flex items-baseline justify-between gap-space-3">
-        <h3 id="settings-filters" className="font-bold text-base text-foreground">
+        <h3 id="settings-filters" className="font-semibold text-foreground text-sm leading-heading">
           Filters
         </h3>
         <span className="text-muted text-xs tabular-nums">{week.total} hidden this week</span>
