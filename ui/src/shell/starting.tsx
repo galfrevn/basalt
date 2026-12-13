@@ -1,5 +1,5 @@
 import { LoaderCircle } from "lucide-react";
-import { Spinner } from "@/components/spinner";
+import { ScrollArea } from "@/components/arc/scroll-area/scroll-area";
 import { ScreenTitle } from "./titlebar";
 
 function SkeletonRow({ firstWidth, secondWidth }: { firstWidth: string; secondWidth: string }) {
@@ -53,19 +53,11 @@ export function StartingView() {
   return (
     <>
       <ScreenTitle title="Home" actions={<StatusPill />} />
-      <div className="flex min-h-0 flex-1 flex-col" role="feed" aria-label="Home">
+      <ScrollArea className="absolute! inset-0" viewportClassName="h-full" label="Home" fade={0}>
         {skeletonWidths.map((widths, index) => (
           <SkeletonRow key={index} firstWidth={widths.first} secondWidth={widths.second} />
         ))}
-      </div>
+      </ScrollArea>
     </>
-  );
-}
-
-export function Starting() {
-  return (
-    <div className="grid flex-1 place-items-center" data-tauri-drag-region>
-      <Spinner className="animate-appear" label="Opening your session" />
-    </div>
   );
 }

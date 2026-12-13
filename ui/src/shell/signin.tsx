@@ -3,14 +3,14 @@ import { motion, useReducedMotion } from "motion/react";
 import { motionTokens } from "@/components/arc/lib/motion-tokens";
 import { useHost } from "@/host/context";
 
-const columns = [
-  { points: "14,4 23,9.2 23,19.6 14,24.8 5,19.6 5,9.2", tone: "fill-foreground/90" },
-  { points: "32,4 41,9.2 41,19.6 32,24.8 23,19.6 23,9.2", tone: "fill-foreground/55" },
-  { points: "50,4 59,9.2 59,19.6 50,24.8 41,19.6 41,9.2", tone: "fill-foreground/35" },
-  { points: "32,24.8 41,30 41,40.4 32,45.6 23,40.4 23,30", tone: "fill-foreground/70" },
-  { points: "50,24.8 59,30 59,40.4 50,45.6 41,40.4 41,30", tone: "fill-foreground/25" },
-  { points: "14,24.8 23,30 23,40.4 14,45.6 5,40.4 5,30", tone: "fill-foreground/45" },
-  { points: "32,43.6 41,48.8 41,59.2 32,64.4 23,59.2 23,48.8", tone: "fill-accent" },
+const hexagons = [
+  { d: "M32 4 41 9.2v10.4L32 24.8l-9-5.2V9.2z", fill: "rgba(231,233,234,.9)" },
+  { d: "M50 14.4 59 19.6V30l-9 5.2-9-5.2V19.6z", fill: "rgba(231,233,234,.55)" },
+  { d: "M50 35.2 59 40.4v10.4L50 56l-9-5.2V40.4z", fill: "rgba(231,233,234,.35)" },
+  { d: "M32 39.2 41 44.4v10.4L32 60l-9-5.2V44.4z", fill: "rgba(231,233,234,.7)" },
+  { d: "M14 35.2 23 40.4v10.4L14 56l-9-5.2V40.4z", fill: "rgba(231,233,234,.25)" },
+  { d: "M14 14.4 23 19.6V30l-9 5.2-9-5.2V19.6z", fill: "rgba(231,233,234,.45)" },
+  { d: "M32 21.6 41 26.8v10.4L32 42.4l-9-5.2V26.8z", fill: "#1D9BF0" },
 ];
 
 function Mark() {
@@ -23,8 +23,8 @@ function Mark() {
       aria-label="Basalt"
       className="shrink-0"
     >
-      {columns.map(({ points, tone }) => (
-        <polygon className={tone} points={points} key={points} />
+      {hexagons.map(({ d, fill }) => (
+        <path d={d} fill={fill} key={d} />
       ))}
     </svg>
   );
