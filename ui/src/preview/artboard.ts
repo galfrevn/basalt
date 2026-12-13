@@ -1,12 +1,16 @@
 import type {
+  AssistantTask,
   Destination,
   Entry,
   FilterPreview,
   FindMatch,
   FindRange,
   EntryIdentifier,
+  Fragment,
   Media,
   Panel,
+  Person,
+  Post,
   PostIdentifier,
   Portrait,
   Snapshot,
@@ -17,16 +21,18 @@ import type { ApplicationHost } from "@/host/host";
 import { plainText } from "@/timeline/text";
 import type { Transport } from "@/host/transport";
 
-type SettingsSection = "appearance" | "layout" | "plugins";
+export type SettingsSection = "appearance" | "layout" | "filters" | "plugins";
 
 export type Overlay =
   | { readonly kind: "palette"; readonly query: string }
-  | { readonly kind: "find"; readonly query: string }
-  | { readonly kind: "panel"; readonly panel: Panel }
-  | { readonly kind: "composer"; readonly post: PostIdentifier }
+  | { readonly kind: "find"; readonly query: string; readonly position?: number }
+  | { readonly kind: "panel"; readonly panel: Panel; readonly section?: SettingsSection }
+  | { readonly kind: "composer"; readonly post: PostIdentifier; readonly text?: string }
   | { readonly kind: "viewer"; readonly media: readonly Media[]; readonly position: number }
   | { readonly kind: "settings"; readonly section: SettingsSection }
-  | { readonly kind: "accounts" };
+  | { readonly kind: "accounts" }
+  | { readonly kind: "inspector" }
+  | { readonly kind: "assistant"; readonly task: AssistantTask; readonly text: string };
 
 export type Gesture =
   | { readonly kind: "hover"; readonly left: number; readonly top: number }
@@ -53,6 +59,7 @@ export interface Artboard {
   readonly piece?: Piece;
   readonly welcomeStep?: number;
   readonly filterPreview?: FilterPreview;
+  readonly people?: readonly Person[];
 }
 
 export function flatImage(tone: string, width: number, height: number): string {
@@ -94,6 +101,45 @@ function matchesOf(snapshot: Snapshot, query: string): FindMatch[] {
   });
 }
 
+function labelOf(fragment: Fragment): string {
+  switch (fragment.kind) {
+    case "link":
+      return fragment.label;
+    case "mention":
+      return `@${fragment.handle.replace(/^@+/, "")}`;
+    case "tag":
+      return `#${fragment.label.replace(/^#+/, "")}`;
+    case "text":
+    case "code":
+    case "codeBlock":
+      return fragment.text;
+  }
+}
+
+function exportOf(post: Post): unknown {
+  return {
+    identifier: post.identifier,
+    author: { name: post.author.name, handle: post.author.handle },
+    text: post.text.map(labelOf).join(""),
+    createdAt: post.createdAt,
+    counts: post.counts,
+    mediaUrls: post.media.map((item) => item.source),
+    links: post.text.flatMap((fragment) =>
+      fragment.kind === "link" || fragment.kind === "mention" || fragment.kind === "tag"
+        ? [fragment.target]
+        : [],
+    ),
+    quotedIdentifier: post.quote?.identifier ?? null,
+  };
+}
+
+function postOf(snapshot: Snapshot, identifier: PostIdentifier): Post | null {
+  for (const entry of snapshot.feed.entries) {
+    if (entry.kind === "post" && entry.post.identifier === identifier) return entry.post;
+  }
+  return snapshot.thread?.find((post) => post.identifier === identifier) ?? null;
+}
+
 function svgImage(width: number, height: number, body: string): string {
   const source = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${body}</svg>`;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(source)}`;
@@ -109,6 +155,7 @@ const nothing = async () => {};
 export function createArtboardPreview(artboard: Artboard): ArtboardPreview {
   const snapshot = artboard.snapshot;
   const arrivals = artboard.arrivals ?? 0;
+  const assistant = artboard.overlay?.kind === "assistant" ? artboard.overlay : null;
   const held: Snapshot =
     arrivals === 0
       ? snapshot
@@ -140,8 +187,14 @@ export function createArtboardPreview(artboard: Artboard): ArtboardPreview {
       loaded: snapshot.feed.entries.length,
       matches: matchesOf(snapshot, query),
     }),
-    people: async () => [],
-    export: async () => "",
+    people: async () => artboard.people ?? [],
+    export: async (identifiers, format) => {
+      const posts = identifiers
+        .map((identifier) => postOf(snapshot, identifier))
+        .filter((post) => post !== null);
+      if (format !== "json" || posts.length === 0) return "";
+      return JSON.stringify(posts.length === 1 ? exportOf(posts[0] as Post) : posts.map(exportOf));
+    },
     exportThread: async () => "",
     openLink: nothing,
     image: (address) => address,
@@ -186,7 +239,9 @@ export function createArtboardPreview(artboard: Artboard): ArtboardPreview {
     assistantKey: async () => false,
     saveAssistantKey: nothing,
     deleteAssistantKey: nothing,
-    runAssistant: nothing,
+    runAssistant: async (_task, listener) => {
+      if (assistant !== null) listener({ kind: "text", text: assistant.text });
+    },
     translatePost: nothing,
     cancelAssistant: nothing,
     switchAccount: nothing,
@@ -279,6 +334,7 @@ function accountTrigger(): HTMLElement | null {
 const sectionTitles: Readonly<Record<SettingsSection, string>> = {
   appearance: "Appearance",
   layout: "Layout",
+  filters: "Filters",
   plugins: "Plugins",
 };
 
@@ -287,6 +343,15 @@ function settingsSection(section: SettingsSection): HTMLElement | null {
     if (button instanceof HTMLElement && button.textContent.trim() === sectionTitles[section])
       return button;
   return null;
+}
+
+function typeReply(text: string): boolean {
+  const field = document.querySelector('[role="dialog"] textarea');
+  if (!(field instanceof HTMLTextAreaElement)) return false;
+  const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
+  setter?.call(field, text);
+  field.dispatchEvent(new Event("input", { bubbles: true }));
+  return true;
 }
 
 function openOverlay(host: ApplicationHost, overlay: Overlay): void {
@@ -312,6 +377,12 @@ function openOverlay(host: ApplicationHost, overlay: Overlay): void {
       return;
     case "accounts":
       clickWhenPossible(accountTrigger);
+      return;
+    case "inspector":
+      host.inspector.toggle();
+      return;
+    case "assistant":
+      void host.assistant.run(overlay.task);
   }
 }
 
@@ -348,7 +419,7 @@ export function applyArtboard(
 ): void {
   const surface = artboard.snapshot.surface;
   const requested = artboard.surface === undefined ? surface : artboard.surface;
-  if (artboard.pushed) {
+  if (artboard.pushed || requested?.kind === "post") {
     host.navigation.go(artboard.destination);
     if (requested !== null) host.navigation.open(requested);
   } else {
@@ -367,6 +438,22 @@ export function applyArtboard(
   if (artboard.welcomeStep !== undefined) advanceWelcome(artboard.welcomeStep);
   if (overlay?.kind === "settings" && overlay.section !== "appearance")
     clickWhenPossible(() => settingsSection(overlay.section));
+  if (overlay?.kind === "composer" && overlay.text !== undefined) {
+    const reply = overlay.text;
+    whenPossible(() => typeReply(reply));
+  }
+  if (overlay?.kind === "panel" && overlay.section !== undefined) {
+    const section = overlay.section;
+    clickWhenPossible(() => settingsSection(section));
+  }
+  if (overlay?.kind === "find" && overlay.position !== undefined) {
+    const steps = overlay.position;
+    whenPossible(() => {
+      if (host.find.current.matches.length === 0) return false;
+      for (let step = 0; step < steps; step += 1) host.find.step(1);
+      return true;
+    });
+  }
   const arrivals = artboard.arrivals ?? 0;
   if (arrivals === 0) {
     settle();

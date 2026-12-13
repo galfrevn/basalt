@@ -4,6 +4,11 @@ import { bookmarks } from "./bookmarks";
 import { accounts } from "./accounts";
 import { caughtup } from "./caughtup";
 import { expired } from "./expired";
+import { assistant } from "./assistant";
+import { composer } from "./composer";
+import { filtered } from "./filtered";
+import { filterrules } from "./filterrules";
+import { find } from "./find";
 import { home } from "./home";
 import { homedim } from "./homedim";
 import { homelight } from "./homelight";
@@ -14,6 +19,7 @@ import { menuBar } from "./menubar";
 import { list } from "./list";
 import { lists } from "./lists";
 import { layout } from "./layout";
+import { inspector } from "./inspector";
 import { notifications } from "./notifications";
 import { notificationsdim } from "./notificationsdim";
 import { offline } from "./offline";
@@ -36,6 +42,10 @@ import { thread } from "./thread";
 import { threadlight } from "./threadlight";
 import { plugins } from "./plugins";
 import { settings } from "./settings";
+import { palettepeople } from "./palettepeople";
+import { shortcuts } from "./shortcuts";
+import { translate } from "./translate";
+import { viewer } from "./viewer";
 
 export const artboards: Readonly<Record<string, Artboard>> = {
   Home: home,
@@ -83,4 +93,14 @@ export const artboards: Readonly<Record<string, Artboard>> = {
   Offline: offline,
   Expired: expired,
   CaughtUp: caughtup,
+  Composer: composer,
+  Filtered: filtered,
+  Shortcuts: shortcuts,
+  Viewer: viewer,
+  Find: find,
+  PalettePeople: palettepeople,
+  Translate: translate,
+  FilterRules: filterrules,
+  Assistant: assistant,
+  Inspector: inspector,
 };
