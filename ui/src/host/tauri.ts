@@ -148,6 +148,18 @@ export const tauri: Transport = {
     invoke("run_assistant", { task, events: new Channel<AssistantEvent>(listener) }),
   translatePost: (post) => invoke("translate_post", { post }),
   cancelAssistant: () => invoke("cancel_assistant"),
+  switchAccount: async (identifier) => {
+    await invoke("switch_account", { identifier });
+    resync();
+  },
+  addAccount: async () => {
+    await invoke("add_account");
+    resync();
+  },
+  signOutAccount: async (identifier) => {
+    await invoke("sign_out_account", { identifier });
+    resync();
+  },
   closeApp: () => invoke("close_app"),
   painted: () => invoke("painted"),
 };

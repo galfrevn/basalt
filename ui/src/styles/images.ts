@@ -4,6 +4,7 @@ export const avatarSize = {
   regular: 36,
   row: 40,
   account: 26,
+  switcher: 32,
   notice: 22,
   muted: 24,
   small: 20,

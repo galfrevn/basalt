@@ -113,6 +113,11 @@ export interface Context {
   readonly app: {
     close(): Promise<void>;
   };
+  readonly accounts: {
+    switchTo(identifier: string): Promise<void>;
+    add(): Promise<void>;
+    signOut(identifier: string): Promise<void>;
+  };
   readonly digest: {
     markSeen(): Promise<void>;
     summarize(summarizer: Summarizer): Disposable;

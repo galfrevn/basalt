@@ -1,5 +1,7 @@
-import type { Portrait } from "@basalt/sdk";
+import { accountTitle, type Portrait } from "@basalt/sdk";
+import * as Popover from "@radix-ui/react-popover";
 import { useEffect, useState } from "react";
+import { Switcher } from "@/accounts/switcher";
 import { Avatar } from "@/components/arc/avatar/avatar";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
 import { useHost, useSnapshotValue } from "@/host/context";
@@ -27,31 +29,40 @@ function usePortrait(handle: string | null): Portrait | null {
 export function Account() {
   const host = useHost();
   const handle = useSnapshotValue((snapshot) => snapshot.viewer);
+  const active = useSnapshotValue((snapshot) =>
+    snapshot.accounts.find((summary) => summary.isActive),
+  );
   const portrait = usePortrait(handle);
-  if (handle === null) return null;
-  const name = portrait?.name ?? handle;
+  const [isOpen, setOpen] = useState(false);
+  if (handle === null && active === undefined) return null;
+  const name = portrait?.name ?? (active ? accountTitle(active.account) : (handle ?? ""));
+  const avatar = portrait?.avatar ?? active?.account.avatar ?? null;
   return (
-    <Tooltip content={name} side="right">
-      <button
-        className="pressable mt-space-2 flex h-rail-item shrink-0 cursor-pointer items-center gap-cozy rounded-control px-space-2 group-data-collapsed/sidebar:w-rail-item group-data-collapsed/sidebar:justify-center group-data-collapsed/sidebar:px-0"
-        type="button"
-        aria-label={`${name}, your profile`}
-        onClick={() => host.navigation.open({ kind: "profile", handle, tab: "posts" })}
-      >
-        <Avatar
-          className="size-avatar-account! shrink-0 border-0! bg-placeholder! text-2xs! font-semibold text-foreground!"
-          name={name}
-          {...(portrait?.avatar
-            ? { src: host.transport.image(portrait.avatar, avatarSize.account) }
-            : {})}
-        />
-        <span className="flex min-w-0 flex-1 flex-col text-left group-data-collapsed/sidebar:hidden">
-          <span className="truncate text-sm leading-tight font-semibold text-foreground">
-            {name}
+    <Popover.Root open={isOpen} onOpenChange={setOpen}>
+      <Tooltip content="Accounts" side="right">
+        <Popover.Trigger
+          className="pressable mt-space-2 flex h-rail-item shrink-0 cursor-pointer items-center gap-cozy rounded-control px-space-2 group-data-collapsed/sidebar:w-rail-item group-data-collapsed/sidebar:justify-center group-data-collapsed/sidebar:px-0"
+          type="button"
+          aria-haspopup="menu"
+          aria-expanded={isOpen}
+          aria-label={`${name}, switch account`}
+        >
+          <Avatar
+            className="size-avatar-account! shrink-0 border-0! bg-placeholder! text-2xs! font-semibold text-foreground!"
+            name={name}
+            {...(avatar ? { src: host.transport.image(avatar, avatarSize.account) } : {})}
+          />
+          <span className="flex min-w-0 flex-1 flex-col text-left group-data-collapsed/sidebar:hidden">
+            <span className="truncate text-sm leading-tight font-semibold text-foreground">
+              {name}
+            </span>
+            <span className="truncate text-xs leading-tight text-muted">@{handle}</span>
           </span>
-          <span className="truncate text-xs leading-tight text-muted">@{handle}</span>
-        </span>
-      </button>
-    </Tooltip>
+        </Popover.Trigger>
+      </Tooltip>
+      <Popover.Portal>
+        <Switcher onClose={() => setOpen(false)} />
+      </Popover.Portal>
+    </Popover.Root>
   );
 }

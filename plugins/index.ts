@@ -1,5 +1,6 @@
 import type { Plugin } from "@basalt/sdk";
 
+import { accounts } from "./accounts";
 import { actions } from "./actions";
 import { appearance } from "./appearance";
 import { assistant } from "./assistant";
@@ -30,6 +31,7 @@ export const plugins: readonly Plugin[] = [
   palette,
   actions,
   destinations,
+  accounts,
   history,
   hints,
   focus,

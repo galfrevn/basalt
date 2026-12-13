@@ -236,6 +236,7 @@
   --spacing-hint-inset: 3px;
   --spacing-key-inset: 5px;
   --spacing-menu: 260px;
+  --spacing-accounts: 280px;
   --spacing-verified: 15px;
   --spacing-count: 14px;
   --spacing-badge-gap: 2px;
@@ -248,6 +249,7 @@
   --spacing-title-action: 28px;
   --spacing-avatar: 36px;
   --spacing-avatar-account: 26px;
+  --spacing-avatar-switcher: 32px;
   --spacing-avatar-notice: 22px;
   --spacing-notice: 34px;
   --spacing-selection-bar: 2px;
