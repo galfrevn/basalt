@@ -4,6 +4,18 @@ import { EmptyState } from "@/components/arc/empty-state/empty-state";
 import { Screen } from "@/shell/screen";
 import { iconSize, stroke } from "@/styles/icons";
 
+export function EmptyAction({ title, onPress }: { title: string; onPress: () => void }) {
+  return (
+    <button
+      type="button"
+      className="pressable h-action cursor-pointer rounded-pill bg-inverse px-tab-inset text-xs font-semibold text-inverse-foreground"
+      onClick={onPress}
+    >
+      {title}
+    </button>
+  );
+}
+
 export function Empty({
   icon: Icon,
   heading,
@@ -18,7 +30,7 @@ export function Empty({
   return (
     <div className="max-w-reading pt-space-16">
       <EmptyState
-        icon={<Icon size={iconSize.large} strokeWidth={stroke.regular} aria-hidden="true" />}
+        icon={<Icon size={iconSize.rail} strokeWidth={stroke.regular} aria-hidden="true" />}
         title={heading}
         description={description}
         {...(action ? { action } : {})}

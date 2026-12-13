@@ -12,10 +12,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Button } from "@/components/arc/button/button";
 import { EmptyState } from "@/components/arc/empty-state/empty-state";
 import { Spinner } from "@/components/spinner";
 import { useRoute, useSnapshotValue } from "@/host/context";
+import { EmptyAction } from "@/screens/empty";
 import { HomeScreen } from "@/screens/home";
 import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
@@ -101,21 +101,18 @@ class ScreenBoundary extends Component<
       <div role="alert" className="pt-space-16">
         <EmptyState
           icon={
-            <TriangleAlert size={iconSize.large} strokeWidth={stroke.regular} aria-hidden="true" />
+            <TriangleAlert size={iconSize.rail} strokeWidth={stroke.regular} aria-hidden="true" />
           }
           title="This screen could not load"
           description="Something went wrong while opening it."
           action={
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => {
+            <EmptyAction
+              title="Retry"
+              onPress={() => {
                 this.props.onRetry();
                 this.setState({ hasFailed: false });
               }}
-            >
-              Retry
-            </Button>
+            />
           }
         />
       </div>

@@ -24,7 +24,6 @@ import { Sidebar } from "./sidebar";
 import { Split } from "./split";
 import { StartingView } from "./starting";
 import { TitleBarActive } from "./titlebar";
-import { Toast } from "./toast";
 
 export function ContextToggle() {
   const host = useHost();
@@ -190,7 +189,6 @@ export function Frame() {
             </Covered>
           )}
         </div>
-        <Toast />
         <FocusHint isFocusMode={isFocusMode} />
       </div>
       <Aside />

@@ -1,7 +1,7 @@
 import type { Entry, Feed as SurfaceFeed, Surface } from "@basalt/sdk";
 import { memo, useEffect, useEffectEvent, useMemo, useState, type ReactNode } from "react";
 import { Feed, type FeedAnchor, type FeedRow } from "@/components/feed/feed";
-import { Spinner } from "@/components/spinner";
+import { Loading } from "@/shell/toast";
 import {
   useHost,
   useSelection,
@@ -216,11 +216,7 @@ export const Timeline = memo(function Timeline({
             </div>
           )}
           {feed.status === "ready" && !feed.entries.length && empty}
-          {feed.status === "loadingMore" && (
-            <div className="grid max-w-reading place-items-center py-space-8">
-              <Spinner label="Loading more posts" />
-            </div>
-          )}
+          {feed.status === "loadingMore" && <Loading label="Loading more posts" />}
         </Feed>
       </PositionContext>
     </Screen>

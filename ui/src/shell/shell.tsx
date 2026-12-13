@@ -1,7 +1,6 @@
 import { useState, useSyncExternalStore } from "react";
-import { Alert } from "@/components/arc/alert/alert";
 import { Kbd } from "@/components/arc/kbd/kbd";
-import { useCopied, useFailure, useHost, useLayoutValue, useSnapshotValue } from "@/host/context";
+import { useHost, useLayoutValue, useSnapshotValue } from "@/host/context";
 import { Welcome } from "@/onboarding/welcome";
 import { Dialogs } from "./dialogs";
 import { Expired } from "./expired";
@@ -11,6 +10,7 @@ import { HintsOverlay } from "@/hints/overlay";
 import { Signin } from "./signin";
 import { Site } from "./site";
 import { TitleBar, TitleBarRegion } from "./titlebar";
+import { Chip, Toast } from "./toast";
 
 export function PendingKeys() {
   const { pendingKeys } = useHost();
@@ -23,30 +23,25 @@ export function PendingKeys() {
     () => pendingKeys.value,
   );
   return (
-    <div className="pointer-events-none absolute bottom-space-6 right-space-6 z-50" role="status">
+    <div className="pointer-events-none absolute right-space-6 bottom-space-6 z-50" role="status">
       {pending !== null && (
-        <span className="flex items-center gap-space-2 rounded-pill border border-border bg-surface-raised px-space-3 py-space-2 text-secondary shadow-raised">
+        <Chip tone="quiet">
           <Kbd keys={pending} size="sm" />
-          <span>Waiting for the next key</span>
-        </span>
+          Waiting for the next key
+        </Chip>
       )}
     </div>
   );
 }
 
 export function Shell() {
-  const host = useHost();
   const session = useSnapshotValue((snapshot) => snapshot.session);
   const isOnboarded = useSnapshotValue((snapshot) => snapshot.preferences.isOnboarded);
   const connection = useSnapshotValue((snapshot) => snapshot.connection);
   const width = useLayoutValue((layout) => layout.width);
   const density = useLayoutValue((layout) => layout.density);
   const isFocusMode = useLayoutValue((layout) => layout.isFocusMode);
-  const failure = useFailure();
-  const isCopied = useCopied();
-  const [message, setMessage] = useState(failure);
   const [region, setRegion] = useState<HTMLDivElement | null>(null);
-  if (failure !== null && failure !== message) setMessage(failure);
   return (
     <div
       className="relative flex h-full min-h-0 flex-col bg-background"
@@ -66,32 +61,11 @@ export function Shell() {
           </main>
         )}
       </TitleBarRegion>
-      <div className="pointer-events-none absolute inset-x-0 bottom-space-6 z-60 mx-auto w-full max-w-column px-space-4 *:pointer-events-auto">
-        <Alert
-          className="border-border! bg-surface-raised! shadow-floating!"
-          tone="danger"
-          title={message ?? ""}
-          open={failure !== null}
-          onDismiss={() => host.failure.set(null)}
-        >
-          Please try again.
-        </Alert>
-      </div>
-      <div
-        className="pointer-events-none absolute inset-x-0 bottom-space-6 z-50 mx-auto flex w-full max-w-column justify-center"
-        role="status"
-        aria-live="polite"
-      >
-        {isCopied && (
-          <span className="rounded-pill bg-surface-raised px-space-4 py-space-2 text-sm text-foreground shadow-floating">
-            Copied
-          </span>
-        )}
-      </div>
       <Dialogs />
       {session === "expired" && <Expired />}
       <Hover />
       <HintsOverlay />
+      <Toast />
       <PendingKeys />
     </div>
   );

@@ -57,7 +57,7 @@ export function Aside() {
               <EmptyState
                 icon={
                   <PanelRight
-                    size={iconSize.large}
+                    size={iconSize.rail}
                     strokeWidth={stroke.regular}
                     aria-hidden="true"
                   />

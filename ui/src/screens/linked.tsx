@@ -1,12 +1,12 @@
 import type { Article, Block, Figure, Inline, Media } from "@basalt/sdk";
 import { ArrowUpRight, Link2Off } from "lucide-react";
 import { memo, useEffect, useMemo, useRef } from "react";
-import { Button } from "@/components/arc/button/button";
 import { EmptyState } from "@/components/arc/empty-state/empty-state";
 import { Feed } from "@/components/feed/feed";
 import { Spinner } from "@/components/spinner";
 import { useHost, useLinked } from "@/host/context";
 import { linkAnchor } from "@/host/hover";
+import { EmptyAction } from "@/screens/empty";
 import { Screen } from "@/shell/screen";
 import { iconSize, stroke } from "@/styles/icons";
 import { linkParts } from "@/timeline/link";
@@ -339,18 +339,15 @@ export function LinkedScreen() {
           <div role="alert" className="pt-space-16">
             <EmptyState
               icon={
-                <Link2Off size={iconSize.large} strokeWidth={stroke.regular} aria-hidden="true" />
+                <Link2Off size={iconSize.rail} strokeWidth={stroke.regular} aria-hidden="true" />
               }
               title="This page could not be read here"
               description={linked.reason}
               action={
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => void host.links.open(linked.address)}
-                >
-                  Open in browser
-                </Button>
+                <EmptyAction
+                  title="Open in browser"
+                  onPress={() => void host.links.open(linked.address)}
+                />
               }
             />
           </div>

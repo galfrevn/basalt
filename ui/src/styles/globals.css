@@ -46,6 +46,9 @@
   --color-highlight: var(--highlight);
   --color-highlight-foreground: var(--highlight-foreground);
   --color-spinner-track: var(--spinner-track);
+  --color-inverse: var(--inverse);
+  --color-inverse-foreground: var(--inverse-foreground);
+  --color-tone-red: var(--tone-red);
   --color-item: var(--text-item);
   --font-display: var(--font-display);
   --font-body: var(--font-body);
@@ -125,6 +128,7 @@
   --shadow-floating: var(--shadow-floating);
   --shadow-sheet: var(--sheet-shadow);
   --shadow-ring: inset 0 0 0 1px var(--border);
+  --shadow-alert: inset 0 0 0 1px var(--tone-red-line), var(--shadow-floating);
   --shadow-ring-subtle: inset 0 0 0 1px var(--border-subtle);
   --shadow-dialog: inset 0 0 0 1px var(--border), var(--dialog-shadow);
   --shadow-aside: inset 0 0 0 1px var(--border), var(--sheet-shadow);
@@ -283,6 +287,8 @@
   --spacing-avatar-switcher: 32px;
   --spacing-avatar-notice: 22px;
   --spacing-notice: 34px;
+  --spacing-toast: 36px;
+  --spacing-empty-copy: 280px;
   --spacing-selection-bar: 2px;
   --spacing-avatar-profile: 88px;
   --spacing-avatar-ring: 4px;
@@ -638,6 +644,10 @@ html[data-native] img[data-loading] {
   --tone-green-subtle: rgb(0 186 124 / 0.15);
   --tone-pink: #f91880;
   --tone-pink-subtle: rgb(249 24 128 / 0.15);
+  --tone-red: #f4212e;
+  --tone-red-line: rgb(244 33 46 / 0.5);
+  --inverse: var(--foreground);
+  --inverse-foreground: var(--palette-light-background);
   --focus-outline-inset: -2px;
   --control-hover: rgb(15 20 25 / 0.1);
   --placeholder: #cfd9de;
@@ -834,6 +844,7 @@ html[data-native] img[data-loading] {
   --accent-strong: #4cb0f5;
   --accent-subtle: rgb(29 155 240 / 0.15);
   --accent-foreground: #ffffff;
+  --inverse-foreground: var(--palette-light-foreground);
   --control-on: #1d9bf0;
   --link: #1d9bf0;
   --tone-sky: #1d9bf0;

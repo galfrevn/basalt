@@ -1,7 +1,7 @@
 import { ArrowUp } from "lucide-react";
 import { Avatar } from "@/components/arc/avatar/avatar";
-import { Spinner } from "@/components/spinner";
 import { useHost } from "@/host/context";
+import { Chip, Turning } from "@/shell/toast";
 import type { Unseen } from "@/host/notice";
 import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
@@ -9,13 +9,10 @@ import { avatarSize } from "@/styles/images";
 
 export function CatchingUp() {
   return (
-    <span
-      className="mt-space-3 flex h-notice animate-fade-in items-center gap-space-2 rounded-pill bg-surface-raised pr-tab-inset pl-space-1 text-sm font-semibold text-secondary shadow-floating shadow-ring"
-      aria-hidden="true"
-    >
-      <Spinner label="Catching up" isSmall />
+    <Chip tone="quiet" className="mt-space-3 animate-fade-in" isDecorative>
+      <Turning />
       Catching up
-    </span>
+    </Chip>
   );
 }
 
