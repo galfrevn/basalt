@@ -57,7 +57,7 @@ function Notice({
 function NoticeAction({ children, onPress }: { children: string; onPress: () => void }) {
   return (
     <Button
-      className="h-notice-action! min-h-notice-action! shrink-0 rounded-pill! px-space-4! text-sm! font-semibold!"
+      className="h-notice-action! min-h-notice-action! shrink-0 rounded-pill! px-control-inset! text-sm! font-semibold!"
       variant="secondary"
       size="sm"
       onClick={onPress}
