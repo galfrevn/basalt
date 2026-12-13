@@ -15,6 +15,12 @@
   colors, type and motion from the design, each screen puts its title, tabs and actions in the
   window's own title bar, the sidebar is a narrow rail of icons that opens into labels, and the
   posts sit in a rounded panel inset from the window edge
+- settings opens as a two-pane dialog: a column on the left for Appearance, Layout, Filters and
+  Plugins, one section at a time on the right, and the keyboard shortcuts at the foot of the
+  column. Appearance shows the six themes as previews in their own colors, the accent as a row of
+  dots, the two font pickers and a text size slider with a sample sentence that follows it
+- the plugins section counts how many of them are on, marks the ones the app needs as Required,
+  and keeps each plugin's own settings behind a chevron on its row
 - settings has a filters section: every rule has a switch and a count of what it hid this week,
   the word list is yours to edit word by word, and muted accounts are listed with the day you
   muted them and a way to undo it
