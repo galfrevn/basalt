@@ -132,7 +132,7 @@
   --preview-line-opacity: 0.6;
   --spacing-post-top: var(--post-top);
   --spacing-post-bottom: var(--post-bottom);
-  --spacing-column-header: 53px;
+  --spacing-column-header: 40px;
   --spacing-icon-action: 16px;
   --spacing-action: 30px;
   --spacing-action-inset: 7px;
@@ -384,7 +384,7 @@ html[data-native] img[data-loading] {
   --duration-hover-grace: 200ms;
   --hovercard-width: 300px;
   --radius-tooltip: 6px;
-  --focus-header-height: 40px;
+  --focus-header-height: 32px;
   --focus-actions-opacity: 0.3;
   --traffic-left: 18px;
   --traffic-top: 16px;
@@ -480,6 +480,19 @@ html[data-native] img[data-loading] {
   --palette-slate-foreground: #202c35;
 }
 
+[data-focus] > header:first-child {
+  height: var(--focus-header-height);
+}
+
+[data-focus] > header:first-child > .traffic-lights {
+  top: var(--space-2);
+  opacity: 0.5;
+}
+
+[data-focus] > header:first-child > div:last-child {
+  display: none;
+}
+
 .focus-sidebar {
   flex: none;
   transition:
@@ -498,6 +511,7 @@ html[data-native] img[data-loading] {
 }
 
 [data-focus] .focus-header {
+  height: var(--focus-header-height);
   transition:
     transform var(--duration-standard) var(--ease-standard),
     opacity var(--duration-standard) var(--ease-standard);
@@ -536,17 +550,21 @@ html[data-native] img[data-loading] {
 .focus-hint {
   position: absolute;
   z-index: 50;
-  top: var(--space-3);
+  bottom: var(--space-6);
   left: 50%;
   transform: translateX(-50%);
   border: 1px solid var(--border);
   border-radius: var(--radius-pill);
-  background: var(--surface-raised);
+  background: var(--background);
   padding: var(--space-2) var(--space-4);
   color: var(--foreground);
-  font-size: var(--text-sm);
-  box-shadow: var(--shadow-floating);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  box-shadow:
+    inset 0 0 0 1px var(--border),
+    0 8px 24px rgb(0 0 0 / 0.6);
   pointer-events: none;
+  white-space: nowrap;
   animation: focus-hint var(--duration-focus-hint) var(--ease-standard) forwards;
 }
 

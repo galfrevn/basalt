@@ -53,7 +53,14 @@ function FocusHint({ isFocusMode }: { isFocusMode: boolean }) {
     <div role="status">
       {isFocusMode && !hasFaded && (
         <div className="focus-hint" onAnimationEnd={() => setFaded(true)}>
-          Focus · Esc to leave
+          <span className="flex items-center gap-space-2">
+            Focus
+            <span className="text-muted">·</span>
+            <kbd className="flex h-hint items-center rounded-media-badge px-space-1 font-mono text-key text-muted shadow-ring">
+              Esc
+            </kbd>
+            <span className="text-secondary">to leave</span>
+          </span>
         </div>
       )}
     </div>
@@ -108,7 +115,12 @@ export function Frame() {
   const isFocusMode = useLayoutValue((layout) => layout.isFocusMode);
   const isSidebarCollapsed = useLayoutValue((layout) => layout.isSidebarCollapsed);
   return (
-    <div className="relative flex h-full min-h-0 pr-inset-gap pb-inset-gap">
+    <div
+      className={classes(
+        "relative flex h-full min-h-0 pr-inset-gap pb-inset-gap",
+        isFocusMode && "pl-inset-gap",
+      )}
+    >
       <div
         className="focus-sidebar group/sidebar"
         inert={isFocusMode}
