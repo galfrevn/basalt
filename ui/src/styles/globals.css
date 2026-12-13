@@ -983,7 +983,7 @@ html[data-native] img[data-loading] {
   --accent-strong: var(--chosen-accent-text);
   --accent-subtle: color-mix(in srgb, var(--chosen-accent) 15%, transparent);
   --control-on: var(--chosen-accent);
-  --link: var(--chosen-accent-text);
+  --link: var(--chosen-accent);
   --selection: color-mix(in srgb, var(--chosen-accent) 12%, transparent);
   --accent-line: color-mix(in srgb, var(--chosen-accent) 50%, transparent);
   --spinner-track: color-mix(in srgb, var(--chosen-accent) 25%, transparent);
@@ -991,7 +991,6 @@ html[data-native] img[data-loading] {
 
 :root:is([data-theme="dark"], [data-theme="dim"], [data-theme="midnight"])[data-accent] {
   --accent-strong: var(--chosen-accent);
-  --link: var(--chosen-accent);
 }
 
 :root[data-accent="blue"],

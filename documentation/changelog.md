@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- links inside a post read in the accent colour in every theme: the light and paper themes
+  no longer darken them away from the colour the design draws
 - "Notifications that mention @handle" in the palette now opens the mentions that person wrote:
   the title bar names them with a crumb back to all mentions, loading more stays on them, and
   leaving the screen or choosing the other tab shows everyone again
