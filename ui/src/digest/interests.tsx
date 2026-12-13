@@ -1,87 +1,74 @@
 import type { DigestRules } from "@basalt/sdk";
-import { X } from "lucide-react";
-import { useId, useState } from "react";
+import { useState } from "react";
 import { useHost } from "@/host/context";
-import { iconSize, stroke } from "@/styles/icons";
 
-function Interest({
-  label,
-  values,
-  placeholder,
-  describe,
-  onChange,
-}: {
-  label: string;
-  values: readonly string[];
-  placeholder: string;
-  describe: (value: string) => string;
-  onChange: (values: string[]) => void;
-}) {
-  const labelIdentifier = useId();
+export function Interests({ rules }: { rules: DigestRules }) {
+  const host = useHost();
   const [draft, setDraft] = useState("");
+  const submit = () => {
+    const trimmed = draft.trim();
+    if (trimmed === "") return;
+    if (trimmed.startsWith("@")) {
+      void host.digest.setRules({
+        accounts: [...rules.accounts, trimmed.slice(1)],
+      });
+    } else {
+      void host.digest.setRules({
+        keywords: [...rules.keywords, trimmed],
+      });
+    }
+    setDraft("");
+  };
   return (
-    <div className="flex flex-col gap-space-2">
-      <span id={labelIdentifier} className="text-sm text-secondary">
-        {label}
-      </span>
+    <div className="flex flex-wrap items-center gap-chip-gap">
+      <span className="text-xs text-secondary">Interests</span>
+      {rules.accounts.map((handle) => (
+        <button
+          key={`@${handle}`}
+          className="flex h-chip cursor-pointer items-center rounded-pill px-space-3 text-xs font-medium text-foreground shadow-ring bg-surface-raised hover:bg-row-selected"
+          type="button"
+          aria-label={`Remove @${handle}`}
+          onClick={() =>
+            void host.digest.setRules({
+              accounts: rules.accounts.filter((candidate) => candidate !== handle),
+            })
+          }
+        >
+          @{handle}
+        </button>
+      ))}
+      {rules.keywords.map((keyword) => (
+        <button
+          key={keyword}
+          className="flex h-chip cursor-pointer items-center rounded-pill px-space-3 text-xs font-medium text-foreground shadow-ring bg-surface-raised hover:bg-row-selected"
+          type="button"
+          aria-label={`Remove ${keyword}`}
+          onClick={() =>
+            void host.digest.setRules({
+              keywords: rules.keywords.filter((candidate) => candidate !== keyword),
+            })
+          }
+        >
+          {keyword}
+        </button>
+      ))}
       <form
-        aria-labelledby={labelIdentifier}
-        className="flex flex-wrap items-center gap-space-2"
         onSubmit={(event) => {
           event.preventDefault();
-          if (draft === "") return;
-          onChange([...values, draft]);
-          setDraft("");
+          submit();
         }}
       >
-        {values.map((value) => (
-          <span
-            key={value}
-            className="flex h-control items-center gap-space-1 rounded-pill border border-border pr-space-1 pl-space-3 text-sm text-foreground"
-          >
-            {describe(value)}
-            <button
-              className="grid size-space-6 cursor-pointer place-items-center rounded-pill text-secondary transition-colors ease-standard hover:bg-control-hover hover:text-foreground motion-reduce:transition-none"
-              type="button"
-              aria-label={`Remove ${describe(value)}`}
-              onClick={() => onChange(values.filter((candidate) => candidate !== value))}
-            >
-              <X size={iconSize.tiny} strokeWidth={stroke.strong} aria-hidden="true" />
-            </button>
-          </span>
-        ))}
         <input
-          className="h-control min-w-space-24 flex-1 rounded-pill border border-dashed border-border bg-transparent px-space-3 text-sm text-foreground outline-none placeholder:text-muted focus-visible:border-accent"
+          className="h-chip rounded-pill bg-transparent px-space-3 text-xs font-medium text-accent outline-none placeholder:text-accent"
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
-          placeholder={placeholder}
-          aria-label={placeholder}
+          onBlur={submit}
+          placeholder="Add a topic"
+          aria-label="Add a topic"
           autoComplete="off"
           spellCheck={false}
         />
       </form>
-    </div>
-  );
-}
-
-export function Interests({ rules }: { rules: DigestRules }) {
-  const host = useHost();
-  return (
-    <div className="flex flex-col gap-space-3">
-      <Interest
-        label="People you never want to miss"
-        values={rules.accounts}
-        placeholder="Add a person"
-        describe={(account) => `@${account}`}
-        onChange={(accounts) => void host.digest.setRules({ accounts })}
-      />
-      <Interest
-        label="Topics"
-        values={rules.keywords}
-        placeholder="Add a topic"
-        describe={(keyword) => keyword}
-        onChange={(keywords) => void host.digest.setRules({ keywords })}
-      />
     </div>
   );
 }

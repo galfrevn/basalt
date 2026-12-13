@@ -86,11 +86,11 @@ const Heading = memo(function Heading({
 }) {
   const { title: heading, icon: Icon } = sections[section];
   return (
-    <h2 className="flex h-row items-center gap-space-2 border-b border-border bg-surface-muted reading-padding text-sm font-bold text-foreground">
+    <h2 className="flex h-row items-center gap-space-2 border-b border-border-subtle bg-surface-muted reading-padding text-xs font-semibold text-secondary">
       <Icon
         className="text-secondary"
-        size={iconSize.small}
-        strokeWidth={stroke.strong}
+        size={iconSize.action}
+        strokeWidth={stroke.regular}
         aria-hidden="true"
       />
       <span className="min-w-0 flex-1 truncate">{heading}</span>
@@ -126,7 +126,7 @@ const DigestPost = memo(function DigestPost({
       {!isAlwaysShown && (
         <Tooltip content="Always show me this person" side="left">
           <button
-            className="absolute top-space-2 right-space-3 grid size-control cursor-pointer place-items-center rounded-pill text-secondary opacity-0 transition-opacity ease-standard group-hover:opacity-100 group-has-[[data-selected]]:opacity-100 hover:bg-control-hover hover:text-accent focus-visible:opacity-100 motion-reduce:transition-none"
+            className="absolute top-space-2 right-space-3 grid size-context cursor-pointer place-items-center rounded-pill text-secondary opacity-0 transition-opacity ease-standard group-hover:opacity-100 group-has-[[data-selected]]:opacity-100 hover:bg-control-hover hover:text-accent focus-visible:opacity-100 motion-reduce:transition-none"
             type="button"
             aria-label={`Always show me ${author.name}`}
             onClick={() =>
@@ -150,8 +150,8 @@ const DigestPost = memo(function DigestPost({
 function Overview({ digest, rules }: { digest: Digest; rules: DigestRules }) {
   const shown = digest.sections.reduce((total, section) => total + section.entries.length, 0);
   return (
-    <div className="flex flex-col gap-space-4 border-b border-border reading-padding py-space-4">
-      <p className="text-sm text-secondary">
+    <div className="flex flex-col gap-[14px] border-b border-border-subtle reading-padding pb-space-4 pt-space-5">
+      <p className="text-xl font-semibold tracking-focal text-foreground">
         {digest.missed === shown
           ? `${countLabel(digest.missed)} since your last visit.`
           : `${countLabel(digest.missed)} since your last visit, ${shown} picked for you.`}
@@ -193,7 +193,7 @@ export function DigestScreen() {
       onBack={() => host.navigation.go("home")}
       actions={
         <Button variant="secondary" size="sm" onClick={() => void host.digest.markSeen()}>
-          <CheckCheck size={iconSize.small} strokeWidth={stroke.strong} aria-hidden="true" />
+          <CheckCheck size={iconSize.action} strokeWidth={stroke.strong} aria-hidden="true" />
           Mark all as seen
         </Button>
       }
