@@ -3,18 +3,19 @@ import type { Media } from "@basalt/sdk";
 import {
   ChevronLeft,
   ChevronRight,
+  ArrowUpRight,
   Clipboard,
-  Copy,
-  ExternalLink,
-  Maximize,
-  Minimize,
+  Link2,
+  Maximize2,
+  Minimize2,
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Dialog } from "@/components/arc/dialog/dialog";
 import { useHost, useMedia } from "@/host/context";
+import { TrafficLights } from "@/shell/titlebar";
 import { prefersReducedMotion } from "@/host/document";
-import { stroke } from "@/styles/icons";
+import { iconSize, stroke } from "@/styles/icons";
 import { copyImage, imageBlob, loadCopyImage, writeLink } from "./copy";
 import { boundedPan } from "./pan";
 import { Picture } from "./picture";
@@ -22,9 +23,9 @@ import { mediaPosition } from "./position";
 import { fullSize } from "./size";
 
 const circleButton =
-  "grid size-icon-control shrink-0 cursor-pointer place-items-center rounded-pill text-foreground transition-colors ease-standard hover:bg-control-hover motion-reduce:transition-none";
+  "grid size-[40px] shrink-0 cursor-pointer place-items-center rounded-pill bg-viewer-control text-foreground transition-colors ease-standard hover:bg-control-hover motion-reduce:transition-none";
 const iconButton =
-  "grid size-icon-rail shrink-0 cursor-pointer place-items-center rounded-pill bg-transparent text-secondary transition-colors ease-standard hover:text-foreground motion-reduce:transition-none";
+  "grid size-action shrink-0 cursor-pointer place-items-center rounded-pill bg-transparent text-soft transition-colors ease-standard hover:text-foreground motion-reduce:transition-none";
 
 export function MediaViewer() {
   const host = useHost();
@@ -163,14 +164,7 @@ function Viewer({ items, initialPosition }: { items: Media[]; initialPosition: n
   };
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay
-        className="fixed inset-0 z-50"
-        style={{
-          background: "rgba(0,0,0,.92)",
-          backdropFilter: "blur(20px)",
-          WebkitBackdropFilter: "blur(20px)",
-        }}
-      />
+      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-viewer-backdrop backdrop-blur-[20px]" />
       <DialogPrimitive.Content
         ref={dialog}
         className="fixed inset-0 z-50 flex flex-col overflow-hidden text-foreground outline-hidden"
@@ -222,33 +216,28 @@ function Viewer({ items, initialPosition }: { items: Media[]; initialPosition: n
         <DialogPrimitive.Description className="sr-only">
           View media from the selected post
         </DialogPrimitive.Description>
-        <div className="absolute left-traffic top-4 z-10 flex gap-space-2" aria-hidden="true">
-          <span className="size-traffic-dot rounded-pill bg-traffic-close" />
-          <span className="size-traffic-dot rounded-pill bg-traffic-minimize" />
-          <span className="size-traffic-dot rounded-pill bg-traffic-zoom" />
-        </div>
+        <TrafficLights />
         <DialogPrimitive.Close
-          className="absolute top-space-3 right-space-3 z-10 grid size-space-8 cursor-pointer place-items-center rounded-pill bg-viewer-control text-foreground transition-colors ease-standard hover:bg-control-hover motion-reduce:transition-none"
+          className="absolute top-space-3 right-space-3 z-10 grid size-notice cursor-pointer place-items-center rounded-pill bg-viewer-control text-foreground transition-colors ease-standard hover:bg-control-hover motion-reduce:transition-none"
           aria-label="Close"
         >
-          <X size={16} strokeWidth={stroke.regular} aria-hidden="true" />
+          <X size={iconSize.small} strokeWidth={stroke.strong} aria-hidden="true" />
         </DialogPrimitive.Close>
         <div
-          className="flex min-h-0 flex-1 items-center justify-center gap-space-3 overflow-hidden"
+          className="flex min-h-0 flex-1 items-center justify-center gap-space-3 overflow-hidden px-[72px] pt-[64px] pb-[96px]"
           onClick={(event) => {
             if (event.target === event.currentTarget) host.media.close();
           }}
-          style={{ padding: "0 72px 96px" }}
         >
           {items.length > 1 && (
             <button
-              className={`${circleButton} absolute left-space-4 top-1/2 z-10 -mt-avatar-notice bg-viewer-control`}
+              className={`${circleButton} absolute left-space-4 top-1/2 z-10 -mt-[20px]`}
               type="button"
               disabled={position === 0}
               aria-label="Previous"
               onClick={() => move(-1)}
             >
-              <ChevronLeft size={18} strokeWidth={stroke.regular} aria-hidden="true" />
+              <ChevronLeft size={iconSize.rail} strokeWidth={stroke.strong} aria-hidden="true" />
             </button>
           )}
           <div
@@ -304,31 +293,30 @@ function Viewer({ items, initialPosition }: { items: Media[]; initialPosition: n
           </div>
           {items.length > 1 && (
             <button
-              className={`${circleButton} absolute right-space-4 top-1/2 z-10 -mt-avatar-notice bg-viewer-control`}
+              className={`${circleButton} absolute right-space-4 top-1/2 z-10 -mt-[20px]`}
               type="button"
               disabled={position === items.length - 1}
               aria-label="Next"
               onClick={() => move(1)}
             >
-              <ChevronRight size={18} strokeWidth={stroke.regular} aria-hidden="true" />
+              <ChevronRight size={iconSize.rail} strokeWidth={stroke.strong} aria-hidden="true" />
             </button>
           )}
         </div>
         <div
           role="toolbar"
           aria-label="Image"
-          className="absolute left-1/2 z-10 flex h-[40px] -translate-x-1/2 items-center gap-space-1 rounded-pill bg-surface-raised px-space-3 text-xs text-foreground shadow-ring whitespace-nowrap"
-          style={{ bottom: 28, paddingLeft: 14 }}
+          className="absolute bottom-[28px] left-1/2 z-10 flex h-[40px] -translate-x-1/2 items-center gap-space-1 rounded-pill bg-surface-raised pr-snug pl-context text-xs text-foreground shadow-ring whitespace-nowrap"
         >
           <span className="font-semibold tabular-nums">
             {position + 1} of {items.length}
           </span>
-          <span className="mx-space-3 text-muted tabular-nums">
+          <span className="mx-space-2 text-muted tabular-nums">
             {item.width} × {item.height}
           </span>
           {item.kind === "photo" && item.description && (
             <button
-              className="pressable h-space-6 cursor-pointer rounded-item bg-surface px-space-2 text-key font-bold text-foreground shadow-ring transition-colors ease-standard hover:bg-row-selected motion-reduce:transition-none"
+              className="pressable h-[24px] cursor-pointer rounded-item bg-surface px-space-2 text-key font-bold text-foreground shadow-ring transition-colors ease-standard hover:bg-row-selected motion-reduce:transition-none"
               type="button"
               aria-expanded={isAltDescriptionShown}
               aria-label={isAltDescriptionShown ? "Hide description" : "Show description"}
@@ -344,7 +332,7 @@ function Viewer({ items, initialPosition }: { items: Media[]; initialPosition: n
           )}
           {item.kind === "photo" && (
             <>
-              <span className="mx-space-2 h-hint w-px bg-border" />
+              <span className="mx-snug h-hint w-px bg-border" />
               <button
                 className={iconButton}
                 type="button"
@@ -352,9 +340,9 @@ function Viewer({ items, initialPosition }: { items: Media[]; initialPosition: n
                 onClick={toggleZoom}
               >
                 {isZoomed ? (
-                  <Minimize size={15} strokeWidth={stroke.regular} aria-hidden="true" />
+                  <Minimize2 size={15} strokeWidth={stroke.regular} aria-hidden="true" />
                 ) : (
-                  <Maximize size={15} strokeWidth={stroke.regular} aria-hidden="true" />
+                  <Maximize2 size={15} strokeWidth={stroke.regular} aria-hidden="true" />
                 )}
               </button>
             </>
@@ -373,7 +361,7 @@ function Viewer({ items, initialPosition }: { items: Media[]; initialPosition: n
             aria-label="Copy link"
             onClick={() => void copyLink()}
           >
-            <Copy size={15} strokeWidth={stroke.regular} aria-hidden="true" />
+            <Link2 size={15} strokeWidth={stroke.regular} aria-hidden="true" />
           </button>
           <button
             className={iconButton}
@@ -381,14 +369,13 @@ function Viewer({ items, initialPosition }: { items: Media[]; initialPosition: n
             aria-label="Open original"
             onClick={() => void host.links.open(address)}
           >
-            <ExternalLink size={15} strokeWidth={stroke.regular} aria-hidden="true" />
+            <ArrowUpRight size={15} strokeWidth={stroke.regular} aria-hidden="true" />
           </button>
         </div>
         <div
-          className="pointer-events-none absolute inset-x-0 z-50 flex justify-center px-space-4"
+          className="pointer-events-none absolute inset-x-0 bottom-[80px] z-50 flex justify-center px-space-4"
           role="status"
           aria-live="polite"
-          style={{ bottom: 80 }}
         >
           {message && (
             <span className="rounded-pill border border-border bg-surface-raised px-space-4 py-space-2 text-sm text-foreground shadow-floating">
