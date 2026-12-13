@@ -72,7 +72,7 @@ export function Continuation({ line, post }: { line: Line; post: PostIdentifier 
   return (
     <button
       type="button"
-      className="mt-cozy mb-space-2 cursor-pointer rounded-pill px-space-3 text-sm font-medium text-accent h-title-action transition-colors ease-standard hover:bg-accent-subtle motion-reduce:transition-none"
+      className="mt-cozy h-title-action cursor-pointer self-start rounded-pill px-cozy text-sm font-medium text-accent transition-colors ease-standard hover:bg-accent-subtle motion-reduce:transition-none"
       {...(line.isCollapsed
         ? {
             "aria-expanded": false,

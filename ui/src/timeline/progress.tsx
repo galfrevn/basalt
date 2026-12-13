@@ -91,13 +91,15 @@ export function ProgressBar({
     transform: `scaleX(${progress})`,
   };
   return (
-    <span
-      aria-hidden="true"
-      className={classes(
-        "pointer-events-none absolute left-0 top-0 z-10 h-selection-bar w-full origin-left bg-accent transition-[transform,opacity] ease-standard motion-reduce:transition-none",
-        progress > 0 ? "opacity-100" : "opacity-0",
-      )}
-      style={filled}
-    />
+    <div className="pointer-events-none sticky top-0 z-30 h-0">
+      <span
+        aria-hidden="true"
+        className={classes(
+          "absolute top-0 left-0 h-selection-bar w-full origin-left bg-accent transition-[transform,opacity] ease-standard motion-reduce:transition-none",
+          progress > 0 ? "opacity-100" : "opacity-0",
+        )}
+        style={filled}
+      />
+    </div>
   );
 }

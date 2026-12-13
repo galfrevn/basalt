@@ -135,7 +135,7 @@ export function PostScreen({ surface }: { surface: Extract<Surface, { kind: "pos
           {isActive && thread && isReaderEnabled && (
             <button
               type="button"
-              className="flex h-title-action shrink-0 cursor-pointer items-center gap-snug rounded-control px-space-3 text-xs font-medium text-foreground shadow-ring transition-colors ease-standard hover:bg-surface-muted motion-reduce:transition-none"
+              className="flex h-title-action shrink-0 cursor-pointer items-center gap-snug rounded-control px-cozy text-xs font-medium text-foreground shadow-ring transition-colors ease-standard hover:bg-surface-muted motion-reduce:transition-none"
               onClick={host.reader.toggle}
             >
               <BookOpen className="size-count" strokeWidth={stroke.regular} aria-hidden="true" />
@@ -145,7 +145,7 @@ export function PostScreen({ surface }: { surface: Extract<Surface, { kind: "pos
         </div>
       }
     >
-      <div className="relative">
+      <div className="flex min-h-full flex-col">
         {isConversationEnabled && focal && (
           <ProgressBar entries={feed.entries} focal={focal} anchor={anchor} />
         )}
