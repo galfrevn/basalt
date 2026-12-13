@@ -38,6 +38,10 @@
   --color-row-selected: var(--row-selected);
   --color-accent-foreground: var(--accent-foreground);
   --color-placeholder: var(--placeholder);
+  --color-menu: var(--menu);
+  --color-menu-hover: var(--row-selected);
+  --color-highlight: var(--highlight);
+  --color-highlight-foreground: var(--highlight-foreground);
   --color-spinner-track: var(--spinner-track);
   --color-item: var(--text-item);
   --font-display: var(--font-display);
@@ -47,6 +51,7 @@
   --text-chip: var(--text-chip);
   --text-key: var(--text-key);
   --text-status: var(--text-status);
+  --text-hint: var(--text-hint);
   --text-keycap: var(--text-keycap);
   --text-welcome: var(--text-welcome);
   --text-xs: var(--text-xs);
@@ -68,6 +73,7 @@
   --text-keycap--line-height: var(--leading-metric);
   --text-key--line-height: var(--leading-key);
   --text-status--line-height: var(--leading-tight);
+  --text-hint--line-height: var(--leading-tight);
   --text-xs--line-height: var(--leading-tight);
   --text-sm--line-height: var(--leading-tight);
   --text-label--line-height: var(--leading-label);
@@ -119,6 +125,9 @@
   --shadow-selected: inset 2px 0 0 var(--accent);
   --shadow-media-play: 0 0 0 4px var(--media-overlay-foreground);
   --shadow-hairline: inset 0 0 0 1px var(--avatar-hairline);
+  --shadow-menu: inset 0 0 0 1px var(--border), var(--shadow-floating);
+  --shadow-pill: inset 0 0 0 1px var(--border), var(--shadow-raised);
+  --shadow-hint: 0 2px 6px rgb(0 0 0 / 0.6);
   --spacing-snug: 6px;
   --spacing-cozy: 10px;
   --spacing-row-block: 14px;
@@ -223,6 +232,10 @@
   --spacing-badge: 18px;
   --spacing-hint: 18px;
   --spacing-focus-hint: 32px;
+  --spacing-hint-label: 16px;
+  --spacing-hint-inset: 3px;
+  --spacing-key-inset: 5px;
+  --spacing-menu: 260px;
   --spacing-verified: 15px;
   --spacing-count: 14px;
   --spacing-badge-gap: 2px;
@@ -321,6 +334,7 @@
 @theme inline {
   --animate-pop: pop var(--duration-considered) var(--ease-enter);
   --animate-shimmer: shimmer var(--duration-shimmer) linear infinite;
+  --animate-menu: menu-in var(--duration-menu) var(--ease-fade, var(--ease-enter)) both;
   --opacity-pending: 0.5;
   --opacity-dimmed: var(--unreachable-actions-opacity);
   --spacing-shimmer: 160px;
@@ -342,6 +356,13 @@
   @keyframes pop {
     40% {
       transform: scale(1.3);
+    }
+  }
+
+  @keyframes menu-in {
+    from {
+      opacity: 0;
+      transform: scale(var(--scale-press));
     }
   }
 }
@@ -568,6 +589,9 @@ html[data-native] img[data-loading] {
   --spinner-track: rgb(29 155 240 / 0.2);
   --accent-glow: color-mix(in srgb, var(--accent) 18%, transparent);
   --delay-appear: 400ms;
+  --menu: var(--surface-raised);
+  --highlight: #ffd400;
+  --highlight-foreground: #0f1419;
   --row-hover: #f5f8fa;
   --row-selected: #e8ecee;
   --sheet-shadow: -12px 0 32px rgb(15 20 25 / 0.08);
@@ -751,6 +775,7 @@ html[data-native] img[data-loading] {
   --spinner-track: rgb(29 155 240 / 0.25);
   --row-hover: #0b0c0e;
   --row-selected: #202327;
+  --menu: #1c1f23;
 }
 
 :root[data-theme="dim"] {
@@ -768,6 +793,7 @@ html[data-native] img[data-loading] {
   --selection: #192734;
   --row-hover: #192734;
   --row-selected: #263744;
+  --menu: var(--surface-raised);
 }
 
 :root[data-theme="midnight"] {
@@ -779,6 +805,7 @@ html[data-native] img[data-loading] {
   --border-subtle: #18191b;
   --row-hover: #141416;
   --row-selected: #1b1d20;
+  --menu: var(--surface-raised);
   --foreground: var(--palette-midnight-foreground);
   --text-secondary: #b6c0c7;
   --text-muted: #94a3ae;
@@ -822,6 +849,7 @@ html[data-native] img[data-loading] {
   --text-chip: calc(0.625rem * var(--text-scale, 1));
   --text-key: calc(0.6875rem * var(--text-scale, 1));
   --text-status: calc(0.6875rem * var(--text-scale, 1));
+  --text-hint: calc(0.625rem * var(--text-scale, 1));
   --text-keycap: calc(1rem * var(--text-scale, 1));
   --text-welcome: calc(1.625rem * var(--text-scale, 1));
   --text-xs: calc(0.75rem * var(--text-scale, 1));

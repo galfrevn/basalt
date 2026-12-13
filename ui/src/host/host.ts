@@ -39,6 +39,11 @@ import { createStore, type Store } from "./store";
 import { createThemes } from "./themes";
 import type { Transport } from "./transport";
 
+interface HintMode {
+  readonly isActive: boolean;
+  readonly prefix: string;
+}
+
 export interface ApplicationHost {
   readonly snapshot: Snapshot;
   subscribe(listener: Listener<Snapshot>): Disposable;
@@ -145,6 +150,12 @@ export interface ApplicationHost {
   readonly transport: Transport;
   readonly failure: Store<string | null>;
   readonly pendingKeys: Store<string | null>;
+  readonly hints: {
+    readonly state: Store<HintMode>;
+    toggle(): void;
+    dismiss(): void;
+    setPrefix(prefix: string): void;
+  };
   start(): Promise<void>;
   activate(plugins: readonly Plugin[]): Disposable;
 }
@@ -250,6 +261,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
   const assistant = createAssistant(transport);
   const failure = createStore<string | null>(null);
   const pendingKeys = createStore<string | null>(null);
+  const hintsStore = createStore<HintMode>({ isActive: false, prefix: "" });
   const media = createStore<{ items: Media[]; position: number; revision: number } | null>(null);
   let mediaRevision = 0;
   const copied = createStore(false);
@@ -477,6 +489,18 @@ export function createHost(transport: Transport, report: Report = () => {}): App
     },
     failure,
     pendingKeys,
+    hints: {
+      state: hintsStore,
+      toggle() {
+        hintsStore.set({ isActive: !hintsStore.value.isActive, prefix: "" });
+      },
+      dismiss() {
+        if (hintsStore.value.isActive) hintsStore.set({ isActive: false, prefix: "" });
+      },
+      setPrefix(prefix) {
+        hintsStore.set({ isActive: true, prefix });
+      },
+    },
     copied,
     assistant,
     inspector: {

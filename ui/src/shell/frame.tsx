@@ -167,6 +167,7 @@ export function Frame() {
         <Sidebar />
       </div>
       <div
+        data-panel
         className={classes(
           "relative isolate flex min-w-0 flex-1 flex-col overflow-hidden rounded-panel",
           isOnePanel && "bg-surface shadow-ring",

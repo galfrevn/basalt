@@ -3,6 +3,7 @@ import { Pin, Repeat2 } from "lucide-react";
 import { memo, useContext } from "react";
 import { CaughtUp } from "@/caught/caught";
 import { useHost, useIsExpanded, useSnapshotValue } from "@/host/context";
+import { PostMenu } from "@/menu/post";
 import { classes } from "@/styles/classes";
 import { stroke } from "@/styles/icons";
 import { avatarSize } from "@/styles/images";
@@ -19,8 +20,8 @@ import { PostText } from "./text";
 import { Translate, Translating, translatedText, useTranslation } from "./translation";
 import { UnavailableQuote } from "./unavailable";
 import { ThreadAvatar } from "./thread";
-import { WaitingWish } from "./waiting";
 import { relativeTime } from "./time";
+import { WaitingWish } from "./waiting";
 
 const PostBody = memo(function PostBody({
   entry,
@@ -66,6 +67,7 @@ const PostBody = memo(function PostBody({
           <Byline author={post.author} createdAt={post.createdAt}>
             <WaitingWish post={post.identifier} />
             {delivery !== null && <DeliveryChip delivery={delivery} />}
+            <PostMenu entry={entry.identifier} post={post} />
           </Byline>
           {translation?.phase === "translating" ? (
             <Translating />
