@@ -38,19 +38,64 @@ pub enum NotificationsTab {
     Mentions,
 }
 
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+#[ts(export)]
+pub enum MentionsFilter {
+    #[default]
+    Everyone,
+    Author {
+        handle: String,
+    },
+}
+
+impl MentionsFilter {
+    pub fn author(&self) -> Option<&str> {
+        match self {
+            Self::Everyone => None,
+            Self::Author { handle } => Some(handle),
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 #[ts(export)]
 pub enum Surface {
-    Home { tab: HomeTab },
-    Profile { handle: String, tab: ProfileTab },
-    Post { identifier: PostIdentifier },
-    Search { query: String, tab: SearchTab },
-    Notifications { tab: NotificationsTab },
+    Home {
+        tab: HomeTab,
+    },
+    Profile {
+        handle: String,
+        tab: ProfileTab,
+    },
+    Post {
+        identifier: PostIdentifier,
+    },
+    Search {
+        query: String,
+        tab: SearchTab,
+    },
+    Notifications {
+        tab: NotificationsTab,
+        #[serde(default)]
+        mentions: MentionsFilter,
+    },
     Bookmarks,
     Lists,
-    List { identifier: String },
+    List {
+        identifier: String,
+    },
     History,
+}
+
+impl Surface {
+    pub fn notifications(tab: NotificationsTab) -> Self {
+        Self::Notifications {
+            tab,
+            mentions: MentionsFilter::Everyone,
+        }
+    }
 }
 
 impl Default for Surface {

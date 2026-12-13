@@ -127,7 +127,11 @@ test("the actions of a person open their posts and the mentions they wrote", () 
     tab: "latest",
   });
   runPaletteResult(host, "person.mentions:maraellison", "@ma");
-  expect(host.navigation.current.surface).toEqual({ kind: "notifications", tab: "mentions" });
+  expect(host.navigation.current.surface).toEqual({
+    kind: "notifications",
+    tab: "mentions",
+    mentions: { kind: "everyone" },
+  });
 });
 
 test("the people search opens the people tab with the words after the sign", () => {

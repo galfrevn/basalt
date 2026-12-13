@@ -16,9 +16,7 @@ fn surface(name: basalt_bridge::Surface) -> Surface {
             tab: HomeTab::Following,
         },
         basalt_bridge::Surface::Bookmarks => Surface::Bookmarks,
-        basalt_bridge::Surface::Notifications => Surface::Notifications {
-            tab: NotificationsTab::All,
-        },
+        basalt_bridge::Surface::Notifications => Surface::notifications(NotificationsTab::All),
     }
 }
 

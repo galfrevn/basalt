@@ -257,9 +257,7 @@ impl<S: Site, R: Runtime> Engine<S, R> {
                 let surface = self.shared.state().home_surface();
                 self.open(surface)
             }
-            Landing::Notifications => self.open(Surface::Notifications {
-                tab: NotificationsTab::All,
-            }),
+            Landing::Notifications => self.open(Surface::notifications(NotificationsTab::All)),
             Landing::Digest => {
                 self.open_digest();
                 Ok(())

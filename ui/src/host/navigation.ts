@@ -25,7 +25,7 @@ function starting(destination: Destination, viewer: string | null): Surface | nu
     case "digest":
       return null;
     case "notifications":
-      return { kind: "notifications", tab: "all" };
+      return { kind: "notifications", tab: "all", mentions: { kind: "everyone" } };
     case "bookmarks":
       return { kind: "bookmarks" };
     case "lists":

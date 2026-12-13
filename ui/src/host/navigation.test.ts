@@ -30,7 +30,7 @@ describe("navigation", () => {
       },
     );
     expect(surfaces).toEqual([
-      { kind: "notifications", tab: "all" },
+      { kind: "notifications", tab: "all", mentions: { kind: "everyone" } },
       { kind: "bookmarks" },
       { kind: "lists" },
       null,
@@ -77,7 +77,11 @@ describe("navigation", () => {
     navigation.back();
     navigation.back();
     expect(navigation.route.value.stack).toEqual([]);
-    expect(shown(navigation)).toEqual({ kind: "notifications", tab: "all" });
+    expect(shown(navigation)).toEqual({
+      kind: "notifications",
+      tab: "all",
+      mentions: { kind: "everyone" },
+    });
   });
 
   test("going to a destination clears the surfaces stacked on the previous one", () => {

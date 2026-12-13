@@ -1110,9 +1110,7 @@ impl State {
 
     fn notified(&self) -> &[Entry] {
         self.feeds
-            .get(&Surface::Notifications {
-                tab: NotificationsTab::All,
-            })
+            .get(&Surface::notifications(NotificationsTab::All))
             .map_or(&[][..], |slot| slot.store.entries())
     }
 
@@ -2859,9 +2857,7 @@ mod tests {
     #[test]
     fn a_cached_notification_feed_exports_only_unfiltered_posts() {
         let (_folder, mut state) = state();
-        let surface = Surface::Notifications {
-            tab: basalt_model::NotificationsTab::All,
-        };
+        let surface = Surface::notifications(basalt_model::NotificationsTab::All);
         let notification = |identifier: &str, text: &str| {
             let Entry::Post(mut entry) = entry(identifier) else {
                 unreachable!();
@@ -2911,9 +2907,7 @@ mod tests {
     #[test]
     fn the_menu_bar_shows_the_three_newest_notifications_and_the_waiting_posts() {
         let mut state = ready();
-        let surface = Surface::Notifications {
-            tab: basalt_model::NotificationsTab::All,
-        };
+        let surface = Surface::notifications(basalt_model::NotificationsTab::All);
         let notification = |identifier: &str, is_unread: bool| {
             Entry::Notification(basalt_model::NotificationEntry {
                 identifier: EntryIdentifier(identifier.into()),
@@ -4462,9 +4456,7 @@ mod tests {
         assert!(state.set_unread_notifications(3));
         assert!(!state.set_unread_notifications(3));
         assert_eq!(state.snapshot().unread_notifications, 3);
-        state.open(Surface::Notifications {
-            tab: basalt_model::NotificationsTab::All,
-        });
+        state.open(Surface::notifications(basalt_model::NotificationsTab::All));
         assert_eq!(state.snapshot().unread_notifications, 0);
     }
 

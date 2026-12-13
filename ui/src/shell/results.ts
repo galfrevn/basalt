@@ -284,7 +284,11 @@ export function runPaletteResult(host: ApplicationHost, identifier: string, quer
     const handle = identifier.slice("person.posts:".length);
     host.navigation.go("search", { kind: "search", query: `from:${handle}`, tab: "latest" });
   } else if (identifier.startsWith("person.mentions:")) {
-    host.navigation.go("notifications", { kind: "notifications", tab: "mentions" });
+    host.navigation.go("notifications", {
+      kind: "notifications",
+      tab: "mentions",
+      mentions: { kind: "everyone" },
+    });
   } else if (identifier === "search.people" && text) {
     host.navigation.go("search", { kind: "search", query: text, tab: "people" });
   } else if (identifier === "search.query" && text) {

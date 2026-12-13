@@ -347,8 +347,12 @@ test("preview media search pages contain only posts with media", async () => {
 
 test("a page finishes loading for its own surface after switching tabs", async () => {
   const preview = createPreview("signedIn");
-  const all = { kind: "notifications", tab: "all" } as const;
-  const mentions = { kind: "notifications", tab: "mentions" } as const;
+  const all = { kind: "notifications", tab: "all", mentions: { kind: "everyone" } } as const;
+  const mentions = {
+    kind: "notifications",
+    tab: "mentions",
+    mentions: { kind: "everyone" },
+  } as const;
   await preview.open(all);
   const initialCount = (await preview.snapshot()).feed.entries.length;
   const loading = preview.loadMore();
@@ -363,7 +367,7 @@ test("a page finishes loading for its own surface after switching tabs", async (
 
 test("an initial page finishes loading after switching surfaces", async () => {
   const preview = createPreview("signedIn");
-  const all = { kind: "notifications", tab: "all" } as const;
+  const all = { kind: "notifications", tab: "all", mentions: { kind: "everyone" } } as const;
   const opening = preview.open(all);
   await preview.open({ kind: "home", tab: "forYou" });
   await opening;
@@ -374,7 +378,7 @@ test("an initial page finishes loading after switching surfaces", async () => {
 
 test("returning while another tab is still loading more shows a ready feed", async () => {
   const preview = createPreview("signedIn");
-  const all = { kind: "notifications", tab: "all" } as const;
+  const all = { kind: "notifications", tab: "all", mentions: { kind: "everyone" } } as const;
   const home = { kind: "home", tab: "forYou" } as const;
   await preview.open(all);
   const loading = preview.loadMore();

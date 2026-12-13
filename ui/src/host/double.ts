@@ -64,7 +64,7 @@ export const snapshot: Snapshot = {
       arrangement: "single",
       columns: [
         { kind: "home", tab: "forYou" },
-        { kind: "notifications", tab: "all" },
+        { kind: "notifications", tab: "all", mentions: { kind: "everyone" } },
       ],
     },
     assistant: {

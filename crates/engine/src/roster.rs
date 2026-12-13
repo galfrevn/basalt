@@ -250,7 +250,7 @@ mod tests {
         );
         let shared = fs::read_to_string(root.join("preferences.json")).unwrap();
         assert!(shared.contains("light"));
-        assert!(!shared.contains("one"));
+        assert!(!shared.contains("\"one\""));
     }
 
     #[test]

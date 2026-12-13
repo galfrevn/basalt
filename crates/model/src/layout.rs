@@ -31,9 +31,7 @@ impl Default for Layout {
                 Surface::Home {
                     tab: HomeTab::ForYou,
                 },
-                Surface::Notifications {
-                    tab: NotificationsTab::All,
-                },
+                Surface::notifications(NotificationsTab::All),
             ],
         }
     }

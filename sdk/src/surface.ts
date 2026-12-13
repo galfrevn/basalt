@@ -18,8 +18,14 @@ export function shownSurface(route: Route): Surface | null {
   return route.stack.at(-1) ?? route.surface;
 }
 
+function keysOf(value: object): string[] {
+  return Object.entries(value).flatMap(([key, nested]) =>
+    nested !== null && typeof nested === "object" ? [key, ...keysOf(nested)] : [key],
+  );
+}
+
 export function surfaceKey(surface: Surface): string {
-  return JSON.stringify(surface, Object.keys(surface).toSorted());
+  return JSON.stringify(surface, keysOf(surface).toSorted());
 }
 
 export function isSameSurface(first: Surface | null, second: Surface | null): boolean {
@@ -36,7 +42,11 @@ export function surfaceTabs(surface: Surface): readonly Surface[] {
     case "search":
       return searchTabs.map((tab) => ({ ...surface, tab }));
     case "notifications":
-      return notificationsTabs.map((tab) => ({ kind: "notifications", tab }));
+      return notificationsTabs.map((tab) => ({
+        kind: "notifications",
+        tab,
+        mentions: { kind: "everyone" },
+      }));
     case "post":
     case "bookmarks":
     case "lists":

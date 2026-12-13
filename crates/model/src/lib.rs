@@ -132,7 +132,7 @@ pub use session::Session;
 pub use signal::Signal;
 pub use site::Site;
 pub use snapshot::Snapshot;
-pub use surface::{HomeTab, NotificationsTab, ProfileTab, SearchTab, Surface};
+pub use surface::{HomeTab, MentionsFilter, NotificationsTab, ProfileTab, SearchTab, Surface};
 pub use thread::{Thread, ThreadIdentifier};
 pub use translation::{Translation, TranslationPhase};
 pub use tray::{Tray, TrayNotification};

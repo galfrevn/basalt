@@ -9,7 +9,11 @@ import { installKeyboard } from "./keyboard";
 
 const home: Surface = { kind: "home", tab: "forYou" };
 const following: Surface = { kind: "home", tab: "following" };
-const notifications: Surface = { kind: "notifications", tab: "all" };
+const notifications: Surface = {
+  kind: "notifications",
+  tab: "all",
+  mentions: { kind: "everyone" },
+};
 const post: Surface = { kind: "post", identifier: "first" };
 
 function renamed(identifier: string): Entry {
