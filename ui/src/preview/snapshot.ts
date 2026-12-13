@@ -178,6 +178,7 @@ type NotificationDraft = {
   age: number;
   post?: Post | null;
   target?: string | null;
+  isUnread?: boolean;
 };
 
 function notification(draft: NotificationDraft, now: number): Entry {
@@ -193,6 +194,7 @@ function notification(draft: NotificationDraft, now: number): Entry {
       createdAt: new Date(now - draft.age).toISOString(),
       post: draft.post ?? null,
       target: draft.target ?? null,
+      isUnread: draft.isUnread ?? false,
     },
   };
 }
@@ -247,6 +249,7 @@ function sampleNotifications(now: number): Entry[] {
         peopleCount: 24,
         message: "Mara Vale and 23 others liked your post",
         age: 4 * minute,
+        isUnread: true,
         post: liked,
         target: liked.permalink,
       },
@@ -260,6 +263,7 @@ function sampleNotifications(now: number): Entry[] {
         peopleCount: 2,
         message: "Ari Lane and Zoë Ångström followed you",
         age: 22 * minute,
+        isUnread: true,
       },
       now,
     ),
@@ -271,6 +275,7 @@ function sampleNotifications(now: number): Entry[] {
         peopleCount: 1,
         message: "Jules Hart reposted your post",
         age: 51 * minute,
+        isUnread: true,
         post: reposted,
         target: reposted.permalink,
       },
@@ -1439,6 +1444,10 @@ export function sampleEntries(surface: Surface, now = Date.now()): Entry[] {
     );
     return [pinned, ...rotated];
   }
+  if (surface.kind === "bookmarks")
+    return rotated.map((item) =>
+      item.kind === "post" ? { ...item, post: { ...item.post, isBookmarked: true } } : item,
+    );
   return rotated;
 }
 
