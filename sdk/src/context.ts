@@ -79,6 +79,7 @@ export interface Context {
   };
   readonly assistant: {
     run(task: AssistantTask): void;
+    write(task: AssistantTask, signal: AbortSignal): Promise<string>;
     translate(post: PostIdentifier): Promise<void>;
   };
   readonly hints: {

@@ -74,6 +74,9 @@ function applyChanges(snapshot: Snapshot, update: Update): Snapshot | null {
       case "trends":
         next.trends = change.value;
         break;
+      case "trendsUpdatedAt":
+        next.trendsUpdatedAt = change.value;
+        break;
       case "pending":
         next.pending = change.value;
         break;

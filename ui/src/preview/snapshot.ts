@@ -251,6 +251,20 @@ function sampleNotifications(now: number): Entry[] {
     },
     now,
   );
+  const mentioned = compose(
+    {
+      identifier: "notified-mention",
+      author: people.ines,
+      age: 7 * hour,
+      text: [
+        text("A note for "),
+        mention(people.reader),
+        text(" about the reading list: it is the quietest thing I use."),
+      ],
+      counts: counts(2, 4, 38, 900),
+    },
+    now,
+  );
   return [
     notification(
       {
@@ -325,21 +339,18 @@ function sampleNotifications(now: number): Entry[] {
       },
       now,
     ),
-    entry(
-      compose(
-        {
-          identifier: "notified-mention",
-          author: people.ines,
-          age: 7 * hour,
-          text: [
-            text("A note for "),
-            mention(people.reader),
-            text(" about the reading list: it is the quietest thing I use."),
-          ],
-          counts: counts(2, 4, 38, 900),
-        },
-        now,
-      ),
+    notification(
+      {
+        identifier: "notification-mentioned",
+        kind: "mentioned",
+        people: [people.ines],
+        peopleCount: 1,
+        message: "Inés Peñalver mentioned you",
+        age: 7 * hour,
+        post: mentioned,
+        target: mentioned.permalink,
+      },
+      now,
     ),
   ];
 }
@@ -1971,6 +1982,7 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
     feed: { status: "ready", entries: timeline(now), filtered: filtered(now) },
     thread: null,
     trends: sampleTrends,
+    trendsUpdatedAt: Math.floor(Date.now() / 1000),
     pending: [],
     notice: null,
     outgoing: [],

@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+- in the split layout one screen owns the title bar: the feed keeps its title and tabs while the
+  post beside it adds only how far into the replies you have read
+- the reading width you choose is visible again: wide widens the measure of the article reader,
+  a linked page and focus mode, and comfortable keeps the measure the design draws
+- the accent dots in the welcome steps are the size they are in settings, from one token
+- finishing onboarding reaches the core again: the command it calls was registered without the
+  permission the interface needs to call it
+- what I missed opens with a summary the assistant writes, whenever the assistant runs on a model
+  of your own on this mac
+- the settings and shortcuts panels cast the drop shadow the design draws, and the plugin list
+  reads in the drawn order, with the ones that only answer keys at the end
+- a mention reads as a row with a bell, the person and what they did on the all notifications tab,
+  the way the design draws it, and stays a full post card on the mentions tab
+- enter on a selected notification opens the post it is about, and the profile of whoever followed
+  you when there is no post; enter on a person in search results opens their profile
+- the search field sits flush at the left of the title bar on a results screen, where the screen
+  title would be, with the result tabs at the right edge
 - a post and its replies match the design: the focal post carries a 44px photo, 20px reading text,
   a link card, the full tally of replies, reposts, quotes, likes, bookmarks and views, and an
   action row of four evenly spread icons with a solid Reply pill, between hairlines

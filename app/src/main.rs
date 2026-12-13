@@ -7,6 +7,8 @@ mod commands;
 mod library;
 mod media;
 mod network;
+#[cfg(test)]
+mod permissions;
 mod startup;
 mod stream;
 mod tray;

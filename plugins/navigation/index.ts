@@ -1,17 +1,27 @@
 import {
   definePlugin,
+  selectedEntry,
   selectedPost,
   shownSurface,
   type Context,
   type EntryIdentifier,
 } from "@basalt/sdk";
 
+function selectedHandle(context: Context): string | undefined {
+  const entry = selectedEntry(context);
+  if (entry?.kind === "person") return entry.person.handle;
+  if (entry?.kind === "notification") return entry.notification.people[0]?.handle;
+  return undefined;
+}
+
 function compactSelection(context: Context): EntryIdentifier | null {
   const selected = context.selection.current;
   const shown = shownSurface(context.navigation.current);
   const isCompact =
     context.snapshot.preferences.layout.density === "compact" && shown?.kind !== "post";
-  return isCompact && selected !== null && selectedPost(context) ? selected : null;
+  return isCompact && selected !== null && selectedEntry(context)?.kind === "post"
+    ? selected
+    : null;
 }
 
 export const navigation = definePlugin({
@@ -51,7 +61,12 @@ export const navigation = definePlugin({
       keys: ["Enter"],
       run: () => {
         const post = selectedPost(context);
-        if (!post) return;
+        if (!post) {
+          const handle = selectedHandle(context);
+          if (handle !== undefined)
+            context.navigation.open({ kind: "profile", handle, tab: "posts" });
+          return;
+        }
         const compact = compactSelection(context);
         const isBesidePane = context.snapshot.preferences.layout.arrangement === "split";
         if (compact !== null && !isBesidePane && !context.selection.isExpanded(compact))

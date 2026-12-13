@@ -1,6 +1,6 @@
 use basalt_model::{
-    Capture, Entry, EntryIdentifier, Notification, NotificationEntry, NotificationKind,
-    NotificationPage, NotificationsTab, Page, PostEntry, Surface,
+    Capture, Entry, EntryIdentifier, Notification, NotificationEntry, NotificationPage,
+    NotificationsTab, Page, PostEntry, Surface,
 };
 
 use crate::error::ContractError;
@@ -67,7 +67,7 @@ fn page_of(request: &Request, notification_page: NotificationPage, tab: Notifica
 
 fn entry_of(mut notification: Notification, tab: NotificationsTab) -> Entry {
     let identifier = EntryIdentifier(notification.identifier.0.clone());
-    if (tab == NotificationsTab::Mentions || notification.kind == NotificationKind::Mentioned)
+    if tab == NotificationsTab::Mentions
         && let Some(post) = notification.post.take()
     {
         return Entry::Post(PostEntry {

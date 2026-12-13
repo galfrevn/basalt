@@ -1,19 +1,30 @@
-import { isSameSurface, shownSurface, surfaceKey, surfaceTabs, type Surface } from "@basalt/sdk";
+import {
+  isSameSurface,
+  shownSurface,
+  surfaceKey,
+  surfaceTabs,
+  type SearchTab,
+  type Surface,
+} from "@basalt/sdk";
 import { memo, useLayoutEffect, useRef } from "react";
 import { useHost, useRouteValue } from "@/host/context";
 import { classes } from "@/styles/classes";
+
+export const searchTabTitles: Readonly<Record<SearchTab, string>> = {
+  top: "Top",
+  latest: "Latest",
+  people: "People",
+  media: "Media",
+};
 
 const titles: Readonly<Record<string, string>> = {
   forYou: "For you",
   following: "Following",
   posts: "Posts",
   replies: "Replies",
-  media: "Media",
-  top: "Top",
-  latest: "Latest",
-  people: "People",
   all: "All",
   mentions: "Mentions",
+  ...searchTabTitles,
 };
 
 let focusAfterSwitch: string | null = null;
@@ -78,7 +89,7 @@ export const SurfaceTabs = memo(function SurfaceTabs({
             aria-selected={isSelected}
             tabIndex={isSelected ? 0 : -1}
             className={classes(
-              "pressable h-tab min-w-0 cursor-pointer truncate rounded-pill px-tab-inset text-sm tracking-title whitespace-nowrap",
+              "pressable h-tab min-w-0 cursor-pointer truncate rounded-pill px-tab-inset text-sm whitespace-nowrap",
               isSelected
                 ? "bg-surface font-semibold text-foreground shadow-ring-outer"
                 : "font-medium text-secondary hover:text-foreground",

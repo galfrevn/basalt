@@ -66,7 +66,7 @@ export function Reader({ posts }: { posts: Post[] }) {
         </button>
       }
     >
-      <div className="flex flex-1 flex-col">
+      <div className="mx-auto flex w-full max-w-article flex-1 flex-col">
         <Feed
           label="Article"
           items={posts}

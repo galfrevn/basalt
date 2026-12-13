@@ -46,6 +46,7 @@
     "allow-filter-history",
     "allow-clear-history",
     "allow-set-history-paused",
+    "allow-finish-onboarding",
     "allow-set-collapsed",
     "allow-set-assistant",
     "allow-consent-assistant",

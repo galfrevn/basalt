@@ -126,7 +126,7 @@
   --shadow-sheet: var(--sheet-shadow);
   --shadow-ring: inset 0 0 0 1px var(--border);
   --shadow-ring-subtle: inset 0 0 0 1px var(--border-subtle);
-  --shadow-dialog: inset 0 0 0 1px var(--border), var(--shadow-floating);
+  --shadow-dialog: inset 0 0 0 1px var(--border), var(--dialog-shadow);
   --shadow-aside: inset 0 0 0 1px var(--border), var(--sheet-shadow);
   --shadow-card: inset 0 0 0 1px var(--border), var(--card-shadow);
   --shadow-slider-thumb: 0 1px 4px oklch(0% 0 0 / 0.6);
@@ -162,9 +162,9 @@
   --viewer-pan-step: 48px;
   --spacing-column: var(--column-width);
   --container-column: var(--column-width);
-  --container-reading: calc(
-    var(--column-width) + var(--spacing-avatar) + var(--space-2) + 2 * var(--space-4)
-  );
+  --reading-gutters: calc(var(--spacing-avatar) + var(--space-2) + 2 * var(--space-4));
+  --container-reading: calc(var(--column-width) + var(--reading-gutters));
+  --container-article: var(--container-article);
   --container-pill-label: 512px;
   --spacing-sidebar: 220px;
   --spacing-rail: 52px;
@@ -213,7 +213,6 @@
   --spacing-step: 18px;
   --spacing-label-gap: 2px;
   --spacing-control-inset: 14px;
-  --spacing-accent-dot: 20px;
   --spacing-theme-card: 120px;
   --radius-theme-card: 9px;
   --spacing-keycap: 44px;
@@ -651,6 +650,7 @@ html[data-native] img[data-loading] {
   --row-hover: #f5f8fa;
   --row-selected: #e8ecee;
   --sheet-shadow: -12px 0 32px rgb(15 20 25 / 0.08);
+  --dialog-shadow: 0 24px 64px rgb(15 20 25 / 0.12);
   --card-shadow: 0 16px 40px rgb(15 20 25 / 0.12);
   --column-width: 600px;
   --compact-row: 48px;
@@ -703,6 +703,11 @@ html[data-native] img[data-loading] {
   transition:
     transform var(--duration-standard) var(--ease-standard),
     opacity var(--duration-standard) var(--ease-standard);
+}
+
+[data-focus] .screen-content {
+  max-width: var(--container-article);
+  margin-inline: auto;
 }
 
 [data-focus] .focus-sidebar {
@@ -801,6 +806,10 @@ html[data-native] img[data-loading] {
   }
 }
 
+[data-width] {
+  --container-article: calc(var(--column-width) + var(--reading-gutters) + 2 * var(--space-12));
+}
+
 [data-width="wide"] {
   --column-width: 720px;
 }
@@ -830,6 +839,7 @@ html[data-native] img[data-loading] {
   --tone-sky: #1d9bf0;
   --tone-green: #00ba7c;
   --sheet-shadow: -12px 0 32px rgb(0 0 0 / 0.5);
+  --dialog-shadow: 0 24px 64px rgb(0 0 0 / 0.7);
   --card-shadow: 0 16px 40px rgb(0 0 0 / 0.65);
   --hover: rgb(231 233 234 / 0.03);
   --selection: #0b0c0e;

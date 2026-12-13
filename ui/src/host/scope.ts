@@ -198,6 +198,11 @@ export function createScope(plugin: Plugin, services: Services): Scope {
         if (!isStopped && !host.snapshot.preferences.disabledPlugins.includes("assistant"))
           void host.assistant.run(task);
       },
+      write: async (task, signal) => {
+        if (isStopped || host.snapshot.preferences.disabledPlugins.includes("assistant"))
+          throw new Error("The assistant is not running.");
+        return host.assistant.write(task, signal);
+      },
       translate: async (post) => {
         if (!isStopped && !host.snapshot.preferences.disabledPlugins.includes("assistant"))
           await host.assistant.translate(post);

@@ -79,7 +79,7 @@ export function ThemeStep() {
               aria-label={offer.title}
               aria-checked={accent === offer.identifier}
               data-swatch={offer.identifier}
-              className="accent-swatch pressable size-accent-dot cursor-pointer rounded-pill"
+              className="accent-swatch pressable size-swatch cursor-pointer rounded-pill"
               onClick={() => void host.appearance.setAccent(offer.identifier)}
             />
           ))}

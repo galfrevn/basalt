@@ -659,13 +659,7 @@ fn the_notifications_operation_maps_the_timeline_type_to_its_tab() {
         all.page
             .entries
             .iter()
-            .any(|entry| matches!(entry, Entry::Notification(_)))
-    );
-    assert!(
-        all.page
-            .entries
-            .iter()
-            .any(|entry| matches!(entry, Entry::Post(_)))
+            .all(|entry| matches!(entry, Entry::Notification(_)))
     );
     let mentions = Contract
         .read(MENTIONS_ADDRESS, &notification_fixture("mentions"))
@@ -699,48 +693,39 @@ fn an_explicit_all_tab_is_captured_but_an_unknown_tab_is_not() {
 }
 
 #[test]
-fn quoted_mentions_are_posts_and_actual_quotes_are_rows_only_on_all() {
+fn a_mention_is_a_row_on_the_all_tab_and_a_post_on_the_mentions_tab() {
     let body = notification_fixture("all");
-    let mentions = Contract.read(MENTIONS_ADDRESS, &body).unwrap().unwrap();
-    assert!(matches!(
-        mentions
+    let found = |capture: &basalt_model::Capture| {
+        capture
             .page
             .entries
             .iter()
-            .find(|entry| entry.identifier().0 == "notification-quote0001"),
-        Some(Entry::Post(_))
-    ));
+            .find(|entry| entry.identifier().0 == "notification-quote0001")
+            .cloned()
+            .expect("the mention is read")
+    };
+    let mentions = Contract.read(MENTIONS_ADDRESS, &body).unwrap().unwrap();
+    assert!(matches!(found(&mentions), Entry::Post(_)));
     let all = Contract
         .read(NOTIFICATIONS_ADDRESS, &body)
         .unwrap()
         .unwrap();
-    assert!(matches!(
-        all.page
-            .entries
-            .iter()
-            .find(|entry| entry.identifier().0 == "notification-quote0001"),
-        Some(Entry::Post(_))
-    ));
+    assert!(
+        matches!(found(&all), Entry::Notification(entry) if entry.notification.kind == basalt_model::NotificationKind::Mentioned && entry.notification.post.is_some())
+    );
     let quote_body = body.replace("user_mentioned_you", "user_quoted_you");
     let all = Contract
         .read(NOTIFICATIONS_ADDRESS, &quote_body)
         .unwrap()
         .unwrap();
     assert!(
-        matches!(all.page.entries.iter().find(|entry| entry.identifier().0 == "notification-quote0001"), Some(Entry::Notification(notification)) if notification.notification.kind == basalt_model::NotificationKind::Quoted)
+        matches!(found(&all), Entry::Notification(entry) if entry.notification.kind == basalt_model::NotificationKind::Quoted)
     );
     let mentions = Contract
         .read(MENTIONS_ADDRESS, &quote_body)
         .unwrap()
         .unwrap();
-    assert!(matches!(
-        mentions
-            .page
-            .entries
-            .iter()
-            .find(|entry| entry.identifier().0 == "notification-quote0001"),
-        Some(Entry::Post(_))
-    ));
+    assert!(matches!(found(&mentions), Entry::Post(_)));
 }
 
 #[test]

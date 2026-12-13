@@ -177,6 +177,7 @@ const initial: Snapshot = {
   feed: { status: "loading", entries: [], filtered: [] },
   thread: null,
   trends: [],
+  trendsUpdatedAt: null,
   pending: [],
   notice: null,
   outgoing: [],

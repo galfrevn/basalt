@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { definePlugin, type Context, type Plugin } from "@basalt/sdk";
+import { definePlugin, type Context, type Plugin, type Post, type Snapshot } from "@basalt/sdk";
 import { plugins } from "@basalt/plugins";
 
 import { createTransport, snapshot } from "./double";
@@ -14,6 +14,40 @@ function reporting() {
 function command(identifier: string, keys: readonly string[] = []) {
   return { identifier, title: identifier, keys, run: () => {} };
 }
+
+type Entries = Snapshot["feed"]["entries"];
+
+function notificationEntry(
+  identifier: string,
+  kind: "mentioned" | "followed",
+  handle: string,
+  post: Post | null,
+): Entries[number] {
+  return {
+    kind: "notification",
+    identifier,
+    notification: {
+      identifier,
+      kind,
+      people: [{ identifier: handle, name: handle, handle, avatar: null, isVerified: false }],
+      peopleCount: 1,
+      message: [],
+      createdAt: "2026-01-01T00:00:00Z",
+      post,
+      target: null,
+      isUnread: false,
+    },
+  };
+}
+
+const mentioned = snapshot.feed.entries[0];
+const mentionNotification = notificationEntry(
+  "mention",
+  "mentioned",
+  "writer",
+  mentioned?.kind === "post" ? { ...mentioned.post, identifier: "mentioned" } : null,
+);
+const followNotification = notificationEntry("follow", "followed", "newfollower", null);
 
 describe("host", () => {
   test("the focus command toggles the saved layout and can be disabled", async () => {
@@ -929,6 +963,31 @@ describe("host", () => {
     await host.commands.run("post.open");
     expect(connection.opened).toContainEqual({ kind: "post", identifier: "second" });
   });
+
+  test("opening a selected notification opens its post, or the profile of a follow", async () => {
+    const connection = createTransport();
+    const host = createHost(connection);
+    host.activate(plugins);
+    await host.start();
+    host.navigation.go("notifications");
+    connection.emit({
+      ...snapshot,
+      surface: { kind: "notifications", tab: "all" },
+      feed: { ...snapshot.feed, entries: [mentionNotification, followNotification] },
+    });
+    host.selection.set("mention");
+    await host.commands.run("post.open");
+    expect(connection.opened).toContainEqual({ kind: "post", identifier: "mentioned" });
+    host.navigation.back();
+    host.selection.set("follow");
+    await host.commands.run("post.open");
+    expect(connection.opened).toContainEqual({
+      kind: "profile",
+      handle: "newfollower",
+      tab: "posts",
+    });
+  });
+
   test("links open through the transport and report failures", async () => {
     const addresses: string[] = [];
     const connection = createTransport();

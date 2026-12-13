@@ -1,5 +1,5 @@
 import type { Delivery, Fragment, PostEntry } from "@basalt/sdk";
-import { Pin, Repeat2 } from "lucide-react";
+import { Pin, Repeat } from "lucide-react";
 import { memo, useContext } from "react";
 import { CaughtUp } from "@/caught/caught";
 import { useHost, useIsExpanded, useSnapshotValue } from "@/host/context";
@@ -48,7 +48,7 @@ const PostBody = memo(function PostBody({
       )}
       {repostedBy && (
         <div className="mb-space-1 flex items-center gap-space-2 pt-post-top pl-context text-xs font-semibold text-muted">
-          <Repeat2
+          <Repeat
             className="size-repost-icon shrink-0"
             strokeWidth={stroke.strong}
             aria-hidden="true"
@@ -130,7 +130,7 @@ const CompactLine = memo(function CompactLine({ entry }: { entry: PostEntry }) {
         isBesideName
       />
       {repostedBy && (
-        <Repeat2
+        <Repeat
           className="size-repost-icon shrink-0 text-tone-green"
           strokeWidth={stroke.strong}
           aria-label={`Reposted by ${repostedBy.name}`}

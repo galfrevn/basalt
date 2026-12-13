@@ -29,6 +29,7 @@ export interface Assistant {
   readonly current: AssistantView;
   subscribe(listener: Listener<AssistantView>): Disposable;
   run(task: AssistantTask): Promise<void>;
+  write(task: AssistantTask, signal: AbortSignal): Promise<string>;
   translate(post: PostIdentifier): Promise<void>;
   consent(): Promise<void>;
   cancel(): Promise<void>;
@@ -83,7 +84,52 @@ export function createAssistant(transport: Transport, schedule: Schedule = nextF
     }
   };
 
+  let abandonWriting: (() => void) | null = null;
+
+  const takeOver = () => {
+    const abandon = abandonWriting;
+    abandonWriting = null;
+    abandon?.();
+  };
+
+  const write = (task: AssistantTask, signal: AbortSignal) =>
+    new Promise<string>((resolve, reject) => {
+      if (view.value.phase === "streaming") {
+        reject(new Error("The assistant is answering something else."));
+        return;
+      }
+      takeOver();
+      let text = "";
+      let isSettled = false;
+      const give = (finish: () => void) => {
+        if (isSettled) return;
+        isSettled = true;
+        if (abandonWriting === abandon) abandonWriting = null;
+        finish();
+      };
+      const abandon = () => give(() => reject(new Error("The assistant started something else.")));
+      abandonWriting = abandon;
+      signal.addEventListener(
+        "abort",
+        () =>
+          give(() => {
+            void transport.cancelAssistant();
+            reject(new Error("The summary was no longer needed."));
+          }),
+        { once: true },
+      );
+      void transport
+        .runAssistant(task, (event) => {
+          if (isSettled) return;
+          if (event.kind === "text") text += event.text;
+          else if (event.kind === "finished") give(() => resolve(text));
+          else give(() => reject(event.failure));
+        })
+        .catch((cause: unknown) => give(() => reject(cause)));
+    });
+
   const start = async (task: AssistantTask) => {
+    takeOver();
     const owner = ++run;
     pending = "";
     view.set({ phase: "streaming", task, text: "" });
@@ -101,6 +147,7 @@ export function createAssistant(transport: Transport, schedule: Schedule = nextF
   };
 
   const cancel = async () => {
+    takeOver();
     if (view.value.phase !== "streaming") return;
     run += 1;
     const current = view.value;
@@ -110,6 +157,7 @@ export function createAssistant(transport: Transport, schedule: Schedule = nextF
   };
 
   const close = async () => {
+    takeOver();
     const wasStreaming = view.value.phase === "streaming";
     run += 1;
     pending = "";
@@ -123,6 +171,7 @@ export function createAssistant(transport: Transport, schedule: Schedule = nextF
     },
     subscribe: view.subscribe,
     run: start,
+    write,
     translate: (post) => transport.translatePost(post),
     async consent() {
       const current = view.value;

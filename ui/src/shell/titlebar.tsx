@@ -16,6 +16,7 @@ export interface Crumb {
 
 const RegionContext = createContext<HTMLElement | null>(null);
 const ActiveContext = createContext(true);
+const AsideContext = createContext(false);
 
 export function TitleBarRegion({
   region,
@@ -28,7 +29,12 @@ export function TitleBarRegion({
 }
 
 export function TitleBarActive({ isActive, children }: { isActive: boolean; children: ReactNode }) {
-  return <ActiveContext value={isActive}>{children}</ActiveContext>;
+  const isShown = useContext(ActiveContext);
+  return <ActiveContext value={isActive && isShown}>{children}</ActiveContext>;
+}
+
+export function TitleBarAside({ children }: { children: ReactNode }) {
+  return <AsideContext value>{children}</AsideContext>;
 }
 
 export function TrafficLights() {
@@ -95,6 +101,7 @@ export function ScreenTitle({
   title,
   crumbs,
   subtitle,
+  leading,
   center,
   actions,
   onBack,
@@ -102,22 +109,29 @@ export function ScreenTitle({
   title: string;
   crumbs?: readonly Crumb[];
   subtitle?: string;
+  leading?: ReactNode;
   center?: ReactNode;
   actions?: ReactNode;
   onBack?: () => void;
 }) {
   const region = useContext(RegionContext);
   const isActive = useContext(ActiveContext);
+  const isAside = useContext(AsideContext);
   const isFocusMode = useLayoutValue((layout) => layout.isFocusMode);
-  if (!isActive || isFocusMode) return null;
+  if ((!isActive && !isAside) || isFocusMode) return null;
   const groups = (
     <>
       <div
-        className="flex min-w-title-side shrink items-center gap-cozy @max-title/titlebar:min-w-0"
+        className={classes(
+          "flex shrink items-center gap-cozy",
+          leading === undefined && "min-w-title-side @max-title/titlebar:min-w-0",
+        )}
         data-tauri-drag-region
       >
-        {onBack && <Back onBack={onBack} />}
-        {crumbs && crumbs.length > 0 ? (
+        {isActive && onBack && <Back onBack={onBack} />}
+        {!isActive ? null : leading !== undefined ? (
+          leading
+        ) : crumbs && crumbs.length > 0 ? (
           <Breadcrumb crumbs={crumbs} title={title} />
         ) : (
           <div className="flex min-w-0 flex-col" data-tauri-drag-region>
@@ -140,7 +154,7 @@ export function ScreenTitle({
         )}
       </div>
       <div className="flex min-w-0 flex-1 items-center justify-center" data-tauri-drag-region>
-        {center}
+        {isActive && center}
       </div>
       <div
         className="flex min-w-title-side shrink items-center justify-end gap-snug @max-title/titlebar:min-w-0"
