@@ -7,6 +7,8 @@ pub trait Site: Send + Sync + 'static {
 
     fn sign_in(&self) -> &str;
 
+    fn person(&self, handle: &str) -> String;
+
     fn hook(&self) -> Result<String, Self::Error>;
 
     fn navigator(&self) -> &str;

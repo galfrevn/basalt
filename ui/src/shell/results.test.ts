@@ -63,6 +63,7 @@ test("the at sign lists the people the engine knows and what to do with one", ()
     identifier: "maraellison",
     name: "Mara Ellison",
     handle: "maraellison",
+    permalink: "https://example.org/maraellison",
     avatar: null,
     bio: [],
     isVerified: false,

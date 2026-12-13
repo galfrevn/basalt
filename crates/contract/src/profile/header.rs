@@ -3,7 +3,7 @@ use basalt_model::{AuthorIdentifier, Fragment, Profile, Website};
 use crate::date::format_milliseconds;
 use crate::entities::Entities;
 use crate::error::ContractError;
-use crate::text::{ORIGIN, fragments};
+use crate::text::{fragments, person_address};
 use crate::wire::profile::{ProfileResponse, WireBio, WireProfile};
 
 const AVATAR_SIZE: &str = "_400x400.";
@@ -22,7 +22,7 @@ fn build_profile(user: &WireProfile) -> Option<Profile> {
     Some(Profile {
         identifier: AuthorIdentifier(user.identifier.clone()?),
         name: core.name.clone()?,
-        permalink: format!("{ORIGIN}/{handle}"),
+        permalink: person_address(&handle),
         handle,
         avatar: user
             .avatar

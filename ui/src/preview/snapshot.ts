@@ -1425,11 +1425,16 @@ const samplePeople: readonly PersonDraft[] = [
   },
 ];
 
+export function samplePersonPermalink(handle: string): string {
+  return `${site}/${handle}`;
+}
+
 function personOf(draft: PersonDraft): Person {
   return {
     identifier: draft.author.identifier,
     name: draft.author.name,
     handle: draft.author.handle,
+    permalink: samplePersonPermalink(draft.author.handle),
     avatar: draft.author.avatar,
     bio: [text(draft.bio)],
     isVerified: draft.author.isVerified,

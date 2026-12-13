@@ -1340,14 +1340,19 @@ impl State {
         find::find(shown, query)
     }
 
-    pub fn people(&self, prefix: &str, limit: usize) -> Vec<Person> {
+    pub fn people(
+        &self,
+        prefix: &str,
+        limit: usize,
+        address: impl Fn(&str) -> String,
+    ) -> Vec<Person> {
         let sighted = self
             .feeds
             .profiles()
             .map(people::of_profile)
             .chain(self.portraits.known().map(people::of_portrait))
             .chain(self.feeds.entries().flat_map(people::in_entry));
-        people::people(sighted, prefix, limit)
+        people::people(sighted, prefix, limit, address)
     }
 
     pub fn permalink(&self, post: &PostIdentifier) -> Option<String> {
@@ -1777,10 +1782,14 @@ mod tests {
     fn the_people_of_the_palette_are_the_ones_the_engine_has_already_seen() {
         let (_folder, mut state) = state();
         state.receive(&page(&["1"], None));
-        let found = state.people("auth", 5);
+        let found = state.people("auth", 5, |handle| handle.to_string());
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].handle, "author");
-        assert!(state.people("nobody", 5).is_empty());
+        assert!(
+            state
+                .people("nobody", 5, |handle| handle.to_string())
+                .is_empty()
+        );
     }
 
     fn following() -> Surface {

@@ -5,6 +5,7 @@ use crate::error::ContractError;
 use crate::mutation;
 use crate::operation::{find, names};
 use crate::portrait::read_portraits;
+use crate::text::person_address;
 
 const HOOK: &str = include_str!("hook.js");
 const NAVIGATOR: &str = include_str!("navigate.js");
@@ -25,6 +26,10 @@ impl Site for Contract {
 
     fn sign_in(&self) -> &str {
         "https://x.com/i/flow/login"
+    }
+
+    fn person(&self, handle: &str) -> String {
+        person_address(handle)
     }
 
     fn hook(&self) -> Result<String, Self::Error> {

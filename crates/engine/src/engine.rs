@@ -458,7 +458,9 @@ impl<S: Site, R: Runtime> Engine<S, R> {
     }
 
     pub fn people(&self, prefix: &str, limit: usize) -> Vec<Person> {
-        self.shared.state().people(prefix, limit)
+        self.shared
+            .state()
+            .people(prefix, limit, |handle| self.shared.site.person(handle))
     }
 
     pub fn export(

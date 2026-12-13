@@ -35,6 +35,7 @@ import {
   sampleNextMentions,
   sampleNextNotifications,
   sampleNextPage,
+  samplePersonPermalink,
   sampleKnownPeople,
   samplePortrait,
   sampleReply,
@@ -852,6 +853,7 @@ export function createPreview(
         if (seen.has(author.handle.toLowerCase())) continue;
         seen.set(author.handle.toLowerCase(), {
           ...author,
+          permalink: samplePersonPermalink(author.handle),
           bio: [],
           followers: null,
           isFollowed: false,

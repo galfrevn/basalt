@@ -9,7 +9,12 @@ enum Closeness {
     Anywhere,
 }
 
-pub fn people(sighted: impl Iterator<Item = Person>, prefix: &str, limit: usize) -> Vec<Person> {
+pub fn people(
+    sighted: impl Iterator<Item = Person>,
+    prefix: &str,
+    limit: usize,
+    address: impl Fn(&str) -> String,
+) -> Vec<Person> {
     let wanted = prefix.trim().trim_start_matches('@').to_lowercase();
     if wanted.is_empty() {
         return Vec::new();
@@ -39,7 +44,10 @@ pub fn people(sighted: impl Iterator<Item = Person>, prefix: &str, limit: usize)
     ranked
         .into_iter()
         .take(limit)
-        .map(|(_, _, person)| person)
+        .map(|(_, _, person)| Person {
+            permalink: address(&person.handle),
+            ..person
+        })
         .collect()
 }
 
@@ -70,6 +78,7 @@ fn merge(kept: &mut Person, seen: Person) {
 pub fn of_profile(profile: &Profile) -> Person {
     Person {
         identifier: profile.identifier.clone(),
+        permalink: String::new(),
         name: profile.name.clone(),
         handle: profile.handle.clone(),
         avatar: profile.avatar.clone(),
@@ -84,6 +93,7 @@ pub fn of_profile(profile: &Profile) -> Person {
 pub fn of_portrait(portrait: &Portrait) -> Person {
     Person {
         identifier: portrait.identifier.clone(),
+        permalink: String::new(),
         name: portrait.name.clone(),
         handle: portrait.handle.clone(),
         avatar: portrait.avatar.clone(),
@@ -98,6 +108,7 @@ pub fn of_portrait(portrait: &Portrait) -> Person {
 fn of_author(author: &Author) -> Person {
     Person {
         identifier: author.identifier.clone(),
+        permalink: String::new(),
         name: author.name.clone(),
         handle: author.handle.clone(),
         avatar: author.avatar.clone(),
@@ -143,9 +154,14 @@ mod tests {
 
     use super::*;
 
+    fn address(handle: &str) -> String {
+        format!("https://example.test/{handle}")
+    }
+
     fn person(name: &str, handle: &str) -> Person {
         Person {
             identifier: AuthorIdentifier(String::from(handle)),
+            permalink: String::new(),
             name: String::from(name),
             handle: String::from(handle),
             avatar: None,
@@ -175,8 +191,19 @@ mod tests {
             person("Noor Haddad", "noorhaddad"),
             person("Mateo Ortega", "mateo"),
         ];
-        let found = people(sighted.into_iter(), "ma", 10);
+        let found = people(sighted.into_iter(), "ma", 10, address);
         assert_eq!(handles(&found), vec!["mateo", "ellison"]);
+    }
+
+    #[test]
+    fn every_person_found_carries_the_address_of_their_profile() {
+        let found = people(
+            [person("Mara Ellison", "maraellison")].into_iter(),
+            "ma",
+            10,
+            address,
+        );
+        assert_eq!(found[0].permalink, "https://example.test/maraellison");
     }
 
     #[test]
@@ -185,6 +212,7 @@ mod tests {
             [person("Mara Ellison", "maraellison")].into_iter(),
             "@mar",
             10,
+            address,
         );
         assert_eq!(handles(&found), vec!["maraellison"]);
     }
@@ -195,7 +223,7 @@ mod tests {
             person("Mateo Ortega", "mateo"),
             followed("Maya Arden", "mayaarden"),
         ];
-        let found = people(sighted.into_iter(), "ma", 10);
+        let found = people(sighted.into_iter(), "ma", 10, address);
         assert_eq!(handles(&found), vec!["mayaarden", "mateo"]);
     }
 
@@ -209,7 +237,7 @@ mod tests {
                 ..person("Mara Ellison", "MaraEllison")
             },
         ];
-        let found = people(sighted.into_iter(), "mara", 10);
+        let found = people(sighted.into_iter(), "mara", 10, address);
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].follows_reader, Some(true));
         assert!(found[0].is_followed);
@@ -222,17 +250,30 @@ mod tests {
             person("Mateo Ortega", "mateo"),
             person("Maya Arden", "mayaarden"),
         ];
-        assert_eq!(people(sighted.into_iter(), "ma", 2).len(), 2);
+        assert_eq!(people(sighted.into_iter(), "ma", 2, address).len(), 2);
     }
 
     #[test]
     fn an_empty_prefix_lists_nobody() {
-        assert!(people([person("Mara Ellison", "maraellison")].into_iter(), " ", 10).is_empty());
+        assert!(
+            people(
+                [person("Mara Ellison", "maraellison")].into_iter(),
+                " ",
+                10,
+                address
+            )
+            .is_empty()
+        );
     }
 
     #[test]
     fn a_word_inside_a_handle_still_finds_the_person() {
-        let found = people([person("Noor Haddad", "the_mara")].into_iter(), "mara", 10);
+        let found = people(
+            [person("Noor Haddad", "the_mara")].into_iter(),
+            "mara",
+            10,
+            address,
+        );
         assert_eq!(handles(&found), vec!["the_mara"]);
     }
 }
