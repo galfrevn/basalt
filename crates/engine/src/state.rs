@@ -1544,10 +1544,10 @@ mod tests {
         Header, HomeTab, Outgoing, Page, Post, PostEntry, Profile, ProfileTab, TranslationPhase,
     };
 
-    fn state() -> State {
-        State::new(Storage::single(
-            std::env::temp_dir().join("basalt-state-never-written"),
-        ))
+    fn state() -> (tempfile::TempDir, State) {
+        let folder = tempfile::tempdir().unwrap();
+        let state = State::new(Storage::single(folder.path().to_path_buf()));
+        (folder, state)
     }
 
     fn profile(handle: &str, tab: ProfileTab) -> Surface {
@@ -1656,7 +1656,7 @@ mod tests {
     }
 
     fn ready() -> State {
-        let mut state = state();
+        let (_folder, mut state) = state();
         for _ in 0..STEADY {
             state.observe(Location::Timeline);
         }
@@ -2026,7 +2026,7 @@ mod tests {
 
     #[test]
     fn a_reply_knows_the_post_it_answers() {
-        let mut state = state();
+        let (_folder, mut state) = state();
         let surface = Surface::Post {
             identifier: PostIdentifier("reply".into()),
         };
@@ -2049,7 +2049,7 @@ mod tests {
 
     #[test]
     fn seeing_older_posts_does_not_move_the_newest_seen_marker_backwards() {
-        let mut state = state();
+        let (_folder, mut state) = state();
         state.receive(&page(&["new", "seen", "older"], None));
         for identifier in ["seen", "older"] {
             state.remember_position(&Surface::default(), vec![at(identifier, 0)]);
@@ -2061,7 +2061,7 @@ mod tests {
 
     #[test]
     fn a_position_report_does_not_run_the_filter() {
-        let mut state = state();
+        let (_folder, mut state) = state();
         state.receive(&page(&["new", "seen", "older"], None));
         let before = state.rules.applications();
         state.remember_position(&Surface::default(), vec![at("seen", 0), at("older", -90)]);
@@ -2130,7 +2130,7 @@ mod tests {
 
     #[test]
     fn a_snapshot_after_an_appended_page_filters_only_the_new_entries() {
-        let mut state = state();
+        let (_folder, mut state) = state();
         state.receive(&page(&["1", "2"], None));
         state.snapshot();
         let before = state.rules.applications();
@@ -2143,7 +2143,7 @@ mod tests {
 
     #[test]
     fn changing_the_words_filters_every_entry_again() {
-        let mut state = state();
+        let (_folder, mut state) = state();
         state.receive(&page(&["1", "2"], None));
         state.snapshot();
         let before = state.rules.applications();
@@ -2154,7 +2154,7 @@ mod tests {
 
     #[test]
     fn newer_posts_loaded_above_move_the_seen_marker_up_when_read() {
-        let mut state = state();
+        let (_folder, mut state) = state();
         state.receive(&page(&["first", "second"], None));
         state.remember_position(&Surface::default(), vec![at("first", 0)]);
         state.receive(&page(&["newer"], Some("top-after-first-second")));
@@ -2324,7 +2324,7 @@ mod tests {
 
     #[test]
     fn a_capture_that_arrives_while_the_session_is_starting_is_kept() {
-        let mut state = state();
+        let (_folder, mut state) = state();
         let generation = state.capture_generation().unwrap();
         state.receive_capture(generation, &page(&["first"], None));
         assert_eq!(identifiers(&state), ["first"]);
@@ -2414,7 +2414,7 @@ mod tests {
 
     #[test]
     fn a_cached_feed_export_excludes_filtered_entries_without_changing_the_open_surface() {
-        let mut state = state();
+        let (_folder, mut state) = state();
         let mut capture = captured(following(), &["visible", "hidden"], None);
         if let Entry::Post(post) = &mut capture.page.entries[1] {
             post.is_promoted = true;
@@ -2434,7 +2434,7 @@ mod tests {
 
     #[test]
     fn exporting_the_author_thread_excludes_other_replies_and_keeps_reading_order() {
-        let mut state = state();
+        let (_folder, mut state) = state();
         let surface = Surface::Post {
             identifier: PostIdentifier("focal".into()),
         };
@@ -2464,7 +2464,7 @@ mod tests {
 
     #[test]
     fn the_open_post_exposes_only_its_connected_self_replies_in_reading_order() {
-        let mut state = state();
+        let (_folder, mut state) = state();
         let surface = Surface::Post {
             identifier: PostIdentifier("focal".into()),
         };
@@ -2496,7 +2496,7 @@ mod tests {
 
     #[test]
     fn a_thread_prefers_the_longest_self_reply_chain_then_the_earliest_reply() {
-        let mut state = state();
+        let (_folder, mut state) = state();
         let surface = Surface::Post {
             identifier: PostIdentifier("focal".into()),
         };
@@ -2531,7 +2531,7 @@ mod tests {
 
     #[test]
     fn a_cached_conversation_keeps_its_author_thread_after_another_surface_opens() {
-        let mut state = state();
+        let (_folder, mut state) = state();
         let focal = PostIdentifier("focal".into());
         let surface = Surface::Post {
             identifier: focal.clone(),
@@ -2566,7 +2566,7 @@ mod tests {
 
     #[test]
     fn a_thread_stops_at_a_filtered_post_and_never_bridges_the_gap() {
-        let mut state = state();
+        let (_folder, mut state) = state();
         let surface = Surface::Post {
             identifier: PostIdentifier("focal".into()),
         };
@@ -2585,7 +2585,7 @@ mod tests {
 
     #[test]
     fn a_thread_does_not_include_a_same_author_beyond_another_author() {
-        let mut state = state();
+        let (_folder, mut state) = state();
         let surface = Surface::Post {
             identifier: PostIdentifier("focal".into()),
         };
@@ -2604,7 +2604,7 @@ mod tests {
 
     #[test]
     fn an_unanswered_surface_is_not_a_cached_feed() {
-        let mut state = state();
+        let (_folder, mut state) = state();
         assert!(state.give_up_opening(&Surface::default()));
         assert!(state.cached_feed(&Surface::default()).is_none());
         state.receive(&page(&[], None));
@@ -2613,7 +2613,7 @@ mod tests {
 
     #[test]
     fn a_cached_post_includes_its_unfiltered_conversation() {
-        let mut state = state();
+        let (_folder, mut state) = state();
         let surface = Surface::Post {
             identifier: PostIdentifier("1".into()),
         };
@@ -2677,7 +2677,7 @@ mod tests {
 
     #[test]
     fn folding_a_reply_hides_its_branch_only_in_the_open_conversation() {
-        let mut state = state();
+        let (_folder, mut state) = state();
         conversation_of(&mut state);
         state.set_collapsed(PostIdentifier("first".into()), true);
         assert_eq!(shown(&state), ["focal", "first", "second"]);
@@ -2715,7 +2715,7 @@ mod tests {
 
     #[test]
     fn a_visible_quoted_post_can_be_read_from_the_cache() {
-        let mut state = state();
+        let (_folder, mut state) = state();
         let mut capture = page(&["outer"], None);
         if let Entry::Post(entry) = &mut capture.page.entries[0] {
             entry.post.quote = Some(Box::new(crate::feed::tests::make_post("quoted")));
@@ -2731,7 +2731,7 @@ mod tests {
 
     #[test]
     fn a_conversation_without_its_focal_post_still_returns_the_requested_post() {
-        let mut state = state();
+        let (_folder, mut state) = state();
         state.receive(&page(&["1"], None));
         let conversation = Surface::Post {
             identifier: PostIdentifier("1".into()),
@@ -2753,7 +2753,7 @@ mod tests {
 
     #[test]
     fn a_missing_focal_post_follows_visible_ancestors_and_precedes_replies() {
-        let mut state = state();
+        let (_folder, mut state) = state();
         state.receive(&page(&["focal"], None));
         let surface = Surface::Post {
             identifier: PostIdentifier("focal".into()),
@@ -2780,7 +2780,7 @@ mod tests {
 
     #[test]
     fn cached_feed_metadata_counts_only_visible_posts_and_records_an_update() {
-        let mut state = state();
+        let (_folder, mut state) = state();
         assert!(state.cached_feed_metadata(&following()).is_none());
         let mut capture = captured(following(), &["visible", "hidden"], None);
         if let Entry::Post(post) = &mut capture.page.entries[1] {
@@ -2794,7 +2794,7 @@ mod tests {
 
     #[test]
     fn a_cached_notification_feed_exports_only_unfiltered_posts() {
-        let mut state = state();
+        let (_folder, mut state) = state();
         let surface = Surface::Notifications {
             tab: basalt_model::NotificationsTab::All,
         };
@@ -2919,16 +2919,8 @@ mod tests {
 
     #[test]
     fn quiet_rules_restore_from_disk_and_undo_updates_the_feed() {
-        let unique = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .expect("clock")
-            .as_nanos();
-        let folder = std::env::temp_dir().join(format!(
-            "basalt-quiet-state-{}-{unique}",
-            std::process::id()
-        ));
-        std::fs::create_dir(&folder).expect("test folder created");
-        let mut state = State::new(Storage::single(folder.clone()));
+        let folder = tempfile::tempdir().unwrap();
+        let mut state = State::new(Storage::single(folder.path().to_path_buf()));
         state.receive(&page(&["1", "2"], None));
         state.set_hidden("1".into(), true).expect("hidden");
         assert_eq!(identifiers(&state), vec!["2"]);
@@ -2938,19 +2930,18 @@ mod tests {
         );
         state.set_muted("AUTHOR".into(), true).expect("muted");
         assert!(identifiers(&state).is_empty());
-        let mut reopened = State::new(Storage::single(folder.clone()));
+        let mut reopened = State::new(Storage::single(folder.path().to_path_buf()));
         reopened.receive(&page(&["1", "2"], None));
         assert!(identifiers(&reopened).is_empty());
         reopened.set_hidden("1".into(), false).expect("restored");
         assert!(identifiers(&reopened).is_empty());
         reopened.set_muted("author".into(), false).expect("unmuted");
         assert_eq!(identifiers(&reopened), vec!["1", "2"]);
-        std::fs::remove_dir_all(folder).expect("removed test preferences");
     }
 
     #[test]
     fn exporting_cached_posts_keeps_the_requested_order_and_rejects_missing_posts() {
-        let mut state = state();
+        let (_folder, mut state) = state();
         state.receive(&page(&["1", "2"], None));
         let identifiers = [PostIdentifier("2".into()), PostIdentifier("1".into())];
         let output = state
@@ -3036,7 +3027,7 @@ mod tests {
 
     #[test]
     fn a_captured_header_appears_only_on_its_surface() {
-        let mut state = state();
+        let (_folder, mut state) = state();
         let mut capture = captured(following(), &["1"], None);
         capture.header = Some(list_header("first"));
         state.receive(&capture);
@@ -3047,7 +3038,7 @@ mod tests {
 
     #[test]
     fn a_later_page_without_a_header_keeps_the_previous_header() {
-        let mut state = state();
+        let (_folder, mut state) = state();
         let mut capture = page(&["1"], None);
         capture.header = Some(list_header("first"));
         state.receive(&capture);
@@ -3060,7 +3051,7 @@ mod tests {
 
     #[test]
     fn a_late_profile_page_never_changes_another_profiles_feed() {
-        let mut state = state();
+        let (_folder, mut state) = state();
         let mut first_header = captured(profile("Alice", ProfileTab::Posts), &[], None);
         first_header.header = Some(profile_header("a", "Alice"));
         state.receive(&first_header);
@@ -3083,7 +3074,7 @@ mod tests {
 
     #[test]
     fn an_unknown_profile_identifier_does_not_change_the_open_feed() {
-        let mut state = state();
+        let (_folder, mut state) = state();
         state.open(profile("bob", ProfileTab::Posts));
         state.receive(&captured(
             profile("bob", ProfileTab::Posts),
@@ -3098,7 +3089,7 @@ mod tests {
 
     #[test]
     fn a_profile_header_does_not_clear_its_existing_feed() {
-        let mut state = state();
+        let (_folder, mut state) = state();
         state.open(profile("reader", ProfileTab::Posts));
         state.receive(&captured(
             profile("reader", ProfileTab::Posts),
@@ -3114,7 +3105,7 @@ mod tests {
 
     #[test]
     fn a_profile_header_keeps_its_own_handle_even_when_another_profile_is_open() {
-        let mut state = state();
+        let (_folder, mut state) = state();
         state.open(profile("someoneelse", ProfileTab::Posts));
         let mut header = captured(profile("juniperhale", ProfileTab::Posts), &[], None);
         header.header = Some(profile_header("4200000001", "juniperhale"));
@@ -3127,7 +3118,7 @@ mod tests {
 
     #[test]
     fn a_profile_header_answers_for_every_tab_of_its_handle() {
-        let mut state = state();
+        let (_folder, mut state) = state();
         state.open(profile("juniperhale", ProfileTab::Posts));
         let mut header = captured(profile("juniperhale", ProfileTab::Posts), &["1"], None);
         header.header = Some(profile_header("4200000001", "juniperhale"));
@@ -3141,7 +3132,7 @@ mod tests {
 
     #[test]
     fn a_captured_viewer_reaches_the_snapshot() {
-        let mut state = state();
+        let (_folder, mut state) = state();
         assert_eq!(state.snapshot().viewer, None);
         state.set_viewer(String::from("juniperhale"));
         assert_eq!(state.snapshot().viewer.as_deref(), Some("juniperhale"));
@@ -3165,7 +3156,7 @@ mod tests {
 
     #[test]
     fn the_first_page_makes_the_feed_ready_without_changing_the_session() {
-        let mut state = state();
+        let (_folder, mut state) = state();
         state.receive(&page(&["1"], None));
         let snapshot = state.snapshot();
         assert_eq!(snapshot.session, Session::Starting);
@@ -3200,7 +3191,7 @@ mod tests {
 
     #[test]
     fn load_more_waits_for_the_first_page() {
-        let mut state = state();
+        let (_folder, mut state) = state();
         assert_eq!(state.begin_load_more(), None);
         assert_eq!(status(&state), FeedStatus::Loading);
     }
@@ -3296,7 +3287,7 @@ mod tests {
 
     #[test]
     fn observing_reports_only_real_changes() {
-        let mut state = state();
+        let (_folder, mut state) = state();
         assert!(!state.observe(Location::SignIn));
         assert!(!state.observe(Location::SignIn));
         assert!(state.observe(Location::SignIn));
@@ -3305,7 +3296,7 @@ mod tests {
 
     #[test]
     fn choosing_to_sign_in_is_not_undone_by_the_page_before_it_navigates() {
-        let mut state = state();
+        let (_folder, mut state) = state();
         for _ in 0..STEADY {
             state.observe(Location::Timeline);
         }
@@ -3593,7 +3584,7 @@ mod tests {
 
     #[test]
     fn actions_wait_until_the_reader_is_signed_in() {
-        let mut state = state();
+        let (_folder, mut state) = state();
         state.receive(&page(&["1"], None));
         assert_eq!(state.act(like("1")), Begun::Ignored);
     }
@@ -4155,7 +4146,7 @@ mod tests {
 
     #[test]
     fn a_first_visit_has_missed_nothing() {
-        let mut state = state();
+        let (_folder, mut state) = state();
         state.receive(&home_page(Surface::default(), recent("new", 30, 200)));
         assert_eq!(state.snapshot().missed, None);
         assert_eq!(state.open_digest(), Some(0));
@@ -4440,7 +4431,7 @@ mod tests {
 
     #[test]
     fn no_card_is_marked_before_the_reader_has_ever_visited() {
-        let mut state = state();
+        let (_folder, mut state) = state();
         state.receive(&home_page(
             Surface::default(),
             vec![dated("new", 120), dated("old", 30)],

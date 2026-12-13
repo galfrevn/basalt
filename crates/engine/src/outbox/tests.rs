@@ -14,10 +14,8 @@ use crate::state::State;
 use crate::storage::Storage;
 
 fn snapshot(identifiers: &[&str]) -> Snapshot {
-    let mut snapshot = State::new(Storage::single(
-        std::env::temp_dir().join("basalt-outbox-never-written"),
-    ))
-    .snapshot();
+    let folder = tempfile::tempdir().unwrap();
+    let mut snapshot = State::new(Storage::single(folder.path().to_path_buf())).snapshot();
     snapshot.feed.status = FeedStatus::Ready;
     snapshot.feed.entries = identifiers.iter().map(|value| make_entry(value)).collect();
     snapshot
@@ -321,9 +319,8 @@ fn conversation() -> (Surface, Capture) {
 
 #[test]
 fn switching_to_a_kept_feed_sends_neither_feed_again() {
-    let mut state = State::new(Storage::single(
-        std::env::temp_dir().join("basalt-outbox-never-written"),
-    ));
+    let folder = tempfile::tempdir().unwrap();
+    let mut state = State::new(Storage::single(folder.path().to_path_buf()));
     for _ in 0..STEADY {
         state.observe(Location::Timeline);
     }
