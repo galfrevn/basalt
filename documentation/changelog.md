@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- the command palette opens in about half the time it took, the first time of a session as well
+  as every time after, because asking for it no longer makes the browser restyle every element on
+  the page. The keyboard is still held inside it, the rest of the app is still hidden from a
+  screen reader while it is up, and the feed behind it still does not scroll
 - the menu bar draws the app's own mark beside the unread count, as a template the system tints
   with the bar, instead of the full-colour application icon shown as a solid light square
 - while the "new posts" pill is up it keeps a band of the reading column to itself, so the line

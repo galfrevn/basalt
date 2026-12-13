@@ -1,6 +1,8 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { FocusScope } from "@radix-ui/react-focus-scope";
+import { hideOthers } from "@radix-ui/utils/aria-hidden";
 import type { Person } from "@basalt/sdk";
-import { useEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/arc/avatar/avatar";
 import { Kbd } from "@/components/arc/kbd/kbd";
 import { CommandPalette, type CommandItem } from "@/components/arc/palette/palette";
@@ -23,6 +25,17 @@ import {
 const personGlyph = "M20 21a8 8 0 1 0-16 0M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z";
 const peopleWanted = 3;
 const warmFrames = 2;
+
+const leaveFocusToTheDialog = (event: Event) => event.preventDefault();
+
+function RestOfTheAppHidden({ dialog }: { dialog: RefObject<HTMLDivElement | null> }) {
+  useEffect(() => {
+    const opened = dialog.current;
+    if (!opened) return;
+    return hideOthers(new Set([opened]), opened.ownerDocument.body);
+  }, [dialog]);
+  return null;
+}
 
 function Glyph({ path, size = iconSize.item }: { path: string; size?: number }) {
   return (
@@ -170,6 +183,7 @@ export function Palette() {
   const isOpen = useIsPaletteOpen();
   const focus = useReturnFocus();
   const pending = useRef<PaletteChoice | null>(null);
+  const dialog = useRef<HTMLDivElement>(null);
   const close = host.palette.close;
   const isWarming = useWarmOnce(!isOpen);
   return (
@@ -184,48 +198,66 @@ export function Palette() {
         </div>
       )}
       <DialogPrimitive.Root
+        modal={false}
         open={isOpen}
         onOpenChange={(open) => {
           if (!open) close();
         }}
       >
         <DialogPrimitive.Portal>
-          <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
-          <DialogPrimitive.Content
-            aria-describedby={undefined}
-            className="fixed inset-x-0 top-palette-top z-50 mx-auto w-palette max-w-[calc(100vw-var(--space-24))] outline-none data-[state=closed]:animate-fade-out"
-            onOpenAutoFocus={focus.onOpenAutoFocus}
-            onCloseAutoFocus={(event) => {
-              const choice = pending.current;
-              pending.current = null;
-              focus.onCloseAutoFocus(event);
-              if (!choice) return;
-              event.preventDefault();
-              queueMicrotask(() => {
-                if (choice.kind === "browser") void host.links.open(choice.address);
-                else runPaletteResult(host, choice.identifier, choice.query);
-              });
-            }}
-            onEscapeKeyDown={(event) => {
-              event.preventDefault();
-              close();
-            }}
+          <div
+            data-state={isOpen ? "open" : "closed"}
+            className="fixed inset-0 z-50 bg-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in"
+          />
+          <FocusScope
+            asChild
+            loop
+            trapped={isOpen}
+            onMountAutoFocus={leaveFocusToTheDialog}
+            onUnmountAutoFocus={leaveFocusToTheDialog}
           >
-            <DialogPrimitive.Title className="sr-only">Command palette</DialogPrimitive.Title>
-            {isOpen && (
-              <PaletteContent
-                close={close}
-                select={(choice) => {
-                  if (choice.kind === "result" && choice.identifier.startsWith("command:share.")) {
-                    runPaletteResult(host, choice.identifier, choice.query);
-                  } else {
-                    pending.current = choice;
-                  }
-                  close();
-                }}
-              />
-            )}
-          </DialogPrimitive.Content>
+            <DialogPrimitive.Content
+              ref={dialog}
+              aria-describedby={undefined}
+              className="fixed inset-x-0 top-palette-top z-50 mx-auto w-palette max-w-[calc(100vw-var(--space-24))] outline-none data-[state=closed]:animate-fade-out"
+              onOpenAutoFocus={focus.onOpenAutoFocus}
+              onCloseAutoFocus={(event) => {
+                const choice = pending.current;
+                pending.current = null;
+                focus.onCloseAutoFocus(event);
+                if (!choice) return;
+                event.preventDefault();
+                queueMicrotask(() => {
+                  if (choice.kind === "browser") void host.links.open(choice.address);
+                  else runPaletteResult(host, choice.identifier, choice.query);
+                });
+              }}
+              onEscapeKeyDown={(event) => {
+                event.preventDefault();
+                close();
+              }}
+              onFocusOutside={(event) => event.preventDefault()}
+            >
+              <RestOfTheAppHidden dialog={dialog} />
+              <DialogPrimitive.Title className="sr-only">Command palette</DialogPrimitive.Title>
+              {isOpen && (
+                <PaletteContent
+                  close={close}
+                  select={(choice) => {
+                    if (
+                      choice.kind === "result" &&
+                      choice.identifier.startsWith("command:share.")
+                    ) {
+                      runPaletteResult(host, choice.identifier, choice.query);
+                    } else {
+                      pending.current = choice;
+                    }
+                    close();
+                  }}
+                />
+              )}
+            </DialogPrimitive.Content>
+          </FocusScope>
         </DialogPrimitive.Portal>
       </DialogPrimitive.Root>
     </>
