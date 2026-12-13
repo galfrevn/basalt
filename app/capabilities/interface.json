@@ -10,6 +10,7 @@
     "allow-snapshot",
     "allow-sign-in",
     "allow-cancel-sign-in",
+    "allow-retry-connection",
     "allow-load-more",
     "allow-prefetch-images",
     "allow-open",

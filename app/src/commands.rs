@@ -40,6 +40,11 @@ pub fn cancel_sign_in(engine: State<'_, Arc<Core>>) -> Outcome {
 }
 
 #[tauri::command]
+pub fn retry_connection(engine: State<'_, Arc<Core>>) -> Outcome {
+    engine.retry_connection().map_err(describe)
+}
+
+#[tauri::command]
 pub fn load_more(engine: State<'_, Arc<Core>>) {
     engine.load_more();
 }

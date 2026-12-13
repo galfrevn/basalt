@@ -1,6 +1,6 @@
 import foundation from "@/components/arc/foundation.css?inline";
 import { plugins } from "@basalt/plugins";
-import type { Session } from "@basalt/sdk";
+import type { Connection, Session } from "@basalt/sdk";
 import { createRoot } from "react-dom/client";
 import { HostProvider } from "@/host/context";
 import { createHost } from "@/host/host";
@@ -13,7 +13,8 @@ import { Shell } from "@/shell/shell";
 if (import.meta.env.DEV && !("__TAURI_INTERNALS__" in window)) {
   performance.mark("preview-start", { startTime: 0 });
 }
-const requested = new URLSearchParams(window.location.search).get("session");
+const asked = new URLSearchParams(window.location.search);
+const requested = asked.get("session");
 if ("__TAURI_INTERNALS__" in window) document.documentElement.dataset.native = "";
 const foundationStyle = document.createElement("style");
 foundationStyle.textContent = foundation;
@@ -22,9 +23,16 @@ const session: Session =
   requested === "signedOut" ||
   requested === "starting" ||
   requested === "signingIn" ||
-  requested === "resuming"
+  requested === "resuming" ||
+  requested === "expired"
     ? requested
     : "signedIn";
+const connection: Connection =
+  asked.get("connection") === "offline"
+    ? "offline"
+    : asked.get("connection") === "reconnecting"
+      ? "reconnecting"
+      : "online";
 function start(transport: Transport) {
   const host = createHost(transport, import.meta.env.DEV ? console.warn : undefined);
   installKeyboard(host);
@@ -43,4 +51,7 @@ function start(transport: Transport) {
 }
 
 if ("__TAURI_INTERNALS__" in window) start(tauri);
-else void import("@/host/preview").then((preview) => start(preview.createPreview(session)));
+else
+  void import("@/host/preview").then((preview) =>
+    start(preview.createPreview(session, connection)),
+  );
