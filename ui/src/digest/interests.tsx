@@ -2,6 +2,9 @@ import type { DigestRules } from "@basalt/sdk";
 import { useState } from "react";
 import { useHost } from "@/host/context";
 
+const chip =
+  "pressable flex h-chip cursor-pointer items-center rounded-pill px-cozy text-xs font-medium text-foreground shadow-ring bg-surface-raised transition-colors ease-standard hover:bg-row-selected motion-reduce:transition-none";
+
 export function Interests({ rules }: { rules: DigestRules }) {
   const host = useHost();
   const [draft, setDraft] = useState("");
@@ -21,11 +24,11 @@ export function Interests({ rules }: { rules: DigestRules }) {
   };
   return (
     <div className="flex flex-wrap items-center gap-chip-gap">
-      <span className="text-xs text-secondary">Interests</span>
+      <span className="text-xs text-muted">Interests</span>
       {rules.accounts.map((handle) => (
         <button
           key={`@${handle}`}
-          className="flex h-chip cursor-pointer items-center rounded-pill px-space-3 text-xs font-medium text-foreground shadow-ring bg-surface-raised hover:bg-row-selected"
+          className={chip}
           type="button"
           aria-label={`Remove @${handle}`}
           onClick={() =>
@@ -40,7 +43,7 @@ export function Interests({ rules }: { rules: DigestRules }) {
       {rules.keywords.map((keyword) => (
         <button
           key={keyword}
-          className="flex h-chip cursor-pointer items-center rounded-pill px-space-3 text-xs font-medium text-foreground shadow-ring bg-surface-raised hover:bg-row-selected"
+          className={chip}
           type="button"
           aria-label={`Remove ${keyword}`}
           onClick={() =>
@@ -59,11 +62,11 @@ export function Interests({ rules }: { rules: DigestRules }) {
         }}
       >
         <input
-          className="h-chip rounded-pill bg-transparent px-space-3 text-xs font-medium text-accent outline-none placeholder:text-accent"
+          className="h-chip w-chip-field rounded-pill bg-transparent px-cozy text-xs font-medium text-accent outline-none placeholder:text-accent"
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
-          placeholder="Add keyword or @account"
-          aria-label="Add keyword or @account"
+          placeholder="Add a topic"
+          aria-label="Add a keyword, or an @account to never miss"
           autoComplete="off"
           spellCheck={false}
         />

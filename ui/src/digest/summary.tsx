@@ -3,7 +3,7 @@ import { Sparkles } from "lucide-react";
 import { useEffect, useEffectEvent, useState } from "react";
 import { TextShimmer } from "@/components/arc/text-shimmer/text-shimmer";
 import { useSummarizer } from "@/host/context";
-import { stroke } from "@/styles/icons";
+import { iconSize, stroke } from "@/styles/icons";
 
 export function Summary({ digest }: { digest: Digest }) {
   const summarizer = useSummarizer();
@@ -31,16 +31,16 @@ export function Summary({ digest }: { digest: Digest }) {
     <section
       aria-label="Summary"
       aria-busy={isWriting}
-      className="flex flex-col gap-space-2 rounded-media bg-surface-muted p-space-4 shadow-ring-subtle"
+      className="flex flex-col gap-space-2 rounded-media bg-surface-muted px-space-4 py-section shadow-ring-subtle"
     >
       <span className="inline-flex items-center gap-snug text-xs font-semibold text-secondary">
-        <Sparkles size={13} strokeWidth={stroke.strong} aria-hidden="true" />
+        <Sparkles size={iconSize.glyph} strokeWidth={stroke.strong} aria-hidden="true" />
         Summary
       </span>
       {isWriting ? (
         <TextShimmer>Writing a summary</TextShimmer>
       ) : (
-        <p className="text-sm leading-summary text-foreground">
+        <p className="text-label leading-summary text-foreground">
           {written.text ?? (
             <span className="text-secondary">The summary could not be written.</span>
           )}

@@ -11,7 +11,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { memo, useCallback, useMemo } from "react";
-import { Button } from "@/components/arc/button/button";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
 import { Feed, type FeedRow } from "@/components/feed/feed";
 import { Spinner } from "@/components/spinner";
@@ -86,7 +85,7 @@ const Heading = memo(function Heading({
 }) {
   const { title: heading, icon: Icon } = sections[section];
   return (
-    <h2 className="flex h-row items-center gap-space-2 border-b border-border-subtle bg-surface-muted reading-padding text-xs font-semibold text-secondary">
+    <h2 className="flex h-row items-center gap-space-2 border-b border-border-subtle bg-surface-muted px-space-5 text-xs font-semibold text-secondary">
       <Icon
         className="text-secondary"
         size={iconSize.action}
@@ -94,7 +93,7 @@ const Heading = memo(function Heading({
         aria-hidden="true"
       />
       <span className="min-w-0 flex-1 truncate">{heading}</span>
-      <span className="text-xs font-normal text-secondary tabular-nums">{count}</span>
+      <span className="text-xs font-normal text-muted tabular-nums">{count}</span>
     </h2>
   );
 });
@@ -150,8 +149,8 @@ const DigestPost = memo(function DigestPost({
 function Overview({ digest, rules }: { digest: Digest; rules: DigestRules }) {
   const shown = digest.sections.reduce((total, section) => total + section.entries.length, 0);
   return (
-    <div className="flex flex-col gap-section border-b border-border-subtle reading-padding pb-space-4 pt-space-5">
-      <p className="text-xl font-semibold tracking-focal text-foreground">
+    <div className="flex flex-col gap-section border-b border-border-subtle px-space-5 pt-space-5 pb-space-4">
+      <p className="text-xl font-semibold tracking-display text-foreground">
         {digest.missed === shown
           ? `${countLabel(digest.missed)} since your last visit.`
           : `${countLabel(digest.missed)} since your last visit, ${shown} picked for you.`}
@@ -192,10 +191,14 @@ export function DigestScreen() {
       label={title}
       onBack={() => host.navigation.go("home")}
       actions={
-        <Button variant="secondary" size="sm" onClick={() => void host.digest.markSeen()}>
+        <button
+          className="pressable flex h-title-action cursor-pointer items-center gap-snug rounded-control px-cozy text-xs font-medium text-foreground shadow-ring transition-colors ease-standard hover:bg-control-hover motion-reduce:transition-none"
+          type="button"
+          onClick={() => void host.digest.markSeen()}
+        >
           <CheckCheck size={iconSize.action} strokeWidth={stroke.strong} aria-hidden="true" />
           Mark all as seen
-        </Button>
+        </button>
       }
     >
       {digest === null ? (
