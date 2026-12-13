@@ -8,4 +8,5 @@ export const preview: Source = {
   pause: () => Promise.resolve(),
   resume: () => Promise.resolve(),
   quit: () => Promise.resolve(),
+  dismiss: () => Promise.resolve(),
 };

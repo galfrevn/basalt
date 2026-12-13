@@ -20,6 +20,13 @@ function Tray({ source, first }: { source: Source; first: Snapshot }) {
     return () => void stopping.then((stop) => stop());
   }, [source]);
   useEffect(() => {
+    const dismissOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") void source.dismiss();
+    };
+    window.addEventListener("keydown", dismissOnEscape);
+    return () => window.removeEventListener("keydown", dismissOnEscape);
+  }, [source]);
+  useEffect(() => {
     applyPalette(snapshot.preferences.theme);
     applyFonts(snapshot.preferences.font, snapshot.preferences.codeFont);
     document.documentElement.dataset.accent = snapshot.preferences.accent;
