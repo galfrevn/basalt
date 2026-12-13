@@ -32,6 +32,10 @@ impl Portraits {
         self.known = known;
     }
 
+    pub fn known(&self) -> impl Iterator<Item = &Portrait> {
+        self.known.iter()
+    }
+
     pub fn find(&self, cache: &Cache, handle: &str) -> Option<Portrait> {
         let is_wanted = |candidate: &str| candidate.eq_ignore_ascii_case(handle);
         self.known

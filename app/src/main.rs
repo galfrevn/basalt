@@ -115,6 +115,8 @@ fn main() {
             commands::act,
             commands::browse,
             commands::portrait,
+            commands::find,
+            commands::people,
             commands::export,
             commands::export_thread,
             commands::read_article,

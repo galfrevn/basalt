@@ -6,8 +6,9 @@ use std::time::{Duration, Instant, SystemTime};
 use basalt_model::{
     Action, ActionKind, Author, AuthorIdentifier, Capture, CaughtUp, Confirmation, Connection,
     Counts, Delivery, DigestRules, Entry, EntryIdentifier, Feed, FeedStatus, FilterPreview,
-    FilterSettings, Filtered, Fragment, Header, HomeTab, KeptFeed, Location, MutedAccount, Page,
-    Portrait, Position, Post, PostEntry, PostIdentifier, Session, Snapshot, Surface, Trend, Visit,
+    FilterSettings, Filtered, Found, Fragment, Header, HomeTab, KeptFeed, Location, MutedAccount,
+    Page, Person, Portrait, Position, Post, PostEntry, PostIdentifier, Session, Snapshot, Surface,
+    Trend, Visit,
 };
 
 use crate::action::{Begun, Failure, Ledger, Step, Wish, apply, inverse, is_sendable, posts_in};
@@ -16,8 +17,10 @@ use crate::day::Counters;
 use crate::digest::{self, Selection};
 use crate::feed::{Arrival, Cache, Slot};
 use crate::filter::{Place, Rules, Tally, Verdicts};
+use crate::find;
 use crate::history::History;
 use crate::home::window;
+use crate::people;
 use crate::portrait::Portraits;
 use crate::preferences::PreferencesFile;
 use crate::session::Watch;
@@ -1224,6 +1227,20 @@ impl State {
 
     pub fn portrait(&self, handle: &str) -> Option<Portrait> {
         self.portraits.find(&self.feeds, handle)
+    }
+
+    pub fn find(&self, query: &str) -> Found {
+        find::find(self.feeds.current().store.entries(), query)
+    }
+
+    pub fn people(&self, prefix: &str, limit: usize) -> Vec<Person> {
+        let sighted = self
+            .feeds
+            .profiles()
+            .map(people::of_profile)
+            .chain(self.portraits.known().map(people::of_portrait))
+            .chain(self.feeds.entries().flat_map(people::in_entry));
+        people::people(sighted, prefix, limit)
     }
 
     pub fn permalink(&self, post: &PostIdentifier) -> Option<String> {

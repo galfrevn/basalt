@@ -15,4 +15,5 @@ pub struct Person {
     pub is_verified: bool,
     pub followers: Option<u32>,
     pub is_followed: bool,
+    pub follows_reader: Option<bool>,
 }

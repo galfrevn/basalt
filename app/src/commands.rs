@@ -3,8 +3,8 @@ use basalt_assistant::{Keychain, Request, Secret, SystemKeychain, Target};
 use basalt_engine::{ExportFormat, ImageRequest, InstalledFonts, font_catalog};
 use basalt_model::{
     Action, Article, AssistantEvent, AssistantFailure, AssistantSettings, AssistantTask,
-    DigestRules, FilterPreview, FilterSettings, FontCatalog, Layout, Portrait, Position,
-    PostIdentifier, Published, Surface,
+    DigestRules, FilterPreview, FilterSettings, FontCatalog, Found, Layout, Person, Portrait,
+    Position, PostIdentifier, Published, Surface,
 };
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -90,6 +90,16 @@ pub fn browse(post: PostIdentifier, engine: State<'_, Arc<Core>>, handle: AppHan
 #[tauri::command]
 pub fn portrait(handle: String, engine: State<'_, Arc<Core>>) -> Option<Portrait> {
     engine.portrait(&handle)
+}
+
+#[tauri::command]
+pub fn find(query: String, engine: State<'_, Arc<Core>>) -> Found {
+    engine.find(&query)
+}
+
+#[tauri::command]
+pub fn people(prefix: String, limit: usize, engine: State<'_, Arc<Core>>) -> Vec<Person> {
+    engine.people(&prefix, limit)
 }
 
 #[tauri::command]
