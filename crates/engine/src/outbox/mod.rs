@@ -44,6 +44,7 @@ impl Outbox {
 fn changes(previous: &Snapshot, next: &Snapshot) -> Vec<Change> {
     let Snapshot {
         session,
+        connection,
         surface,
         header,
         viewer,
@@ -56,20 +57,26 @@ fn changes(previous: &Snapshot, next: &Snapshot) -> Vec<Change> {
         outgoing,
         restore_position,
         left_off,
+        caught_up,
         kept,
         missed,
         digest,
+        saved_at,
+        unread_notifications,
         filtered_this_week,
     } = previous;
     let mut changes = Vec::new();
     if session != &next.session {
         changes.push(Change::Session(next.session));
     }
+    if connection != &next.connection {
+        changes.push(Change::Connection(next.connection));
+    }
     if surface != &next.surface {
         changes.push(Change::Surface(next.surface.clone()));
     }
     if header != &next.header {
-        changes.push(Change::Header(next.header.clone()));
+        changes.push(Change::Header(next.header.clone().map(Box::new)));
     }
     if viewer != &next.viewer {
         changes.push(Change::Viewer(next.viewer.clone()));
@@ -104,6 +111,9 @@ fn changes(previous: &Snapshot, next: &Snapshot) -> Vec<Change> {
     if left_off != &next.left_off {
         changes.push(Change::LeftOff(next.left_off.clone()));
     }
+    if caught_up != &next.caught_up {
+        changes.push(Change::CaughtUp(next.caught_up.clone()));
+    }
     if kept != &next.kept {
         changes.push(Change::Kept(
             next.kept
@@ -117,6 +127,12 @@ fn changes(previous: &Snapshot, next: &Snapshot) -> Vec<Change> {
     }
     if digest != &next.digest {
         changes.push(Change::Digest(next.digest.clone()));
+    }
+    if saved_at != &next.saved_at {
+        changes.push(Change::SavedAt(next.saved_at));
+    }
+    if unread_notifications != &next.unread_notifications {
+        changes.push(Change::UnreadNotifications(next.unread_notifications));
     }
     if filtered_this_week != &next.filtered_this_week {
         changes.push(Change::FilteredThisWeek(next.filtered_this_week.clone()));

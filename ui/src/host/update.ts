@@ -47,6 +47,9 @@ function applyChanges(snapshot: Snapshot, update: Update): Snapshot | null {
       case "session":
         next.session = change.value;
         break;
+      case "connection":
+        next.connection = change.value;
+        break;
       case "surface":
         next.surface = change.value;
         break;
@@ -86,6 +89,9 @@ function applyChanges(snapshot: Snapshot, update: Update): Snapshot | null {
       case "leftOff":
         next.leftOff = change.value;
         break;
+      case "caughtUp":
+        next.caughtUp = change.value;
+        break;
       case "kept": {
         const kept = [];
         for (const { surface, feed, updatedAt } of change.value) {
@@ -101,6 +107,12 @@ function applyChanges(snapshot: Snapshot, update: Update): Snapshot | null {
         break;
       case "digest":
         next.digest = change.value;
+        break;
+      case "savedAt":
+        next.savedAt = change.value;
+        break;
+      case "unreadNotifications":
+        next.unreadNotifications = change.value;
         break;
       case "filteredThisWeek":
         next.filteredThisWeek = change.value;

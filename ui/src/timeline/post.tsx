@@ -1,6 +1,7 @@
 import type { Delivery, Fragment, PostEntry } from "@basalt/sdk";
 import { Pin, Repeat2 } from "lucide-react";
 import { memo, useContext } from "react";
+import { CaughtUp } from "@/caught/caught";
 import { useHost, useIsExpanded, useSnapshotValue } from "@/host/context";
 import { classes } from "@/styles/classes";
 import { stroke } from "@/styles/icons";
@@ -14,9 +15,11 @@ import { BesidePaneContext } from "./pane";
 import { Quote } from "./quote";
 import { PostText } from "./text";
 import { ThreadAvatar } from "./thread";
+import { WaitingWish } from "./waiting";
 import { relativeTime } from "./time";
 
 const deliveryLabel: Record<Delivery, string> = {
+  waiting: "Waiting for the connection",
   sending: "Sending…",
   failed: "Not sent",
 };
@@ -79,7 +82,9 @@ const PostBody = memo(function PostBody({
             delivery === "sending" && "opacity-pending",
           )}
         >
-          <Byline author={post.author} createdAt={post.createdAt} />
+          <Byline author={post.author} createdAt={post.createdAt}>
+            <WaitingWish post={post.identifier} />
+          </Byline>
           <PostText identifier={post.identifier} fragments={post.text} />
           <PostLink post={post} />
           <PostMedia media={post.media} />
@@ -167,9 +172,14 @@ export const Post = memo(function Post({
     (snapshot) =>
       isLeftOffShown && snapshot.surface.kind === "home" && snapshot.leftOff === entry.identifier,
   );
+  const caughtUp = useSnapshotValue((snapshot) =>
+    isLeftOffShown && snapshot.caughtUp?.entry === entry.identifier ? snapshot.caughtUp : null,
+  );
   const delivery = useSnapshotValue(
     (snapshot) =>
-      snapshot.outgoing.find((outgoing) => outgoing.entry === entry.identifier)?.delivery ?? null,
+      snapshot.outgoing.find(
+        (outgoing) => outgoing.target === "reply" && outgoing.entry === entry.identifier,
+      )?.delivery ?? null,
   );
   const isExpanded = useIsExpanded(entry.identifier);
   const isBesidePane = useContext(BesidePaneContext);
@@ -178,68 +188,74 @@ export const Post = memo(function Post({
   const { post, repostedBy, isPinned, line } = entry;
   const placement = indent(line);
   return (
-    <article
-      className={classes(
-        "group relative cursor-pointer border-b border-border-subtle reading-padding transition-colors ease-standard motion-reduce:transition-none [--focus-outline-offset:var(--focus-outline-inset)]",
-        isSelected && "bg-row-hover",
-        delivery !== null && "cursor-default",
-        isLine && "h-compact-row",
-        placement && "thread-indent",
-      )}
-      style={placement}
-      data-selected={isSelected || undefined}
-      aria-label={[
-        post.author.name,
-        isPinned && "pinned",
-        repostedBy && `reposted by ${repostedBy.name}`,
-        relativeTime(post.createdAt),
-        delivery !== null && deliveryLabel[delivery],
-        describe(line),
-      ]
-        .filter(Boolean)
-        .join(", ")}
-      aria-current={isSelected || undefined}
-      aria-expanded={isCompact ? isExpanded : undefined}
-      aria-posinset={position}
-      aria-setsize={total}
-      tabIndex={0}
-      onClick={(event) => {
-        host.selection.set(entry.identifier);
-        const isOnControl = (event.target as HTMLElement).closest("a, button, video");
-        const isSelectingText = Boolean(window.getSelection()?.toString());
-        if (isOnControl || isSelectingText || delivery !== null) return;
-        if (expandsOnOpen) host.selection.toggleExpanded(entry.identifier);
-        else host.navigation.open({ kind: "post", identifier: post.identifier });
-      }}
-      onKeyDown={(event) => {
-        if (event.target === event.currentTarget && (event.key === " " || event.key === "Enter")) {
-          event.preventDefault();
-          event.stopPropagation();
+    <>
+      {caughtUp && <CaughtUp caughtUp={caughtUp} />}
+      <article
+        className={classes(
+          "group relative cursor-pointer border-b border-border-subtle reading-padding transition-colors ease-standard motion-reduce:transition-none [--focus-outline-offset:var(--focus-outline-inset)]",
+          isSelected && "bg-row-hover",
+          delivery !== null && "cursor-default",
+          isLine && "h-compact-row",
+          placement && "thread-indent",
+        )}
+        style={placement}
+        data-selected={isSelected || undefined}
+        aria-label={[
+          post.author.name,
+          isPinned && "pinned",
+          repostedBy && `reposted by ${repostedBy.name}`,
+          relativeTime(post.createdAt),
+          delivery !== null && deliveryLabel[delivery],
+          describe(line),
+        ]
+          .filter(Boolean)
+          .join(", ")}
+        aria-current={isSelected || undefined}
+        aria-expanded={isCompact ? isExpanded : undefined}
+        aria-posinset={position}
+        aria-setsize={total}
+        tabIndex={0}
+        onClick={(event) => {
           host.selection.set(entry.identifier);
-          if (isCompact && (event.key === " " || expandsOnOpen))
-            host.selection.toggleExpanded(entry.identifier);
-          else if (event.key === "Enter" && delivery === null)
-            host.navigation.open({ kind: "post", identifier: post.identifier });
-        }
-      }}
-    >
-      {isSelected && (
-        <span
-          className="absolute top-cozy bottom-cozy left-[calc(var(--thread-level,0)*var(--thread-indent))] w-selection-bar rounded-pill bg-accent"
-          aria-hidden="true"
-        />
-      )}
-      {isLeftOff && (
-        <div
-          className="pointer-events-none flex items-center gap-cozy py-cozy text-key font-bold text-accent"
-          role="separator"
-        >
-          <span className="h-divider flex-1 bg-accent-line" />
-          <span>You left off here</span>
-          <span className="h-divider flex-1 bg-accent-line" />
-        </div>
-      )}
-      {isLine ? <CompactLine entry={entry} /> : <PostBody entry={entry} delivery={delivery} />}
-    </article>
+          const isOnControl = (event.target as HTMLElement).closest("a, button, video");
+          const isSelectingText = Boolean(window.getSelection()?.toString());
+          if (isOnControl || isSelectingText || delivery !== null) return;
+          if (expandsOnOpen) host.selection.toggleExpanded(entry.identifier);
+          else host.navigation.open({ kind: "post", identifier: post.identifier });
+        }}
+        onKeyDown={(event) => {
+          if (
+            event.target === event.currentTarget &&
+            (event.key === " " || event.key === "Enter")
+          ) {
+            event.preventDefault();
+            event.stopPropagation();
+            host.selection.set(entry.identifier);
+            if (isCompact && (event.key === " " || expandsOnOpen))
+              host.selection.toggleExpanded(entry.identifier);
+            else if (event.key === "Enter" && delivery === null)
+              host.navigation.open({ kind: "post", identifier: post.identifier });
+          }
+        }}
+      >
+        {isSelected && (
+          <span
+            className="absolute top-cozy bottom-cozy left-[calc(var(--thread-level,0)*var(--thread-indent))] w-selection-bar rounded-pill bg-accent"
+            aria-hidden="true"
+          />
+        )}
+        {isLeftOff && (
+          <div
+            className="pointer-events-none flex items-center gap-cozy py-cozy text-key font-bold text-accent"
+            role="separator"
+          >
+            <span className="h-divider flex-1 bg-accent-line" />
+            <span>You left off here</span>
+            <span className="h-divider flex-1 bg-accent-line" />
+          </div>
+        )}
+        {isLine ? <CompactLine entry={entry} /> : <PostBody entry={entry} delivery={delivery} />}
+      </article>
+    </>
   );
 });

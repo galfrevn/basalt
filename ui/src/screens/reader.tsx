@@ -80,7 +80,7 @@ export function Reader({ posts }: { posts: Post[] }) {
               <div className="flex items-center gap-space-3">
                 <AuthorAvatar
                   author={first.author}
-                  size={avatarSize.reader}
+                  size={avatarSize.row}
                   className="size-avatar-reader! text-sm!"
                 />
                 <div className="flex flex-col">

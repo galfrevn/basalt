@@ -19,6 +19,13 @@ const SIGN_IN_PATHS: &[&str] = &[
 
 const VIEWER_PATH: &str = "/i/basalt/viewer";
 
+const CONNECTION_PATH: &str = "/i/basalt/connection";
+
+const BADGES_PATHS: [&str; 2] = [
+    "/i/api/2/badge_count/badge_count.json",
+    "/2/badge_count/badge_count.json",
+];
+
 const DIAGNOSES: [(&str, &str); 2] = [
     ("/i/basalt/unread/", "unread operation"),
     ("/i/basalt/act/", "action step"),
@@ -86,9 +93,24 @@ pub(super) fn diagnosis(address: &str) -> Option<String> {
     })
 }
 
-pub(super) fn is_viewer(address: &str) -> bool {
-    Url::parse(address)
-        .is_ok_and(|url| HOSTS.contains(&url.host_str().unwrap_or("")) && url.path() == VIEWER_PATH)
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Reported {
+    Viewer,
+    Connection,
+    Badges,
+}
+
+pub(super) fn reported(address: &str) -> Option<Reported> {
+    let url = Url::parse(address).ok()?;
+    if !OPERATION_HOSTS.contains(&url.host_str()?) {
+        return None;
+    }
+    match url.path() {
+        VIEWER_PATH => Some(Reported::Viewer),
+        CONNECTION_PATH => Some(Reported::Connection),
+        path if BADGES_PATHS.contains(&path) => Some(Reported::Badges),
+        _ => None,
+    }
 }
 
 #[cfg(test)]

@@ -2,11 +2,13 @@ import { useState, useSyncExternalStore } from "react";
 import { Alert } from "@/components/arc/alert/alert";
 import { Kbd } from "@/components/arc/kbd/kbd";
 import { useCopied, useFailure, useHost, useLayoutValue, useSnapshotValue } from "@/host/context";
+import { Welcome } from "@/onboarding/welcome";
 import { Dialogs } from "./dialogs";
+import { Expired } from "./expired";
 import { Frame } from "./frame";
 import { Hover } from "./hover";
 import { Signin } from "./signin";
-import { Starting } from "./starting";
+import { Site } from "./site";
 import { TitleBar, TitleBarRegion } from "./titlebar";
 
 export function PendingKeys() {
@@ -34,6 +36,8 @@ export function PendingKeys() {
 export function Shell() {
   const host = useHost();
   const session = useSnapshotValue((snapshot) => snapshot.session);
+  const isOnboarded = useSnapshotValue((snapshot) => snapshot.preferences.isOnboarded);
+  const connection = useSnapshotValue((snapshot) => snapshot.connection);
   const width = useLayoutValue((layout) => layout.width);
   const density = useLayoutValue((layout) => layout.density);
   const isFocusMode = useLayoutValue((layout) => layout.isFocusMode);
@@ -48,17 +52,16 @@ export function Shell() {
       data-tauri-drag-region
       data-width={width}
       data-density={density}
+      data-connection={connection === "online" ? undefined : connection}
       data-focus={isFocusMode || undefined}
     >
       <TitleBarRegion region={region}>
-        <TitleBar ref={setRegion} />
-        {session === "signedIn" || session === "resuming" ? (
-          <main className="min-h-0 flex-1">
-            <Frame />
-          </main>
+        {session !== "signedOut" && <TitleBar ref={setRegion} />}
+        {session === "signedOut" ? (
+          <Signin />
         ) : (
-          <main className="mb-inset-gap flex min-h-0 flex-1 flex-col overflow-hidden rounded-panel border-t border-border bg-surface mx-inset-gap">
-            {session === "starting" ? <Starting /> : session === "signedOut" ? <Signin /> : null}
+          <main className="flex min-h-0 flex-1 flex-col">
+            {session === "signingIn" ? <Site /> : isOnboarded ? <Frame /> : <Welcome />}
           </main>
         )}
       </TitleBarRegion>
@@ -85,6 +88,7 @@ export function Shell() {
         )}
       </div>
       <Dialogs />
+      {session === "expired" && <Expired />}
       <Hover />
       <PendingKeys />
     </div>

@@ -28,23 +28,41 @@ pub fn read_notifications(body: &str) -> Result<Option<NotificationPage>, Contra
     else {
         return Ok(None);
     };
-    let mut page = NotificationPage::default();
-    let entries = timeline
+    let instructions: Vec<NotificationsInstruction> = timeline
         .instructions
         .into_iter()
         .filter_map(|instruction| instruction.0)
+        .collect();
+    let last_read = instructions
+        .iter()
+        .find_map(|instruction| match instruction {
+            NotificationsInstruction::MarkUnreadAbove { sort_index } => {
+                sort_index.parse::<u64>().ok()
+            }
+            _ => None,
+        });
+    let mut page = NotificationPage::default();
+    let entries = instructions
+        .into_iter()
         .flat_map(|instruction| match instruction {
             NotificationsInstruction::AddEntries { entries } => entries,
-            NotificationsInstruction::Unknown => Vec::new(),
+            _ => Vec::new(),
         })
         .filter_map(|entry| entry.0);
     for entry in entries {
-        place(&mut page, entry);
+        place(&mut page, entry, last_read);
     }
     Ok(Some(page))
 }
 
-fn place(page: &mut NotificationPage, entry: NotificationsEntry) {
+fn arrived_after(sort_index: &str, last_read: Option<u64>) -> bool {
+    match (sort_index.parse::<u64>(), last_read) {
+        (Ok(position), Some(mark)) => position > mark,
+        _ => false,
+    }
+}
+
+fn place(page: &mut NotificationPage, entry: NotificationsEntry, last_read: Option<u64>) {
     match entry.content {
         NotificationsEntryContent::Cursor { value, cursor_type } => match cursor_type {
             WireCursorType::Top => page.top = Some(Cursor(value)),
@@ -56,15 +74,16 @@ fn place(page: &mut NotificationPage, entry: NotificationsEntry) {
             client_event_info,
         } => {
             let identifier = NotificationIdentifier(entry.identifier);
+            let is_unread = arrived_after(&entry.sort_index, last_read);
             let notification = match content {
                 NotificationsItemContent::Notification(notification) => {
-                    Some(from_site(identifier, &notification))
+                    Some(from_site(identifier, &notification, is_unread))
                 }
                 NotificationsItemContent::Tweet { tweet_results } => {
                     let is_quote = client_event_info
                         .and_then(|event| event.element)
                         .is_some_and(|element| element == "user_quoted_you");
-                    from_post(identifier, &tweet_results, is_quote)
+                    from_post(identifier, &tweet_results, is_quote, is_unread)
                 }
                 NotificationsItemContent::Unknown => None,
             };
@@ -74,7 +93,11 @@ fn place(page: &mut NotificationPage, entry: NotificationsEntry) {
     }
 }
 
-fn from_site(identifier: NotificationIdentifier, notification: &WireNotification) -> Notification {
+fn from_site(
+    identifier: NotificationIdentifier,
+    notification: &WireNotification,
+    is_unread: bool,
+) -> Notification {
     let template = notification.template.as_ref();
     let from_users = template.map_or(&[][..], |template| &template.from_users);
     let people: Vec<Author> = from_users
@@ -110,6 +133,7 @@ fn from_site(identifier: NotificationIdentifier, notification: &WireNotification
             .as_ref()
             .and_then(|url| url.url.clone())
             .filter(|address| address.starts_with(SECURE_SCHEME)),
+        is_unread,
     }
 }
 
@@ -136,6 +160,7 @@ fn from_post(
     identifier: NotificationIdentifier,
     results: &TweetResults,
     is_quote: bool,
+    is_unread: bool,
 ) -> Option<Notification> {
     let post = build_post(results.result.as_ref()?.tweet()?, true)?;
     Some(Notification {
@@ -151,5 +176,6 @@ fn from_post(
         created_at: post.created_at.clone(),
         target: Some(post.permalink.clone()),
         post: Some(post),
+        is_unread,
     })
 }

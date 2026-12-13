@@ -2,8 +2,8 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::{
-    Digest, EntryIdentifier, Feed, FilterTally, Header, KeptFeed, Notice, Outgoing, Position, Post,
-    PostIdentifier, Preferences, Session, Surface, Trend,
+    CaughtUp, Connection, Digest, EntryIdentifier, Feed, FilterTally, Header, KeptFeed, Notice,
+    Outgoing, Position, Post, PostIdentifier, Preferences, Session, Surface, Trend,
 };
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -11,6 +11,8 @@ use crate::{
 #[ts(export)]
 pub struct Snapshot {
     pub session: Session,
+    #[serde(default)]
+    pub connection: Connection,
     pub surface: Surface,
     pub header: Option<Header>,
     pub viewer: Option<String>,
@@ -27,11 +29,18 @@ pub struct Snapshot {
     #[serde(default)]
     pub left_off: Option<EntryIdentifier>,
     #[serde(default)]
+    pub caught_up: Option<CaughtUp>,
+    #[serde(default)]
     pub kept: Vec<KeptFeed>,
     #[serde(default)]
     pub missed: Option<u32>,
     #[serde(default)]
     pub digest: Option<Digest>,
+    #[serde(default)]
+    #[ts(type = "number | null")]
+    pub saved_at: Option<u64>,
+    #[serde(default)]
+    pub unread_notifications: u32,
     #[serde(default)]
     pub filtered_this_week: FilterTally,
 }

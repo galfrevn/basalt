@@ -29,6 +29,7 @@ export interface Transport {
   listen(listener: (snapshot: Snapshot) => void): Promise<() => void>;
   signIn(): Promise<void>;
   cancelSignIn(): Promise<void>;
+  retryConnection(): Promise<void>;
   loadMore(): Promise<void>;
   open(surface: Surface): Promise<void>;
   keep(surfaces: readonly Surface[]): Promise<void>;
@@ -69,6 +70,7 @@ export interface Transport {
   filterHistory(query: string): Promise<void>;
   clearHistory(): Promise<void>;
   setHistoryPaused(isPaused: boolean): Promise<void>;
+  finishOnboarding(): Promise<void>;
   setCollapsed(post: PostIdentifier, isCollapsed: boolean): Promise<void>;
   setAssistant(settings: AssistantSettings): Promise<void>;
   consentAssistant(): Promise<void>;
@@ -77,5 +79,6 @@ export interface Transport {
   deleteAssistantKey(): Promise<void>;
   runAssistant(task: AssistantTask, listener: (event: AssistantEvent) => void): Promise<void>;
   cancelAssistant(): Promise<void>;
+  closeApp(): Promise<void>;
   painted(): Promise<void>;
 }

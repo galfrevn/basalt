@@ -5,14 +5,22 @@ import { shownSurface } from "@basalt/sdk";
 import { CoveredContext } from "@/components/feed/scroller";
 import { Spinner } from "@/components/spinner";
 import { columnOf, splitOf } from "@/host/arrangement";
-import { useHost, useIsLinkShown, useLayoutValue, useRoute } from "@/host/context";
+import {
+  useHost,
+  useIsLinkShown,
+  useLayoutValue,
+  useRoute,
+  useSnapshotValue,
+} from "@/host/context";
 import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
 import { Aside, useIsAsideOpen } from "./aside";
 import { Deck } from "./deck";
+import { ConnectionNotice } from "./offline";
 import { Screens, ScreensProvider } from "./screens";
 import { Sidebar } from "./sidebar";
 import { Split } from "./split";
+import { StartingView } from "./starting";
 import { Toast } from "./toast";
 
 export function ContextToggle() {
@@ -107,6 +115,7 @@ function Covered({ children }: { children: ReactNode }) {
 export function Frame() {
   const isFocusMode = useLayoutValue((layout) => layout.isFocusMode);
   const isSidebarCollapsed = useLayoutValue((layout) => layout.isSidebarCollapsed);
+  const session = useSnapshotValue((snapshot) => snapshot.session);
   return (
     <div className="relative flex h-full min-h-0 pr-inset-gap pb-inset-gap">
       <div
@@ -118,15 +127,22 @@ export function Frame() {
       </div>
       <div
         className={classes(
-          "relative isolate min-w-0 flex-1 overflow-hidden rounded-panel bg-surface",
-          !isFocusMode && "border-t border-border",
+          "relative isolate flex min-w-0 flex-1 flex-col overflow-hidden rounded-panel bg-surface",
+          !isFocusMode && "shadow-ring",
         )}
       >
-        <Covered>
-          <ScreensProvider>
-            <Arranged />
-          </ScreensProvider>
-        </Covered>
+        <ConnectionNotice />
+        <div className="relative isolate min-h-0 flex-1">
+          {session === "starting" ? (
+            <StartingView />
+          ) : (
+            <Covered>
+              <ScreensProvider>
+                <Arranged />
+              </ScreensProvider>
+            </Covered>
+          )}
+        </div>
         <Toast />
         <FocusHint isFocusMode={isFocusMode} />
       </div>

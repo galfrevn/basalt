@@ -2,6 +2,7 @@ const COMMANDS: &[&str] = &[
     "snapshot",
     "sign_in",
     "cancel_sign_in",
+    "retry_connection",
     "load_more",
     "prefetch_images",
     "open",
@@ -33,6 +34,8 @@ const COMMANDS: &[&str] = &[
     "set_words",
     "set_hidden",
     "set_muted",
+    "set_filters",
+    "filter_preview",
     "record_article",
     "filter_history",
     "clear_history",
@@ -46,6 +49,7 @@ const COMMANDS: &[&str] = &[
     "run_assistant",
     "cancel_assistant",
     "capture",
+    "close_app",
     "painted",
 ];
 

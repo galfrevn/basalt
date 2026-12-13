@@ -10,4 +10,5 @@ pub enum Session {
     SignedOut,
     SigningIn,
     SignedIn,
+    Expired,
 }

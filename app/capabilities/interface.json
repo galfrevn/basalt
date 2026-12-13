@@ -10,6 +10,7 @@
     "allow-snapshot",
     "allow-sign-in",
     "allow-cancel-sign-in",
+    "allow-retry-connection",
     "allow-load-more",
     "allow-prefetch-images",
     "allow-open",
@@ -53,6 +54,9 @@
     "allow-delete-assistant-key",
     "allow-run-assistant",
     "allow-cancel-assistant",
+    "allow-set-filters",
+    "allow-filter-preview",
+    "allow-close-app",
     "allow-painted"
   ]
 }

@@ -107,6 +107,7 @@ fn main() {
             commands::snapshot,
             commands::sign_in,
             commands::cancel_sign_in,
+            commands::retry_connection,
             commands::load_more,
             commands::prefetch_images,
             commands::open,
@@ -144,6 +145,7 @@ fn main() {
             commands::filter_history,
             commands::clear_history,
             commands::set_history_paused,
+            commands::finish_onboarding,
             commands::set_collapsed,
             commands::set_assistant,
             commands::consent_assistant,
@@ -153,6 +155,7 @@ fn main() {
             commands::run_assistant,
             commands::cancel_assistant,
             commands::capture,
+            commands::close_app,
             commands::painted,
         ])
         .on_window_event(|window, event| {

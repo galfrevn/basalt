@@ -1,7 +1,6 @@
 import type { Entry, Surface } from "@basalt/sdk";
 import { History, Search, SearchX } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { Button } from "@/components/arc/button/button";
 import {
   Popover,
   PopoverClose,
@@ -10,6 +9,7 @@ import {
 } from "@/components/arc/popover/popover";
 import type { FeedRow } from "@/components/feed/feed";
 import { useHost, useSnapshotValue, useSurfaceFeed } from "@/host/context";
+import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
 import { Timeline } from "@/timeline/timeline";
 import { dayHeading, VisitRow } from "@/timeline/visit";
@@ -19,19 +19,19 @@ type HistorySurface = Extract<Surface, { kind: "history" }>;
 
 const emptyEntries: readonly Entry[] = [];
 const filterDelay = 150;
-const estimatedHeight = { post: 96, other: 68 };
+const visitHeight = 53;
+const control =
+  "flex h-action cursor-pointer items-center rounded-control px-space-3 text-xs font-medium text-foreground shadow-ring transition-colors ease-standard hover:bg-control-hover motion-reduce:transition-none";
 
 function estimateVisit(entry: Entry): number {
-  if (entry.kind !== "visit") return 0;
-  const { kind } = entry.visit;
-  return kind === "post" || kind === "article" ? estimatedHeight.post : estimatedHeight.other;
+  return entry.kind === "visit" ? visitHeight : 0;
 }
 
 function usePaused(): boolean {
   return useSnapshotValue((snapshot) => snapshot.preferences.isHistoryPaused);
 }
 
-function Filter() {
+function Controls() {
   const host = useHost();
   const isPaused = usePaused();
   const [draft, setDraft] = useState(() => host.history.query);
@@ -41,16 +41,16 @@ function Filter() {
     return () => clearTimeout(timer);
   }, [host, draft]);
   return (
-    <div className="flex flex-col gap-space-2 reading-padding pb-space-2">
-      <div className="flex h-row items-center gap-space-2 rounded-control border border-border bg-surface-muted px-space-3 focus-within:border-accent">
+    <div className="flex items-center gap-cozy">
+      <label className="flex h-action w-65 items-center gap-space-2 rounded-control px-cozy shadow-ring bg-surface-raised focus-within:shadow-field-focus">
         <Search
-          size={iconSize.small}
+          size={iconSize.action}
           strokeWidth={stroke.regular}
-          className="text-muted"
+          className="text-secondary shrink-0"
           aria-hidden="true"
         />
         <input
-          className="min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted"
+          className="min-w-0 flex-1 border-0 bg-transparent text-sm text-foreground outline-none placeholder:text-muted"
           type="search"
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
@@ -59,39 +59,50 @@ function Filter() {
           autoComplete="off"
           spellCheck={false}
         />
-      </div>
-      <p className="text-sm text-secondary" role="status">
-        {isPaused ? "History is paused. New visits are not recorded." : ""}
-      </p>
+      </label>
+      <button
+        className={classes(control, "pressable")}
+        type="button"
+        onClick={() => void host.history.setPaused(!isPaused)}
+      >
+        {isPaused ? "Resume" : "Pause"}
+      </button>
+      <Popover>
+        <PopoverTrigger className={classes(control, "data-[state=open]:bg-surface-raised")}>
+          Clear
+        </PopoverTrigger>
+        <PopoverContent
+          align="end"
+          className="flex w-confirm flex-col gap-space-3 rounded-media p-section shadow-floating"
+        >
+          <p className="text-sm leading-detail text-foreground">
+            Remove every post, profile, search and article from history? This cannot be undone.
+          </p>
+          <div className="flex items-center justify-end gap-snug">
+            <PopoverClose className="pressable flex h-action cursor-pointer items-center rounded-control px-space-3 text-xs font-medium text-secondary transition-colors ease-standard hover:text-foreground motion-reduce:transition-none">
+              Cancel
+            </PopoverClose>
+            <PopoverClose
+              className="pressable flex h-action cursor-pointer items-center rounded-control bg-danger-strong px-space-3 text-xs font-semibold text-accent-foreground"
+              onClick={() => void host.history.clear()}
+            >
+              Clear history
+            </PopoverClose>
+          </div>
+        </PopoverContent>
+      </Popover>
     </div>
   );
 }
 
-function Controls() {
-  const host = useHost();
+function PausedNotice() {
   const isPaused = usePaused();
+  if (!isPaused) return null;
   return (
-    <div className="flex items-center gap-space-1">
-      <Button variant="ghost" size="sm" onClick={() => void host.history.setPaused(!isPaused)}>
-        {isPaused ? "Resume" : "Pause"}
-      </Button>
-      <Popover>
-        <PopoverTrigger asChild>
-          <Button variant="ghost" size="sm">
-            Clear
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent align="end" className="flex w-choice flex-col gap-space-3">
-          <p className="text-sm text-secondary">
-            Remove every post, profile, search and article from history? This cannot be undone.
-          </p>
-          <PopoverClose asChild>
-            <Button variant="danger" size="sm" onClick={() => void host.history.clear()}>
-              Clear history
-            </Button>
-          </PopoverClose>
-        </PopoverContent>
-      </Popover>
+    <div className="reading-padding py-space-2">
+      <p className="text-sm text-secondary" role="status">
+        History is paused. New visits are not recorded.
+      </p>
     </div>
   );
 }
@@ -135,12 +146,12 @@ export function HistoryScreen({ surface }: { surface: HistorySurface }) {
     <Timeline
       surface={surface}
       title="History"
-      tabs={<Filter />}
       actions={<Controls />}
       empty={<Nothing />}
       renderRow={renderRow}
       estimate={estimateVisit}
       isFocusRequired
+      header={<PausedNotice />}
     />
   );
 }
