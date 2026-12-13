@@ -112,8 +112,10 @@ export function PostMenu({ entry, post }: { entry: EntryIdentifier; post: Post }
 
   const pick = (word: string) => {
     close();
-    const { enabled, words } = host.snapshot.preferences.filters;
+    const filters = host.snapshot.preferences.filters;
+    const { enabled, words } = filters;
     void host.filter.setRules({
+      ...filters,
       enabled: enabled.includes("words") ? [...enabled] : [...enabled, "words"],
       words: [...withWord(words, word)],
     });
