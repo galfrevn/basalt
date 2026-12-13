@@ -31,7 +31,7 @@ function postCountAndReading(posts: Post[]): string {
 
 const Passage = memo(function Passage({ post }: { post: Post }) {
   return (
-    <article className="px-reading pb-space-8">
+    <article className="px-space-12 pb-space-8">
       <div className="whitespace-pre-wrap wrap-break-word text-[17px] leading-[28px]">
         <Fragments fragments={post.text} isLinkExpanded />
       </div>
@@ -76,7 +76,7 @@ export function Reader({ posts }: { posts: Post[] }) {
           isEndEnabled={false}
           onEndReached={nothing}
           header={
-            <header className="px-reading pt-space-10 pb-space-8">
+            <header className="px-space-12 pt-space-10 pb-space-8">
               <div className="flex items-center gap-space-3">
                 <AuthorAvatar
                   author={first.author}
@@ -93,7 +93,7 @@ export function Reader({ posts }: { posts: Post[] }) {
             </header>
           }
         >
-          <footer className="px-reading py-space-8 text-sm text-muted">
+          <footer className="px-space-12 py-space-8 text-sm text-muted">
             <time dateTime={first.createdAt}>{fullTime(first.createdAt)}</time>
             <span aria-hidden="true"> · </span>
             <button

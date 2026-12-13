@@ -323,7 +323,7 @@ export function LinkedScreen() {
         </div>
       }
     >
-      <div className="flex max-w-column flex-1 flex-col px-space-10">
+      <div className="flex max-w-column flex-1 flex-col px-space-12">
         {linked.status === "loading" && (
           <div className="flex justify-center pt-space-16">
             <Spinner className="animate-appear" label={`Reading ${site}`} />
