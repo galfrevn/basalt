@@ -221,6 +221,7 @@
   --spacing-count: 14px;
   --spacing-badge-gap: 2px;
   --spacing-titlebar: 44px;
+  --spacing-focus-bar: 32px;
   --spacing-signin: 52px;
   --spacing-traffic: 82px;
   --spacing-title-side: 120px;
@@ -449,7 +450,6 @@ html[data-native] img[data-loading] {
   --duration-hover-grace: 200ms;
   --hovercard-width: 300px;
   --radius-tooltip: 6px;
-  --focus-header-height: 32px;
   --focus-traffic-opacity: 0.5;
   --focus-actions-opacity: 0.35;
   --unreachable-actions-opacity: 0.4;
@@ -569,12 +569,8 @@ html[data-native] img[data-loading] {
   --control-thumb-shadow: none;
 }
 
-[data-focus] > header:first-child {
-  height: var(--focus-header-height);
-}
-
-[data-focus] > header:first-child > .traffic-lights {
-  top: calc((var(--focus-header-height) - var(--traffic-dot)) / 2);
+[data-focus] .traffic-lights {
+  top: calc((var(--spacing-focus-bar) - var(--traffic-dot)) / 2);
   opacity: var(--focus-traffic-opacity);
 }
 

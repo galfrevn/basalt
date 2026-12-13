@@ -191,12 +191,17 @@ function SigningIn() {
 
 export function TitleBar({ ref }: { ref: Ref<HTMLDivElement> }) {
   const session = useSnapshotValue((snapshot) => snapshot.session);
+  const isFocusMode = useLayoutValue((layout) => layout.isFocusMode);
   const isSigningIn = session === "signingIn";
   return (
     <header
       className={classes(
         "relative z-30 flex shrink-0 items-center gap-cozy bg-background pr-cozy pl-traffic",
-        isSigningIn ? "h-signin justify-center [--traffic-top:20px]" : "h-titlebar",
+        isSigningIn
+          ? "h-signin justify-center [--traffic-top:20px]"
+          : isFocusMode
+            ? "h-focus-bar"
+            : "h-titlebar",
       )}
       data-tauri-drag-region
     >
