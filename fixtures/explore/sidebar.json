@@ -57,7 +57,8 @@
                           "__typename": "TimelineTrend",
                           "name": "Paper Lanterns",
                           "trend_metadata": {
-                            "domain_context": "Arts · Trending"
+                            "domain_context": "Arts · Trending",
+                            "meta_description": "6,104 posts"
                           },
                           "url": {
                             "url": "example://search/?query=%22Paper+Lanterns%22&src=trend_click&pc=true&vertical=trends",

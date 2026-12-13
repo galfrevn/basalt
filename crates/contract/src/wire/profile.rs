@@ -133,6 +133,8 @@ pub(crate) struct WireRelationshipCounts {
 pub(crate) struct WireTweetCounts {
     #[serde(default)]
     pub tweets: u32,
+    #[serde(default)]
+    pub media_tweets: u32,
 }
 
 #[derive(serde::Deserialize)]

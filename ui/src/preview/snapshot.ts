@@ -97,7 +97,13 @@ function photo(
   };
 }
 
-function video(seed: string, width: number, height: number, isLooping: boolean): Media {
+function video(
+  seed: string,
+  width: number,
+  height: number,
+  isLooping: boolean,
+  durationSeconds: number | null = null,
+): Media {
   return {
     kind: "video",
     source: "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
@@ -105,6 +111,7 @@ function video(seed: string, width: number, height: number, isLooping: boolean):
     poster: `https://picsum.photos/seed/${seed}/${width}/${height}`,
     width,
     height,
+    durationSeconds,
     isLooping,
   };
 }
@@ -645,7 +652,7 @@ function timeline(now: number): Entry[] {
         author: people.ledger,
         age: 3 * hour,
         text: [text("Spring in the old town. Look up once in a while.")],
-        media: [video("bloom", 1280, 720, false)],
+        media: [video("bloom", 1280, 720, false, 42)],
         counts: counts(1200, 15400, 120000, 2100000, 640, 5300),
       }),
     ),
@@ -803,7 +810,7 @@ function timeline(now: number): Entry[] {
         author: people.mara,
         age: 9 * day,
         text: [text("Ten seconds of pure joy at the park this morning.")],
-        media: [video("vasethrow", 720, 1280, false)],
+        media: [video("vasethrow", 720, 1280, false, 130)],
         counts: counts(44, 380, 9100, 260000, 11),
       }),
     ),
@@ -1370,14 +1377,34 @@ export function samplePortrait(handle: string): Portrait | null {
 }
 
 const sampleTrends: Trend[] = [
-  { name: "#slowweb", context: "Trending in Example", query: "#slowweb" },
-  { name: "Paper Lanterns", context: "Arts · Trending", query: '"Paper Lanterns"' },
-  { name: "$TEA", context: "Business · Trending", query: "$TEA" },
-  { name: "Morning Fog", context: null, query: "Morning Fog" },
-  { name: "Quiet Software", context: "Technology · Trending", query: "Quiet Software" },
-  { name: "#FieldNotes", context: "Trending in Example", query: "#FieldNotes" },
-  { name: "Old Town", context: "Travel · Trending", query: "Old Town" },
-  { name: "Second Breakfast", context: "Food · Trending", query: "Second Breakfast" },
+  { name: "#slowweb", context: "Trending in Example", postCount: "18.2K posts", query: "#slowweb" },
+  {
+    name: "Paper Lanterns",
+    context: "Arts · Trending",
+    postCount: "94K posts",
+    query: '"Paper Lanterns"',
+  },
+  { name: "$TEA", context: "Business · Trending", postCount: "6,104 posts", query: "$TEA" },
+  { name: "Morning Fog", context: null, postCount: "41K posts", query: "Morning Fog" },
+  {
+    name: "Quiet Software",
+    context: "Technology · Trending",
+    postCount: "2,880 posts",
+    query: "Quiet Software",
+  },
+  {
+    name: "#FieldNotes",
+    context: "Trending in Example",
+    postCount: "120K posts",
+    query: "#FieldNotes",
+  },
+  { name: "Old Town", context: "Travel · Trending", postCount: null, query: "Old Town" },
+  {
+    name: "Second Breakfast",
+    context: "Food · Trending",
+    postCount: "12.6K posts",
+    query: "Second Breakfast",
+  },
 ];
 function ownerOf(handle: string): Author {
   return Object.values(people).find((candidate) => candidate.handle === handle) ?? people.mara;
@@ -1389,6 +1416,7 @@ function sampleProfile(handle: string): Profile {
     identifier: owner.identifier,
     name: owner.name,
     handle: owner.handle,
+    permalink: `${site}/${owner.handle}`,
     avatar: owner.avatar,
     banner: `https://picsum.photos/seed/${owner.handle}-banner/1500/500`,
     bio: [
@@ -1404,6 +1432,7 @@ function sampleProfile(handle: string): Profile {
     followers: 2604,
     following: 422,
     posts: 4044,
+    mediaPosts: 218,
     isVerified: owner.isVerified,
     isProtected: false,
     isFollowedByReader: true,
@@ -1615,7 +1644,7 @@ export function sampleMissed(now = Date.now()): PostEntry[] {
       author: people.kit,
       age: 80 * minute,
       text: [text("Fog rolling into the harbor, sped up a little.")],
-      media: [video("harbor", 1280, 720, true)],
+      media: [video("harbor", 1280, 720, true, 9)],
       counts: counts(14, 60, 820, 24000),
     },
     {

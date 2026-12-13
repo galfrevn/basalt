@@ -1371,6 +1371,7 @@ mod tests {
         Header::Profile(Profile {
             identifier: AuthorIdentifier(String::from(identifier)),
             name: String::from(handle),
+            permalink: String::new(),
             handle: String::from(handle),
             avatar: None,
             banner: None,
@@ -1381,6 +1382,7 @@ mod tests {
             followers: 0,
             following: 0,
             posts: 0,
+            media_posts: 0,
             is_verified: false,
             is_protected: false,
             is_followed_by_reader: None,
@@ -3112,6 +3114,7 @@ mod tests {
             trends: vec![Trend {
                 name: String::from("#slowweb"),
                 context: Some(String::from("Trending in Example")),
+                post_count: Some(String::from("18.2K posts")),
                 query: String::from("#slowweb"),
             }],
         };
