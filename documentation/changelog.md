@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- every switch reads the way the design draws it in every theme: a grey track with a muted knob
+  when it is off, a blue track with a white knob when it is on, and no shadow under the knob
 - "Notifications that mention @handle" in the palette now opens the mentions that person wrote:
   the title bar names them with a crumb back to all mentions, loading more stays on them, and
   leaving the screen or choosing the other tab shows everyone again

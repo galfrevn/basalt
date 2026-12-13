@@ -696,6 +696,9 @@ html[data-native] img[data-loading] {
   --tray-ring: rgb(15 20 25 / 0.12);
   --tray-selected: rgb(15 20 25 / 0.06);
   --tray-text: var(--text-secondary);
+}
+
+:root[data-theme] {
   --control-track: var(--border);
   --control-track-hover: color-mix(in srgb, var(--border) 70%, var(--foreground));
   --control-thumb: var(--text-secondary);
