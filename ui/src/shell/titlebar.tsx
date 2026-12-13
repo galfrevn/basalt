@@ -15,6 +15,7 @@ export interface Crumb {
 
 const RegionContext = createContext<HTMLElement | null>(null);
 const ActiveContext = createContext(true);
+const AsideContext = createContext(false);
 
 export function TitleBarRegion({
   region,
@@ -27,7 +28,12 @@ export function TitleBarRegion({
 }
 
 export function TitleBarActive({ isActive, children }: { isActive: boolean; children: ReactNode }) {
-  return <ActiveContext value={isActive}>{children}</ActiveContext>;
+  const isShown = useContext(ActiveContext);
+  return <ActiveContext value={isActive && isShown}>{children}</ActiveContext>;
+}
+
+export function TitleBarAside({ children }: { children: ReactNode }) {
+  return <AsideContext value>{children}</AsideContext>;
 }
 
 export function TrafficLights() {
@@ -109,8 +115,9 @@ export function ScreenTitle({
 }) {
   const region = useContext(RegionContext);
   const isActive = useContext(ActiveContext);
+  const isAside = useContext(AsideContext);
   const isFocusMode = useLayoutValue((layout) => layout.isFocusMode);
-  if (!isActive || isFocusMode) return null;
+  if ((!isActive && !isAside) || isFocusMode) return null;
   const groups = (
     <>
       <div
@@ -120,8 +127,8 @@ export function ScreenTitle({
         )}
         data-tauri-drag-region
       >
-        {onBack && <Back onBack={onBack} />}
-        {leading !== undefined ? (
+        {isActive && onBack && <Back onBack={onBack} />}
+        {!isActive ? null : leading !== undefined ? (
           leading
         ) : crumbs && crumbs.length > 0 ? (
           <Breadcrumb crumbs={crumbs} title={title} />
@@ -146,7 +153,7 @@ export function ScreenTitle({
         )}
       </div>
       <div className="flex min-w-0 flex-1 items-center justify-center" data-tauri-drag-region>
-        {center}
+        {isActive && center}
       </div>
       <div
         className="flex min-w-title-side shrink items-center justify-end gap-snug @max-title/titlebar:min-w-0"

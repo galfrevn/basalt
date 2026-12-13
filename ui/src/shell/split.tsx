@@ -6,7 +6,7 @@ import { Empty } from "@/screens/empty";
 import { BesidePaneContext } from "@/timeline/pane";
 import { useRegionFocus } from "./regions";
 import { Screens, SurfaceView } from "./screens";
-import { TitleBarActive } from "./titlebar";
+import { TitleBarActive, TitleBarAside } from "./titlebar";
 
 export function Split({ split }: { split: SplitView }) {
   const host = useHost();
@@ -52,11 +52,13 @@ export function Split({ split }: { split: SplitView }) {
           />
         ) : (
           <TitleBarActive isActive={isPaneFocused}>
-            <SurfaceView
-              surface={reading}
-              destination={destination}
-              depth={split.reading === null ? 0 : depth}
-            />
+            <TitleBarAside>
+              <SurfaceView
+                surface={reading}
+                destination={destination}
+                depth={split.reading === null ? 0 : depth}
+              />
+            </TitleBarAside>
           </TitleBarActive>
         )}
       </section>

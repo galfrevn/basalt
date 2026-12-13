@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- in the split layout one screen owns the title bar: the feed keeps its title and tabs while the
+  post beside it adds only how far into the replies you have read
 - the reading width you choose is visible again: wide widens the measure of the article reader,
   a linked page and focus mode, and comfortable keeps the measure the design draws
 - the accent dots in the welcome steps are the size they are in settings, from one token
