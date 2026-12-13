@@ -30,7 +30,7 @@ export function TitleBarActive({ isActive, children }: { isActive: boolean; chil
   return <ActiveContext value={isActive}>{children}</ActiveContext>;
 }
 
-function TrafficLights() {
+export function TrafficLights() {
   return (
     <div className="traffic-lights" aria-hidden="true">
       <span />
@@ -165,7 +165,7 @@ function SigningIn() {
     >
       <LockKeyhole
         className="shrink-0 text-tone-green"
-        size={iconSize.tiny}
+        size={iconSize.action}
         strokeWidth={stroke.strong}
         aria-hidden="true"
       />
@@ -173,7 +173,7 @@ function SigningIn() {
         Sign in on the page below. Basalt never sees your password.
       </span>
       <Button
-        className="h-space-6! min-h-space-6! shrink-0 rounded-pill! px-space-3! text-xs! font-medium!"
+        className="h-space-8! min-h-space-8! shrink-0 rounded-pill! px-cozy! text-xs! font-medium!"
         variant="secondary"
         size="sm"
         onClick={() =>
@@ -195,7 +195,7 @@ export function TitleBar({ ref }: { ref: Ref<HTMLDivElement> }) {
     <header
       className={classes(
         "relative z-30 flex shrink-0 items-center gap-cozy bg-background pr-cozy pl-traffic",
-        isSigningIn ? "h-signin justify-center" : "h-titlebar",
+        isSigningIn ? "h-signin justify-center [--traffic-top:20px]" : "h-titlebar",
       )}
       data-tauri-drag-region
     >
