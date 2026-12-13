@@ -119,6 +119,7 @@ fn post(identifier: &str, text: &str) -> Post {
             handle: "reader".into(),
             avatar: None,
             is_verified: false,
+            joined_at: None,
         },
         created_at: "2026-01-01T00:00:00Z".into(),
         text: vec![Fragment::Text { text: text.into() }],

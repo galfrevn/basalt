@@ -9,7 +9,14 @@
 - a session the site ends keeps every feed you had loaded: a dialog offers signing in again on the
   site's own page, or reading what was saved
 - the sidebar carries the number of unread notifications, which clears when you open them
-
+- settings has a filters section: every rule has a switch and a count of what it hid this week,
+  the word list is yours to edit word by word, and muted accounts are listed with the day you
+  muted them and a way to undo it
+- three proposed rules can be switched on: replies with only emoji under a post you open,
+  accounts younger than thirty days in replies and search, and copies of a post you already saw
+  today
+- the words the reader filters by are no longer hidden: a new word list starts from the ones the
+  app applied out of sight, and every one of them can be removed
 - videos play inline and in the viewer again: the core fetches them in ranges, at the size the
   player needs inline and the largest in the viewer, and keeps only a little in memory
 - like, repost and bookmark fill and count at once and stay that way through the round trip; they

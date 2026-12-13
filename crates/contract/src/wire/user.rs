@@ -24,6 +24,8 @@ pub(crate) struct WireUserCore {
     pub name: Option<String>,
     #[serde(default)]
     pub screen_name: Option<String>,
+    #[serde(default)]
+    pub created_at: Option<String>,
 }
 
 #[derive(serde::Deserialize)]

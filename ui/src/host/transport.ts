@@ -6,6 +6,8 @@ import type {
   AssistantTask,
   DigestRules,
   ExportFormat,
+  FilterPreview,
+  FilterSettings,
   FontCatalog,
   Layout,
   Portrait,
@@ -59,6 +61,8 @@ export interface Transport {
   closeDigest(): Promise<void>;
   setDigestRules(rules: DigestRules): Promise<void>;
   markDigestSeen(): Promise<void>;
+  setFilters(filters: FilterSettings): Promise<void>;
+  filterPreview(): Promise<FilterPreview>;
   setWords(source: string, words: readonly string[]): Promise<void>;
   setHidden(post: PostIdentifier, isHidden: boolean): Promise<void>;
   setMuted(handle: string, isMuted: boolean): Promise<void>;

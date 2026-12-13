@@ -4,6 +4,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import type {
   Article,
   AssistantEvent,
+  FilterPreview,
   FontCatalog,
   Portrait,
   Published,
@@ -127,6 +128,8 @@ export const tauri: Transport = {
   closeDigest: () => invoke("close_digest"),
   setDigestRules: (rules) => invoke("set_digest_rules", { rules }),
   markDigestSeen: () => invoke("mark_digest_seen"),
+  setFilters: (filters) => invoke("set_filters", { filters }),
+  filterPreview: () => invoke<FilterPreview>("filter_preview"),
   setWords: (source, words) => invoke("set_words", { source, words }),
   setHidden: (identifier, isHidden) => invoke("set_hidden", { identifier, isHidden }),
   setMuted: (handle, isMuted) => invoke("set_muted", { handle, isMuted }),

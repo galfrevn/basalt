@@ -156,6 +156,7 @@ fn apply(snapshot: &mut Snapshot, changes: Vec<Change>) {
             Change::Digest(value) => snapshot.digest = value,
             Change::SavedAt(value) => snapshot.saved_at = value,
             Change::UnreadNotifications(value) => snapshot.unread_notifications = value,
+            Change::FilteredThisWeek(value) => snapshot.filtered_this_week = value,
         }
     }
 }
@@ -422,9 +423,15 @@ fn every_update_rebuilds_the_snapshot_a_full_fetch_returns() {
     reader.follow(&state);
     state.receive(&capture(
         Surface::Bookmarks,
-        ["first-mark", "second-mark", "third-mark"]
+        ["first-mark", "second-mark", "third-mark", "promoted-mark"]
             .iter()
-            .map(|identifier| make_entry(identifier))
+            .map(|identifier| {
+                let mut entry = make_entry(identifier);
+                if let Entry::Post(post) = &mut entry {
+                    post.is_promoted = identifier == &"promoted-mark";
+                }
+                entry
+            })
             .collect(),
     ));
     reader.follow(&state);

@@ -5,16 +5,16 @@ use std::time::{Duration, Instant, SystemTime};
 
 use basalt_model::{
     Action, ActionKind, Author, AuthorIdentifier, Capture, Confirmation, Connection, Counts,
-    Delivery, DigestRules, Entry, EntryIdentifier, Feed, FeedStatus, Filtered, Fragment, Header,
-    HomeTab, KeptFeed, Location, Page, Portrait, Position, Post, PostEntry, PostIdentifier,
-    Session, Snapshot, Surface, Trend, Visit,
+    Delivery, DigestRules, Entry, EntryIdentifier, Feed, FeedStatus, FilterPreview, FilterSettings,
+    Filtered, Fragment, Header, HomeTab, KeptFeed, Location, MutedAccount, Page, Portrait,
+    Position, Post, PostEntry, PostIdentifier, Session, Snapshot, Surface, Trend, Visit,
 };
 
 use crate::action::{Begun, Failure, Ledger, Step, Wish, apply, inverse, is_sendable, posts_in};
 use crate::conversation::Outline;
 use crate::digest::{self, Selection};
 use crate::feed::{Arrival, Cache, Slot};
-use crate::filter::{Rules, Verdicts};
+use crate::filter::{Place, Rules, Tally, Verdicts};
 use crate::history::History;
 use crate::home::window;
 use crate::portrait::Portraits;
@@ -22,6 +22,7 @@ use crate::preferences::PreferencesFile;
 use crate::session::Watch;
 
 const RESTORE_CANDIDATES: usize = 3;
+const PREVIEWED: usize = 200;
 const HISTORY_PLUGIN: &str = "history";
 const CONVERSATION_PLUGIN: &str = "conversation";
 const DIGEST_PLUGIN: &str = "digest";
@@ -34,12 +35,17 @@ fn home_index(tab: HomeTab) -> usize {
     }
 }
 
-fn first_visible(rules: &Rules, entries: &[Entry], positions: &[Position]) -> Option<Position> {
+fn first_visible(
+    rules: &Rules,
+    place: Place,
+    entries: &[Entry],
+    positions: &[Position],
+) -> Option<Position> {
     positions
         .iter()
         .find(|position| {
             entries.iter().any(|entry| {
-                entry.identifier() == &position.identifier && rules.reason(entry).is_none()
+                entry.identifier() == &position.identifier && rules.reason(entry, place).is_none()
             })
         })
         .cloned()
@@ -110,6 +116,7 @@ pub struct State {
     digest: Option<Selection>,
     unread_notifications: u32,
     verdicts: Verdicts,
+    tally: Tally,
     pub rules: Rules,
     pub preferences: PreferencesFile,
 }
@@ -117,12 +124,15 @@ pub struct State {
 impl State {
     pub fn new(storage: PathBuf) -> Self {
         let history = History::open(&storage);
+        let tally = Tally::open(&storage);
         let preferences = PreferencesFile::open(storage);
         let mut rules = Rules::new();
         let restore_candidates = [HomeTab::ForYou, HomeTab::Following]
             .map(|tab| preferences.current().reading(tab).positions.clone());
+        rules.adopt(&preferences.current().filters);
         rules.set_hidden(preferences.current().hidden_posts.clone());
-        rules.set_muted(preferences.current().muted_handles.clone());
+        rules.set_muted(&preferences.current().muted);
+        rules.advance(SystemTime::now());
         Self {
             session: Session::Starting,
             connection: Connection::default(),
@@ -145,6 +155,7 @@ impl State {
             digest: None,
             unread_notifications: 0,
             verdicts: Verdicts::default(),
+            tally,
             rules,
             preferences,
         }
@@ -213,11 +224,35 @@ impl State {
     }
 
     pub fn set_muted(&mut self, handle: String, is_muted: bool) -> std::io::Result<()> {
-        self.preferences.set_muted(handle, is_muted)?;
-        self.rules
-            .set_muted(self.preferences.current().muted_handles.clone());
+        if is_muted {
+            self.preferences.mute(MutedAccount::new(
+                handle,
+                Some(crate::history::stamp(SystemTime::now())),
+            ))?;
+        } else {
+            self.preferences.unmute(&handle)?;
+        }
+        self.rules.set_muted(&self.preferences.current().muted);
         self.prune_restores();
         Ok(())
+    }
+
+    pub fn set_filters(&mut self, filters: FilterSettings) -> std::io::Result<()> {
+        self.preferences.set_filters(filters)?;
+        self.rules.adopt(&self.preferences.current().filters);
+        self.prune_restores();
+        Ok(())
+    }
+
+    pub fn filter_preview(&self) -> FilterPreview {
+        let entries = self
+            .feeds
+            .get(&Surface::Home {
+                tab: HomeTab::ForYou,
+            })
+            .map(|slot| slot.store.entries())
+            .unwrap_or_default();
+        self.rules.preview(&entries[..entries.len().min(PREVIEWED)])
     }
 
     pub fn set_words(&mut self, source: String, words: Vec<String>) {
@@ -230,6 +265,7 @@ impl State {
             if let Some(position) = &slot.restore
                 && first_visible(
                     &self.rules,
+                    Place::of(&slot.surface),
                     slot.store.entries(),
                     std::slice::from_ref(position),
                 )
@@ -346,8 +382,12 @@ impl State {
         let current = self.feeds.current_mut();
         if is_changed
             && !are_both_shown
-            && let Some(position) =
-                first_visible(&self.rules, current.store.entries(), &current.positions)
+            && let Some(position) = first_visible(
+                &self.rules,
+                Place::of(&current.surface),
+                current.store.entries(),
+                &current.positions,
+            )
         {
             current.restore = Some(position);
         }
@@ -452,6 +492,7 @@ impl State {
             handle: profile.handle.clone(),
             avatar: profile.avatar.clone(),
             is_verified: profile.is_verified,
+            joined_at: None,
         })
     }
 
@@ -494,6 +535,9 @@ impl State {
         {
             self.request_restore(tab);
         }
+        if arrival != Arrival::Ignored {
+            self.count_filtered(Place::of(&surface), &capture.page.entries);
+        }
         for post in capture.page.entries.iter().flat_map(posts_in) {
             self.ledger.agree(post);
         }
@@ -509,6 +553,25 @@ impl State {
         arrival
     }
 
+    fn count_filtered(&mut self, place: Place, entries: &[Entry]) {
+        let now = SystemTime::now();
+        self.rules.advance(now);
+        for entry in entries {
+            self.rules.remember(entry);
+        }
+        for (entry, reason) in entries
+            .iter()
+            .zip(self.verdicts.judge(&self.rules, place, entries))
+        {
+            if let Some(rule) = reason.and_then(|reason| reason.rule()) {
+                self.tally.record(now, rule, entry.identifier());
+            }
+        }
+        if let Err(failure) = self.tally.save() {
+            log::warn!("the filter counts could not be saved: {failure}");
+        }
+    }
+
     fn request_restore(&mut self, tab: HomeTab) {
         let candidates = std::mem::take(&mut self.restore_candidates[home_index(tab)]);
         let is_remembered = self
@@ -517,7 +580,8 @@ impl State {
             .layout
             .is_reading_position_remembered;
         if is_remembered && let Some(slot) = self.feeds.get_mut(&Surface::Home { tab }) {
-            slot.restore = first_visible(&self.rules, slot.store.entries(), &candidates);
+            slot.restore =
+                first_visible(&self.rules, Place::Feed, slot.store.entries(), &candidates);
         }
     }
 
@@ -588,6 +652,7 @@ impl State {
                 handle,
                 avatar: None,
                 is_verified: false,
+                joined_at: None,
             })
     }
 
@@ -800,7 +865,7 @@ impl State {
                 .store
                 .entries()
                 .iter()
-                .find(|entry| self.rules.reason(entry).is_none())
+                .find(|entry| self.rules.reason(entry, Place::Feed).is_none())
                 .map(|entry| entry.identifier().clone())
             else {
                 continue;
@@ -836,7 +901,9 @@ impl State {
                 filtered: Vec::new(),
             };
         }
-        let reasons = self.verdicts.judge(&self.rules, slot.store.entries());
+        let reasons =
+            self.verdicts
+                .judge(&self.rules, Place::of(&slot.surface), slot.store.entries());
         let mut entries = Vec::new();
         let mut filtered = Vec::new();
         for (entry, reason) in slot.store.entries().iter().zip(&reasons) {
@@ -940,6 +1007,7 @@ impl State {
                 .map(|selection| selection.materialize(self.home_entries().flatten(), &self.rules)),
             saved_at: current.updated_at.and_then(epoch_seconds),
             unread_notifications: self.unread_notifications,
+            filtered_this_week: self.tally.week(SystemTime::now()),
         }
     }
 
@@ -1016,7 +1084,9 @@ impl State {
             identifier: identifier.clone(),
         };
         let entries = self.feeds.get(&surface)?.store.entries();
-        let reasons = self.verdicts.judge(&self.rules, entries);
+        let reasons = self
+            .verdicts
+            .judge(&self.rules, Place::Conversation, entries);
         let shown = || {
             entries
                 .iter()
@@ -1161,7 +1231,7 @@ impl State {
     }
 
     fn visible_post<'a>(&self, entry: &'a Entry) -> Option<&'a basalt_model::Post> {
-        if self.rules.reason(entry).is_some() {
+        if self.rules.reason(entry, Place::Feed).is_some() {
             return None;
         }
         match entry {
@@ -1177,7 +1247,10 @@ impl State {
                     is_pinned: false,
                     line: None,
                 });
-                self.rules.reason(&candidate).is_none().then_some(post)
+                self.rules
+                    .reason(&candidate, Place::Feed)
+                    .is_none()
+                    .then_some(post)
             }
             _ => None,
         }
@@ -1199,7 +1272,7 @@ impl State {
                         is_pinned: false,
                         line: None,
                     });
-                    self.rules.reason(&candidate).is_none()
+                    self.rules.reason(&candidate, Place::Feed).is_none()
                 });
                 iter::once(post).chain(quote)
             })
@@ -1327,6 +1400,7 @@ mod tests {
                     handle: String::from("author"),
                     avatar: None,
                     is_verified: false,
+                    joined_at: None,
                 },
                 created_at: String::new(),
                 text: vec![Fragment::Text {
@@ -1802,6 +1876,60 @@ mod tests {
             state.preferences.current().for_you_reading.seen,
             Some(EntryIdentifier("new".into()))
         );
+    }
+
+    fn promoted_page(identifiers: &[&str]) -> Capture {
+        let mut capture = page(identifiers, None);
+        for entry in &mut capture.page.entries {
+            if let Entry::Post(post) = entry {
+                post.is_promoted = true;
+            }
+        }
+        capture
+    }
+
+    #[test]
+    fn a_promoted_post_is_counted_once_under_its_rule_for_the_week() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut state = State::new(folder.path().to_path_buf());
+        state.receive(&promoted_page(&["first", "second"]));
+        state.receive(&promoted_page(&["first", "second"]));
+        let week = state.snapshot().filtered_this_week;
+        assert_eq!(week.total, 2);
+        assert_eq!(week.count(basalt_model::FilterRule::Ads), 2);
+    }
+
+    #[test]
+    fn switching_a_rule_off_brings_its_posts_back_and_keeps_the_count() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut state = State::new(folder.path().to_path_buf());
+        state.receive(&promoted_page(&["first"]));
+        assert!(state.snapshot().feed.entries.is_empty());
+        state
+            .set_filters(FilterSettings {
+                enabled: Vec::new(),
+                ..FilterSettings::default()
+            })
+            .expect("the settings are saved");
+        let snapshot = state.snapshot();
+        assert_eq!(snapshot.feed.entries.len(), 1);
+        assert_eq!(snapshot.filtered_this_week.total, 1);
+    }
+
+    #[test]
+    fn the_dry_run_reports_what_the_fixed_rules_would_hide_in_the_home_feed() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut state = State::new(folder.path().to_path_buf());
+        state
+            .set_filters(FilterSettings {
+                enabled: Vec::new(),
+                ..FilterSettings::default()
+            })
+            .expect("the settings are saved");
+        state.receive(&promoted_page(&["first", "second"]));
+        let preview = state.filter_preview();
+        assert_eq!(preview.examined, 2);
+        assert_eq!(preview.total, 2);
     }
 
     #[test]

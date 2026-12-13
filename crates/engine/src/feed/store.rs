@@ -199,6 +199,7 @@ pub(crate) mod tests {
                 handle: "a".to_string(),
                 avatar: None,
                 is_verified: false,
+                joined_at: None,
             },
             created_at: String::new(),
             text: vec![Fragment::Text {

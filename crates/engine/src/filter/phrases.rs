@@ -14,5 +14,3 @@ pub const BAIT: &[&str] = &[
     "read that again",
     "you won't believe",
 ];
-
-pub const WORDS: &[&str] = &["giveaway", "airdrop", "presale", "link in bio", "dm me"];

@@ -2,8 +2,8 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::{
-    Connection, Digest, EntryIdentifier, Feed, Header, KeptFeed, Notice, Outgoing, Position, Post,
-    PostIdentifier, Preferences, Session, Surface, Trend,
+    Connection, Digest, EntryIdentifier, Feed, FilterTally, Header, KeptFeed, Notice, Outgoing,
+    Position, Post, PostIdentifier, Preferences, Session, Surface, Trend,
 };
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -39,4 +39,6 @@ pub struct Snapshot {
     pub saved_at: Option<u64>,
     #[serde(default)]
     pub unread_notifications: u32,
+    #[serde(default)]
+    pub filtered_this_week: FilterTally,
 }

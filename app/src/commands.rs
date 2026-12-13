@@ -3,7 +3,8 @@ use basalt_assistant::{Keychain, Request, Secret, SystemKeychain, Target};
 use basalt_engine::{ExportFormat, ImageRequest, InstalledFonts, font_catalog};
 use basalt_model::{
     Action, Article, AssistantEvent, AssistantFailure, AssistantSettings, AssistantTask,
-    DigestRules, FontCatalog, Layout, Portrait, Position, PostIdentifier, Published, Surface,
+    DigestRules, FilterPreview, FilterSettings, FontCatalog, Layout, Portrait, Position,
+    PostIdentifier, Published, Surface,
 };
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -247,6 +248,16 @@ pub fn mark_digest_seen(engine: State<'_, Arc<Core>>) -> Outcome {
 }
 
 #[tauri::command]
+pub fn set_filters(filters: FilterSettings, engine: State<'_, Arc<Core>>) -> Outcome {
+    engine.set_filters(filters).map_err(describe)
+}
+
+#[tauri::command]
+pub fn filter_preview(engine: State<'_, Arc<Core>>) -> FilterPreview {
+    engine.filter_preview()
+}
+
+#[tauri::command]
 pub fn set_words(source: String, words: Vec<String>, engine: State<'_, Arc<Core>>) {
     engine.set_words(source, words);
 }
@@ -395,6 +406,8 @@ mod tests {
         let _: fn(State<'_, Arc<Core>>) = close_digest;
         let _: fn(DigestRules, State<'_, Arc<Core>>) -> Outcome = set_digest_rules;
         let _: fn(State<'_, Arc<Core>>) -> Outcome = mark_digest_seen;
+        let _: fn(FilterSettings, State<'_, Arc<Core>>) -> Outcome = set_filters;
+        let _: fn(State<'_, Arc<Core>>) -> FilterPreview = filter_preview;
         let _: fn(String, Vec<String>, State<'_, Arc<Core>>) = set_words;
         let _: fn(String, bool, State<'_, Arc<Core>>) -> Outcome = set_hidden;
         let _: fn(String, bool, State<'_, Arc<Core>>) -> Outcome = set_muted;

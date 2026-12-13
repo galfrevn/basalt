@@ -6,6 +6,7 @@ import {
   type Digest,
   type Entry,
   type Feed,
+  type FilterRule,
   type FontCatalog,
   type FontChoice,
   type Post,
@@ -55,6 +56,13 @@ const suggestedCode: readonly FontChoice[] = [
   { identifier: "mono", title: "SF Mono" },
   ...["Menlo", "Monaco", "Courier New"].map((family) => ({ identifier: family, title: family })),
 ];
+const previewedRules: readonly FilterRule[] = ["ads", "bait", "words"];
+
+function reasonOf(rule: FilterRule): string {
+  if (rule === "ads") return "promoted";
+  return rule === "bait" ? "bait" : "word";
+}
+
 const refresh = 20_000;
 export const resumeDelay = 1500;
 const failingEvery = 7;
@@ -397,7 +405,9 @@ export function createPreview(
           .filter(
             (entry) =>
               !preferences.hiddenPosts.includes(entry.post.identifier) &&
-              !preferences.mutedHandles.includes(entry.post.author.handle.toLowerCase()),
+              !preferences.muted.some(
+                (muted) => muted.handle === entry.post.author.handle.toLowerCase(),
+              ),
           );
   const materializedDigest = (preferences: Preferences): Digest | null => {
     if (!digestSelection || !isDigestEnabled(preferences)) return null;
@@ -938,11 +948,24 @@ export function createPreview(
       update({ ...current, preferences, feed });
     },
     setMuted: async (handle, isMuted) => {
-      handle = handle.toLowerCase();
-      const mutedHandles = current.preferences.mutedHandles.filter((item) => item !== handle);
-      if (isMuted) mutedHandles.push(handle);
-      const preferences = { ...current.preferences, mutedHandles };
-      update({ ...current, preferences });
+      const lowercased = handle.toLowerCase();
+      const muted = current.preferences.muted.filter((item) => item.handle !== lowercased);
+      if (isMuted) muted.push({ handle: lowercased, mutedAt: new Date().toISOString() });
+      update({ ...current, preferences: { ...current.preferences, muted } });
+    },
+    setFilters: async (filters) => {
+      update({ ...current, preferences: { ...current.preferences, filters } });
+    },
+    filterPreview: async () => {
+      const counts = previewedRules.map((rule) => ({
+        rule,
+        count: current.feed.filtered.filter((item) => item.reason.kind === reasonOf(rule)).length,
+      }));
+      return {
+        examined: current.feed.entries.length + current.feed.filtered.length,
+        total: counts.reduce((sum, count) => sum + count.count, 0),
+        counts,
+      };
     },
     recordArticle: async () => {
       const { surface, thread } = current;
