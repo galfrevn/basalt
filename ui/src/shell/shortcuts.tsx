@@ -3,19 +3,26 @@ import { Fragment, useId, useRef, useState } from "react";
 import { Kbd } from "@/components/arc/kbd/kbd";
 import type { ListedCommand } from "@/host/commands";
 import { useHost, usePanel } from "@/host/context";
+import { iconSize, stroke } from "@/styles/icons";
 import { useReturnFocus } from "./focus";
 
 const groupRename: Record<string, string> = {
   Navigation: "Navigation",
+  Tabs: "Navigation",
   Actions: "Actions",
+  Media: "Actions",
+  Assistant: "Actions",
   "Go to": "Go to",
+  History: "Go to",
+  "What I missed": "Go to",
   View: "View",
+  Commands: "View",
+  Columns: "View",
   Conversation: "Conversation",
+  Reader: "Conversation",
+  Links: "Conversation",
   Filter: "Filter and share",
   Share: "Filter and share",
-  Media: "Actions",
-  Reader: "Conversation",
-  Commands: "View",
 };
 
 const groupOrder = ["Navigation", "Actions", "Go to", "View", "Conversation", "Filter and share"];
@@ -38,16 +45,16 @@ export function shortcutGroups(commands: readonly ListedCommand[], query: string
     const group = designGroup(command);
     groups.set(group, [...(groups.get(group) ?? []), command]);
   }
-  return groupOrder
-    .filter((name) => groups.has(name))
-    .map((name) => ({ title: name, commands: groups.get(name)! }));
+  const named = groupOrder.filter((name) => groups.has(name));
+  const rest = [...groups.keys()].filter((name) => !named.includes(name));
+  return [...named, ...rest].map((name) => ({ title: name, commands: groups.get(name)! }));
 }
 
 export function ShortcutKeys({ shortcut }: { shortcut: string }) {
   return shortcut.split(" ").map((chord, position) => (
     <Fragment key={`${position}:${chord}`}>
-      {position > 0 && <span className="text-2xs text-muted">then</span>}
-      <Kbd keys={chord} />
+      {position > 0 && <span className="text-cap text-muted">then</span>}
+      <Kbd keys={chord} size="sm" />
     </Fragment>
   ));
 }
@@ -56,21 +63,19 @@ function ShortcutGroup({ title, commands }: { title: string; commands: readonly 
   const heading = useId();
   return (
     <section aria-labelledby={heading} className="flex flex-col">
-      <h3 className="mb-space-1 text-2xs font-semibold text-muted" id={heading}>
+      <h3 className="mb-space-1 text-key leading-metric font-semibold text-muted" id={heading}>
         {title}
       </h3>
       {commands.map((command) => (
         <div
-          className="flex h-shortcut-row items-center gap-space-2 border-b border-border-subtle last:border-b-0"
+          className="box-content flex h-shortcut-row items-center gap-space-2 border-b border-border-subtle"
           key={command.identifier}
         >
-          <span className="min-w-0 flex-1 truncate text-label text-foreground/80">
-            {command.title}
-          </span>
-          <span className="flex shrink-0 items-center gap-space-2 whitespace-nowrap text-muted">
+          <span className="min-w-0 flex-1 truncate text-sm text-item">{command.title}</span>
+          <span className="flex shrink-0 items-center gap-space-2 whitespace-nowrap">
             {command.keys.map((key, position) => (
               <Fragment key={key}>
-                {position > 0 && <span className="text-2xs text-muted">or</span>}
+                {position > 0 && <span className="text-cap text-muted">or</span>}
                 <ShortcutKeys shortcut={key} />
               </Fragment>
             ))}
@@ -96,10 +101,10 @@ export function Shortcuts() {
       }}
     >
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-scrim backdrop-blur-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
-          className="fixed inset-space-6 z-50 overflow-hidden rounded-surface bg-surface-raised shadow-ring shadow-floating outline-none data-[state=closed]:animate-fade-out"
+          className="fixed top-shortcuts-top right-space-8 bottom-space-8 left-space-8 z-50 overflow-hidden rounded-dialog bg-surface-raised shadow-ring shadow-floating outline-none data-[state=closed]:animate-fade-out"
           onOpenAutoFocus={(event) => {
             focus.onOpenAutoFocus();
             event.preventDefault();
@@ -114,23 +119,24 @@ export function Shortcuts() {
           <DialogPrimitive.Title className="sr-only">Shortcuts</DialogPrimitive.Title>
           {isOpen && (
             <div className="flex h-full flex-col">
-              <div className="flex items-center gap-space-3 border-b border-border px-space-5 py-space-4">
-                <div className="flex flex-1 flex-col gap-space-1">
-                  <h2 className="text-lg font-semibold">Shortcuts</h2>
-                  <span className="text-sm text-muted">
+              <div className="flex items-center gap-space-3 border-b border-border pt-space-4 pr-space-4 pb-context pl-space-6">
+                <div className="flex flex-1 flex-col gap-0.5">
+                  <h2 className="text-heading leading-metric font-semibold">Shortcuts</h2>
+                  <span className="text-xs leading-metric text-secondary">
                     Move through your timeline without leaving the keyboard.
                   </span>
                 </div>
-                <label className="flex h-7 w-50 items-center gap-space-2 rounded-control bg-surface shadow-ring px-space-3">
+                <label className="box-content flex h-field w-filter-field items-center gap-space-2 rounded-control bg-surface shadow-ring px-cozy">
                   <svg
-                    width="14"
-                    height="14"
+                    width={iconSize.action}
+                    height={iconSize.action}
                     viewBox="0 0 24 24"
                     fill="none"
-                    stroke="#8B9096"
-                    strokeWidth="1.75"
+                    stroke="currentColor"
+                    strokeWidth={stroke.regular}
                     strokeLinecap="round"
                     aria-hidden="true"
+                    className="shrink-0 text-secondary"
                   >
                     <path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4" />
                   </svg>
@@ -140,20 +146,14 @@ export function Shortcuts() {
                     placeholder="Filter shortcuts"
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
-                    className="min-w-0 flex-1 border-0 bg-transparent text-sm text-foreground outline-none placeholder:text-muted"
+                    className="min-w-0 flex-1 border-0 bg-transparent text-xs text-foreground outline-none placeholder:text-muted"
                   />
                 </label>
               </div>
-              <div className="flex-1 overflow-auto px-space-5 py-space-4">
-                <div className="grid grid-cols-1 gap-x-7 gap-y-space-5 sm:grid-cols-2">
-                  {shortcutGroups(host.commands.list(), query).map((group) => (
-                    <ShortcutGroup
-                      key={group.title}
-                      title={group.title}
-                      commands={group.commands}
-                    />
-                  ))}
-                </div>
+              <div className="grid min-h-0 flex-1 content-start gap-x-7 gap-y-space-5 overflow-auto px-space-6 py-space-4 sm:grid-cols-2">
+                {shortcutGroups(host.commands.list(), query).map((group) => (
+                  <ShortcutGroup key={group.title} title={group.title} commands={group.commands} />
+                ))}
               </div>
             </div>
           )}
