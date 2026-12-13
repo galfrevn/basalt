@@ -42,6 +42,8 @@ function start(transport: Transport, ready?: (host: ApplicationHost) => void) {
     host.activate(plugins);
     void host.themes.apply(host.snapshot.preferences.theme);
     ready?.(host);
+    if (import.meta.env.DEV && import.meta.env.BASALT_PROFILE)
+      void import("@/profile/run").then((profile) => profile.runProfile(host));
   });
   const root = document.getElementById("root");
   if (!root) throw new Error("The application root is missing");

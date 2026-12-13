@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { Landing, Snapshot } from "@basalt/sdk";
 import { live } from "@/host/published";
 
@@ -9,6 +10,7 @@ export interface Source {
   pause(): Promise<void>;
   resume(): Promise<void>;
   quit(): Promise<void>;
+  dismiss(): Promise<void>;
 }
 
 export const native: Source = {
@@ -18,4 +20,5 @@ export const native: Source = {
   pause: () => invoke("pause_updates"),
   resume: () => invoke("resume_updates"),
   quit: () => invoke("close_app"),
+  dismiss: () => getCurrentWindow().hide(),
 };
