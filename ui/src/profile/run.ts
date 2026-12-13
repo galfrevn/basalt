@@ -2,10 +2,13 @@ import {
   isSameSurface,
   shownSurface,
   type Destination,
+  type EntryIdentifier,
   type HomeTab,
+  type Layout,
+  type PostEntry,
   type Route,
+  type Surface,
 } from "@basalt/sdk";
-import type { EntryIdentifier, Layout, PostEntry, Surface } from "@basalt/sdk";
 import { invoke } from "@tauri-apps/api/core";
 import type { ApplicationHost } from "@/host/host";
 import { isFirstPostReported } from "@/host/startup";
