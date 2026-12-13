@@ -4,7 +4,7 @@ import { plugins } from "@basalt/plugins";
 import { createTransport } from "../host/double";
 import { createHost } from "../host/host";
 import { definePlugin } from "@basalt/sdk";
-import { paletteResults, runPaletteResult } from "./results";
+import { paletteChoice, paletteResults, runPaletteResult } from "./results";
 
 test("a typed query offers a search and a valid handle offers a profile", () => {
   const host = createHost(createTransport());
@@ -79,6 +79,40 @@ test("the at sign lists the people the engine knows and what to do with one", ()
   ]);
   expect(results[0]?.person).toEqual(mara);
   expect(results.every((item) => item.group === "People" || item.group === "Actions")).toBe(true);
+});
+
+test("the modifier turns a person into their profile in the browser and leaves the rest alone", () => {
+  const mara: Person = {
+    identifier: "maraellison",
+    name: "Mara Ellison",
+    handle: "maraellison",
+    permalink: "https://example.org/maraellison",
+    avatar: null,
+    bio: [],
+    isVerified: false,
+    followers: null,
+    isFollowed: false,
+    followsReader: true,
+  };
+  expect(paletteChoice("person:maraellison", "@ma", true, [mara])).toEqual({
+    kind: "browser",
+    address: "https://example.org/maraellison",
+  });
+  expect(paletteChoice("person:maraellison", "@ma", false, [mara])).toEqual({
+    kind: "result",
+    identifier: "person:maraellison",
+    query: "@ma",
+  });
+  expect(paletteChoice("person.posts:maraellison", "@ma", true, [mara])).toEqual({
+    kind: "result",
+    identifier: "person.posts:maraellison",
+    query: "@ma",
+  });
+  expect(paletteChoice("command:theme.toggle", "", true, [mara])).toEqual({
+    kind: "result",
+    identifier: "command:theme.toggle",
+    query: "",
+  });
 });
 
 test("a person the engine has never seen falls back to the profile and the people search", () => {

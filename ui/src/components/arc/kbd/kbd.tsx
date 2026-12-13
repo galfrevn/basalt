@@ -19,6 +19,8 @@ export interface KbdProps extends Omit<HTMLAttributes<HTMLElement>, "children"> 
   listen?: boolean;
   /** Press every cap, for example for a moment after the action runs from a click. */
   pressed?: boolean;
+  /** Draw the whole shortcut in one cap, for a legend that names a gesture rather than the keys to press. */
+  joined?: boolean;
   /** Called on keydown when the whole shortcut matches while listen is on. The browser default is prevented. */
   onTrigger?: (event: KeyboardEvent) => void;
 }
@@ -92,7 +94,7 @@ function isEditable(target: EventTarget | null) {
  * Key caps for a key or a shortcut. Caps sit on a hairline ledge; with listen, each one sinks onto it while its key is held
  * and springs back on release, so the hint answers the hand that uses it.
  */
-export function Kbd({ keys, children, size = "md", platform = "auto", listen = false, pressed = false, onTrigger, className, ...props }: KbdProps) {
+export function Kbd({ keys, children, size = "md", platform = "auto", listen = false, pressed = false, joined = false, onTrigger, className, ...props }: KbdProps) {
   const resolvedPlatform = useKbdPlatform(platform);
   const tokens = keys !== undefined ? parseKeys(keys) : typeof children === "string" ? [children] : [];
   const parsed = tokens.map(token => resolveKey(token, { platform: resolvedPlatform }));
@@ -161,6 +163,7 @@ export function Kbd({ keys, children, size = "md", platform = "auto", listen = f
     const showsSymbol = single && single.glyph !== single.name;
     return <kbd {...props} className={classes}>{cap(showsSymbol ? single.glyph : children, showsSymbol ? single.name : null, 0)}</kbd>;
   }
+  if (joined) return <kbd {...props} className={classes}>{cap(parsed.map(key => key.glyph).join(""), parsed.map(key => key.name).join(" "), 0)}</kbd>;
   return <kbd {...props} className={classes}>
     {parsed.map((key, index) => <span key={`${key.id}-${index}`} className={styles.slot}>
       {index > 0 && <span className={styles.hidden}> </span>}

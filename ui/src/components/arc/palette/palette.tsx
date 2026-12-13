@@ -10,7 +10,8 @@ import { motionTokens } from "../lib/motion-tokens";
 import styles from "./palette.module.css";
 
 export interface CommandItem { id: string; label: string; group?: string; icon?: ReactNode; shortcut?: string; trailing?: "check"; /** A second line under the label, for a result that stands for a person. */ sublabel?: string; /** A short state word at the right edge, before the shortcut. */ badge?: string; /** How tall the row stands: a plain row by default, taller for two lines, shorter for a follow-up action. */ height?: "person" | "compact"; }
-export interface CommandPaletteProps { items: CommandItem[]; placeholder?: string; query: string; onQueryChange: (query: string) => void; onSelect?: (item: CommandItem) => void; onActiveChange?: (item: CommandItem | undefined) => void; onClose?: () => void; label?: string; footer?: ReactNode; /** Drawn at the right edge of the field, in place of the close key. */ field?: ReactNode; /** The icon at the left of the field. */ fieldIcon?: ReactNode; }
+export interface CommandPaletteProps { items: CommandItem[]; placeholder?: string; query: string; onQueryChange: (query: string) => void; /** hasModifier is true when the reader held the platform modifier, for a caller that offers a second way to run the item. */
+  onSelect?: (item: CommandItem, hasModifier: boolean) => void; onActiveChange?: (item: CommandItem | undefined) => void; onClose?: () => void; label?: string; footer?: ReactNode; /** Drawn at the right edge of the field, in place of the close key. */ field?: ReactNode; /** The icon at the left of the field. */ fieldIcon?: ReactNode; }
 
 const enter: Transition = { duration: motionTokens.duration.standard, ease: [...motionTokens.ease.enter] };
 const leave: Transition = { duration: motionTokens.duration.instant, ease: [...motionTokens.ease.standard] };
@@ -99,8 +100,8 @@ export function CommandPalette({ items, placeholder = "Search commands", query, 
   const active = filtered[safeActiveIndex];
   useEffect(() => { onActiveChange?.(active); }, [active, onActiveChange]);
 
-  function choose(item: CommandItem) {
-    onSelect?.(item);
+  function choose(item: CommandItem, hasModifier = false) {
+    onSelect?.(item, hasModifier);
     setActiveIndex(null);
   }
   function handleKeyDown(event: ReactKeyboardEvent<HTMLInputElement>) {
@@ -111,7 +112,7 @@ export function CommandPalette({ items, placeholder = "Search commands", query, 
     if (event.key === "End") { event.preventDefault(); setActiveIndex(Math.max(filtered.length - 1, 0)); }
     // Enter runs the highlighted result; after typing, with nothing highlighted yet, it runs the top match.
     const target = filtered[safeActiveIndex];
-    if (event.key === "Enter" && target) { event.preventDefault(); choose(target); }
+    if (event.key === "Enter" && target) { event.preventDefault(); choose(target, event.metaKey || event.ctrlKey); }
     if (event.key === "Escape") { event.preventDefault(); onClose?.(); }
   }
 

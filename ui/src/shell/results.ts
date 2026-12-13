@@ -272,6 +272,22 @@ export function paletteResults(
   return matched;
 }
 
+export type PaletteChoice =
+  | { kind: "result"; identifier: string; query: string }
+  | { kind: "browser"; address: string };
+
+export function paletteChoice(
+  identifier: string,
+  query: string,
+  hasModifier: boolean,
+  people: readonly Person[],
+): PaletteChoice {
+  const chosen = people.find((person) => identifier === `person:${person.handle}`);
+  return hasModifier && chosen
+    ? { kind: "browser", address: chosen.permalink }
+    : { kind: "result", identifier, query };
+}
+
 export function runPaletteResult(host: ApplicationHost, identifier: string, query: string): void {
   const text = paletteTerm(query);
   if (identifier.startsWith("person:")) {

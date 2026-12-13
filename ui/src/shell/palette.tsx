@@ -9,6 +9,8 @@ import { avatarSize } from "@/styles/images";
 import { iconSize, stroke } from "@/styles/icons";
 import { useReturnFocus } from "./focus";
 import {
+  paletteChoice,
+  type PaletteChoice,
   paletteCommandCount,
   type PaletteMode,
   paletteMode,
@@ -56,7 +58,7 @@ function Legend() {
         </span>
       ))}
       <span>
-        <Kbd keys="enter" size="sm" /> open
+        <Kbd keys="enter" size="sm" /> open · <Kbd joined keys="mod+enter" size="sm" /> in browser
       </span>
     </>
   );
@@ -85,13 +87,7 @@ function usePeople(query: string): readonly Person[] {
   return term !== null && found.term === term ? found.people : [];
 }
 
-function PaletteContent({
-  close,
-  select,
-}: {
-  close(): void;
-  select(identifier: string, query: string): void;
-}) {
+function PaletteContent({ close, select }: { close(): void; select(choice: PaletteChoice): void }) {
   const host = useHost();
   const [query, setQuery] = useState("");
   const [chosen, setChosen] = useState("");
@@ -152,7 +148,7 @@ function PaletteContent({
       }}
       onClose={close}
       onQueryChange={setQuery}
-      onSelect={(item) => select(item.id, query)}
+      onSelect={(item, hasModifier) => select(paletteChoice(item.id, query, hasModifier, people))}
       query={query}
     />
   );
@@ -162,7 +158,7 @@ export function Palette() {
   const host = useHost();
   const isOpen = useIsPaletteOpen();
   const focus = useReturnFocus();
-  const pending = useRef<{ identifier: string; query: string } | null>(null);
+  const pending = useRef<PaletteChoice | null>(null);
   const close = host.palette.close;
   return (
     <DialogPrimitive.Root
@@ -178,12 +174,15 @@ export function Palette() {
           className="fixed inset-x-0 top-palette-top z-50 mx-auto w-palette max-w-[calc(100vw-var(--space-24))] outline-none data-[state=closed]:animate-fade-out"
           onOpenAutoFocus={focus.onOpenAutoFocus}
           onCloseAutoFocus={(event) => {
-            const result = pending.current;
+            const choice = pending.current;
             pending.current = null;
             focus.onCloseAutoFocus(event);
-            if (!result) return;
+            if (!choice) return;
             event.preventDefault();
-            queueMicrotask(() => runPaletteResult(host, result.identifier, result.query));
+            queueMicrotask(() => {
+              if (choice.kind === "browser") void host.links.open(choice.address);
+              else runPaletteResult(host, choice.identifier, choice.query);
+            });
           }}
           onEscapeKeyDown={(event) => {
             event.preventDefault();
@@ -194,11 +193,11 @@ export function Palette() {
           {isOpen && (
             <PaletteContent
               close={close}
-              select={(identifier, query) => {
-                if (identifier.startsWith("command:share.")) {
-                  runPaletteResult(host, identifier, query);
+              select={(choice) => {
+                if (choice.kind === "result" && choice.identifier.startsWith("command:share.")) {
+                  runPaletteResult(host, choice.identifier, choice.query);
                 } else {
-                  pending.current = { identifier, query };
+                  pending.current = choice;
                 }
                 close();
               }}
