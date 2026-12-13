@@ -43,6 +43,27 @@ test("the mentions of one person name them in the title bar with a way back to a
   ).toBeTrue();
 });
 
+test("a person whose mentions are not loaded yet is offered more of them", async () => {
+  const surface = {
+    kind: "notifications",
+    tab: "mentions",
+    mentions: { kind: "author", handle: "nobodyhere" },
+  } as const;
+  const preview = createPreview();
+  const host = createHost(preview);
+  await host.start();
+  await preview.open(surface);
+  host.navigation.select(surface);
+  const html = renderToStaticMarkup(
+    <HostProvider host={host}>
+      <NotificationsScreen surface={surface} />
+    </HostProvider>,
+  );
+  expect(host.snapshot.feed.entries).toBeEmpty();
+  expect(html).toContain("No mentions from @nobodyhere");
+  expect(html).toContain("Load more mentions");
+});
+
 test("leaving the mentions of one person asks for all of them again", async () => {
   const preview = createPreview();
   const host = createHost(preview);

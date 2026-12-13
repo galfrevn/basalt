@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- "Notifications that mention @handle" in the palette now opens the mentions that person wrote:
+  the title bar names them with a crumb back to all mentions, loading more stays on them, and
+  leaving the screen or choosing the other tab shows everyone again
 - in the split layout one screen owns the title bar: the feed keeps its title and tabs while the
   post beside it adds only how far into the replies you have read
 - the reading width you choose is visible again: wide widens the measure of the article reader,

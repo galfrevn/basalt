@@ -1,5 +1,6 @@
 import type { Surface } from "@basalt/sdk";
 import { Bell } from "lucide-react";
+import { Button } from "@/components/arc/button/button";
 import { useHost } from "@/host/context";
 import { NotificationTimeline } from "@/timeline/notifications";
 import { Empty } from "./empty";
@@ -46,6 +47,15 @@ export function NotificationsScreen({
                 ? "Replies and mentions of you will show up here."
                 : "Likes, reposts and new followers will show up here."
           }
+          {...(author === null
+            ? {}
+            : {
+                action: (
+                  <Button variant="secondary" size="sm" onClick={() => void host.feed.loadMore()}>
+                    Load more mentions
+                  </Button>
+                ),
+              })}
         />
       }
     />
