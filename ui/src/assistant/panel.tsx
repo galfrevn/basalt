@@ -1,5 +1,5 @@
 import type { AssistantFailure, AssistantTask, Post } from "@basalt/sdk";
-import { Sparkles } from "lucide-react";
+import { Sparkle } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Avatar } from "@/components/arc/avatar/avatar";
 import { Button } from "@/components/arc/button/button";
@@ -220,7 +220,7 @@ export function AssistantPanel() {
       <PanelHeader
         title={titles[view.task.kind]}
         icon={
-          <Sparkles
+          <Sparkle
             className="shrink-0 text-secondary"
             size={iconSize.action}
             strokeWidth={stroke.strong}
