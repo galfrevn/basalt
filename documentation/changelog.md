@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- an outlined button is the outline the design draws: a hairline ring around the colour it sits
+  on, instead of a black fill and a heavier border that made it wider than it is drawn
 - a column in the columns layout names itself: a list column is headed with the list's name and
   a profile column with the person's name, instead of the words "List" and "Profile"
 - "Add this screen as a column" is offered only on a screen that can become one: the lists

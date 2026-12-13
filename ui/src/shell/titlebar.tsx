@@ -204,7 +204,7 @@ function SigningIn() {
         Sign in on the page below. Basalt never sees your password.
       </span>
       <Button
-        className="h-space-8! min-h-space-8! shrink-0 rounded-pill! px-cozy! text-xs! font-medium!"
+        className="h-space-8! min-h-space-8! shrink-0 rounded-pill! bg-background! px-cozy! text-xs! font-medium!"
         variant="secondary"
         size="sm"
         onClick={() =>

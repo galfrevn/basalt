@@ -69,6 +69,14 @@ specific than the theme tokens, so every dark theme drew a lighter blue, violet 
 design. Those eight overrides are removed; the accent comes from the theme tokens alone.
 
 Other edits to the vendored arc components, each the smallest that lets the design be drawn:
+the secondary and danger buttons carry their outline as a 1px inset ring and no layout border, and
+leave their fill transparent, because every one of the twenty-nine outlined controls on the canvas
+is drawn that way: no layout border anywhere, and the colour of whatever the control sits on. The
+layout border also made each of them 2 pixels wider than it is drawn, so the ring settles them on
+the drawn width without changing their height. The two places the canvas paints a fill behind one,
+the sign-in notice and the history clear button, sit on a black surface and ask for the ground at
+the call site. Hover and press take `--control-hover`, a translucent overlay that reads on any
+ground, where `--surface-muted` was all but invisible against the black panel;
 the switch is 34 by 20 with a 16px thumb; the key cap is flat with a hairline ring; the palette
 takes a sublabel, a badge, a row height, a slot beside its field, an active item callback and an
 accent caret, and leaves filtering to its caller. The drawer is deleted: its one caller, the
