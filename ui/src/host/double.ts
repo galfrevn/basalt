@@ -34,6 +34,7 @@ export const snapshot: Snapshot = {
     hiddenPosts: [],
     muted: [],
     filters: { enabled: ["ads", "bait", "words"], words: ["giveaway", "airdrop"] },
+    isOnboarded: true,
     isHistoryPaused: false,
     forYouReading: { positions: [], seen: null },
     followingReading: { positions: [], seen: null },
@@ -129,6 +130,7 @@ export interface TransportDouble extends Transport {
   readonly hidden: [string, boolean][];
   readonly muted: [string, boolean][];
   readonly history: string[];
+  readonly isOnboardingFinished: boolean;
   readonly collapsed: [string, boolean][];
   readonly digestRequests: string[];
   readonly digestRules: DigestRules[];
@@ -154,6 +156,7 @@ export function createTransport(): TransportDouble {
   const hidden: [string, boolean][] = [];
   const muted: [string, boolean][] = [];
   const history: string[] = [];
+  let isOnboardingFinished = false;
   const collapsed: [string, boolean][] = [];
   const digestRequests: string[] = [];
   const digestRules: DigestRules[] = [];
@@ -173,6 +176,9 @@ export function createTransport(): TransportDouble {
     words,
     filters,
     assistant,
+    get isOnboardingFinished() {
+      return isOnboardingFinished;
+    },
     layouts,
     opened,
     kept,
@@ -278,6 +284,9 @@ export function createTransport(): TransportDouble {
     },
     setHistoryPaused: async (isPaused) => {
       history.push(isPaused ? "pause" : "resume");
+    },
+    finishOnboarding: async () => {
+      isOnboardingFinished = true;
     },
     setCollapsed: async (post, isCollapsed) => {
       collapsed.push([post, isCollapsed]);
