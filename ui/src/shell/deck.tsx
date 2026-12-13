@@ -85,8 +85,10 @@ function columnTitle(surface: Surface): string {
       return "Profile";
     case "history":
       return "History";
-    default:
-      return surface.kind;
+    case "list":
+      return "List";
+    case "post":
+      return "Post";
   }
 }
 
@@ -100,8 +102,6 @@ function columnSubtitle(surface: Surface): string {
       return "Search";
     case "profile":
       return surface.tab === "media" ? "Media" : surface.tab === "replies" ? "Replies" : "Posts";
-    case "list":
-      return "List";
     default:
       return "";
   }
