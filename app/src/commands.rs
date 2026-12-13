@@ -293,6 +293,11 @@ pub fn set_history_paused(is_paused: bool, engine: State<'_, Arc<Core>>) -> Outc
 }
 
 #[tauri::command]
+pub fn finish_onboarding(engine: State<'_, Arc<Core>>) -> Outcome {
+    engine.finish_onboarding().map_err(describe)
+}
+
+#[tauri::command]
 pub fn set_assistant(settings: AssistantSettings, engine: State<'_, Arc<Core>>) -> Outcome {
     engine.set_assistant(settings).map_err(describe)
 }
@@ -411,6 +416,7 @@ mod tests {
         let _: fn(State<'_, Arc<Core>>) -> Outcome = clear_history;
         let _: fn(bool, State<'_, Arc<Core>>) -> Outcome = set_history_paused;
         let _: fn(PostIdentifier, bool, State<'_, Arc<Core>>) = set_collapsed;
+        let _: fn(State<'_, Arc<Core>>) -> Outcome = finish_onboarding;
         let _: fn(AssistantSettings, State<'_, Arc<Core>>) -> Outcome = set_assistant;
         let _: fn(State<'_, Arc<Core>>) -> Outcome = consent_assistant;
         let _: fn() -> Result<bool, AssistantFailure> = assistant_key;
