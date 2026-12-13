@@ -19,8 +19,11 @@ export function Row({
   return (
     <button
       className={classes(
-        "relative flex h-row w-full shrink-0 cursor-pointer items-center gap-space-4 overflow-hidden rounded-control pr-space-3 pl-row-inset text-base text-foreground transition-colors ease-standard hover:bg-row-hover active:bg-row-selected motion-reduce:transition-none",
-        isCurrent && "bg-row-selected font-bold hover:bg-row-selected",
+        "pressable relative flex h-rail-item w-full shrink-0 cursor-pointer items-center gap-cozy rounded-control px-cozy text-sm font-medium tracking-title transition-colors ease-standard motion-reduce:transition-none",
+        "group-data-collapsed/sidebar:w-rail-item group-data-collapsed/sidebar:justify-center group-data-collapsed/sidebar:px-0",
+        isCurrent
+          ? "bg-row-selected text-foreground shadow-ring"
+          : "text-secondary hover:text-foreground",
         className,
       )}
       type="button"
@@ -28,11 +31,11 @@ export function Row({
     >
       <Icon
         className="shrink-0"
-        size={iconSize.regular}
-        strokeWidth={isCurrent ? stroke.strong : stroke.regular}
+        size={iconSize.rail}
+        strokeWidth={stroke.regular}
         aria-hidden="true"
       />
-      <span className="min-w-0 flex-1 truncate text-left transition-opacity duration-standard ease-standard group-data-collapsed/sidebar:opacity-0 motion-reduce:transition-none">
+      <span className="min-w-0 flex-1 truncate text-left transition-opacity duration-standard ease-standard group-data-collapsed/sidebar:hidden motion-reduce:transition-none">
         {label}
       </span>
       {accessory}

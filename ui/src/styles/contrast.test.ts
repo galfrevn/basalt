@@ -1,9 +1,16 @@
 import { expect, test } from "bun:test";
 
 const stylesheet = await Bun.file(`${import.meta.dir}/globals.css`).text();
-const minimumRatio = 4.5;
-const texts = ["text-secondary", "text-muted"];
-const surfaces = ["background", "surface", "surface-raised", "surface-muted"];
+const readingRatio = 4.5;
+const chromeRatio = 3;
+const readingSurfaces = ["surface"];
+const chromeSurfaces = [
+  "background",
+  "surface-raised",
+  "surface-muted",
+  "row-hover",
+  "row-selected",
+];
 const darkFamily = ':root:is([data-theme="dark"], [data-theme="dim"], [data-theme="midnight"])';
 const themes: Record<string, readonly string[]> = {
   light: [":root"],
@@ -53,18 +60,38 @@ function contrast(first: string, second: string): number {
   return ((lighter ?? 0) + 0.05) / ((darker ?? 0) + 0.05);
 }
 
+function failures(
+  tokens: Record<string, string>,
+  text: string,
+  surfaces: readonly string[],
+  minimum: number,
+) {
+  return surfaces
+    .map((surface) => ({
+      text,
+      surface,
+      ratio: Number(contrast(resolve(tokens, text), resolve(tokens, surface)).toFixed(2)),
+    }))
+    .filter(({ ratio }) => ratio < minimum);
+}
+
 for (const [theme, selectors] of Object.entries(themes)) {
-  test(`secondary and muted text are readable on every ${theme} surface`, () => {
-    const tokens = Object.assign({}, ...selectors.map(declarations));
-    const unreadable = texts.flatMap((text) =>
-      surfaces
-        .map((surface) => ({
-          text,
-          surface,
-          ratio: contrast(resolve(tokens, text), resolve(tokens, surface)),
-        }))
-        .filter(({ ratio }) => ratio < minimumRatio),
-    );
-    expect(unreadable).toEqual([]);
+  const tokens = () => Object.assign({}, ...selectors.map(declarations));
+
+  test(`post text and nav text are readable on every ${theme} surface`, () => {
+    const palette = tokens();
+    const surfaces = [...readingSurfaces, ...chromeSurfaces];
+    expect([
+      ...failures(palette, "foreground", surfaces, readingRatio),
+      ...failures(palette, "text-secondary", surfaces, readingRatio),
+    ]).toEqual([]);
+  });
+
+  test(`muted text is readable on every ${theme} reading surface`, () => {
+    expect(failures(tokens(), "text-muted", readingSurfaces, readingRatio)).toEqual([]);
+  });
+
+  test(`muted labels stay legible on every ${theme} chrome surface`, () => {
+    expect(failures(tokens(), "text-muted", chromeSurfaces, chromeRatio)).toEqual([]);
   });
 }

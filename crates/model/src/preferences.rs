@@ -97,11 +97,11 @@ fn default_accent() -> String {
 }
 
 fn default_font() -> String {
-    String::from("system")
+    String::from("jakarta")
 }
 
 fn default_code_font() -> String {
-    String::from("mono")
+    String::from("jetbrains")
 }
 
 fn default_text_size() -> String {
@@ -116,8 +116,8 @@ mod tests {
     fn new_preferences_use_the_standard_appearance_and_disable_optional_plugins() {
         let preferences = Preferences::default();
         assert_eq!(preferences.accent, "blue");
-        assert_eq!(preferences.font, "system");
-        assert_eq!(preferences.code_font, "mono");
+        assert_eq!(preferences.font, "jakarta");
+        assert_eq!(preferences.code_font, "jetbrains");
         assert_eq!(preferences.text_size, "medium");
         assert_eq!(
             preferences.disabled_plugins,

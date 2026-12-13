@@ -23,10 +23,10 @@ export function WaitingWish({ post }: { post: PostIdentifier }) {
   if (kind === null) return null;
   return (
     <span
-      className="ml-space-2 flex h-space-8 shrink-0 items-center gap-space-1 rounded-pill border border-border bg-surface-raised px-space-2 text-xs font-bold text-secondary"
+      className="ml-space-2 flex h-status shrink-0 items-center gap-snug rounded-pill bg-surface-raised px-space-2 text-status font-semibold whitespace-nowrap text-secondary shadow-ring"
       role="status"
     >
-      <Clock size={iconSize.tiny} strokeWidth={stroke.strong} aria-hidden="true" />
+      <Clock size={iconSize.status} strokeWidth={stroke.strong} aria-hidden="true" />
       {waitingLabel[kind]}
     </span>
   );

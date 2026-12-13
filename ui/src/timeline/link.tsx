@@ -27,17 +27,17 @@ export const PostLink = memo(function PostLink({ post }: { post: Post }) {
   if (!isEnabled || address === null) return null;
   const { site, path } = linkParts(address);
   return (
-    <div className="mt-space-3 flex min-w-0 items-center gap-space-2 rounded-surface border border-border py-space-1 pr-space-1 pl-space-3 text-sm">
-      <Link2
-        className="shrink-0 text-secondary"
-        size={iconSize.small}
-        strokeWidth={stroke.regular}
+    <div className="mt-space-2 flex min-w-0 items-center gap-space-3 rounded-media py-space-2 pr-space-2 pl-space-3 text-sm shadow-ring">
+      <span
+        className="grid size-thumbnail-small shrink-0 place-items-center rounded-control bg-surface-raised text-secondary"
         aria-hidden="true"
-      />
+      >
+        <Link2 size={iconSize.small} strokeWidth={stroke.regular} />
+      </span>
       <a
         href={address}
         {...linkAnchor(address)}
-        className="min-w-0 flex-1 truncate text-secondary hover:underline"
+        className="flex min-w-0 flex-1 flex-col hover:underline"
         onClick={(event) => {
           event.preventDefault();
           event.stopPropagation();
@@ -45,12 +45,12 @@ export const PostLink = memo(function PostLink({ post }: { post: Post }) {
           else void host.links.open(address);
         }}
       >
-        <span className="text-foreground">{site}</span>
-        {path}
+        <span className="truncate font-semibold text-foreground">{site}</span>
+        <span className="truncate text-xs text-muted">{path}</span>
       </a>
       <button
         type="button"
-        className="shrink-0 cursor-pointer rounded-pill px-space-3 py-space-1 font-bold text-accent transition-colors ease-standard hover:bg-accent-subtle motion-reduce:transition-none"
+        className="pressable flex h-title-action shrink-0 cursor-pointer items-center rounded-pill bg-accent-subtle px-space-3 text-xs font-semibold text-accent transition-colors ease-standard hover:bg-accent hover:text-accent-foreground motion-reduce:transition-none"
         aria-label={`Read ${site} here`}
         onClick={(event) => {
           event.stopPropagation();

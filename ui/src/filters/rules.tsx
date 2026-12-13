@@ -39,7 +39,7 @@ function wordSummary(words: readonly string[]): string {
 
 function Proposal() {
   return (
-    <span className="inline-flex h-proposal items-center rounded-pill bg-accent-subtle px-space-2 font-bold text-accent text-tiny whitespace-nowrap">
+    <span className="inline-flex h-proposal items-center rounded-pill bg-accent-subtle px-space-2 font-bold text-key text-accent whitespace-nowrap">
       Proposal
     </span>
   );

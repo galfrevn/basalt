@@ -1,31 +1,179 @@
-import { LockKeyhole } from "lucide-react";
+import { ArrowLeft, ChevronRight, LockKeyhole } from "lucide-react";
+import { createContext, useContext, type ReactNode, type Ref } from "react";
+import { createPortal } from "react-dom";
 import { Button } from "@/components/arc/button/button";
+import { Tooltip } from "@/components/arc/tooltip/tooltip";
 import { useHost, useSnapshotValue } from "@/host/context";
+import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
 import { ConnectionPill } from "./offline";
+
+export interface Crumb {
+  readonly title: string;
+  readonly open: () => void;
+}
+
+const RegionContext = createContext<HTMLElement | null>(null);
+const ActiveContext = createContext(true);
+
+export function TitleBarRegion({
+  region,
+  children,
+}: {
+  region: HTMLElement | null;
+  children: ReactNode;
+}) {
+  return <RegionContext value={region}>{children}</RegionContext>;
+}
+
+export function TitleBarActive({ isActive, children }: { isActive: boolean; children: ReactNode }) {
+  return <ActiveContext value={isActive}>{children}</ActiveContext>;
+}
+
+function TrafficLights() {
+  return (
+    <div className="traffic-lights" aria-hidden="true">
+      <span />
+      <span />
+      <span />
+    </div>
+  );
+}
+
+function Back({ onBack }: { onBack: () => void }) {
+  return (
+    <Tooltip content="Back" side="bottom">
+      <button
+        className="pressable grid size-title-action shrink-0 cursor-pointer place-items-center rounded-item text-secondary transition-colors ease-standard hover:bg-control-hover hover:text-foreground motion-reduce:transition-none"
+        type="button"
+        aria-label="Back"
+        onClick={onBack}
+      >
+        <ArrowLeft size={iconSize.small} strokeWidth={stroke.regular} aria-hidden="true" />
+      </button>
+    </Tooltip>
+  );
+}
+
+function Breadcrumb({ crumbs, title }: { crumbs: readonly Crumb[]; title: string }) {
+  return (
+    <nav
+      className="flex min-w-0 items-center gap-space-2 text-label"
+      aria-label="Breadcrumb"
+      data-tauri-drag-region
+    >
+      {crumbs.map((crumb) => (
+        <span key={crumb.title} className="flex min-w-0 shrink items-center gap-space-2">
+          <button
+            className="min-w-0 cursor-pointer truncate rounded-item font-medium text-muted hover:text-foreground"
+            type="button"
+            onClick={crumb.open}
+          >
+            {crumb.title}
+          </button>
+          <ChevronRight
+            className="shrink-0 text-muted"
+            size={iconSize.tiny}
+            strokeWidth={stroke.strong}
+            aria-hidden="true"
+          />
+        </span>
+      ))}
+      <h1
+        className="m-0 min-w-0 truncate font-semibold tracking-title"
+        data-tauri-drag-region
+        title={title}
+      >
+        {title}
+      </h1>
+    </nav>
+  );
+}
+
+export function ScreenTitle({
+  title,
+  crumbs,
+  subtitle,
+  center,
+  actions,
+  onBack,
+}: {
+  title: string;
+  crumbs?: readonly Crumb[];
+  subtitle?: string;
+  center?: ReactNode;
+  actions?: ReactNode;
+  onBack?: () => void;
+}) {
+  const region = useContext(RegionContext);
+  const isActive = useContext(ActiveContext);
+  if (!isActive) return null;
+  const groups = (
+    <>
+      <div
+        className="flex min-w-title-side shrink items-center gap-cozy @max-title/titlebar:min-w-0"
+        data-tauri-drag-region
+      >
+        {onBack && <Back onBack={onBack} />}
+        {crumbs && crumbs.length > 0 ? (
+          <Breadcrumb crumbs={crumbs} title={title} />
+        ) : (
+          <div className="flex min-w-0 flex-col" data-tauri-drag-region>
+            <h1
+              className={classes(
+                "m-0 min-w-0 truncate text-label font-semibold tracking-title",
+                subtitle && "leading-tight",
+              )}
+              data-tauri-drag-region
+              title={title}
+            >
+              {title}
+            </h1>
+            {subtitle && (
+              <span className="min-w-0 truncate text-xs text-muted" data-tauri-drag-region>
+                {subtitle}
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+      <div className="flex min-w-0 flex-1 items-center justify-center" data-tauri-drag-region>
+        {center}
+      </div>
+      <div
+        className="flex min-w-title-side shrink items-center justify-end gap-snug @max-title/titlebar:min-w-0"
+        data-tauri-drag-region
+      >
+        {actions}
+      </div>
+    </>
+  );
+  return region === null ? (
+    <header className="flex h-titlebar shrink-0 items-center gap-cozy px-cozy">{groups}</header>
+  ) : (
+    createPortal(groups, region)
+  );
+}
 
 function SigningIn() {
   const host = useHost();
   return (
     <div
-      className="flex h-space-12 min-w-0 items-center gap-space-3 rounded-pill border border-border bg-surface-raised py-space-1 pr-space-1 pl-space-4 shadow-resting"
+      className="flex h-control min-w-0 items-center gap-space-2 rounded-pill bg-surface py-space-1 pr-space-1 pl-space-3 text-xs text-foreground shadow-ring"
       role="status"
       data-tauri-drag-region
     >
       <LockKeyhole
-        className="shrink-0 text-secondary"
-        size={iconSize.small}
-        strokeWidth={stroke.regular}
+        className="shrink-0 text-tone-green"
+        size={iconSize.tiny}
+        strokeWidth={stroke.strong}
         aria-hidden="true"
       />
-      <span
-        className="pointer-events-none min-w-0 truncate text-sm font-medium text-foreground"
-        data-tauri-drag-region
-      >
+      <span className="pointer-events-none min-w-0 truncate" data-tauri-drag-region>
         Sign in on the page below. Basalt never sees your password.
       </span>
       <Button
-        className="h-control! min-h-control! shrink-0 rounded-pill! px-space-4! font-bold!"
+        className="h-space-6! min-h-space-6! shrink-0 rounded-pill! px-space-3! text-xs! font-medium!"
         variant="secondary"
         size="sm"
         onClick={() =>
@@ -40,15 +188,29 @@ function SigningIn() {
   );
 }
 
-export function Titlebar() {
+export function TitleBar({ ref }: { ref: Ref<HTMLDivElement> }) {
   const session = useSnapshotValue((snapshot) => snapshot.session);
-  if (session !== "signingIn") return <ConnectionPill />;
+  const isSigningIn = session === "signingIn";
   return (
     <header
-      className="absolute inset-x-0 top-0 z-30 flex h-signin items-center justify-center pr-space-2 pl-traffic"
+      className={classes(
+        "relative z-30 flex shrink-0 items-center gap-cozy bg-background pr-cozy pl-traffic",
+        isSigningIn ? "h-signin justify-center" : "h-titlebar",
+      )}
       data-tauri-drag-region
     >
-      <SigningIn />
+      <TrafficLights />
+      {isSigningIn ? (
+        <SigningIn />
+      ) : (
+        <>
+          <div
+            className="@container/titlebar flex min-w-0 flex-1 items-center gap-cozy"
+            ref={ref}
+          />
+          <ConnectionPill />
+        </>
+      )}
     </header>
   );
 }

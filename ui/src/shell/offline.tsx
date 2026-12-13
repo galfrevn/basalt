@@ -42,15 +42,28 @@ function Notice({
 }) {
   return (
     <div
-      className="mt-titlebar -mb-titlebar flex shrink-0 items-center gap-space-3 border-b border-border bg-surface-raised px-space-4 py-space-3 text-sm"
+      className="flex shrink-0 items-center gap-cozy border-b border-border bg-surface-raised px-space-4 py-cozy text-sm"
       role="status"
     >
       {icon}
       <span className="min-w-0 flex-1 text-foreground">
-        <b className="font-bold">{lead}</b> <span className="text-secondary">{detail}</span>
+        <b className="font-semibold">{lead}</b> <span className="text-secondary">{detail}</span>
       </span>
       {action}
     </div>
+  );
+}
+
+function NoticeAction({ children, onPress }: { children: string; onPress: () => void }) {
+  return (
+    <Button
+      className="h-notice-action! min-h-notice-action! shrink-0 rounded-pill! px-space-4! text-sm! font-semibold! text-foreground! shadow-ring!"
+      variant="ghost"
+      size="sm"
+      onClick={onPress}
+    >
+      {children}
+    </Button>
   );
 }
 
@@ -58,16 +71,14 @@ export function ConnectionPill() {
   const connection = useSnapshotValue((snapshot) => snapshot.connection);
   if (connection === "online") return null;
   return (
-    <div
-      className="absolute top-0 right-space-12 z-30 flex h-titlebar items-center"
-      data-tauri-drag-region
+    <span
+      className="flex h-status shrink-0 items-center gap-snug rounded-pill bg-surface-raised px-space-2 text-status font-semibold whitespace-nowrap text-secondary shadow-ring"
       role="status"
+      data-tauri-drag-region
     >
-      <span className="flex h-space-8 items-center gap-space-2 rounded-pill border border-border bg-surface-raised px-space-2 text-xs font-bold whitespace-nowrap text-secondary">
-        <span className="size-space-2 shrink-0 rounded-pill bg-muted" aria-hidden="true" />
-        {connectionLabel(connection)}
-      </span>
-    </div>
+      <span className="size-status-dot shrink-0 rounded-pill bg-muted" aria-hidden="true" />
+      {connectionLabel(connection)}
+    </span>
   );
 }
 
@@ -91,18 +102,15 @@ export function ConnectionNotice() {
         lead="Your session ended."
         detail={expiredDetail(savedAt)}
         action={
-          <Button
-            className="h-control! min-h-control! shrink-0 rounded-pill! border-border! px-space-4! font-bold! text-foreground!"
-            variant="ghost"
-            size="sm"
-            onClick={() =>
+          <NoticeAction
+            onPress={() =>
               void host.transport
                 .signIn()
                 .catch(() => host.failure.set("Sign in could not be started."))
             }
           >
             Sign in again
-          </Button>
+          </NoticeAction>
         }
       />
     );
@@ -120,19 +128,15 @@ export function ConnectionNotice() {
       lead={connection === "offline" ? "You are offline." : "Trying to reach the site."}
       detail={offlineDetail(savedAt)}
       action={
-        <Button
-          className="h-control! min-h-control! shrink-0 rounded-pill! border-border! px-space-4! font-bold! text-foreground!"
-          variant="ghost"
-          size="sm"
-          loading={connection === "reconnecting"}
-          onClick={() =>
+        <NoticeAction
+          onPress={() =>
             void host.transport
               .retryConnection()
               .catch(() => host.failure.set("The site could not be reached."))
           }
         >
           Try again
-        </Button>
+        </NoticeAction>
       }
     />
   );

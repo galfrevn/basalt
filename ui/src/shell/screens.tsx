@@ -21,6 +21,7 @@ import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
 import { dialogLoaders } from "./dialogs";
 import { DepthContext } from "./screen";
+import { TitleBarActive } from "./titlebar";
 
 const loadBookmarks = () => import("@/screens/bookmarks");
 const loadHistory = () => import("@/screens/history");
@@ -271,7 +272,9 @@ export const Screens = memo(function Screens({
             className={classes("absolute inset-0", !isShown && "[content-visibility:hidden]")}
             inert={!isShown}
           >
-            <HomeScreen surface={tab} />
+            <TitleBarActive isActive={isShown}>
+              <HomeScreen surface={tab} />
+            </TitleBarActive>
           </div>
         );
       })}

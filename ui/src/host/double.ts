@@ -28,8 +28,8 @@ export const snapshot: Snapshot = {
   preferences: {
     theme: "light",
     accent: "blue",
-    font: "system",
-    codeFont: "mono",
+    font: "jakarta",
+    codeFont: "jetbrains",
     textSize: "medium",
     disabledPlugins: [],
     hiddenPosts: [],
@@ -48,7 +48,7 @@ export const snapshot: Snapshot = {
     },
     caughtUpAt: null,
     layout: {
-      isSidebarCollapsed: false,
+      isSidebarCollapsed: true,
       width: "comfortable",
       density: "comfortable",
       isContextOpen: false,

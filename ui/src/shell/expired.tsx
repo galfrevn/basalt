@@ -13,7 +13,7 @@ export function ExpiredPanel({ keepReading }: { keepReading(): void }) {
   const host = useHost();
   return (
     <>
-      <span className="grid size-icon-control place-items-center rounded-control border border-border bg-background">
+      <span className="grid size-icon-control place-items-center rounded-media bg-surface shadow-ring">
         <LockKeyhole
           className="text-foreground"
           size={iconSize.regular}
@@ -21,16 +21,16 @@ export function ExpiredPanel({ keepReading }: { keepReading(): void }) {
           aria-hidden="true"
         />
       </span>
-      <h2 className="text-lg font-bold text-foreground" id={TITLE}>
+      <h2 className="text-lg font-semibold text-foreground" id={TITLE}>
         Your session ended
       </h2>
-      <p className="text-sm text-pretty text-secondary" id={DETAIL}>
+      <p className="text-sm leading-body text-pretty text-secondary" id={DETAIL}>
         The site signed you out, so Basalt cannot load anything new. Sign in again on the site’s own
         page; your settings, filters and history stay on this Mac.
       </p>
-      <div className="mt-space-1 flex w-full flex-col gap-space-2">
+      <div className="mt-snug flex w-full flex-col gap-space-2">
         <Button
-          className="rounded-pill! font-bold!"
+          className="h-dialog-action! min-h-dialog-action! rounded-pill! px-space-4! text-sm! font-semibold!"
           onClick={() =>
             void host.transport
               .signIn()
@@ -39,7 +39,11 @@ export function ExpiredPanel({ keepReading }: { keepReading(): void }) {
         >
           Sign in again
         </Button>
-        <Button className="rounded-pill! font-bold!" variant="ghost" onClick={keepReading}>
+        <Button
+          className="h-control! min-h-control! rounded-pill! px-space-4! text-sm! font-semibold!"
+          variant="ghost"
+          onClick={keepReading}
+        >
           Keep reading what is saved
         </Button>
       </div>
@@ -63,7 +67,7 @@ export function Expired() {
         <DialogPrimitive.Content
           aria-describedby={DETAIL}
           aria-labelledby={TITLE}
-          className="fixed inset-x-0 top-expired-offset z-60 mx-auto flex w-expired max-w-[calc(100vw-var(--space-8))] flex-col items-center gap-space-3 rounded-panel border border-border bg-surface-raised p-space-8 text-center shadow-floating outline-none data-[state=closed]:animate-fade-out data-[state=open]:animate-appear"
+          className="fixed inset-x-0 top-expired-offset z-60 mx-auto flex w-expired max-w-[calc(100vw-var(--space-8))] flex-col items-center gap-space-3 rounded-surface bg-surface-raised border border-border p-space-8 text-center shadow-floating outline-none data-[state=closed]:animate-fade-out data-[state=open]:animate-appear"
           onCloseAutoFocus={focus.onCloseAutoFocus}
           onOpenAutoFocus={focus.onOpenAutoFocus}
         >

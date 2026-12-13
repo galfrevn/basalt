@@ -32,6 +32,8 @@ function ratio(name: string): number {
 
 test("requested avatar sizes match the avatar tokens they render at", () => {
   expect(avatarSize.regular).toBe(pixels("spacing-avatar"));
+  expect(avatarSize.account).toBe(pixels("spacing-avatar-account"));
+  expect(avatarSize.notice).toBe(pixels("spacing-avatar-notice"));
   expect(avatarSize.small).toBe(pixels("spacing-avatar-small"));
   expect(avatarSize.compact).toBe(pixels("spacing-avatar-compact"));
   expect(avatarSize.preview).toBe(pixels("spacing-avatar-preview"));

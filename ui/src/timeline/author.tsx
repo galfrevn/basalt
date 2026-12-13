@@ -61,11 +61,11 @@ export function Byline({
   const openProfile = useOpenProfile(author);
   const created = relativeTime(createdAt);
   return (
-    <div className="flex min-w-0 items-center gap-space-1 whitespace-nowrap text-base">
+    <div className="flex min-w-0 items-center gap-space-1 text-label whitespace-nowrap">
       <span className="flex min-w-0 items-center gap-badge-gap">
         <button
           {...personAnchor(author.handle)}
-          className="min-w-0 cursor-pointer truncate rounded-control font-bold text-foreground underline-offset-2 hover:underline"
+          className="min-w-0 cursor-pointer truncate rounded-item font-semibold tracking-title text-foreground underline-offset-2 hover:underline"
           type="button"
           aria-label={`Open the profile of ${author.name}`}
           onClick={openProfile}
@@ -74,7 +74,7 @@ export function Byline({
         </button>
         {author.isVerified && (
           <BadgeCheck
-            className="size-badge shrink-0 text-background"
+            className="size-verified shrink-0 text-surface"
             fill="var(--accent)"
             strokeWidth={stroke.strong}
             role="img"
@@ -82,15 +82,15 @@ export function Byline({
           />
         )}
       </span>
-      <span className="max-w-1/2 shrink-0 truncate text-secondary">@{author.handle}</span>
+      <span className="max-w-1/2 shrink-0 truncate text-muted">@{author.handle}</span>
       {created !== "" && (
         <>
-          <span className="shrink-0 text-secondary" aria-hidden="true">
+          <span className="shrink-0 text-muted" aria-hidden="true">
             ·
           </span>
           <LazyTooltip content={fullTime(createdAt)}>
             <time
-              className="shrink-0 cursor-default text-secondary"
+              className="shrink-0 cursor-default text-muted tabular-nums"
               dateTime={createdAt}
               tabIndex={0}
             >

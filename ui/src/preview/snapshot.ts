@@ -1750,10 +1750,10 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
     missed: null,
     digest: null,
     preferences: {
-      theme: "light",
+      theme: "dark",
       accent: "blue",
-      font: "system",
-      codeFont: "mono",
+      font: "jakarta",
+      codeFont: "jetbrains",
       textSize: "medium",
       disabledPlugins: ["bridge", "inspector", "assistant"],
       hiddenPosts: [],
@@ -1772,7 +1772,7 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
       },
       caughtUpAt: null,
       layout: {
-        isSidebarCollapsed: false,
+        isSidebarCollapsed: true,
         width: "comfortable",
         density: "comfortable",
         isContextOpen: false,
