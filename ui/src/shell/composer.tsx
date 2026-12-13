@@ -2,34 +2,37 @@ import type { Post } from "@basalt/sdk";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { useRef, useState } from "react";
+import { Avatar } from "@/components/arc/avatar/avatar";
 import { Kbd } from "@/components/arc/kbd/kbd";
 import { useComposing, useHost, useSnapshotValue } from "@/host/context";
 import { findPost } from "@/host/posts";
 import { classes } from "@/styles/classes";
 import { avatarSize } from "@/styles/images";
 import { stroke } from "@/styles/icons";
-import { AuthorAvatar } from "@/timeline/author";
 import { Fragments, hasText } from "@/timeline/text";
+import { relativeTime } from "@/timeline/time";
 
 const limit = 280;
 
 function Parent({ post }: { post: Post }) {
+  const host = useHost();
   return (
-    <div className="flex flex-col gap-space-1 rounded-media bg-surface-muted p-space-3 shadow-ring">
-      <span className="flex items-center gap-space-2 text-[13px]">
-        <AuthorAvatar
-          author={post.author}
-          size={avatarSize.small}
-          className="size-avatar-small shrink-0"
-          isBesideName
+    <div className="flex flex-col gap-space-1 rounded-media bg-surface-muted p-space-3 shadow-ring-subtle">
+      <span className="flex items-center gap-snug text-[13px]">
+        <Avatar
+          className="size-avatar-small! shrink-0 border-0! bg-placeholder! text-2xs! text-secondary!"
+          name={post.author.name}
+          {...(post.author.avatar
+            ? { src: host.transport.image(post.author.avatar, avatarSize.small) }
+            : {})}
         />
         <b className="font-semibold text-foreground">{post.author.name}</b>
         <span className="text-muted">
-          @{post.author.handle} · {post.createdAt}
+          @{post.author.handle} · {relativeTime(post.createdAt)}
         </span>
       </span>
       {hasText(post.text) && (
-        <p className="m-0 line-clamp-3 whitespace-pre-wrap break-words text-sm text-secondary leading-[20px]">
+        <p className="m-0 line-clamp-3 whitespace-pre-wrap break-words text-sm text-soft leading-[20px]">
           <Fragments fragments={post.text} />
         </p>
       )}
@@ -80,15 +83,10 @@ export function Composer() {
             <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-scrim" />
             <DialogPrimitive.Content
               className={classes(
-                "fixed z-51 flex flex-col rounded-surface shadow-floating outline-hidden",
+                "fixed top-[140px] z-51 flex flex-col rounded-dialog bg-surface-raised shadow-dialog outline-hidden",
                 "left-1/2 -translate-x-1/2",
                 "w-[min(calc(100vw-64px),560px)]",
               )}
-              style={{
-                top: 140,
-                background: "#16181C",
-                boxShadow: "inset 0 0 0 1px #2F3336, 0 24px 64px rgba(0,0,0,.7)",
-              }}
               aria-label="Reply"
               onOpenAutoFocus={(event) => {
                 previous.current =
@@ -109,7 +107,7 @@ export function Composer() {
               <DialogPrimitive.Description className="sr-only">
                 Replying to @{handleName}
               </DialogPrimitive.Description>
-              <div className="flex items-center gap-space-3 px-space-5 pt-space-4">
+              <div className="flex items-center gap-cozy pt-context pr-context pl-space-5">
                 <div className="flex flex-1 flex-col">
                   <h2 className="m-0 text-[15px] font-semibold">Reply</h2>
                   <span className="text-xs text-muted">
@@ -124,11 +122,11 @@ export function Composer() {
                 </DialogPrimitive.Close>
               </div>
               {parent && (
-                <div className="mx-space-5 mt-space-4">
+                <div className="mx-space-5 mt-context">
                   <Parent post={parent} />
                 </div>
               )}
-              <label className="block px-space-5 pt-space-4">
+              <label className="block px-space-5 pt-context">
                 <span className="sr-only">Your reply</span>
                 <textarea
                   ref={editor}
@@ -144,7 +142,7 @@ export function Composer() {
                   }}
                 />
               </label>
-              <div className="flex items-center gap-space-3 border-t border-border px-space-5 py-space-4 mt-space-2">
+              <div className="mt-snug flex items-center gap-cozy border-t border-border pt-cozy pr-context pb-context pl-space-5">
                 <span className="flex-1 text-xs text-muted tabular-nums">
                   {isOverLimit ? `${-left} characters over the limit` : `${left} characters left`}
                 </span>
