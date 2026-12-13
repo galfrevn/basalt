@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- a profile reads as the design draws it: the name, post count and tabs sit in the title bar, the
+  banner is an inset rounded card with the picture straddling its edge, and a button opens the
+  profile in the browser
+- the media tab of a profile and of search show three columns of square tiles, each video with
+  how long it lasts, and the profile says how many photos and videos it holds
+- search puts its field in the reading column with the `/` hint, and the trends below it carry
+  their rank, how many posts they hold and when they were last updated; `j` and `k` walk them and
+  enter opens one
+- search results move the field and the tabs into the title bar, and a person in the results reads
+  as name, handle, bio and followers
+
 - a new look: Plus Jakarta Sans and JetBrains Mono come with the app, every theme takes its
   colors, type and motion from the design, each screen puts its title, tabs and actions in the
   window's own title bar, the sidebar is a narrow rail of icons that opens into labels, and the

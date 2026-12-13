@@ -66,8 +66,8 @@ function useTrendSelection(trends: readonly Trend[]): number {
       event.preventDefault();
       setPosition(target);
     };
-    window.addEventListener("keydown", move);
-    return () => window.removeEventListener("keydown", move);
+    window.addEventListener("keydown", move, true);
+    return () => window.removeEventListener("keydown", move, true);
   }, [host, selected, trends]);
   return selected;
 }
