@@ -102,6 +102,10 @@ const calendarDay = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
 });
 
+export function readingTime(minutes: number): string {
+  return `${minutes} min read`;
+}
+
 export function calendarDate(value: string): string {
   const date = new Date(`${value}T00:00:00Z`);
   return isValidDate(date) ? calendarDay.format(date) : "";

@@ -4,6 +4,7 @@ import { memo } from "react";
 import { useHost, useSnapshotValue } from "@/host/context";
 import { linkAnchor } from "@/host/hover";
 import { readableLink } from "@/host/linked";
+import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
 import { LinkPreview } from "./preview";
 
@@ -17,7 +18,13 @@ export function linkParts(address: string): { site: string; path: string } {
   }
 }
 
-export const PostLink = memo(function PostLink({ post }: { post: Post }) {
+export const PostLink = memo(function PostLink({
+  post,
+  hasSpaceAbove = true,
+}: {
+  post: Post;
+  hasSpaceAbove?: boolean;
+}) {
   const host = useHost();
   const isEnabled = useSnapshotValue(
     (snapshot) => !snapshot.preferences.disabledPlugins.includes("links"),
@@ -27,7 +34,12 @@ export const PostLink = memo(function PostLink({ post }: { post: Post }) {
   if (!isEnabled || address === null) return null;
   const { site, path } = linkParts(address);
   return (
-    <div className="mt-space-2 flex min-w-0 items-center gap-space-3 rounded-media py-space-2 pr-space-2 pl-space-3 text-sm shadow-ring">
+    <div
+      className={classes(
+        "flex min-w-0 items-center gap-space-3 rounded-media py-cozy pr-cozy pl-space-3 text-sm shadow-ring",
+        hasSpaceAbove && "mt-space-2",
+      )}
+    >
       <span
         className="grid size-thumbnail-small shrink-0 place-items-center rounded-control bg-surface-raised text-secondary"
         aria-hidden="true"

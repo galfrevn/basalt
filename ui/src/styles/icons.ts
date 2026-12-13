@@ -14,6 +14,7 @@ export const iconSize = {
   glyph: 13,
   action: 14,
   item: 15,
+  focal: 18,
   small: 16,
   rail: 18,
   cover: 18,

@@ -42,7 +42,16 @@ function placeOf(entries: readonly Entry[], focal: PostEntry, anchor: string | n
   };
 }
 
-export function Progress({
+function usePlace(entries: readonly Entry[], focal: PostEntry, anchor: Anchor) {
+  const first = useSyncExternalStore(
+    anchor.listen,
+    () => anchor.value,
+    () => anchor.value,
+  );
+  return placeOf(entries, focal, first);
+}
+
+export function ProgressText({
   entries,
   focal,
   anchor,
@@ -51,36 +60,46 @@ export function Progress({
   focal: PostEntry;
   anchor: Anchor;
 }) {
-  const first = useSyncExternalStore(
-    anchor.listen,
-    () => anchor.value,
-    () => anchor.value,
+  const place = usePlace(entries, focal, anchor);
+  return (
+    <span
+      className={classes(
+        "pointer-events-none text-xs whitespace-nowrap tabular-nums",
+        place ? "text-muted" : "hidden",
+      )}
+      aria-hidden={place === null}
+    >
+      {place && `Reply ${place.reply} of ${place.replies}`}
+      {place?.later && <span aria-hidden="true"> · </span>}
+      {place?.later}
+    </span>
   );
-  const place = placeOf(entries, focal, first);
+}
+
+export function ProgressBar({
+  entries,
+  focal,
+  anchor,
+}: {
+  entries: readonly Entry[];
+  focal: PostEntry;
+  anchor: Anchor;
+}) {
+  const place = usePlace(entries, focal, anchor);
+  const progress = place ? place.reply / place.replies : 0;
   const filled: CSSProperties = {
-    transform: `scaleX(${place ? place.reply / place.replies : 0})`,
+    transform: `scaleX(${progress})`,
   };
   return (
-    <>
-      <span
-        className={classes(
-          "pointer-events-none text-sm whitespace-nowrap text-secondary tabular-nums transition-opacity ease-standard motion-reduce:transition-none",
-          place ? "opacity-100" : "opacity-0",
-        )}
-        aria-hidden={place === null}
-      >
-        {place && `Reply ${place.reply} of ${place.replies}`}
-        {place?.later && <span aria-hidden="true"> · </span>}
-        {place?.later}
-      </span>
+    <div className="pointer-events-none sticky top-0 z-30 h-0">
       <span
         aria-hidden="true"
         className={classes(
-          "pointer-events-none absolute inset-x-0 -bottom-px h-thread-line origin-left bg-accent transition-[transform,opacity] ease-standard motion-reduce:transition-none",
-          place ? "opacity-100" : "opacity-0",
+          "absolute top-0 left-0 h-selection-bar w-full origin-left bg-accent transition-[transform,opacity] ease-standard motion-reduce:transition-none",
+          progress > 0 ? "opacity-100" : "opacity-0",
         )}
         style={filled}
       />
-    </>
+    </div>
   );
 }

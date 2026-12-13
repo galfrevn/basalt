@@ -30,7 +30,7 @@ export function AuthorAvatar({
   return (
     <button
       {...personAnchor(author.handle)}
-      className="shrink-0 cursor-pointer rounded-pill"
+      className="grid shrink-0 cursor-pointer rounded-pill"
       type="button"
       aria-label={`Open the profile of ${author.name}`}
       tabIndex={isBesideName ? -1 : undefined}

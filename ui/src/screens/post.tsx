@@ -5,9 +5,8 @@ import {
   type PostEntry,
   type Surface,
 } from "@basalt/sdk";
-import { MessageSquareText } from "lucide-react";
+import { MessageSquareText, BookOpen } from "lucide-react";
 import { lazy, Suspense, useMemo, useState } from "react";
-import { Button } from "@/components/arc/button/button";
 import { Feed, type FeedRow } from "@/components/feed/feed";
 import { Spinner } from "@/components/spinner";
 import {
@@ -19,12 +18,13 @@ import {
   useSurfaceFeed,
 } from "@/host/context";
 import { Screen } from "@/shell/screen";
+import { stroke } from "@/styles/icons";
 import { isActiveSurface } from "@/timeline/activity";
 import { FocalPost } from "@/timeline/focal";
 import { Post } from "@/timeline/post";
 import { Placeholder } from "@/timeline/placeholder";
 import { previewHeight } from "@/timeline/preview";
-import { createAnchor, Progress } from "@/timeline/progress";
+import { createAnchor, ProgressBar, ProgressText } from "@/timeline/progress";
 import { Empty } from "./empty";
 import { createPager } from "@/host/pager";
 
@@ -33,10 +33,10 @@ const Reader = lazy(() => import("./reader").then((screen) => ({ default: screen
 const placeholders = 6;
 const estimatedHeight = {
   base: 100,
-  focal: 280,
+  focal: 380,
   line: 22,
   charactersPerLine: 60,
-  focalCharactersPerLine: 50,
+  focalCharactersPerLine: 45,
   media: 300,
   focalMedia: 440,
   quote: 110,
@@ -124,52 +124,65 @@ export function PostScreen({ surface }: { surface: Extract<Surface, { kind: "pos
     <Screen
       title="Post"
       label="Post"
+      crumbs={[
+        { title: "Home", open: () => host.navigation.open({ kind: "home", tab: "forYou" }) },
+      ]}
       actions={
         <div className="flex items-center gap-space-3">
           {isConversationEnabled && focal && (
-            <Progress entries={feed.entries} focal={focal} anchor={anchor} />
+            <ProgressText entries={feed.entries} focal={focal} anchor={anchor} />
           )}
           {isActive && thread && isReaderEnabled && (
-            <Button variant="ghost" size="sm" onClick={host.reader.toggle}>
+            <button
+              type="button"
+              className="flex h-title-action shrink-0 cursor-pointer items-center gap-snug rounded-control px-cozy text-xs font-medium text-foreground shadow-ring transition-colors ease-standard hover:bg-surface-muted motion-reduce:transition-none"
+              onClick={host.reader.toggle}
+            >
+              <BookOpen className="size-count" strokeWidth={stroke.regular} aria-hidden="true" />
               Read as article
-            </Button>
+            </button>
           )}
         </div>
       }
     >
-      <Feed
-        label="Post"
-        items={feed.entries}
-        identify={identify}
-        estimate={estimate}
-        renderRow={renderRow}
-        selected={isActive ? selection : null}
-        isBusy={feed.status !== "ready"}
-        isActive={isActive}
-        onEndReached={loadMore}
-        onAnchorChange={anchor.report}
-      >
-        {isLoading && (
-          <div role="status">
-            <span className="sr-only">Loading the post</span>
-            {Array.from({ length: placeholders }, (_, position) => (
-              <Placeholder key={position} position={position} />
-            ))}
-          </div>
+      <div className="flex min-h-full flex-col">
+        {isConversationEnabled && focal && (
+          <ProgressBar entries={feed.entries} focal={focal} anchor={anchor} />
         )}
-        {feed.status === "ready" && !feed.entries.length && (
-          <Empty
-            icon={MessageSquareText}
-            heading="A post and its replies"
-            description="The post and the conversation under it will show up here."
-          />
-        )}
-        {feed.status === "loadingMore" && (
-          <div className="grid max-w-reading place-items-center py-space-8">
-            <Spinner label="Loading more replies" />
-          </div>
-        )}
-      </Feed>
+        <Feed
+          label="Post"
+          items={feed.entries}
+          identify={identify}
+          estimate={estimate}
+          renderRow={renderRow}
+          selected={isActive ? selection : null}
+          isBusy={feed.status !== "ready"}
+          isActive={isActive}
+          onEndReached={loadMore}
+          onAnchorChange={anchor.report}
+        >
+          {isLoading && (
+            <div role="status">
+              <span className="sr-only">Loading the post</span>
+              {Array.from({ length: placeholders }, (_, position) => (
+                <Placeholder key={position} position={position} />
+              ))}
+            </div>
+          )}
+          {feed.status === "ready" && !feed.entries.length && (
+            <Empty
+              icon={MessageSquareText}
+              heading="A post and its replies"
+              description="The post and the conversation under it will show up here."
+            />
+          )}
+          {feed.status === "loadingMore" && (
+            <div className="grid max-w-reading place-items-center py-space-8">
+              <Spinner label="Loading more replies" />
+            </div>
+          )}
+        </Feed>
+      </div>
     </Screen>
   );
 }

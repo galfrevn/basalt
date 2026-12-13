@@ -22,6 +22,7 @@ import { Screens, ScreensProvider } from "./screens";
 import { Sidebar } from "./sidebar";
 import { Split } from "./split";
 import { StartingView } from "./starting";
+import { TitleBarActive } from "./titlebar";
 import { Toast } from "./toast";
 
 export function ContextToggle() {
@@ -123,12 +124,14 @@ function Covered({ children }: { children: ReactNode }) {
   return (
     <>
       <CoveredContext value={isCovered}>
-        <div
-          className={classes("absolute inset-0", isCovered && "[content-visibility:hidden]")}
-          inert={isCovered}
-        >
-          {children}
-        </div>
+        <TitleBarActive isActive={!isCovered}>
+          <div
+            className={classes("absolute inset-0", isCovered && "[content-visibility:hidden]")}
+            inert={isCovered}
+          >
+            {children}
+          </div>
+        </TitleBarActive>
       </CoveredContext>
       {isCovered && (
         <Suspense

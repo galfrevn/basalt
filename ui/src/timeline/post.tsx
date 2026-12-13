@@ -62,7 +62,10 @@ const PostBody = memo(function PostBody({
       <div className="flex items-stretch gap-space-3">
         <ThreadAvatar author={post.author} line={entry.line} hasSpaceAbove={!hasContextAbove} />
         <div
-          className={classes("min-w-0 flex-1 pb-post-bottom", !hasContextAbove && "pt-post-top")}
+          className={classes(
+            "flex min-w-0 flex-1 flex-col gap-space-1 pb-post-bottom",
+            !hasContextAbove && "pt-post-top",
+          )}
         >
           <Byline author={post.author} createdAt={post.createdAt}>
             <WaitingWish post={post.identifier} />
@@ -232,7 +235,7 @@ export const Post = memo(function Post({
       >
         {isSelected && (
           <span
-            className="absolute top-cozy bottom-cozy left-0 w-selection-bar rounded-pill bg-accent"
+            className="absolute top-cozy bottom-cozy left-[calc(var(--thread-level,0)*var(--thread-indent))] w-selection-bar rounded-pill bg-accent"
             aria-hidden="true"
           />
         )}

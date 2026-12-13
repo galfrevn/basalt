@@ -35,7 +35,7 @@ function render(host: PreviewHost) {
   );
 }
 
-test("a linked article reads in the reading column with its details and source", async () => {
+test("a linked article fills the panel with its details and source", async () => {
   const host = await previewHost();
   const address = "https://example.org/essays/the-quiet-interface";
   const article = sampleArticle(address);
@@ -43,7 +43,7 @@ test("a linked article reads in the reading column with its details and source",
   expect(render(host)).toContain('role="status"');
   await settled(host);
   const html = render(host);
-  expect(html).toContain("max-w-column");
+  expect(html).toContain("px-space-12");
   expect(html).toContain(article.title);
   expect(html).toContain(`${article.minutes} min read`);
   expect(html).toContain("Nov 28, 2026");
