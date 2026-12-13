@@ -1,0 +1,93 @@
+import { Check } from "lucide-react";
+import { useHost, useSnapshotValue } from "@/host/context";
+import { classes } from "@/styles/classes";
+import { iconSize, stroke } from "@/styles/icons";
+
+const offered = ["dark", "dim", "light", "paper"];
+
+const accents = ["blue", "violet", "pink", "orange", "green", "teal"];
+
+function Preview({ identifier }: { identifier: string }) {
+  return (
+    <span
+      className="flex h-theme-card flex-col gap-space-2 rounded-theme-card bg-(--preview-background) p-control-inset inset-ring inset-ring-(--preview-border)"
+      data-preview={identifier}
+      aria-hidden="true"
+    >
+      <span className="flex items-center gap-space-2">
+        <span className="size-avatar-notice rounded-pill bg-(--preview-foreground) opacity-25" />
+        <span className="h-snug w-1/2 rounded-pill bg-(--preview-foreground)" />
+      </span>
+      <span className="h-snug w-17/20 rounded-pill bg-(--preview-foreground) opacity-70" />
+      <span className="h-snug w-3/5 rounded-pill bg-(--preview-foreground) opacity-45" />
+      <span className="flex-1" />
+      <span className="flex gap-control-inset">
+        <span className="size-cozy rounded-pill bg-tone-pink" />
+        <span className="size-cozy rounded-pill bg-accent" />
+      </span>
+    </span>
+  );
+}
+
+export function ThemeStep() {
+  const host = useHost();
+  const theme = useSnapshotValue((snapshot) => snapshot.preferences.theme);
+  const accent = useSnapshotValue((snapshot) => snapshot.preferences.accent);
+  const registered = host.themes.list();
+  const themes = offered.flatMap(
+    (identifier) => registered.find((candidate) => candidate.identifier === identifier) ?? [],
+  );
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-space-3">
+        {themes.map((offer) => {
+          const isChosen = theme === offer.identifier;
+          return (
+            <button
+              key={offer.identifier}
+              type="button"
+              aria-pressed={isChosen}
+              className={classes(
+                "pressable flex cursor-pointer flex-col gap-cozy rounded-surface p-space-2",
+                isChosen ? "shadow-ring-selected" : "shadow-ring",
+              )}
+              onClick={() => void host.themes.apply(offer.identifier)}
+            >
+              <Preview identifier={offer.identifier} />
+              <span className="flex w-full items-center justify-between text-sm leading-natural font-semibold text-foreground">
+                {offer.title}
+                {isChosen && (
+                  <Check
+                    className="text-accent"
+                    size={iconSize.action}
+                    strokeWidth={stroke.strong}
+                    aria-hidden="true"
+                  />
+                )}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="flex items-center gap-space-3 text-sm leading-natural text-secondary">
+        Accent
+        <span className="flex gap-space-2">
+          {accents.map((offer) => (
+            <button
+              key={offer}
+              type="button"
+              aria-label={offer}
+              aria-pressed={accent === offer}
+              data-swatch={offer}
+              className={classes(
+                "pressable size-swatch cursor-pointer rounded-pill bg-(--chosen-accent)",
+                accent === offer && "shadow-swatch-ring",
+              )}
+              onClick={() => void host.appearance.setAccent(offer)}
+            />
+          ))}
+        </span>
+      </div>
+    </>
+  );
+}

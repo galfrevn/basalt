@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- the first run welcomes a new reader in three steps before the feed: pick a theme and an accent
+  and watch them apply, choose what should never reach you and see how much of your last posts
+  that would have hidden, and practice the keys on a sample post; it is shown once, and a reader
+  who already had the app never sees it
 - a new look: Plus Jakarta Sans and JetBrains Mono come with the app, every theme takes its
   colors, type and motion from the design, each screen puts its title, tabs and actions in the
   window's own title bar, the sidebar is a narrow rail of icons that opens into labels, and the
