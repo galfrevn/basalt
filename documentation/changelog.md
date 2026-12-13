@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- what the assistant writes in the context panel reads at the line spacing the design draws,
+  the same one the summary of what you missed already uses
 - the lines of text inside a theme card have the soft corners the design draws instead of
   fully rounded ends, and the accent dot beside them stays a circle
 - the icons in the post menu and the account menu read in the colour of the row they sit in,
