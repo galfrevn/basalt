@@ -3,96 +3,71 @@
   overflow: hidden;
   border-radius: var(--radius-surface);
   background: var(--surface-raised);
-  box-shadow: inset 0 0 0 1px var(--border), var(--shadow-floating);
+  box-shadow: var(--shadow-ring), var(--shadow-floating);
   transform-origin: top center;
 }
 
 .searchRow {
   position: relative;
   display: flex;
-  height: 52px;
+  box-sizing: content-box;
+  height: var(--spacing-palette-field);
   align-items: center;
-  gap: 10px;
-  padding: 0 16px;
+  gap: var(--spacing-cozy);
+  padding: 0 var(--space-4);
   border-bottom: 1px solid var(--border);
-  transition: background var(--duration-fast) var(--ease-standard);
 }
 
-.searchRow:focus-within { background: var(--surface-muted); }
 .searchIcon, .itemIcon { display: grid; flex: none; place-items: center; color: var(--text-muted); }
-.searchIcon { width: 16px; height: 16px; }
-.searchRow input { min-width: 0; flex: 1; border: 0; outline: 0; background: transparent; color: var(--foreground); font: inherit; font-size: 15px; }
+.searchIcon { width: var(--spacing-icon-action); height: var(--spacing-icon-action); }
+.searchRow input { min-width: 0; flex: 1; border: 0; outline: 0; background: transparent; color: var(--foreground); font: inherit; font-size: var(--text-base); }
 .searchRow input::placeholder { color: var(--text-muted); }
 .searchRow input:focus-visible { outline: none; }
 
-.commandKey {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  background: transparent;
-  color: var(--text-muted);
-  font-family: var(--font-code);
-  font-size: 10px;
-  font-weight: 500;
-  line-height: 1;
-}
-
-.commandKey { min-width: 18px; height: 18px; padding: 0 5px; gap: 2px; }
-.clearButton { display: grid; width: 24px; height: 24px; flex: none; place-items: center; border: 0; border-radius: 7px; background: transparent; color: var(--text-muted); cursor: pointer; transition: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard); }
-@media (hover: hover) and (pointer: fine) { .clearButton:hover, .closeButton:hover { background: var(--surface); color: var(--foreground); } }
-.clearButton:active, .closeButton:active { background: var(--surface); color: var(--foreground); }
-.closeButton { display: grid; min-width: 18px; height: 18px; flex: none; place-items: center; border-radius: 4px; background: transparent; color: var(--text-muted); padding: 0 5px; font-family: var(--font-code); font-size: 10px; font-weight: 500; line-height: 1; cursor: pointer; box-shadow: inset 0 0 0 1px var(--border); transition: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard); }
-@media (prefers-reduced-motion: no-preference) { .closeButton:active { transform: scale(.96); } }
+.closeButton { display: grid; min-width: var(--spacing-hint); height: var(--spacing-hint); flex: none; place-items: center; border-radius: var(--radius-key); background: transparent; color: var(--text-muted); padding: 0 5px; font-family: var(--font-code); font-size: var(--text-cap); font-weight: 500; line-height: 1; cursor: pointer; box-shadow: var(--shadow-ring); transition: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard); }
+@media (hover: hover) and (pointer: fine) { .closeButton:hover { background: var(--row-selected); color: var(--foreground); } }
+.closeButton:active { background: var(--row-selected); color: var(--foreground); }
+@media (prefers-reduced-motion: no-preference) { .closeButton:active { transform: scale(var(--scale-press)); } }
 
 /* The frame animates to the list height; the list keeps its own scroll. */
 .resultsFrame { overflow: hidden; }
-.results { position: relative; max-height: 342px; overflow: auto; padding: 6px; }
-.highlight { position: absolute; top: 0; right: 6px; left: 6px; border-radius: 8px; background: var(--row-selected); opacity: 0; pointer-events: none; box-shadow: inset 0 0 0 1px var(--border); }
+.results { position: relative; max-height: var(--spacing-palette-list); overflow: auto; padding: var(--spacing-snug); }
+.highlight { position: absolute; top: 0; right: var(--spacing-snug); left: var(--spacing-snug); border-radius: var(--radius-control); background: var(--row-selected); opacity: 0; pointer-events: none; box-shadow: var(--shadow-ring); }
 /* Groups are positioned so a row that pops out of the flow is placed against the same box it was measured in, even mid-glide. */
-.group { position: relative; padding-bottom: 4px; }
-.groupHeading { display: block; padding: 8px 10px 4px; color: var(--text-muted); font-size: 11px; font-weight: 600; line-height: var(--leading-body); }
+.group { position: relative; padding-bottom: var(--space-1); }
+.groupHeading { display: block; padding: var(--space-2) var(--spacing-cozy) var(--space-1); color: var(--text-muted); font-size: var(--text-key); font-weight: 600; line-height: var(--leading-metric); }
 
-/* One line per result: icon, the title, then its description, with any shortcut keys at the right edge. Every row is the same height. */
-.result { position: relative; display: flex; width: 100%; height: 36px; align-items: center; gap: 10px; border: 0; border-radius: 8px; padding: 0 10px; background: transparent; color: var(--foreground); font: inherit; text-align: left; cursor: pointer; }
-/* The active row is drawn by the shared highlight; the row itself only brings its icon up to full contrast. */
-.itemIcon { display: grid; width: 15px; height: 15px; flex: none; place-items: center; color: var(--text-muted); transition: color var(--duration-fast) var(--ease-standard); }
-.itemIcon svg { width: 15px; height: 15px; }
+/* One line per result: icon, the title, a check when it is the one already in use, and its shortcut at the right edge. Every row is the same height. */
+.result { position: relative; display: flex; width: 100%; height: var(--spacing-row); align-items: center; gap: var(--spacing-cozy); border: 0; border-radius: var(--radius-control); padding: 0 var(--spacing-cozy); background: transparent; color: var(--text-item); font: inherit; text-align: left; cursor: pointer; }
+/* The active row is drawn by the shared highlight; the row itself only brings its icon and label up to full contrast. */
+.itemIcon { display: grid; width: var(--spacing-icon-item); height: var(--spacing-icon-item); flex: none; place-items: center; color: var(--text-muted); transition: color var(--duration-fast) var(--ease-standard); }
+.itemIcon svg { width: var(--spacing-icon-item); height: var(--spacing-icon-item); }
+.activeResult { color: var(--foreground); }
 .activeResult .itemIcon { color: var(--foreground); }
-.resultCopy { display: flex; min-width: 0; flex: 1; align-items: baseline; gap: 8px; }
-.resultLabel, .resultDescription { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.resultLabel { flex: none; max-width: 100%; color: var(--foreground); font-size: 13px; font-weight: 500; }
-/* The letters that matched the query carry the weight; the rest of the label stays regular. */
-.match { background: none; color: inherit; font-weight: 500; }
-.resultDescription { min-width: 0; color: var(--text-secondary); font-size: var(--text-xs); }
-.shortcut { display: flex; flex: none; gap: 3px; margin-left: auto; }
-.shortcut kbd { display: inline-grid; min-width: 18px; height: 18px; place-items: center; padding: 0 5px; border: 1px solid var(--border); border-radius: 4px; background: transparent; color: var(--text-secondary); font-family: var(--font-code); font-size: 10px; font-weight: 500; line-height: 1; }
+.resultLabel { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); font-weight: 500; }
+.shortcut { flex: none; }
 .check { display: grid; flex: none; place-items: center; color: var(--accent); }
-.footer { display: flex; align-items: center; gap: 14px; padding: 0 14px; height: 36px; border-top: 1px solid var(--border); color: var(--text-muted); font-size: 11px; }
-.empty { display: grid; justify-items: center; gap: 4px; padding: 26px 12px 28px; text-align: center; }
+.footer { display: flex; box-sizing: content-box; align-items: center; gap: var(--spacing-context); padding: 0 var(--spacing-context); height: var(--spacing-row); border-top: 1px solid var(--border); color: var(--text-muted); font-size: var(--text-key); }
+.footer > :last-child { margin-left: auto; }
+.empty { display: grid; justify-items: center; gap: var(--space-1); padding: 26px 12px 28px; text-align: center; }
 .empty > span { display: grid; width: 32px; height: 32px; place-items: center; margin-bottom: 5px; color: var(--text-muted); }
 .empty strong { max-width: 100%; overflow: hidden; font-size: var(--text-sm); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .empty small { color: var(--text-secondary); font-size: var(--text-xs); }
 .visuallyHidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 @media (max-width: 480px) {
-  .searchRow { gap: 8px; padding: 8px 11px; }
-  .results { padding: 6px; }
-  .highlight { right: 6px; left: 6px; }
-  .result { gap: 8px; }
-  .shortcut, .commandKey { display: none; }
-  }
+  .searchRow { gap: var(--space-2); padding: 0 11px; }
+  .result { gap: var(--space-2); }
+  .shortcut { display: none; }
+}
 
 @media (max-width: 340px) {
-    .result { padding-inline: 6px; }
+  .result { padding-inline: var(--spacing-snug); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .searchRow, .itemIcon, .clearButton, .closeButton { transition: none; }
+  .itemIcon, .closeButton { transition: none; }
 }
 
 /* AnimatePresence pops the outgoing .group out of flow at its measured offset; its margin would then move it as it leaves. */
 .group[data-motion-pop-id] { margin: 0; }
-
