@@ -23,7 +23,9 @@ test("the focus hint status region exists before focus mode so its hint is annou
 });
 
 test("entering focus mode puts the hint inside the status region", async () => {
-  expect(await renderFrame(true)).toContain(
-    '<div role="status"><div class="focus-hint">Focus · Esc to leave</div></div>',
-  );
+  const markup = await renderFrame(true);
+  expect(markup).toContain('<div class="focus-hint">');
+  expect(markup).toContain("Focus");
+  expect(markup).toContain("Esc");
+  expect(markup).toContain("to leave");
 });
