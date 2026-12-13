@@ -723,7 +723,7 @@ html[data-native] img[data-loading] {
   --text-scale: 1.3;
 }
 
-:root[data-accent] {
+:root[data-theme][data-accent] {
   --accent: var(--chosen-accent);
   --accent-strong: var(--chosen-accent-text);
   --accent-subtle: color-mix(in srgb, var(--chosen-accent) 15%, transparent);
