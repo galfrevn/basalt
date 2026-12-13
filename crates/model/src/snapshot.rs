@@ -2,8 +2,9 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::{
-    CaughtUp, Connection, Digest, EntryIdentifier, Feed, FilterTally, Header, KeptFeed, Notice,
-    Outgoing, Position, Post, PostIdentifier, Preferences, Session, Surface, Translation, Trend,
+    AccountSummary, CaughtUp, Connection, Digest, EntryIdentifier, Feed, FilterTally, Header,
+    KeptFeed, Notice, Outgoing, Position, Post, PostIdentifier, Preferences, Session, Surface,
+    Translation, Trend,
 };
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -45,4 +46,6 @@ pub struct Snapshot {
     pub filtered_this_week: FilterTally,
     #[serde(default)]
     pub translations: Vec<Translation>,
+    #[serde(default)]
+    pub accounts: Vec<AccountSummary>,
 }

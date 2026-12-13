@@ -23,8 +23,10 @@ mod position;
 mod preferences;
 mod pursuit;
 mod refresh;
+mod roster;
 mod session;
 mod state;
+mod storage;
 mod translation;
 mod video;
 
@@ -34,4 +36,6 @@ pub use export::{ExportFormat, export_post};
 pub use font::{FontLibrary, InstalledFonts, font_catalog};
 pub use image::{Fetch, IMAGE_BUDGET, ImageCache, ImageError, ImageRequest};
 pub use metadata::FeedMetadata;
+pub use roster::Roster;
+pub use storage::Storage;
 pub use video::{FetchRange, Fetched, VideoStream};

@@ -1,13 +1,13 @@
 use std::collections::{HashMap, HashSet};
 use std::iter;
-use std::path::PathBuf;
 use std::time::{Duration, Instant, SystemTime};
 
 use basalt_model::{
-    Action, ActionKind, Author, AuthorIdentifier, Capture, CaughtUp, Confirmation, Connection,
-    Counts, Delivery, DigestRules, Entry, EntryIdentifier, Feed, FeedStatus, FilterPreview,
-    FilterSettings, Filtered, Fragment, Header, HomeTab, KeptFeed, Location, MutedAccount, Page,
-    Portrait, Position, Post, PostEntry, PostIdentifier, Session, Snapshot, Surface, Trend, Visit,
+    AccountSummary, Action, ActionKind, Author, AuthorIdentifier, Capture, CaughtUp, Confirmation,
+    Connection, Counts, Delivery, DigestRules, Entry, EntryIdentifier, Feed, FeedStatus,
+    FilterPreview, FilterSettings, Filtered, Fragment, Header, HomeTab, KeptFeed, Location,
+    MutedAccount, Page, Portrait, Position, Post, PostEntry, PostIdentifier, Session, Snapshot,
+    Surface, Trend, Visit,
 };
 
 use crate::action::{Begun, Failure, Ledger, Step, Wish, apply, inverse, is_sendable, posts_in};
@@ -21,6 +21,7 @@ use crate::home::window;
 use crate::portrait::Portraits;
 use crate::preferences::PreferencesFile;
 use crate::session::Watch;
+use crate::storage::Storage;
 use crate::translation::Translations;
 
 const RESTORE_CANDIDATES: usize = 3;
@@ -124,17 +125,18 @@ pub struct State {
     verdicts: Verdicts,
     tally: Tally,
     translations: Translations,
+    accounts: Vec<AccountSummary>,
     counters: Counters,
     pub rules: Rules,
     pub preferences: PreferencesFile,
 }
 
 impl State {
-    pub fn new(storage: PathBuf) -> Self {
-        let history = History::open(&storage);
-        let tally = Tally::open(&storage);
-        let counters = Counters::open(&storage);
-        let preferences = PreferencesFile::open(storage);
+    pub fn new(storage: Storage) -> Self {
+        let history = History::open(&storage.account);
+        let tally = Tally::open(&storage.account);
+        let counters = Counters::open(&storage.account);
+        let preferences = PreferencesFile::open(&storage);
         let mut rules = Rules::new();
         let restore_candidates = [HomeTab::ForYou, HomeTab::Following]
             .map(|tab| preferences.current().reading(tab).positions.clone());
@@ -166,6 +168,7 @@ impl State {
             verdicts: Verdicts::default(),
             tally,
             translations: Translations::default(),
+            accounts: Vec::new(),
             counters,
             rules,
             preferences,
@@ -326,6 +329,22 @@ impl State {
 
     pub fn can_send(&self) -> bool {
         self.session == Session::SignedIn && self.connection == Connection::Online
+    }
+
+    pub fn viewer(&self) -> Option<&str> {
+        self.viewer.as_deref()
+    }
+
+    pub fn set_accounts(&mut self, accounts: Vec<AccountSummary>) -> bool {
+        if self.accounts == accounts {
+            return false;
+        }
+        self.accounts = accounts;
+        true
+    }
+
+    pub fn unread_notifications(&self) -> u32 {
+        self.unread_notifications
     }
 
     pub fn set_unread_notifications(&mut self, count: u32) -> bool {
@@ -1042,6 +1061,7 @@ impl State {
             unread_notifications: self.unread_notifications,
             filtered_this_week: self.tally.week(SystemTime::now()),
             translations: self.translations.published(),
+            accounts: self.accounts.clone(),
         }
     }
 
@@ -1465,7 +1485,9 @@ mod tests {
     };
 
     fn state() -> State {
-        State::new(std::env::temp_dir().join("basalt-state-never-written"))
+        State::new(Storage::single(
+            std::env::temp_dir().join("basalt-state-never-written"),
+        ))
     }
 
     fn profile(handle: &str, tab: ProfileTab) -> Surface {
@@ -1592,14 +1614,14 @@ mod tests {
     fn saved(preferences: &str) -> (tempfile::TempDir, State) {
         let folder = tempfile::tempdir().unwrap();
         std::fs::write(folder.path().join("preferences.json"), preferences).unwrap();
-        let state = State::new(folder.path().to_path_buf());
+        let state = State::new(Storage::single(folder.path().to_path_buf()));
         (folder, state)
     }
 
     #[test]
     fn a_repost_row_is_remembered_by_its_own_entry_identifier() {
         let folder = tempfile::tempdir().unwrap();
-        let mut state = State::new(folder.path().to_path_buf());
+        let mut state = State::new(Storage::single(folder.path().to_path_buf()));
         let mut capture = page(&["original"], None);
         let mut repost = entry("original");
         if let Entry::Post(post) = &mut repost {
@@ -1609,7 +1631,7 @@ mod tests {
         state.receive(&capture);
         state.remember_position(&Surface::default(), vec![at("repost-row", 12)]);
         state.preferences.save_positions().unwrap();
-        let mut reopened = State::new(folder.path().to_path_buf());
+        let mut reopened = State::new(Storage::single(folder.path().to_path_buf()));
         reopened.receive(&capture);
         assert_eq!(
             reopened.snapshot().restore_position,
@@ -1656,7 +1678,7 @@ mod tests {
     #[test]
     fn only_the_first_three_reported_rows_are_saved() {
         let folder = tempfile::tempdir().unwrap();
-        let mut state = State::new(folder.path().to_path_buf());
+        let mut state = State::new(Storage::single(folder.path().to_path_buf()));
         state.receive(&page(&["first", "second", "third", "fourth"], None));
         state.remember_position(
             &Surface::default(),
@@ -2005,7 +2027,7 @@ mod tests {
     #[test]
     fn a_promoted_post_is_counted_once_under_its_rule_for_the_week() {
         let folder = tempfile::tempdir().unwrap();
-        let mut state = State::new(folder.path().to_path_buf());
+        let mut state = State::new(Storage::single(folder.path().to_path_buf()));
         state.receive(&promoted_page(&["first", "second"]));
         state.receive(&promoted_page(&["first", "second"]));
         let week = state.snapshot().filtered_this_week;
@@ -2016,7 +2038,7 @@ mod tests {
     #[test]
     fn switching_a_rule_off_brings_its_posts_back_and_keeps_the_count() {
         let folder = tempfile::tempdir().unwrap();
-        let mut state = State::new(folder.path().to_path_buf());
+        let mut state = State::new(Storage::single(folder.path().to_path_buf()));
         state.receive(&promoted_page(&["first"]));
         assert!(state.snapshot().feed.entries.is_empty());
         state
@@ -2033,7 +2055,7 @@ mod tests {
     #[test]
     fn the_dry_run_reports_what_the_fixed_rules_would_hide_in_the_home_feed() {
         let folder = tempfile::tempdir().unwrap();
-        let mut state = State::new(folder.path().to_path_buf());
+        let mut state = State::new(Storage::single(folder.path().to_path_buf()));
         state
             .set_filters(FilterSettings {
                 enabled: Vec::new(),
@@ -2102,13 +2124,13 @@ mod tests {
     #[test]
     fn each_home_tab_keeps_its_own_seen_post_after_reopening() {
         let folder = tempfile::tempdir().unwrap();
-        let mut state = State::new(folder.path().to_path_buf());
+        let mut state = State::new(Storage::single(folder.path().to_path_buf()));
         state.receive(&page(&["first"], None));
         state.receive(&captured(following(), &["second"], None));
         state.remember_position(&Surface::default(), vec![at("first", 0)]);
         state.remember_position(&following(), vec![at("second", 0)]);
         state.preferences.save_positions().unwrap();
-        let mut reopened = State::new(folder.path().to_path_buf());
+        let mut reopened = State::new(Storage::single(folder.path().to_path_buf()));
         reopened.receive(&page(&["new-first", "first"], None));
         reopened.receive(&captured(following(), &["new-second", "second"], None));
         assert_eq!(reopened.snapshot().left_off.unwrap().0, "first");
@@ -2610,7 +2632,7 @@ mod tests {
     #[test]
     fn turning_off_the_conversation_plugin_keeps_the_sites_order() {
         let folder = tempfile::tempdir().unwrap();
-        let mut state = State::new(folder.path().to_path_buf());
+        let mut state = State::new(Storage::single(folder.path().to_path_buf()));
         conversation_of(&mut state);
         state
             .preferences
@@ -2773,7 +2795,7 @@ mod tests {
             std::process::id()
         ));
         std::fs::create_dir(&folder).expect("test folder created");
-        let mut state = State::new(folder.clone());
+        let mut state = State::new(Storage::single(folder.clone()));
         state.receive(&page(&["1", "2"], None));
         state.set_hidden("1".into(), true).expect("hidden");
         assert_eq!(identifiers(&state), vec!["2"]);
@@ -2783,7 +2805,7 @@ mod tests {
         );
         state.set_muted("AUTHOR".into(), true).expect("muted");
         assert!(identifiers(&state).is_empty());
-        let mut reopened = State::new(folder.clone());
+        let mut reopened = State::new(Storage::single(folder.clone()));
         reopened.receive(&page(&["1", "2"], None));
         assert!(identifiers(&reopened).is_empty());
         reopened.set_hidden("1".into(), false).expect("restored");
@@ -4008,7 +4030,7 @@ mod tests {
         state.remember_position(&Surface::default(), vec![at("new0", 0)]);
         assert_eq!(state.snapshot().missed, Some(25));
         state.preferences.save_positions().unwrap();
-        let mut reopened = State::new(folder.path().to_path_buf());
+        let mut reopened = State::new(Storage::single(folder.path().to_path_buf()));
         let mut entries = recent("next", 20, 400);
         entries.extend(recent("new", 25, 200));
         reopened.receive(&home_page(Surface::default(), entries));
@@ -4078,7 +4100,7 @@ mod tests {
             Some(EntryIdentifier("mine0".into()))
         );
         assert_eq!(preferences.following_reading.positions, [at("theirs0", 0)]);
-        let reopened = State::new(folder.path().to_path_buf());
+        let reopened = State::new(Storage::single(folder.path().to_path_buf()));
         assert_eq!(
             reopened.preferences.current().caught_up_at.as_deref(),
             Some("2026-03-01T05:00:00Z")

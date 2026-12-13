@@ -1,5 +1,6 @@
 #![deny(unused, dead_code)]
 
+mod account;
 mod action;
 mod arrangement;
 mod article;
@@ -66,6 +67,7 @@ mod visit;
 mod website;
 mod width;
 
+pub use account::{Account, AccountSummary};
 pub use action::{Action, ActionKind};
 pub use arrangement::Arrangement;
 pub use article::Article;
