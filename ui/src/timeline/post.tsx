@@ -225,7 +225,7 @@ export const Post = memo(function Post({
     >
       {isSelected && (
         <span
-          className="absolute top-cozy bottom-cozy left-0 w-selection-bar rounded-pill bg-accent"
+          className="absolute top-cozy bottom-cozy left-[calc(var(--thread-level,0)*var(--thread-indent))] w-selection-bar rounded-pill bg-accent"
           aria-hidden="true"
         />
       )}
