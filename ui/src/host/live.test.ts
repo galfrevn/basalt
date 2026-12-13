@@ -103,7 +103,7 @@ describe("the reading pane", () => {
     view.emit({
       ...view.snapshot,
       surface: { kind: "post", identifier: "first" },
-      kept: [{ surface: home, feed: view.snapshot.feed, updatedAt: 1 }],
+      kept: [{ surface: home, feed: view.snapshot.feed, title: null, updatedAt: 1 }],
     });
     view.emit({
       ...view.snapshot,

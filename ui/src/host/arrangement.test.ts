@@ -68,6 +68,7 @@ describe("arrangement", () => {
         {
           surface: notifications,
           feed: { ...snapshot.feed, entries: [renamed("mention"), renamed("reply")] },
+          title: null,
           updatedAt: 1,
         },
       ],
