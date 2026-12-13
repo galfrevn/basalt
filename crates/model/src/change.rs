@@ -3,7 +3,7 @@ use ts_rs::TS;
 
 use crate::{
     Connection, Digest, Entry, EntryIdentifier, FeedStatus, FilterTally, Filtered, Header, Notice,
-    Outgoing, Position, Post, PostIdentifier, Preferences, Session, Surface, Trend,
+    Outgoing, Position, Post, PostIdentifier, Preferences, Session, Surface, Translation, Trend,
 };
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -30,6 +30,7 @@ pub enum Change {
     SavedAt(#[ts(type = "number | null")] Option<u64>),
     UnreadNotifications(u32),
     FilteredThisWeek(FilterTally),
+    Translations(Vec<Translation>),
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]

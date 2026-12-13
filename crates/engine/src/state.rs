@@ -6,8 +6,8 @@ use std::time::{Duration, Instant, SystemTime};
 use basalt_model::{
     Action, ActionKind, Author, AuthorIdentifier, Capture, Confirmation, Connection, Counts,
     Delivery, DigestRules, Entry, EntryIdentifier, Feed, FeedStatus, FilterPreview, FilterSettings,
-    Filtered, Fragment, Header, HomeTab, KeptFeed, Location, MutedAccount, Page, Portrait,
-    Position, Post, PostEntry, PostIdentifier, Session, Snapshot, Surface, Trend, Visit,
+    Filtered, Fragment, Header, HomeTab, KeptFeed, Language, Location, MutedAccount, Page,
+    Portrait, Position, Post, PostEntry, PostIdentifier, Session, Snapshot, Surface, Trend, Visit,
 };
 
 use crate::action::{Begun, Failure, Ledger, Step, Wish, apply, inverse, is_sendable, posts_in};
@@ -20,6 +20,7 @@ use crate::home::window;
 use crate::portrait::Portraits;
 use crate::preferences::PreferencesFile;
 use crate::session::Watch;
+use crate::translation::Translations;
 
 const RESTORE_CANDIDATES: usize = 3;
 const PREVIEWED: usize = 200;
@@ -121,6 +122,7 @@ pub struct State {
     unread_notifications: u32,
     verdicts: Verdicts,
     tally: Tally,
+    translations: Translations,
     pub rules: Rules,
     pub preferences: PreferencesFile,
 }
@@ -160,6 +162,7 @@ impl State {
             unread_notifications: 0,
             verdicts: Verdicts::default(),
             tally,
+            translations: Translations::default(),
             rules,
             preferences,
         }
@@ -1019,6 +1022,7 @@ impl State {
             saved_at: current.updated_at.and_then(epoch_seconds),
             unread_notifications: self.unread_notifications,
             filtered_this_week: self.tally.week(SystemTime::now()),
+            translations: self.translations.published(),
         }
     }
 
@@ -1327,6 +1331,28 @@ impl State {
                 .into_iter()
                 .find(|post| &post.identifier == identifier),
         }
+    }
+
+    pub fn translate(&mut self, post: PostIdentifier) -> bool {
+        if self.translations.is_turned(&post) {
+            self.translations.turn(&post);
+            return false;
+        }
+        let source = self
+            .post(&post)
+            .and_then(|post| post.language)
+            .as_deref()
+            .and_then(Language::name)
+            .map(str::to_owned);
+        self.translations.begin(post, source)
+    }
+
+    pub fn finish_translation(&mut self, post: &PostIdentifier, text: String) {
+        self.translations.finish(post, text);
+    }
+
+    pub fn fail_translation(&mut self, post: &PostIdentifier) {
+        self.translations.fail(post);
     }
 
     pub fn parent(&self, identifier: &PostIdentifier) -> Option<basalt_model::Post> {

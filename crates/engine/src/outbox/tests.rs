@@ -157,6 +157,7 @@ fn apply(snapshot: &mut Snapshot, changes: Vec<Change>) {
             Change::SavedAt(value) => snapshot.saved_at = value,
             Change::UnreadNotifications(value) => snapshot.unread_notifications = value,
             Change::FilteredThisWeek(value) => snapshot.filtered_this_week = value,
+            Change::Translations(value) => snapshot.translations = value,
         }
     }
 }
@@ -477,6 +478,12 @@ fn every_update_rebuilds_the_snapshot_a_full_fetch_returns() {
             ..AssistantSettings::default()
         })
         .unwrap();
+    reader.follow(&state);
+
+    let translated = PostIdentifier(String::from("first"));
+    assert!(state.translate(translated.clone()));
+    reader.follow(&state);
+    state.finish_translation(&translated, String::from("good morning"));
     reader.follow(&state);
 
     assert_eq!(reader.changed, every_field(&state.snapshot()));
