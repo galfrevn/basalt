@@ -4,7 +4,7 @@ import { Avatar } from "@/components/arc/avatar/avatar";
 import { Skeleton } from "@/components/arc/skeleton/skeleton";
 import { SizedImage } from "@/components/image";
 import { useHost, useSnapshotValue } from "@/host/context";
-import { stroke } from "@/styles/icons";
+import { iconSize, stroke } from "@/styles/icons";
 import { compactNumber } from "@/timeline/number";
 import { Timeline } from "@/timeline/timeline";
 import { Empty } from "./empty";
@@ -20,7 +20,7 @@ function ListHeader({ list }: { list: List }) {
   if (list.members !== null) counts.push(count(list.members, "member"));
   if (list.followers !== null) counts.push(count(list.followers, "follower"));
   return (
-    <div className="flex gap-space-4 p-space-4 border-b border-border items-center">
+    <div className="flex items-center gap-space-4 border-b border-border-subtle px-space-4 pt-space-4 pb-header-bottom">
       <span className="relative grid size-thumbnail-large shrink-0 place-items-center overflow-hidden rounded-surface bg-surface-muted">
         {list.banner ? (
           <SizedImage
@@ -32,18 +32,18 @@ function ListHeader({ list }: { list: List }) {
         ) : (
           <ListIcon
             className="text-foreground opacity-55"
-            size={26}
+            size={iconSize.feature}
             strokeWidth={stroke.regular}
             aria-hidden="true"
           />
         )}
       </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-hair-gap">
-        <span className="text-xl font-semibold tracking-focal text-foreground">{list.name}</span>
+      <div className="flex min-w-0 flex-1 flex-col gap-space-1">
+        <span className="text-xl font-semibold tracking-display text-foreground">{list.name}</span>
         {list.description !== null && (
-          <span className="text-sm leading-label text-foreground">{list.description}</span>
+          <span className="text-label text-foreground">{list.description}</span>
         )}
-        <span className="flex min-w-0 items-center gap-snug text-sm text-secondary tabular-nums">
+        <span className="flex min-w-0 items-center gap-snug text-sm leading-row text-muted tabular-nums">
           {list.owner && (
             <>
               <Avatar

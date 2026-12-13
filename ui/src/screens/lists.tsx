@@ -12,6 +12,7 @@ import { Empty } from "./empty";
 
 const emptyEntries: readonly Entry[] = [];
 const iconThumbnail = 44;
+const rowHeight = 62;
 
 function ListThumbnail({ list }: { list: List }) {
   return (
@@ -26,7 +27,7 @@ function ListThumbnail({ list }: { list: List }) {
       ) : (
         <ListIcon
           className="text-foreground opacity-55"
-          size={iconSize.regular}
+          size={iconSize.rail}
           strokeWidth={stroke.regular}
           aria-hidden="true"
         />
@@ -52,56 +53,60 @@ const ListRow = memo(function ListRow({
   if (entry.kind !== "list") return null;
   const { list } = entry;
   const summary = list.memberSummary ?? list.followerSummary;
+  const open = () => host.navigation.open({ kind: "list", identifier: list.identifier });
   return (
-    <article
-      className={classes(
-        "flex cursor-pointer flex-col rounded-thumbnail transition-colors ease-standard motion-reduce:transition-none",
-        isSelected ? "bg-surface-muted shadow-ring-subtle" : "hover:bg-row-hover",
-      )}
-      data-selected={isSelected || undefined}
-      aria-current={isSelected || undefined}
-      aria-label={`Open the list ${list.name}${list.isPrivate ? ", private" : ""}`}
-      aria-posinset={position}
-      aria-setsize={total}
-      tabIndex={0}
-      onClick={() => host.navigation.open({ kind: "list", identifier: list.identifier })}
-      onKeyDown={(event) => {
-        if (event.target === event.currentTarget && (event.key === " " || event.key === "Enter")) {
-          event.preventDefault();
-          event.stopPropagation();
-          if (event.key === "Enter")
-            host.navigation.open({ kind: "list", identifier: list.identifier });
-          else host.selection.set(entry.identifier);
-        }
-      }}
-    >
+    <div className={classes("px-space-2", !isSectionStart && "pt-hair-gap")}>
       {isSectionStart && entry.section !== null && (
         <h2
           className={classes(
             "px-space-2 pb-snug text-sm font-semibold text-secondary",
-            position > 1 && "mt-space-5",
+            position > 1 ? "pt-space-5" : "pt-space-3",
           )}
         >
           {entry.section}
         </h2>
       )}
-      <div className="flex w-full items-center gap-space-3 p-space-2 text-left">
+      <article
+        className={classes(
+          "flex cursor-pointer items-center gap-space-3 rounded-thumbnail p-space-2 transition-colors ease-standard motion-reduce:transition-none",
+          isSelected ? "bg-surface-muted shadow-ring-subtle" : "hover:bg-row-hover",
+        )}
+        data-selected={isSelected || undefined}
+        aria-current={isSelected || undefined}
+        aria-label={`Open the list ${list.name}${list.isPrivate ? ", private" : ""}`}
+        aria-posinset={position}
+        aria-setsize={total}
+        tabIndex={0}
+        onClick={open}
+        onKeyDown={(event) => {
+          if (
+            event.target === event.currentTarget &&
+            (event.key === " " || event.key === "Enter")
+          ) {
+            event.preventDefault();
+            event.stopPropagation();
+            if (event.key === "Enter") open();
+            else host.selection.set(entry.identifier);
+          }
+        }}
+      >
         <ListThumbnail list={list} />
-        <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 flex-1 flex-col gap-micro">
           <div className="flex min-w-0 items-center gap-snug">
             <span className="min-w-0 truncate text-label font-semibold text-foreground">
               {list.name}
             </span>
             {list.isPrivate && (
               <Lock
-                className="size-icon-action shrink-0 text-secondary"
+                className="shrink-0 text-muted"
+                size={iconSize.glyph}
                 strokeWidth={stroke.strong}
                 aria-hidden="true"
               />
             )}
           </div>
           {(list.owner ?? summary !== null) && (
-            <div className="flex min-w-0 items-center gap-snug pt-micro text-xs text-secondary">
+            <div className="flex min-w-0 items-center gap-snug text-xs text-muted">
               {list.owner && (
                 <>
                   <Avatar
@@ -118,18 +123,18 @@ const ListRow = memo(function ListRow({
           )}
         </div>
         <ChevronRight
-          className="shrink-0 text-secondary"
+          className="shrink-0 text-muted"
           size={iconSize.action}
           strokeWidth={stroke.strong}
           aria-hidden="true"
         />
-      </div>
-    </article>
+      </article>
+    </div>
   );
 });
 
 function estimateListRow(entry: Entry): number {
-  return entry.kind === "list" ? 60 : 0;
+  return entry.kind === "list" ? rowHeight : 0;
 }
 
 export function ListsScreen({ surface }: { surface: Extract<Surface, { kind: "lists" }> }) {
