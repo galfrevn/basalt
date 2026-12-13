@@ -145,6 +145,7 @@ export const tauri: Transport = {
   deleteAssistantKey: () => invoke("delete_assistant_key"),
   runAssistant: (task, listener) =>
     invoke("run_assistant", { task, events: new Channel<AssistantEvent>(listener) }),
+  translatePost: (post) => invoke("translate_post", { post }),
   cancelAssistant: () => invoke("cancel_assistant"),
   painted: () => invoke("painted"),
 };

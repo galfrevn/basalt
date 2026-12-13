@@ -17,13 +17,21 @@ import { columnWidth } from "@/styles/images";
 import { isActiveSurface } from "./activity";
 import { CatchingUp, Notice } from "./notice";
 import { Placeholder } from "./placeholder";
+import { HiddenRow } from "./hidden";
 import { Post } from "./post";
 import { PositionContext, useSurfacePosition } from "./position";
 import { postSources } from "./sources";
 import { previewHeight } from "./preview";
 
 const placeholders = 8;
-const estimatedHeight = { base: 100, line: 20, charactersPerLine: 60, media: 300, quote: 110 };
+const estimatedHeight = {
+  base: 100,
+  line: 20,
+  charactersPerLine: 60,
+  media: 300,
+  quote: 110,
+  hidden: 45,
+};
 
 const loading: SurfaceFeed = { status: "loading", entries: [], filtered: [] };
 
@@ -32,6 +40,7 @@ function identify(entry: Entry): string {
 }
 
 export function estimatePost(entry: Entry): number {
+  if (entry.kind === "hidden") return estimatedHeight.hidden;
   if (entry.kind !== "post") return 0;
   const { post, repostedBy } = entry;
   const characters = post.text.reduce(
@@ -59,13 +68,19 @@ function compactHeight(): number {
   return compactRowHeight;
 }
 
-function renderPost(entry: Entry, { position, total, isSelected }: FeedRow) {
+function renderPost(entry: Entry, row: FeedRow): ReactNode {
+  const { position, total, isSelected } = row;
+  if (entry.kind === "hidden")
+    return <HiddenRow hidden={entry}>{renderPost(entry.entry, row)}</HiddenRow>;
   return entry.kind === "post" ? (
     <Post entry={entry} position={position} total={total} isSelected={isSelected} />
   ) : null;
 }
 
-function renderCompactPost(entry: Entry, { position, total, isSelected }: FeedRow) {
+function renderCompactPost(entry: Entry, row: FeedRow): ReactNode {
+  const { position, total, isSelected } = row;
+  if (entry.kind === "hidden")
+    return <HiddenRow hidden={entry}>{renderCompactPost(entry.entry, row)}</HiddenRow>;
   return entry.kind === "post" ? (
     <Post entry={entry} position={position} total={total} isSelected={isSelected} isCompact />
   ) : null;

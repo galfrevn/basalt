@@ -131,6 +131,12 @@
   --spacing-dialog-action: 36px;
   --color-scrim: oklch(10% 0 0 / 0.46);
   --blur-scrim: 7px;
+  --color-sensitive: var(--sensitive-scrim);
+  --blur-sensitive: 18px;
+  --scale-sensitive: 1.12;
+  --color-poll-track: var(--row-selected);
+  --color-poll-lead: color-mix(in srgb, var(--accent) 30%, transparent);
+  --spacing-poll-choice: 32px;
   --spacing-choice: calc(240px * var(--text-scale, 1));
   --spacing-theme-preview: 32px;
   --spacing-theme-preview-line: 3px;
@@ -238,7 +244,23 @@
 
 @theme inline {
   --animate-pop: pop var(--duration-considered) var(--ease-enter);
+  --animate-shimmer: shimmer var(--duration-shimmer) linear infinite;
   --opacity-pending: 0.5;
+  --opacity-dimmed: var(--unreachable-actions-opacity);
+  --spacing-shimmer: 160px;
+  --spacing-shimmer-line: 10px;
+  --background-image-shimmer: linear-gradient(
+    90deg,
+    var(--surface-raised),
+    var(--border),
+    var(--surface-raised)
+  );
+
+  @keyframes shimmer {
+    to {
+      background-position: 200% 0;
+    }
+  }
   --spacing-notice-offset: var(--space-6);
 
   @keyframes pop {
@@ -270,6 +292,16 @@
 @utility reading-padding {
   padding-left: var(--space-4);
   padding-right: var(--space-4);
+}
+
+@utility shimmer {
+  background-image: var(--background-image-shimmer);
+  background-size: 200% 100%;
+  animation: var(--animate-shimmer);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 }
 
 @utility pressable {
@@ -431,6 +463,7 @@ html[data-native] img[data-loading] {
   --duration-press: 120ms;
   --duration-menu: 160ms;
   --duration-panel: 240ms;
+  --duration-shimmer: 1400ms;
   --ease-press: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --scale-press: 0.97;
@@ -455,6 +488,7 @@ html[data-native] img[data-loading] {
   --media-overlay: rgb(0 0 0 / 0.77);
   --media-overlay-foreground: #ffffff;
   --viewer-backdrop: color-mix(in srgb, var(--background) 92%, transparent);
+  --sensitive-scrim: color-mix(in srgb, var(--surface) 45%, transparent);
   --avatar-hairline: rgb(15 20 25 / 0.08);
   --tone-sky: #1d9bf0;
   --tone-sky-subtle: rgb(29 155 240 / 0.15);

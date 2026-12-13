@@ -76,6 +76,7 @@ export interface Context {
   };
   readonly assistant: {
     run(task: AssistantTask): void;
+    translate(post: PostIdentifier): Promise<void>;
   };
   readonly bridge?: {
     start(): Disposable;

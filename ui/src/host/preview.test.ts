@@ -493,7 +493,11 @@ test("the dry run counts the posts the fixed rules would hide out of those exami
 
 test("saving the rules keeps them in the preferences the preview reports", async () => {
   const preview = createPreview("signedIn");
-  await preview.setFilters({ enabled: ["bait"], words: ["crypto"] });
+  await preview.setFilters({ enabled: ["bait"], words: ["crypto"], isShownInline: false });
   const snapshot = await preview.snapshot();
-  expect(snapshot.preferences.filters).toEqual({ enabled: ["bait"], words: ["crypto"] });
+  expect(snapshot.preferences.filters).toEqual({
+    enabled: ["bait"],
+    words: ["crypto"],
+    isShownInline: false,
+  });
 });

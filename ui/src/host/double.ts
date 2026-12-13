@@ -8,6 +8,7 @@ import type {
   DigestRules,
   FilterSettings,
   Layout,
+  PostIdentifier,
   Snapshot,
   Surface,
 } from "@basalt/sdk";
@@ -34,7 +35,11 @@ export const snapshot: Snapshot = {
     disabledPlugins: [],
     hiddenPosts: [],
     muted: [],
-    filters: { enabled: ["ads", "bait", "words"], words: ["giveaway", "airdrop"] },
+    filters: {
+      enabled: ["ads", "bait", "words"],
+      words: ["giveaway", "airdrop"],
+      isShownInline: false,
+    },
     isHistoryPaused: false,
     forYouReading: { positions: [], seen: null },
     followingReading: { positions: [], seen: null },
@@ -86,9 +91,13 @@ export const snapshot: Snapshot = {
         text: [],
         media: [],
         preview: null,
+        poll: null,
         counts: { replies: 0, reposts: 0, quotes: 0, likes: 0, bookmarks: 0, views: null },
         quote: null,
+        isQuoteUnavailable: false,
         permalink: "https://example.com",
+        language: null,
+        isSensitive: false,
         isLiked: false,
         isReposted: false,
         isBookmarked: false,
@@ -104,6 +113,7 @@ export const snapshot: Snapshot = {
   unreadNotifications: 0,
   kept: [],
   filteredThisWeek: { total: 0, counts: [] },
+  translations: [],
 };
 
 export function linkedArticle(address: string): Article {
@@ -137,6 +147,7 @@ export interface TransportDouble extends Transport {
   readonly digestRules: DigestRules[];
   readonly assistant: {
     readonly tasks: AssistantTask[];
+    readonly translated: PostIdentifier[];
     readonly settings: AssistantSettings[];
     refusal: AssistantFailure | null;
     consents: number;
@@ -166,6 +177,7 @@ export function createTransport(): TransportDouble {
   let assistantListener: ((event: AssistantEvent) => void) | null = null;
   const assistant: TransportDouble["assistant"] = {
     tasks: [],
+    translated: [],
     settings: [],
     refusal: null,
     consents: 0,
@@ -300,6 +312,9 @@ export function createTransport(): TransportDouble {
       assistant.tasks.push(task);
       if (assistant.refusal) throw assistant.refusal;
       assistantListener = listener;
+    },
+    translatePost: async (post) => {
+      assistant.translated.push(post);
     },
     cancelAssistant: async () => {
       assistant.cancels += 1;

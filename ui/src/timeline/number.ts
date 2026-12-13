@@ -1,3 +1,9 @@
+const groups = new Intl.NumberFormat("en-US");
+
+export function wholeNumber(value: number): string {
+  return groups.format(value);
+}
+
 const units = [
   { size: 1_000_000_000, suffix: "B" },
   { size: 1_000_000, suffix: "M" },

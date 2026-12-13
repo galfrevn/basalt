@@ -12,30 +12,14 @@ import { PostLink } from "./link";
 import { PostMedia } from "./media";
 import { BesidePaneContext } from "./pane";
 import { Quote } from "./quote";
+import { PostPoll } from "./poll";
+import { DeliveryChip, deliveryLabel, FailedWish } from "./status";
 import { PostText } from "./text";
+import { Translate, Translating, translatedText, useTranslation } from "./translation";
+import { UnavailableQuote } from "./unavailable";
 import { ThreadAvatar } from "./thread";
 import { WaitingWish } from "./waiting";
 import { relativeTime } from "./time";
-
-const deliveryLabel: Record<Delivery, string> = {
-  waiting: "Waiting for the connection",
-  sending: "Sending…",
-  failed: "Not sent",
-};
-
-function DeliveryStatus({ delivery }: { delivery: Delivery }) {
-  return (
-    <p
-      className={classes(
-        "mt-space-1 flex h-action items-center text-sm",
-        delivery === "failed" ? "font-bold text-danger" : "text-secondary",
-      )}
-      role="status"
-    >
-      {deliveryLabel[delivery]}
-    </p>
-  );
-}
 
 const PostBody = memo(function PostBody({
   entry,
@@ -45,6 +29,7 @@ const PostBody = memo(function PostBody({
   delivery: Delivery | null;
 }) {
   const { post, repostedBy, isPinned, line } = entry;
+  const translation = useTranslation(post.identifier);
   const hasContextAbove = isPinned || repostedBy !== null;
   return (
     <>
@@ -75,20 +60,25 @@ const PostBody = memo(function PostBody({
       <div className="flex items-stretch gap-space-3">
         <ThreadAvatar author={post.author} line={entry.line} hasSpaceAbove={!hasContextAbove} />
         <div
-          className={classes(
-            "min-w-0 flex-1 pb-post-bottom transition-opacity ease-standard motion-reduce:transition-none",
-            !hasContextAbove && "pt-post-top",
-            delivery === "sending" && "opacity-pending",
-          )}
+          className={classes("min-w-0 flex-1 pb-post-bottom", !hasContextAbove && "pt-post-top")}
         >
           <Byline author={post.author} createdAt={post.createdAt}>
             <WaitingWish post={post.identifier} />
+            {delivery !== null && <DeliveryChip delivery={delivery} />}
           </Byline>
-          <PostText identifier={post.identifier} fragments={post.text} />
+          {translation?.phase === "translating" ? (
+            <Translating />
+          ) : (
+            <PostText identifier={post.identifier} fragments={translatedText(post, translation)} />
+          )}
+          <Translate post={post} translation={translation} />
           <PostLink post={post} />
-          <PostMedia media={post.media} />
+          <PostMedia media={post.media} {...(post.isSensitive ? { cover: post.identifier } : {})} />
           {post.quote && <Quote post={post.quote} />}
-          {delivery === null ? <PostActions post={post} /> : <DeliveryStatus delivery={delivery} />}
+          {post.isQuoteUnavailable && <UnavailableQuote />}
+          {post.poll && <PostPoll poll={post.poll} post={post.identifier} />}
+          <FailedWish post={post.identifier} />
+          <PostActions post={post} isDimmed={delivery !== null} />
           {line && <Continuation line={line} post={post.identifier} />}
         </div>
       </div>

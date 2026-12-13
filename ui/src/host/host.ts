@@ -81,6 +81,7 @@ export interface ApplicationHost {
     forSurface(surface: Surface): EntryIdentifier | null;
   };
   readonly expanded: Store<ReadonlySet<EntryIdentifier>>;
+  readonly revealed: Store<ReadonlySet<EntryIdentifier>>;
   readonly pane: Store<PostIdentifier | null>;
   readonly panels: Context["panels"] & {
     readonly open: Panel | null;
@@ -174,7 +175,11 @@ const initial: Snapshot = {
     disabledPlugins: ["bridge", "inspector", "assistant"],
     hiddenPosts: [],
     muted: [],
-    filters: { enabled: ["ads", "bait", "words"], words: ["giveaway", "airdrop"] },
+    filters: {
+      enabled: ["ads", "bait", "words"],
+      words: ["giveaway", "airdrop"],
+      isShownInline: false,
+    },
     isHistoryPaused: false,
     forYouReading: { positions: [], seen: null },
     followingReading: { positions: [], seen: null },
@@ -212,6 +217,7 @@ const initial: Snapshot = {
   },
   kept: [],
   filteredThisWeek: { total: 0, counts: [] },
+  translations: [],
 };
 
 type Toggle = { flag: (post: Post) => boolean; on: Action["kind"]; off: Action["kind"] };
@@ -230,6 +236,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
   const snapshot = createStore<Snapshot>(initial);
   const selections = createStore<ReadonlyMap<string, EntryIdentifier | null>>(new Map());
   const expanded = createStore<ReadonlySet<EntryIdentifier>>(new Set());
+  const revealed = createStore<ReadonlySet<EntryIdentifier>>(new Set());
   const latest = createStore(0);
   const reading = new Set<Listener<"up" | "down" | "bottom">>();
   const panel = createStore<Panel | null>(null);
@@ -750,6 +757,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       subscribe: panel.subscribe,
     },
     expanded,
+    revealed,
     pane: live.pane,
     navigation: {
       get current() {

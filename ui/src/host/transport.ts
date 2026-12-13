@@ -77,6 +77,7 @@ export interface Transport {
   saveAssistantKey(key: string): Promise<void>;
   deleteAssistantKey(): Promise<void>;
   runAssistant(task: AssistantTask, listener: (event: AssistantEvent) => void): Promise<void>;
+  translatePost(post: PostIdentifier): Promise<void>;
   cancelAssistant(): Promise<void>;
   painted(): Promise<void>;
 }

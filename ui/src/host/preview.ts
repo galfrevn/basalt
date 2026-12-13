@@ -34,6 +34,7 @@ import {
   samplePortrait,
   sampleReply,
   sampleSnapshot,
+  sampleTranslation,
   sampleVisits,
   placeVisit,
 } from "../preview/snapshot";
@@ -64,6 +65,7 @@ function reasonOf(rule: FilterRule): string {
 }
 
 const refresh = 20_000;
+const translating = 1200;
 export const resumeDelay = 1500;
 const failingEvery = 7;
 const offerThreshold = 20;
@@ -471,6 +473,11 @@ export function createPreview(
     current.outgoing.filter(
       (outgoing) => outgoing.target !== "action" || outgoing.post !== identifier,
     );
+  const postOf = (identifier: PostIdentifier): Post | null => {
+    for (const entry of current.feed.entries)
+      if (entry.kind === "post" && entry.post.identifier === identifier) return entry.post;
+    return null;
+  };
   const changeEverywhere = (identifier: PostIdentifier, change: (post: Post) => Post): Feed => {
     const touch = (post: Post) => (post.identifier === identifier ? change(post) : post);
     history.push(touch);
@@ -710,6 +717,7 @@ export function createPreview(
         ...current,
         pending: stillPending(),
         feed: changeEverywhere(identifier, (post) => applied(post, action.kind)),
+        outgoing: withoutWish(identifier),
       });
       await wait(arrival);
       if (acting.get(key) !== wish) return;
@@ -720,6 +728,10 @@ export function createPreview(
           pending: stillPending(),
           notice: fail(action.kind),
           feed: changeEverywhere(identifier, (post) => applied(post, inverses[action.kind])),
+          outgoing: [
+            ...withoutWish(identifier),
+            { target: "action", post: identifier, kind: action.kind, delivery: "failed" },
+          ],
         });
         return;
       }
@@ -946,6 +958,39 @@ export function createPreview(
         }
       }
       update({ ...current, preferences, feed });
+    },
+    translatePost: async (post) => {
+      const kept = current.translations.find((translation) => translation.post === post);
+      if (kept?.phase === "translating") return;
+      if (kept?.phase === "shown" || kept?.phase === "original") {
+        update({
+          ...current,
+          translations: current.translations.map((translation) =>
+            translation.post === post
+              ? { ...translation, phase: translation.phase === "shown" ? "original" : "shown" }
+              : translation,
+          ),
+        });
+        return;
+      }
+      const spoken = postOf(post)?.language ?? null;
+      update({
+        ...current,
+        translations: [
+          ...current.translations.filter((translation) => translation.post !== post),
+          { post, source: spoken, text: "", phase: "translating" },
+        ],
+      });
+      setTimeout(() => {
+        update({
+          ...current,
+          translations: current.translations.map((translation) =>
+            translation.post === post
+              ? { ...translation, text: sampleTranslation, phase: "shown" }
+              : translation,
+          ),
+        });
+      }, translating);
     },
     setMuted: async (handle, isMuted) => {
       const lowercased = handle.toLowerCase();
