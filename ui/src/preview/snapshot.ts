@@ -97,7 +97,13 @@ function photo(
   };
 }
 
-function video(seed: string, width: number, height: number, isLooping: boolean): Media {
+function video(
+  seed: string,
+  width: number,
+  height: number,
+  isLooping: boolean,
+  durationSeconds: number | null = null,
+): Media {
   return {
     kind: "video",
     source: "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
@@ -105,6 +111,7 @@ function video(seed: string, width: number, height: number, isLooping: boolean):
     poster: `https://picsum.photos/seed/${seed}/${width}/${height}`,
     width,
     height,
+    durationSeconds,
     isLooping,
   };
 }
@@ -1365,14 +1372,34 @@ export function samplePortrait(handle: string): Portrait | null {
 }
 
 const sampleTrends: Trend[] = [
-  { name: "#slowweb", context: "Trending in Example", query: "#slowweb" },
-  { name: "Paper Lanterns", context: "Arts · Trending", query: '"Paper Lanterns"' },
-  { name: "$TEA", context: "Business · Trending", query: "$TEA" },
-  { name: "Morning Fog", context: null, query: "Morning Fog" },
-  { name: "Quiet Software", context: "Technology · Trending", query: "Quiet Software" },
-  { name: "#FieldNotes", context: "Trending in Example", query: "#FieldNotes" },
-  { name: "Old Town", context: "Travel · Trending", query: "Old Town" },
-  { name: "Second Breakfast", context: "Food · Trending", query: "Second Breakfast" },
+  { name: "#slowweb", context: "Trending in Example", postCount: "18.2K posts", query: "#slowweb" },
+  {
+    name: "Paper Lanterns",
+    context: "Arts · Trending",
+    postCount: "94K posts",
+    query: '"Paper Lanterns"',
+  },
+  { name: "$TEA", context: "Business · Trending", postCount: "6,104 posts", query: "$TEA" },
+  { name: "Morning Fog", context: null, postCount: "41K posts", query: "Morning Fog" },
+  {
+    name: "Quiet Software",
+    context: "Technology · Trending",
+    postCount: "2,880 posts",
+    query: "Quiet Software",
+  },
+  {
+    name: "#FieldNotes",
+    context: "Trending in Example",
+    postCount: "120K posts",
+    query: "#FieldNotes",
+  },
+  { name: "Old Town", context: "Travel · Trending", postCount: null, query: "Old Town" },
+  {
+    name: "Second Breakfast",
+    context: "Food · Trending",
+    postCount: "12.6K posts",
+    query: "Second Breakfast",
+  },
 ];
 function ownerOf(handle: string): Author {
   return Object.values(people).find((candidate) => candidate.handle === handle) ?? people.mara;
@@ -1384,6 +1411,7 @@ function sampleProfile(handle: string): Profile {
     identifier: owner.identifier,
     name: owner.name,
     handle: owner.handle,
+    permalink: `${site}/${owner.handle}`,
     avatar: owner.avatar,
     banner: `https://picsum.photos/seed/${owner.handle}-banner/1500/500`,
     bio: [
@@ -1399,6 +1427,7 @@ function sampleProfile(handle: string): Profile {
     followers: 2604,
     following: 422,
     posts: 4044,
+    mediaPosts: 218,
     isVerified: owner.isVerified,
     isProtected: false,
     isFollowedByReader: true,

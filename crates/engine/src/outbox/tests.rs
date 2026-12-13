@@ -128,7 +128,7 @@ fn apply(snapshot: &mut Snapshot, changes: Vec<Change>) {
         match change {
             Change::Session(value) => snapshot.session = value,
             Change::Surface(value) => snapshot.surface = value,
-            Change::Header(value) => snapshot.header = value,
+            Change::Header(value) => snapshot.header = value.map(|header| *header),
             Change::Viewer(value) => snapshot.viewer = value,
             Change::Feed(value) => {
                 snapshot.feed = apply_feed(base(&previous, &shown_surface), value);
@@ -383,6 +383,7 @@ fn every_update_rebuilds_the_snapshot_a_full_fetch_returns() {
     live.trends = vec![Trend {
         name: String::from("trend"),
         context: None,
+        post_count: None,
         query: String::from("trend"),
     }];
     state.receive(&live);

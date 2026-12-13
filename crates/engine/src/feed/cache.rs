@@ -304,6 +304,7 @@ mod tests {
         Header::Profile(Profile {
             identifier: AuthorIdentifier(format!("{handle}-identifier")),
             name: handle.to_string(),
+            permalink: String::new(),
             handle: handle.to_string(),
             avatar: None,
             banner: None,
@@ -314,6 +315,7 @@ mod tests {
             followers: 0,
             following: 0,
             posts: 0,
+            media_posts: 0,
             is_verified: false,
             is_protected: false,
             is_followed_by_reader: None,
@@ -474,6 +476,7 @@ mod tests {
         Header::Profile(Profile {
             identifier: AuthorIdentifier("user".to_string()),
             name: "User".to_string(),
+            permalink: String::new(),
             handle: "user".to_string(),
             avatar: None,
             banner: None,
@@ -484,6 +487,7 @@ mod tests {
             followers: 0,
             following: 0,
             posts: 0,
+            media_posts: 0,
             is_verified: false,
             is_protected: false,
             is_followed_by_reader: None,
@@ -531,6 +535,7 @@ mod tests {
         let different = Header::Profile(Profile {
             identifier: AuthorIdentifier("other".to_string()),
             name: "Other".to_string(),
+            permalink: String::new(),
             handle: "other".to_string(),
             avatar: None,
             banner: None,
@@ -541,6 +546,7 @@ mod tests {
             followers: 0,
             following: 0,
             posts: 0,
+            media_posts: 0,
             is_verified: false,
             is_protected: false,
             is_followed_by_reader: None,
