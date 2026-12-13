@@ -2,7 +2,7 @@ use basalt_model::{Fragment, Person};
 
 use crate::entities::Entities;
 use crate::post::build_author;
-use crate::text::fragments;
+use crate::text::{fragments, person_address};
 use crate::wire::search::WirePerson;
 use crate::wire::user::WireBio;
 
@@ -11,6 +11,7 @@ pub(crate) fn build_person(person: &WirePerson) -> Option<Person> {
     Some(Person {
         identifier: author.identifier,
         name: author.name,
+        permalink: person_address(&author.handle),
         handle: author.handle,
         avatar: author.avatar,
         bio: person.profile_bio.as_ref().map(bio_of).unwrap_or_default(),

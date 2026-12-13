@@ -139,6 +139,14 @@ fn a_person_keeps_name_avatar_verification_and_whether_the_reader_follows() {
 }
 
 #[test]
+fn a_person_carries_the_address_of_their_profile_on_the_site() {
+    assert_eq!(
+        person(&people(), "wrenatlas").permalink,
+        "https://x.com/wrenatlas"
+    );
+}
+
+#[test]
 fn a_bio_keeps_its_link_mention_and_tag_in_order() {
     assert_eq!(
         person(&people(), "wrenatlas").bio,

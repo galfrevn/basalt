@@ -92,7 +92,14 @@ Hover and press take `--control-hover`, a translucent overlay that reads on any
 ground, where `--surface-muted` was all but invisible against the black panel;
 the switch is 34 by 20 with a 16px thumb; the key cap is flat with a hairline ring; the palette
 takes a sublabel, a badge, a row height, a slot beside its field, an active item callback and an
-accent caret, and leaves filtering to its caller. The drawer is deleted: its one caller, the
+accent caret, and leaves filtering to its caller; it no longer focuses its own field, because
+doing so beat the dialog's focus scope to it, so the scope never announced the mount and the
+app never learned where to send the keyboard back. It builds the first screen of rows on the
+open and the rest on the frame after, so the cost of opening follows what the reader can see
+rather than how many commands exist, and it reports whether the reader held the platform
+modifier when they ran a result, which is how the footer's second gesture reaches the app.
+The key cap draws a whole shortcut in one cap when asked, which is how the design draws the
+modifier and return together in that legend. The drawer is deleted: its one caller, the
 filtered posts panel, now uses the dialog primitive directly, as the shortcuts sheet does. The alert is deleted too:
 the notices draw their own designed shapes and nothing else used it.
 

@@ -10,6 +10,7 @@ pub struct Person {
     pub identifier: AuthorIdentifier,
     pub name: String,
     pub handle: String,
+    pub permalink: String,
     pub avatar: Option<String>,
     pub bio: Vec<Fragment>,
     pub is_verified: bool,

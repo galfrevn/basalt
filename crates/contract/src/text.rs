@@ -4,6 +4,10 @@ use crate::entities::Entities;
 
 pub(crate) const ORIGIN: &str = "https://x.com";
 
+pub(crate) fn person_address(handle: &str) -> String {
+    format!("{ORIGIN}/{handle}")
+}
+
 struct Span {
     start: usize,
     end: usize,
@@ -81,7 +85,7 @@ fn spans(entities: &Entities) -> Vec<Span> {
             mention.indices,
             Some(Fragment::Mention {
                 handle: mention.screen_name.clone(),
-                target: format!("{ORIGIN}/{}", mention.screen_name),
+                target: person_address(&mention.screen_name),
             }),
         )
     });

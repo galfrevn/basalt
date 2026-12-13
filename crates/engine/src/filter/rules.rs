@@ -385,6 +385,7 @@ mod tests {
     #[test]
     fn a_person_entry_is_not_filtered_even_when_its_bio_matches() {
         let person = basalt_model::Person {
+            permalink: String::new(),
             identifier: basalt_model::AuthorIdentifier(String::from("person")),
             name: String::from("Person"),
             handle: String::from("person"),

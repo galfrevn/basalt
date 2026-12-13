@@ -4,6 +4,10 @@
 
 - a filled button is the width the design draws and its words read in the ink the design draws:
   no button carries a layout border any more, which used to make each of them two pixels wider
+- press Command and Return on a person in the command palette to open their profile in your
+  browser, as the palette's footer now says
+- the command palette opens in a single frame however many commands it holds
+- closing the command palette puts the keyboard back where it was before you opened it
 - an outlined button is the outline the design draws: a hairline ring around the colour it sits
   on, instead of a black fill and a heavier border that made it wider than it is drawn
 - a column in the columns layout names itself: a list column is headed with the list's name and

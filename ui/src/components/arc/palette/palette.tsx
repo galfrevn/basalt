@@ -10,21 +10,23 @@ import { motionTokens } from "../lib/motion-tokens";
 import styles from "./palette.module.css";
 
 export interface CommandItem { id: string; label: string; group?: string; icon?: ReactNode; shortcut?: string; trailing?: "check"; /** A second line under the label, for a result that stands for a person. */ sublabel?: string; /** A short state word at the right edge, before the shortcut. */ badge?: string; /** How tall the row stands: a plain row by default, taller for two lines, shorter for a follow-up action. */ height?: "person" | "compact"; }
-export interface CommandPaletteProps { items: CommandItem[]; placeholder?: string; query: string; onQueryChange: (query: string) => void; onSelect?: (item: CommandItem) => void; onActiveChange?: (item: CommandItem | undefined) => void; onClose?: () => void; label?: string; footer?: ReactNode; /** Drawn at the right edge of the field, in place of the close key. */ field?: ReactNode; /** The icon at the left of the field. */ fieldIcon?: ReactNode; /** Focus the search field on mount, for a palette that opens on demand. */ autoFocus?: boolean; }
+export interface CommandPaletteProps { items: CommandItem[]; placeholder?: string; query: string; onQueryChange: (query: string) => void; /** hasModifier is true when the reader held the platform modifier, for a caller that offers a second way to run the item. */
+  onSelect?: (item: CommandItem, hasModifier: boolean) => void; onActiveChange?: (item: CommandItem | undefined) => void; onClose?: () => void; label?: string; footer?: ReactNode; /** Drawn at the right edge of the field, in place of the close key. */ field?: ReactNode; /** The icon at the left of the field. */ fieldIcon?: ReactNode; }
 
 const enter: Transition = { duration: motionTokens.duration.standard, ease: [...motionTokens.ease.enter] };
 const leave: Transition = { duration: motionTokens.duration.instant, ease: [...motionTokens.ease.standard] };
 const GLIDE_ROWS = 6;
+/** The list scrolls past about ten rows, so an open builds a few more than that and leaves the rest to the frame after it paints. */
+const FIRST_SCREEN_ROWS = 16;
 /** Rows fade out while the rest glide into their place; when the list snaps they leave at once so nothing overlaps the new rows. */
 const rowExit: Variants = { exit: (glide: boolean) => ({ opacity: 0, transition: glide ? leave : { duration: 0 } }) };
 
 /** The caller filters, scores and orders the items; this draws them, keeps the groups it is given and runs the one the reader picks. */
-export function CommandPalette({ items, placeholder = "Search commands", query, onQueryChange, onSelect, onActiveChange, onClose, label = "Command palette", footer, field, fieldIcon, autoFocus = false }: CommandPaletteProps) {
+export function CommandPalette({ items, placeholder = "Search commands", query, onQueryChange, onSelect, onActiveChange, onClose, label = "Command palette", footer, field, fieldIcon }: CommandPaletteProps) {
   const inputId = useId();
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [listHeight, setListHeight] = useState<number | "auto">("auto");
   const reduced = useReducedMotion();
-  const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const lastPointer = useRef({ x: -1, y: -1 });
   const highlightShown = useRef(false);
@@ -44,6 +46,9 @@ export function CommandPalette({ items, placeholder = "Search commands", query, 
     const groups = [...grouped.entries()].map(([group, entries]) => [group, entries.map(item => ({ item, index: flat.push(item) - 1 }))] as const);
     return { groupedItems: groups, filtered: flat };
   }, [items]);
+  // The rows below the fold are built one frame later, so opening costs a screen of rows rather than the whole list.
+  const [builtRows, setBuiltRows] = useState(FIRST_SCREEN_ROWS);
+  const shownGroups = useMemo(() => builtRows >= filtered.length ? groupedItems : groupedItems.map(([group, entries]) => [group, entries.filter(({ index }) => index < builtRows)] as const).filter(([, entries]) => entries.length > 0), [groupedItems, filtered.length, builtRows]);
   const [shift, setShift] = useState({ list: filtered, glide: true });
   if (shift.list !== filtered) {
     const before = new Map(shift.list.map((item, index) => [item.id, index]));
@@ -55,8 +60,10 @@ export function CommandPalette({ items, placeholder = "Search commands", query, 
   const activeId = filtered[safeActiveIndex]?.id;
 
   useEffect(() => {
-    if (autoFocus) inputRef.current?.focus({ preventScroll: true });
-  }, [autoFocus]);
+    if (builtRows >= filtered.length) return;
+    const handle = requestAnimationFrame(() => setBuiltRows(filtered.length));
+    return () => cancelAnimationFrame(handle);
+  }, [builtRows, filtered.length]);
 
   // The results frame follows the list height, so filtering closes or opens the gap instead of snapping.
   useLayoutEffect(() => {
@@ -93,8 +100,8 @@ export function CommandPalette({ items, placeholder = "Search commands", query, 
   const active = filtered[safeActiveIndex];
   useEffect(() => { onActiveChange?.(active); }, [active, onActiveChange]);
 
-  function choose(item: CommandItem) {
-    onSelect?.(item);
+  function choose(item: CommandItem, hasModifier = false) {
+    onSelect?.(item, hasModifier);
     setActiveIndex(null);
   }
   function handleKeyDown(event: ReactKeyboardEvent<HTMLInputElement>) {
@@ -105,7 +112,7 @@ export function CommandPalette({ items, placeholder = "Search commands", query, 
     if (event.key === "End") { event.preventDefault(); setActiveIndex(Math.max(filtered.length - 1, 0)); }
     // Enter runs the highlighted result; after typing, with nothing highlighted yet, it runs the top match.
     const target = filtered[safeActiveIndex];
-    if (event.key === "Enter" && target) { event.preventDefault(); choose(target); }
+    if (event.key === "Enter" && target) { event.preventDefault(); choose(target, event.metaKey || event.ctrlKey); }
     if (event.key === "Escape") { event.preventDefault(); onClose?.(); }
   }
 
@@ -113,7 +120,7 @@ export function CommandPalette({ items, placeholder = "Search commands", query, 
     <div className={styles.searchRow}>
       <span className={styles.searchIcon}>{fieldIcon ?? <Search width={16} height={16} strokeWidth={1.75} aria-hidden="true"/>}</span>
       <label className={styles.visuallyHidden} htmlFor={inputId}>{label}</label>
-      <input ref={inputRef} id={inputId} role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls={`${inputId}-results`} aria-activedescendant={activeId ? `${inputId}-${activeId}` : undefined} value={query} onChange={event => { onQueryChange(event.target.value); setActiveIndex(null); }} onKeyDown={handleKeyDown} placeholder={placeholder} autoComplete="off"/>
+      <input id={inputId} role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls={`${inputId}-results`} aria-activedescendant={activeId ? `${inputId}-${activeId}` : undefined} value={query} onChange={event => { onQueryChange(event.target.value); setActiveIndex(null); }} onKeyDown={handleKeyDown} placeholder={placeholder} autoComplete="off"/>
       {field ?? (onClose ? <button className={styles.closeButton} type="button" aria-label="Close command palette" onClick={onClose}>Esc</button> : null)}
     </div>
     <motion.div className={styles.resultsFrame} initial={false} animate={{ height: listHeight }} transition={reduced ? { duration: 0 } : motionTokens.spring.smooth}>
@@ -124,7 +131,7 @@ export function CommandPalette({ items, placeholder = "Search commands", query, 
           {filtered.length ? <motion.div key="results" initial={reduced ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={reduced ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, transition: leave }} transition={enter}>
             {/* Filtered-out rows pop out of the flow as they fade, so the rest glide up and the frame starts closing on the same keystroke. */}
             <AnimatePresence mode="popLayout" initial={false} custom={glide}>
-              {groupedItems.map(([group, entries]) => <motion.div layout={glide ? "position" : false} className={styles.group} role="group" aria-label={group} key={group} variants={rowExit} initial={reduced ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit="exit" transition={reduced ? { duration: 0 } : { default: enter, layout: motionTokens.spring.smooth }}>
+              {shownGroups.map(([group, entries]) => <motion.div layout={glide ? "position" : false} className={styles.group} role="group" aria-label={group} key={group} variants={rowExit} initial={reduced ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit="exit" transition={reduced ? { duration: 0 } : { default: enter, layout: motionTokens.spring.smooth }}>
                 <span className={styles.groupHeading} aria-hidden="true">{group}</span>
                 <AnimatePresence mode="popLayout" initial={false} custom={glide}>{entries.map(({ item, index }) => <motion.button layout={glide ? "position" : false} key={item.id} id={`${inputId}-${item.id}`} className={`${styles.result} ${item.height === "person" ? styles.personResult : item.height === "compact" ? styles.compactResult : ""} ${index === safeActiveIndex ? styles.activeResult : ""}`} type="button" role="option" aria-selected={index === safeActiveIndex} onClick={() => choose(item)} onPointerMove={event => {
                   // Ignore the synthetic moves browsers send while the list scrolls under a still pointer.
