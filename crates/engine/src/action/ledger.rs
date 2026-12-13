@@ -86,7 +86,7 @@ impl Ledger {
             }
             None => {
                 self.tracked.retain(|tracked| {
-                    tracked.phase != Phase::Kept || !tracked.touches(&identifier, wish)
+                    tracked.is_unsettled() || !tracked.touches(&identifier, wish)
                 });
                 self.push(action, None);
                 Begun::Queued
@@ -185,8 +185,13 @@ impl Ledger {
             self.tracked.remove(undo);
             return Some(Failure::Withdrawn);
         }
+        let action = failed.action.clone();
+        self.tracked.push(Tracked {
+            phase: Phase::Unsent,
+            ..failed
+        });
         self.report(kind);
-        Some(Failure::Reverted(failed.action))
+        Some(Failure::Reverted(action))
     }
 
     pub fn requeue(&mut self, token: u64) -> bool {
@@ -465,6 +470,47 @@ mod tests {
         assert_eq!(ledger.fail(token), Some(Failure::Withdrawn));
         assert!(ledger.is_idle());
         assert_eq!(ledger.notice(), None);
+    }
+
+    #[test]
+    fn a_failed_wish_stays_on_its_post_until_it_is_released() {
+        let mut ledger = Ledger::default();
+        ledger.toggle(like("1"));
+        let token = run(&mut ledger);
+        assert_eq!(ledger.fail(token), Some(Failure::Reverted(like("1"))));
+        assert_eq!(ledger.effects().count(), 0);
+        assert_eq!(
+            ledger
+                .outgoing(Delivery::Sending)
+                .collect::<Vec<Outgoing>>(),
+            [Outgoing::Action {
+                post: PostIdentifier(String::from("1")),
+                kind: ActionKind::Like,
+                delivery: Delivery::Failed
+            }]
+        );
+        assert!(ledger.is_idle());
+        assert!(ledger.release(token));
+        assert_eq!(ledger.outgoing(Delivery::Sending).count(), 0);
+    }
+
+    #[test]
+    fn a_new_gesture_on_a_failed_facet_replaces_what_did_not_go_through() {
+        let mut ledger = Ledger::default();
+        ledger.toggle(like("1"));
+        let token = run(&mut ledger);
+        ledger.fail(token);
+        assert_eq!(ledger.toggle(like("1")), Begun::Queued);
+        assert_eq!(
+            ledger
+                .outgoing(Delivery::Sending)
+                .collect::<Vec<Outgoing>>(),
+            [Outgoing::Action {
+                post: PostIdentifier(String::from("1")),
+                kind: ActionKind::Like,
+                delivery: Delivery::Sending
+            }]
+        );
     }
 
     #[test]

@@ -215,6 +215,10 @@ mod tests {
             is_reposted: false,
             is_bookmarked: false,
             quote: None,
+            is_quote_unavailable: false,
+            poll: None,
+            language: None,
+            is_sensitive: false,
             permalink: "https://example.test/post/42".into(),
         }
     }

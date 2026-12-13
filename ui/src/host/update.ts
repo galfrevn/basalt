@@ -117,6 +117,9 @@ function applyChanges(snapshot: Snapshot, update: Update): Snapshot | null {
       case "filteredThisWeek":
         next.filteredThisWeek = change.value;
         break;
+      case "translations":
+        next.translations = change.value;
+        break;
       default:
         change satisfies never;
         return null;

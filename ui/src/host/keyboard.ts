@@ -18,6 +18,17 @@ function isTyping(event: KeyboardEvent): boolean {
   );
 }
 
+function isInMenu(event: KeyboardEvent): boolean {
+  const focused = event.target;
+  return (
+    typeof HTMLElement !== "undefined" &&
+    focused instanceof HTMLElement &&
+    focused.closest('[role="menu"]') !== null
+  );
+}
+
+const letter = /^[a-z]$/;
+
 export function installKeyboard(host: ApplicationHost, target: EventTarget = window): Disposable {
   let timeout: ReturnType<typeof setTimeout> | undefined;
   const clear = () => {
@@ -43,8 +54,18 @@ export function installKeyboard(host: ApplicationHost, target: EventTarget = win
     if (event.defaultPrevented) return;
     const chord = chordOf(event);
     const direct = chord === undefined ? undefined : host.commands.bound(chord);
-    if (isTyping(event) && direct?.identifier !== "palette.toggle") {
+    if ((isTyping(event) || isInMenu(event)) && direct?.identifier !== "palette.toggle") {
       clear();
+      return;
+    }
+    const hints = host.hints.state.value;
+    if (hints.isActive) {
+      clear();
+      event.preventDefault();
+      if (event.key === "Escape") host.hints.dismiss();
+      else if (event.key === "Backspace") host.hints.setPrefix(hints.prefix.slice(0, -1));
+      else if (letter.test(event.key.toLowerCase()))
+        host.hints.setPrefix(hints.prefix + event.key.toLowerCase());
       return;
     }
     if (event.key === "Escape" && host.panels.open) {

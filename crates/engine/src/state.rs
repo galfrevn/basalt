@@ -21,6 +21,7 @@ use crate::home::window;
 use crate::portrait::Portraits;
 use crate::preferences::PreferencesFile;
 use crate::session::Watch;
+use crate::translation::Translations;
 
 const RESTORE_CANDIDATES: usize = 3;
 const PREVIEWED: usize = 200;
@@ -81,8 +82,12 @@ fn draft(
             media: Vec::new(),
             counts: Counts::default(),
             quote: None,
+            is_quote_unavailable: false,
             preview: None,
+            poll: None,
             permalink: String::new(),
+            language: None,
+            is_sensitive: false,
             is_liked: false,
             is_reposted: false,
             is_bookmarked: false,
@@ -118,6 +123,7 @@ pub struct State {
     unread_notifications: u32,
     verdicts: Verdicts,
     tally: Tally,
+    translations: Translations,
     counters: Counters,
     pub rules: Rules,
     pub preferences: PreferencesFile,
@@ -159,6 +165,7 @@ impl State {
             unread_notifications: 0,
             verdicts: Verdicts::default(),
             tally,
+            translations: Translations::default(),
             counters,
             rules,
             preferences,
@@ -432,6 +439,10 @@ impl State {
             self.pending_visit = None;
         }
         Ok(())
+    }
+
+    pub fn finish_onboarding(&mut self) -> std::io::Result<()> {
+        self.preferences.finish_onboarding()
     }
 
     fn is_recording(&self) -> bool {
@@ -911,14 +922,21 @@ impl State {
         let reasons =
             self.verdicts
                 .judge(&self.rules, Place::of(&slot.surface), slot.store.entries());
+        let is_shown_inline = self.preferences.current().filters.is_shown_inline
+            && !matches!(slot.surface, Surface::Post { .. });
         let mut entries = Vec::new();
         let mut filtered = Vec::new();
         for (entry, reason) in slot.store.entries().iter().zip(&reasons) {
             match reason {
-                Some(reason) => filtered.push(Filtered {
-                    entry: entry.clone(),
-                    reason: reason.clone(),
-                }),
+                Some(reason) => {
+                    filtered.push(Filtered {
+                        entry: entry.clone(),
+                        reason: reason.clone(),
+                    });
+                    if is_shown_inline {
+                        entries.push(entry.clone().hide(reason.clone()));
+                    }
+                }
                 None => entries.push(entry.clone()),
             }
         }
@@ -1023,6 +1041,7 @@ impl State {
             saved_at: current.updated_at.and_then(epoch_seconds),
             unread_notifications: self.unread_notifications,
             filtered_this_week: self.tally.week(SystemTime::now()),
+            translations: self.translations.published(),
         }
     }
 
@@ -1383,6 +1402,30 @@ impl State {
         }
     }
 
+    pub fn translate(&mut self, post: PostIdentifier) -> bool {
+        if self.translations.is_turned(&post) {
+            self.translations.turn(&post);
+            return false;
+        }
+        let reading = self.preferences.current().assistant.language.clone();
+        let Some(source) = self
+            .post(&post)
+            .filter(|found| found.needs_translation(&reading))
+            .and_then(|found| found.language)
+        else {
+            return false;
+        };
+        self.translations.begin(post, Some(source))
+    }
+
+    pub fn finish_translation(&mut self, post: &PostIdentifier, text: String) {
+        self.translations.finish(post, text);
+    }
+
+    pub fn fail_translation(&mut self, post: &PostIdentifier) {
+        self.translations.fail(post);
+    }
+
     pub fn parent(&self, identifier: &PostIdentifier) -> Option<basalt_model::Post> {
         let parent = self.feeds.entries().find_map(|entry| match entry {
             Entry::Post(entry) if &entry.post.identifier == identifier => entry.reply_to.clone(),
@@ -1418,7 +1461,7 @@ mod tests {
     use crate::session::{ABANDONED, STEADY};
     use basalt_model::{
         Author, AuthorIdentifier, Counts, Cursor, Delivery, Entry, EntryIdentifier, Fragment,
-        Header, HomeTab, Outgoing, Page, Post, PostEntry, Profile, ProfileTab,
+        Header, HomeTab, Outgoing, Page, Post, PostEntry, Profile, ProfileTab, TranslationPhase,
     };
 
     fn state() -> State {
@@ -1477,6 +1520,10 @@ mod tests {
                 preview: None,
                 counts: Counts::default(),
                 quote: None,
+                is_quote_unavailable: false,
+                poll: None,
+                language: None,
+                is_sensitive: false,
                 permalink: String::new(),
                 is_liked: false,
                 is_reposted: false,
@@ -3412,6 +3459,33 @@ mod tests {
     }
 
     #[test]
+    fn a_failed_wish_stays_on_its_post_so_the_reader_can_try_again() {
+        let mut state = ready();
+        state.act(like("1"));
+        running(&mut state);
+        state.confirm(&failed(ActionKind::Like, "1"));
+        assert_eq!(liked(&state, "1"), (false, 0));
+        assert_eq!(
+            state.snapshot().outgoing,
+            vec![Outgoing::Action {
+                post: PostIdentifier(String::from("1")),
+                kind: ActionKind::Like,
+                delivery: Delivery::Failed
+            }]
+        );
+        assert_eq!(state.act(like("1")), Begun::Queued);
+        assert_eq!(liked(&state, "1"), (true, 1));
+        assert_eq!(
+            state.snapshot().outgoing,
+            vec![Outgoing::Action {
+                post: PostIdentifier(String::from("1")),
+                kind: ActionKind::Like,
+                delivery: Delivery::Sending
+            }]
+        );
+    }
+
+    #[test]
     fn an_action_with_no_confirmation_in_time_is_reverted_once() {
         let mut state = ready();
         state.act(Action::Bookmark {
@@ -3701,6 +3775,103 @@ mod tests {
         let (_folder, mut state) = recording();
         state.open(Surface::History);
         assert_eq!(state.begin_load_more(), None);
+    }
+
+    #[test]
+    fn a_filtered_post_keeps_its_place_when_the_reader_reads_them_inline() {
+        let (_folder, mut state) = saved(r#"{"theme":"dark"}"#);
+        state.receive(&page(&["1", "2", "3"], None));
+        state.rules.set_hidden(vec![String::from("2")]);
+        assert_eq!(identifiers(&state), ["1", "3"]);
+        let mut filters = state.preferences.current().filters.clone();
+        filters.is_shown_inline = true;
+        state.set_filters(filters).expect("the filters are kept");
+        assert_eq!(identifiers(&state), ["1", "2", "3"]);
+        let snapshot = state.snapshot();
+        assert!(matches!(
+            &snapshot.feed.entries[1],
+            Entry::Hidden(hidden)
+                if hidden.reason == basalt_model::Reason::Hidden
+                    && matches!(&*hidden.entry, Entry::Post(post) if post.identifier.0 == "2")
+        ));
+        assert_eq!(snapshot.feed.filtered.len(), 1);
+    }
+
+    fn page_of(entries: Vec<Entry>) -> Capture {
+        Capture {
+            surface: Surface::default(),
+            header: None,
+            profile_identifier: None,
+            page: Page {
+                focal_position: None,
+                entries,
+                is_placeholder: false,
+                requested: None,
+                top: None,
+                bottom: None,
+            },
+            trends: Vec::new(),
+        }
+    }
+
+    fn spoken(identifier: &str, language: &str) -> Entry {
+        let mut entry = entry(identifier);
+        if let Entry::Post(post) = &mut entry {
+            post.post.language = Some(String::from(language));
+        }
+        entry
+    }
+
+    fn translating(state: &State) -> Vec<(String, TranslationPhase)> {
+        state
+            .snapshot()
+            .translations
+            .into_iter()
+            .map(|translation| (translation.post.0, translation.phase))
+            .collect()
+    }
+
+    #[test]
+    fn a_post_in_another_language_is_translated_once_and_then_turned() {
+        let (_folder, mut state) = saved(r#"{"theme":"dark"}"#);
+        state.receive(&page_of(vec![spoken("1", "Japanese")]));
+        let post = PostIdentifier(String::from("1"));
+        assert!(state.translate(post.clone()));
+        assert_eq!(
+            translating(&state),
+            [(String::from("1"), TranslationPhase::Translating)]
+        );
+        state.finish_translation(&post, String::from("good morning"));
+        assert_eq!(
+            translating(&state),
+            [(String::from("1"), TranslationPhase::Shown)]
+        );
+        assert!(!state.translate(post.clone()));
+        assert_eq!(
+            translating(&state),
+            [(String::from("1"), TranslationPhase::Original)]
+        );
+    }
+
+    #[test]
+    fn a_post_in_the_reading_language_is_never_sent_to_be_translated() {
+        let (_folder, mut state) = saved(r#"{"theme":"dark"}"#);
+        state.receive(&page_of(vec![spoken("1", "English")]));
+        assert!(!state.translate(PostIdentifier(String::from("1"))));
+        assert!(state.snapshot().translations.is_empty());
+    }
+
+    #[test]
+    fn a_translation_that_did_not_arrive_says_so_on_its_post() {
+        let (_folder, mut state) = saved(r#"{"theme":"dark"}"#);
+        state.receive(&page_of(vec![spoken("1", "Japanese")]));
+        let post = PostIdentifier(String::from("1"));
+        state.translate(post.clone());
+        state.fail_translation(&post);
+        assert_eq!(
+            translating(&state),
+            [(String::from("1"), TranslationPhase::Failed)]
+        );
     }
 
     #[test]

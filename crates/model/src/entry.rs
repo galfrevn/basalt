@@ -1,12 +1,16 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::Reason;
+
+mod hidden;
 mod list;
 mod notification;
 mod person;
 mod post;
 mod visit;
 
+pub use hidden::HiddenEntry;
 pub use list::ListEntry;
 pub use notification::NotificationEntry;
 pub use person::PersonEntry;
@@ -26,6 +30,7 @@ pub enum Entry {
     Notification(NotificationEntry),
     List(ListEntry),
     Visit(VisitEntry),
+    Hidden(HiddenEntry),
 }
 
 impl Entry {
@@ -36,6 +41,15 @@ impl Entry {
             Self::Notification(entry) => &entry.identifier,
             Self::List(entry) => &entry.identifier,
             Self::Visit(entry) => &entry.identifier,
+            Self::Hidden(entry) => &entry.identifier,
         }
+    }
+
+    pub fn hide(self, reason: Reason) -> Self {
+        Self::Hidden(HiddenEntry {
+            identifier: self.identifier().clone(),
+            entry: Box::new(self),
+            reason,
+        })
     }
 }

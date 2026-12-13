@@ -3,7 +3,7 @@ import { createContext, useContext, type ReactNode, type Ref } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "@/components/arc/button/button";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
-import { useHost, useSnapshotValue } from "@/host/context";
+import { useHost, useLayoutValue, useSnapshotValue } from "@/host/context";
 import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
 import { ConnectionPill } from "./offline";
@@ -107,7 +107,8 @@ export function ScreenTitle({
 }) {
   const region = useContext(RegionContext);
   const isActive = useContext(ActiveContext);
-  if (!isActive) return null;
+  const isFocusMode = useLayoutValue((layout) => layout.isFocusMode);
+  if (!isActive || isFocusMode) return null;
   const groups = (
     <>
       <div
@@ -190,12 +191,17 @@ function SigningIn() {
 
 export function TitleBar({ ref }: { ref: Ref<HTMLDivElement> }) {
   const session = useSnapshotValue((snapshot) => snapshot.session);
+  const isFocusMode = useLayoutValue((layout) => layout.isFocusMode);
   const isSigningIn = session === "signingIn";
   return (
     <header
       className={classes(
         "relative z-30 flex shrink-0 items-center gap-cozy bg-background pr-cozy pl-traffic",
-        isSigningIn ? "h-signin justify-center [--traffic-top:20px]" : "h-titlebar",
+        isSigningIn
+          ? "h-signin justify-center [--traffic-top:20px]"
+          : isFocusMode
+            ? "h-focus-bar"
+            : "h-titlebar",
       )}
       data-tauri-drag-region
     >

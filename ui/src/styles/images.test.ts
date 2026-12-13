@@ -1,7 +1,6 @@
 import { expect, test } from "bun:test";
 import {
   avatarSize,
-  bannerRatio,
   columnWidth,
   hovercardWidth,
   mediaRatio,
@@ -45,7 +44,6 @@ test("requested media slots match the layout tokens they render in", () => {
   expect(thumbnailSize).toBe(pixels("spacing-thumbnail"));
   expect(mediaTallHeight).toBe(pixels("spacing-media-tall"));
   expect(mediaRatio).toBe(ratio("aspect-media"));
-  expect(bannerRatio).toBe(ratio("aspect-banner"));
   expect(previewRatio).toBe(ratio("aspect-preview"));
   expect(previewThumbnailSize).toBe(pixels("spacing-preview-thumbnail"));
   expect(hovercardWidth).toBe(pixels("hovercard-width", ":root"));

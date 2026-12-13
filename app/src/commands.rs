@@ -1,5 +1,5 @@
 use basalt_article::Articles;
-use basalt_assistant::{Keychain, Request, Secret, SystemKeychain, Target};
+use basalt_assistant::{Abort, Keychain, Request, Secret, SystemKeychain, Target};
 use basalt_engine::{ExportFormat, ImageRequest, InstalledFonts, font_catalog};
 use basalt_model::{
     Action, Article, AssistantEvent, AssistantFailure, AssistantSettings, AssistantTask,
@@ -298,6 +298,11 @@ pub fn set_history_paused(is_paused: bool, engine: State<'_, Arc<Core>>) -> Outc
 }
 
 #[tauri::command]
+pub fn finish_onboarding(engine: State<'_, Arc<Core>>) -> Outcome {
+    engine.finish_onboarding().map_err(describe)
+}
+
+#[tauri::command]
 pub fn set_assistant(settings: AssistantSettings, engine: State<'_, Arc<Core>>) -> Outcome {
     engine.set_assistant(settings).map_err(describe)
 }
@@ -349,6 +354,58 @@ pub fn run_assistant(
     Ok(())
 }
 
+#[tauri::command(async)]
+pub fn translate_post(
+    post: PostIdentifier,
+    engine: State<'_, Arc<Core>>,
+    assistant: State<'_, Arc<Helper>>,
+) -> Result<(), AssistantFailure> {
+    if !engine.translate(post.clone()) {
+        return Ok(());
+    }
+    let preferences = engine.preferences();
+    let started = (|| {
+        let target = Target::choose(
+            &preferences.assistant,
+            preferences.assistant_consent.as_deref(),
+            &SystemKeychain,
+        )?;
+        let request = Request::resolve(
+            &AssistantTask::Translate { post: post.clone() },
+            &Cached(Arc::clone(&engine)),
+        )?;
+        Ok::<_, AssistantFailure>((target, request))
+    })();
+    let (target, request) = match started {
+        Ok(started) => started,
+        Err(failure) => {
+            engine.fail_translation(&post);
+            return Err(failure);
+        }
+    };
+    let assistant = Arc::clone(&assistant);
+    let engine = Arc::clone(&engine);
+    let language = preferences.assistant.language;
+    thread::spawn(move || {
+        let abort = Abort::default();
+        let mut translated = String::new();
+        let mut failure = None;
+        assistant.run(&target, &request, &language, &abort, &mut |event| {
+            match event {
+                AssistantEvent::Text { text } => translated.push_str(&text),
+                AssistantEvent::Failed { failure: reported } => failure = Some(reported),
+                AssistantEvent::Finished => {}
+            };
+        });
+        if failure.is_some() || translated.trim().is_empty() {
+            engine.fail_translation(&post);
+        } else {
+            engine.finish_translation(&post, translated.trim().to_owned());
+        }
+    });
+    Ok(())
+}
+
 #[tauri::command]
 pub fn cancel_assistant(assistant: State<'_, Arc<Helper>>) {
     assistant.cancel();
@@ -375,6 +432,11 @@ mod tests {
 
     type ExportCommand =
         fn(Vec<PostIdentifier>, ExportFormat, State<'_, Arc<Core>>) -> Result<String, String>;
+    type TranslateCommand = fn(
+        PostIdentifier,
+        State<'_, Arc<Core>>,
+        State<'_, Arc<Helper>>,
+    ) -> Result<(), AssistantFailure>;
     type RunCommand = fn(
         AssistantTask,
         Channel<AssistantEvent>,
@@ -421,12 +483,14 @@ mod tests {
         let _: fn(State<'_, Arc<Core>>) -> Outcome = clear_history;
         let _: fn(bool, State<'_, Arc<Core>>) -> Outcome = set_history_paused;
         let _: fn(PostIdentifier, bool, State<'_, Arc<Core>>) = set_collapsed;
+        let _: fn(State<'_, Arc<Core>>) -> Outcome = finish_onboarding;
         let _: fn(AssistantSettings, State<'_, Arc<Core>>) -> Outcome = set_assistant;
         let _: fn(State<'_, Arc<Core>>) -> Outcome = consent_assistant;
         let _: fn() -> Result<bool, AssistantFailure> = assistant_key;
         let _: fn(String) -> Result<(), AssistantFailure> = save_assistant_key;
         let _: fn() -> Result<(), AssistantFailure> = delete_assistant_key;
         let _: RunCommand = run_assistant;
+        let _: TranslateCommand = translate_post;
         let _: fn(State<'_, Arc<Helper>>) = cancel_assistant;
         let _: fn(String, String, State<'_, Arc<Core>>) = capture;
         let _: fn(AppHandle) = close_app;

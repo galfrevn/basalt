@@ -25,6 +25,7 @@ mod pursuit;
 mod refresh;
 mod session;
 mod state;
+mod translation;
 mod video;
 
 pub use engine::{Engine, USER_AGENT};
