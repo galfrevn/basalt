@@ -40,7 +40,7 @@ export function Summary({ digest }: { digest: Digest }) {
       {isWriting ? (
         <TextShimmer>Writing a summary</TextShimmer>
       ) : (
-        <p className="text-sm text-foreground" style={{ lineHeight: "22px" }}>
+        <p className="text-sm leading-summary text-foreground">
           {written.text ?? (
             <span className="text-secondary">The summary could not be written.</span>
           )}

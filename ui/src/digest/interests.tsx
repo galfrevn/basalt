@@ -62,9 +62,8 @@ export function Interests({ rules }: { rules: DigestRules }) {
           className="h-chip rounded-pill bg-transparent px-space-3 text-xs font-medium text-accent outline-none placeholder:text-accent"
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
-          onBlur={submit}
-          placeholder="Add a topic"
-          aria-label="Add a topic"
+          placeholder="Add keyword or @account"
+          aria-label="Add keyword or @account"
           autoComplete="off"
           spellCheck={false}
         />

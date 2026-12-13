@@ -54,12 +54,26 @@ const ListRow = memo(function ListRow({
   const summary = list.memberSummary ?? list.followerSummary;
   return (
     <article
-      className="flex flex-col"
+      className={classes(
+        "flex cursor-pointer flex-col rounded-thumbnail transition-colors ease-standard motion-reduce:transition-none",
+        isSelected ? "bg-surface-muted shadow-ring-subtle" : "hover:bg-row-hover",
+      )}
       data-selected={isSelected || undefined}
       aria-current={isSelected || undefined}
-      aria-label={`List ${list.name}`}
+      aria-label={`Open the list ${list.name}${list.isPrivate ? ", private" : ""}`}
       aria-posinset={position}
       aria-setsize={total}
+      tabIndex={0}
+      onClick={() => host.navigation.open({ kind: "list", identifier: list.identifier })}
+      onKeyDown={(event) => {
+        if (event.target === event.currentTarget && (event.key === " " || event.key === "Enter")) {
+          event.preventDefault();
+          event.stopPropagation();
+          if (event.key === "Enter")
+            host.navigation.open({ kind: "list", identifier: list.identifier });
+          else host.selection.set(entry.identifier);
+        }
+      }}
     >
       {isSectionStart && entry.section !== null && (
         <h2
@@ -71,28 +85,7 @@ const ListRow = memo(function ListRow({
           {entry.section}
         </h2>
       )}
-      <button
-        className={classes(
-          "flex w-full cursor-pointer items-center gap-space-3 rounded-thumbnail p-space-2 text-left transition-colors ease-standard motion-reduce:transition-none",
-          isSelected ? "bg-surface-muted shadow-ring-subtle" : "hover:bg-row-hover",
-        )}
-        type="button"
-        aria-label={`Open the list ${list.name}${list.isPrivate ? ", private" : ""}`}
-        tabIndex={0}
-        onClick={() => host.navigation.open({ kind: "list", identifier: list.identifier })}
-        onKeyDown={(event) => {
-          if (
-            event.target === event.currentTarget &&
-            (event.key === " " || event.key === "Enter")
-          ) {
-            event.preventDefault();
-            event.stopPropagation();
-            if (event.key === "Enter")
-              host.navigation.open({ kind: "list", identifier: list.identifier });
-            else host.selection.set(entry.identifier);
-          }
-        }}
-      >
+      <div className="flex w-full items-center gap-space-3 p-space-2 text-left">
         <ListThumbnail list={list} />
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-snug">
@@ -108,12 +101,13 @@ const ListRow = memo(function ListRow({
             )}
           </div>
           {(list.owner ?? summary !== null) && (
-            <div className="mt-[3px] flex min-w-0 items-center gap-snug text-xs text-secondary">
+            <div className="flex min-w-0 items-center gap-snug pt-micro text-xs text-secondary">
               {list.owner && (
                 <>
                   <Avatar
                     className="size-4! shrink-0 rounded-pill border-0! bg-placeholder! text-2xs!"
                     name={list.owner.name}
+                    {...(list.owner.avatar ? { src: list.owner.avatar } : {})}
                     aria-hidden="true"
                   />
                   <span className="min-w-0 truncate">@{list.owner.handle}</span>
@@ -129,7 +123,7 @@ const ListRow = memo(function ListRow({
           strokeWidth={stroke.strong}
           aria-hidden="true"
         />
-      </button>
+      </div>
     </article>
   );
 });

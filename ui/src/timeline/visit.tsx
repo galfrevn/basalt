@@ -78,8 +78,7 @@ function Summary({ visit }: { visit: Visit }) {
     case "search":
       return (
         <span className="min-w-0 text-sm">
-          <b className="font-semibold text-foreground">{visit.query}</b>{" "}
-          <span className="text-secondary">Search</span>
+          <b className="font-semibold text-foreground">{visit.query}</b>
         </span>
       );
   }
@@ -90,19 +89,19 @@ function Detail({ visit }: { visit: Visit }) {
     case "post":
     case "article":
       return (
-        <span className="block min-w-0 truncate text-sm leading-[19px] text-secondary">
+        <span className="block min-w-0 truncate text-sm leading-detail text-secondary">
           {plainText(visit.post.text)}
         </span>
       );
     case "profile":
       return (
-        <span className="block min-w-0 truncate text-sm leading-[19px] text-secondary">
+        <span className="block min-w-0 truncate text-sm leading-detail text-secondary">
           Profile
         </span>
       );
     case "search":
       return (
-        <span className="block min-w-0 truncate text-sm leading-[19px] text-secondary">Search</span>
+        <span className="block min-w-0 truncate text-sm leading-detail text-secondary">Search</span>
       );
   }
 }
@@ -158,7 +157,7 @@ export const VisitRow = memo(function VisitRow({
         }}
       >
         <Badge visit={entry.visit} />
-        <div className="flex min-w-0 flex-1 flex-col gap-[2px]">
+        <div className="flex min-w-0 flex-1 flex-col gap-hair-gap">
           <Summary visit={entry.visit} />
           <Detail visit={entry.visit} />
         </div>

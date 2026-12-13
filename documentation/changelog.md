@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- the lists, list, history, digest and visit screens match the design: tighter list rows with
+  chevrons and rounded thumbnails, list headers as horizontal blocks with owner avatars, history
+  with circular icon badges and the controls in the title bar, digest with a bold overview headline
+  and a bordered summary card with its label
 - losing the network no longer stalls the app: the title bar says you are offline, the feed you
   already have stays readable with the time it was saved, and one gesture tries the site again
 - a like, repost or bookmark made while offline is kept, shown on the post as waiting, and sent

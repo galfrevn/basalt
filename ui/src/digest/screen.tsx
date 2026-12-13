@@ -150,7 +150,7 @@ const DigestPost = memo(function DigestPost({
 function Overview({ digest, rules }: { digest: Digest; rules: DigestRules }) {
   const shown = digest.sections.reduce((total, section) => total + section.entries.length, 0);
   return (
-    <div className="flex flex-col gap-[14px] border-b border-border-subtle reading-padding pb-space-4 pt-space-5">
+    <div className="flex flex-col gap-section border-b border-border-subtle reading-padding pb-space-4 pt-space-5">
       <p className="text-xl font-semibold tracking-focal text-foreground">
         {digest.missed === shown
           ? `${countLabel(digest.missed)} since your last visit.`

@@ -21,10 +21,7 @@ function ListHeader({ list }: { list: List }) {
   if (list.followers !== null) counts.push(count(list.followers, "follower"));
   return (
     <div className="flex gap-space-4 p-space-4 border-b border-border items-center">
-      <span
-        className="relative grid shrink-0 place-items-center overflow-hidden rounded-[14px] bg-surface-muted"
-        style={{ width: thumbnail, height: thumbnail }}
-      >
+      <span className="relative grid size-thumbnail-large shrink-0 place-items-center overflow-hidden rounded-surface bg-surface-muted">
         {list.banner ? (
           <SizedImage
             className="size-full object-cover"
@@ -41,7 +38,7 @@ function ListHeader({ list }: { list: List }) {
           />
         )}
       </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
+      <div className="flex min-w-0 flex-1 flex-col gap-hair-gap">
         <span className="text-xl font-semibold tracking-focal text-foreground">{list.name}</span>
         {list.description !== null && (
           <span className="text-sm leading-label text-foreground">{list.description}</span>
@@ -52,6 +49,7 @@ function ListHeader({ list }: { list: List }) {
               <Avatar
                 className="size-4! shrink-0 rounded-pill border-0! bg-placeholder! text-2xs!"
                 name={list.owner.name}
+                {...(list.owner.avatar !== null ? { src: list.owner.avatar } : {})}
                 aria-hidden="true"
               />
               <b className="font-semibold text-foreground">{list.owner.name}</b>

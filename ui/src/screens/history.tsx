@@ -42,7 +42,7 @@ function Controls() {
   }, [host, draft]);
   return (
     <div className="flex items-center gap-snug">
-      <label className="flex h-[30px] w-60 items-center gap-space-2 rounded-control px-space-3 shadow-ring bg-surface-raised">
+      <label className="flex h-search-bar w-60 items-center gap-space-2 rounded-control px-space-3 shadow-ring bg-surface-raised focus-within:shadow-notice-ring">
         <Search
           size={iconSize.action}
           strokeWidth={stroke.regular}
@@ -71,9 +71,9 @@ function Controls() {
         </PopoverTrigger>
         <PopoverContent
           align="end"
-          className="flex w-choice flex-col gap-space-3 p-[14px] shadow-floating"
+          className="flex w-choice flex-col gap-space-3 p-section shadow-floating"
         >
-          <p className="text-sm leading-[19px] text-foreground">
+          <p className="text-sm leading-detail text-foreground">
             Remove every post, profile, search and article from history? This cannot be undone.
           </p>
           <div className="flex items-center justify-end gap-snug">
