@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- a post and its replies match the design: the focal post carries a 44px photo, 20px reading text,
+  a link card, the full tally of replies, reposts, quotes, likes, bookmarks and views, and an
+  action row of four evenly spread icons with a solid Reply pill, between hairlines
+- an accent bar under the title bar shows how far into the replies you have read, beside the
+  position text and an outlined Read as article button
+- a reply you select shows its accent bar at its own indent, and a collapsed branch offers its
+  Show N replies button in the accent colour
+- the article reader and a linked page fill the reading panel with page margins, 17px reading text
+  and an outlined Copy as Markdown button, and the screen under a linked page no longer leaves its
+  own title in the title bar
 - the first run welcomes a new reader in three steps before the feed: pick a theme and an accent
   and watch them apply, choose what should never reach you and see how much of your last posts
   that would have hidden, and practice the keys on a sample post; it is shown once, and a reader
