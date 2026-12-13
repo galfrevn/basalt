@@ -45,7 +45,7 @@ describe("reconcile", () => {
       ...structuredClone(snapshot),
       surface: post,
       feed: { status: "loading", entries: [], filtered: [] },
-      kept: [{ surface: home, feed: structuredClone(snapshot.feed), updatedAt: 1 }],
+      kept: [{ surface: home, feed: structuredClone(snapshot.feed), title: null, updatedAt: 1 }],
     });
     expect(opened.kept[0]?.feed.entries[0]).toBe(snapshot.feed.entries[0]);
     const back = reconcileSnapshot(opened, {

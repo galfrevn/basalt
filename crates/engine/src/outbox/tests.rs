@@ -151,6 +151,7 @@ fn apply(snapshot: &mut Snapshot, changes: Vec<Change>) {
                     .map(|kept| KeptFeed {
                         feed: apply_feed(base(&previous, &kept.surface), kept.feed),
                         surface: kept.surface,
+                        title: kept.title,
                         updated_at: kept.updated_at,
                     })
                     .collect();

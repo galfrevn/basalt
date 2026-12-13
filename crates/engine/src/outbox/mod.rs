@@ -180,11 +180,13 @@ fn kept_change(previous: &Snapshot, next: &KeptFeed) -> KeptChange {
     let KeptFeed {
         surface,
         feed,
+        title,
         updated_at,
     } = next;
     KeptChange {
         surface: surface.clone(),
         feed: feed_change(shown(previous, surface), feed),
+        title: title.clone(),
         updated_at: *updated_at,
     }
 }

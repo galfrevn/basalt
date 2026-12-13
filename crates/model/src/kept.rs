@@ -9,6 +9,7 @@ use crate::{Feed, Surface};
 pub struct KeptFeed {
     pub surface: Surface,
     pub feed: Feed,
+    pub title: Option<String>,
     #[ts(type = "number")]
     pub updated_at: u64,
 }
