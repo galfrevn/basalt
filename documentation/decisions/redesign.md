@@ -72,7 +72,8 @@ Other edits to the vendored arc components, each the smallest that lets the desi
 the switch is 34 by 20 with a 16px thumb; the key cap is flat with a hairline ring; the palette
 takes a sublabel, a badge, a row height, a slot beside its field, an active item callback and an
 accent caret, and leaves filtering to its caller. The drawer is deleted: its one caller, the
-filtered posts panel, now uses the dialog primitive directly, as the shortcuts sheet does.
+filtered posts panel, now uses the dialog primitive directly, as the shortcuts sheet does. The alert is deleted too:
+the notices draw their own designed shapes and nothing else used it.
 
 ## Consequences
 
