@@ -6,10 +6,36 @@
   and watch them apply, choose what should never reach you and see how much of your last posts
   that would have hidden, and practice the keys on a sample post; it is shown once, and a reader
   who already had the app never sees it
+- losing the network no longer stalls the app: the title bar says you are offline, the feed you
+  already have stays readable with the time it was saved, and one gesture tries the site again
+- a like, repost or bookmark made while offline is kept, shown on the post as waiting, and sent
+  when the connection returns
+- a session the site ends keeps every feed you had loaded: a dialog offers signing in again on the
+  site's own page, or reading what was saved
+- the sidebar carries the number of unread notifications, which clears when you open them
+- a notification that arrived since you last read them is tinted in the accent colour and says
+  "unread" aloud, and every row now reads as one line: who acted, what they did and the post
+- a profile reads as the design draws it: the name, post count and tabs sit in the title bar, the
+  banner is an inset rounded card with the picture straddling its edge, and a button opens the
+  profile in the browser
+- the media tab of a profile and of search show three columns of square tiles, each video with
+  how long it lasts, and the profile says how many photos and videos it holds
+- search puts its field in the reading column with the `/` hint, and the trends below it carry
+  their rank, how many posts they hold and when they were last updated; `j` and `k` walk them and
+  enter opens one
+- search results move the field and the tabs into the title bar, and a person in the results reads
+  as name, handle, bio and followers
+
 - a new look: Plus Jakarta Sans and JetBrains Mono come with the app, every theme takes its
   colors, type and motion from the design, each screen puts its title, tabs and actions in the
   window's own title bar, the sidebar is a narrow rail of icons that opens into labels, and the
   posts sit in a rounded panel inset from the window edge
+- settings opens as a two-pane dialog: a column on the left for Appearance, Layout, Filters and
+  Plugins, one section at a time on the right, and the keyboard shortcuts at the foot of the
+  column. Appearance shows the six themes as previews in their own colors, the accent as a row of
+  dots, the two font pickers and a text size slider with a sample sentence that follows it
+- the plugins section counts how many of them are on, marks the ones the app needs as Required,
+  and keeps each plugin's own settings behind a chevron on its row
 - settings has a filters section: every rule has a switch and a count of what it hid this week,
   the word list is yours to edit word by word, and muted accounts are listed with the day you
   muted them and a way to undo it

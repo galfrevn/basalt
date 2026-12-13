@@ -32,11 +32,14 @@ fn settle(session: Session, location: Location, sightings: u32) -> Session {
     match (location, session) {
         (Location::Timeline, _) => Session::SignedIn,
         (_, Session::SigningIn) => Session::SigningIn,
+        (Location::SignIn, Session::Resuming | Session::SignedIn | Session::Expired) => {
+            Session::Expired
+        }
         (Location::SignIn, _) => Session::SignedOut,
         (Location::Reading, Session::Starting | Session::Resuming | Session::SignedIn) => {
             Session::SignedIn
         }
-        (Location::Reading, Session::SignedOut) => Session::SignedOut,
+        (Location::Reading, Session::SignedOut | Session::Expired) => session,
         (Location::Elsewhere, Session::Starting | Session::Resuming | Session::SignedIn)
             if sightings >= ABANDONED =>
         {
@@ -50,12 +53,13 @@ fn settle(session: Session, location: Location, sightings: u32) -> Session {
 mod tests {
     use super::*;
 
-    const EVERY_SESSION: [Session; 5] = [
+    const EVERY_SESSION: [Session; 6] = [
         Session::Starting,
         Session::Resuming,
         Session::SignedOut,
         Session::SigningIn,
         Session::SignedIn,
+        Session::Expired,
     ];
 
     fn watched(session: Session, locations: &[Location]) -> Vec<Session> {
@@ -88,13 +92,8 @@ mod tests {
     }
 
     #[test]
-    fn a_steady_sign_in_page_signs_out_except_while_signing_in() {
-        for session in [
-            Session::Starting,
-            Session::Resuming,
-            Session::SignedOut,
-            Session::SignedIn,
-        ] {
+    fn a_steady_sign_in_page_signs_out_a_reader_who_never_got_in() {
+        for session in [Session::Starting, Session::SignedOut] {
             assert_eq!(
                 steady(session, Location::SignIn, STEADY),
                 Session::SignedOut
@@ -103,6 +102,29 @@ mod tests {
         assert_eq!(
             steady(Session::SigningIn, Location::SignIn, ABANDONED),
             Session::SigningIn
+        );
+    }
+
+    #[test]
+    fn a_steady_sign_in_page_expires_a_session_that_was_working() {
+        for session in [Session::SignedIn, Session::Resuming, Session::Expired] {
+            assert_eq!(steady(session, Location::SignIn, STEADY), Session::Expired);
+        }
+    }
+
+    #[test]
+    fn an_expired_session_comes_back_only_with_the_timeline() {
+        assert_eq!(
+            steady(Session::Expired, Location::Reading, ABANDONED),
+            Session::Expired
+        );
+        assert_eq!(
+            steady(Session::Expired, Location::Elsewhere, ABANDONED),
+            Session::Expired
+        );
+        assert_eq!(
+            steady(Session::Expired, Location::Timeline, STEADY),
+            Session::SignedIn
         );
     }
 

@@ -4,6 +4,7 @@ import { Kbd } from "@/components/arc/kbd/kbd";
 import { useCopied, useFailure, useHost, useLayoutValue, useSnapshotValue } from "@/host/context";
 import { Welcome } from "@/onboarding/welcome";
 import { Dialogs } from "./dialogs";
+import { Expired } from "./expired";
 import { Frame } from "./frame";
 import { Hover } from "./hover";
 import { Signin } from "./signin";
@@ -36,7 +37,8 @@ export function Shell() {
   const host = useHost();
   const session = useSnapshotValue((snapshot) => snapshot.session);
   const isOnboarded = useSnapshotValue((snapshot) => snapshot.preferences.isOnboarded);
-  const isReading = session === "signedIn" || session === "resuming";
+  const connection = useSnapshotValue((snapshot) => snapshot.connection);
+  const isReading = session === "signedIn" || session === "resuming" || session === "expired";
   const width = useLayoutValue((layout) => layout.width);
   const density = useLayoutValue((layout) => layout.density);
   const isFocusMode = useLayoutValue((layout) => layout.isFocusMode);
@@ -51,6 +53,7 @@ export function Shell() {
       data-tauri-drag-region
       data-width={width}
       data-density={density}
+      data-connection={connection === "online" ? undefined : connection}
       data-focus={isFocusMode || undefined}
     >
       <TitleBarRegion region={region}>
@@ -92,6 +95,7 @@ export function Shell() {
         )}
       </div>
       <Dialogs />
+      {session === "expired" && <Expired />}
       <Hover />
       <PendingKeys />
     </div>

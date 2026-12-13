@@ -207,7 +207,15 @@ fn trend(name: &str, context: Option<&str>, query: &str) -> Trend {
     Trend {
         name: String::from(name),
         context: context.map(String::from),
+        post_count: None,
         query: String::from(query),
+    }
+}
+
+fn counted(trend: Trend, post_count: &str) -> Trend {
+    Trend {
+        post_count: Some(String::from(post_count)),
+        ..trend
     }
 }
 
@@ -217,10 +225,13 @@ fn the_sidebar_trends_come_out_of_their_module_in_order() {
         read_trends(&fixture("explore", "sidebar")).expect("the sidebar parses"),
         vec![
             trend("#slowweb", Some("Trending in Example"), "#slowweb"),
-            trend(
-                "Paper Lanterns",
-                Some("Arts · Trending"),
-                "\"Paper Lanterns\""
+            counted(
+                trend(
+                    "Paper Lanterns",
+                    Some("Arts · Trending"),
+                    "\"Paper Lanterns\""
+                ),
+                "6,104 posts"
             ),
             trend("$TEA", Some("Business · Trending"), "$TEA"),
         ]
@@ -232,7 +243,10 @@ fn the_explore_page_reads_its_trends_and_skips_people_and_cursors() {
     assert_eq!(
         read_trends(&fixture("explore", "page")).expect("the explore page parses"),
         vec![
-            trend("#slowweb", Some("Trending in Example"), "#slowweb"),
+            counted(
+                trend("#slowweb", Some("Trending in Example"), "#slowweb"),
+                "18.2K posts"
+            ),
             trend(
                 "Paper Lanterns",
                 Some("Arts · Trending"),
@@ -241,6 +255,14 @@ fn the_explore_page_reads_its_trends_and_skips_people_and_cursors() {
             trend("Morning Fog", None, "Morning Fog"),
         ]
     );
+}
+
+#[test]
+fn a_trend_keeps_the_post_count_it_carries_and_drops_a_blank_one() {
+    let trends = read_trends(&fixture("explore", "page")).expect("the explore page parses");
+    assert_eq!(trends[0].post_count.as_deref(), Some("18.2K posts"));
+    assert_eq!(trends[1].post_count, None);
+    assert_eq!(trends[2].post_count, None);
 }
 
 #[test]
@@ -307,6 +329,7 @@ struct Totals {
     trend_responses: usize,
     trends: usize,
     trends_with_context: usize,
+    trends_with_count: usize,
 }
 
 #[test]
@@ -354,6 +377,7 @@ fn every_recorded_search_and_trend_response_is_read() {
             for trend in &trends {
                 assert!(!trend.name.is_empty() && !trend.query.is_empty());
                 totals.trends_with_context += usize::from(trend.context.is_some());
+                totals.trends_with_count += usize::from(trend.post_count.is_some());
             }
             totals.trends += trends.len();
             totals.trend_responses += 1;

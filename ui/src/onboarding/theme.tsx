@@ -1,16 +1,15 @@
 import { Check } from "lucide-react";
 import { useHost, useSnapshotValue } from "@/host/context";
+import { accents } from "@/settings/appearance";
 import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
 
 const offered = ["dark", "dim", "light", "paper"];
 
-const accents = ["blue", "violet", "pink", "orange", "green", "teal"];
-
 function Preview({ identifier }: { identifier: string }) {
   return (
     <span
-      className="flex h-theme-card flex-col gap-space-2 rounded-theme-card bg-(--preview-background) p-control-inset inset-ring inset-ring-(--preview-border)"
+      className="theme-preview flex h-theme-card flex-col gap-space-2 rounded-theme-card bg-(--preview-background) p-control-inset inset-ring inset-ring-(--preview-border)"
       data-preview={identifier}
       aria-hidden="true"
     >
@@ -49,7 +48,7 @@ export function ThemeStep() {
               aria-pressed={isChosen}
               className={classes(
                 "pressable flex cursor-pointer flex-col gap-cozy rounded-surface p-space-2",
-                isChosen ? "shadow-ring-selected" : "shadow-ring",
+                isChosen ? "shadow-theme-selected" : "shadow-ring",
               )}
               onClick={() => void host.themes.apply(offer.identifier)}
             >
@@ -71,19 +70,17 @@ export function ThemeStep() {
       </div>
       <div className="flex items-center gap-space-3 text-sm leading-natural text-secondary">
         Accent
-        <span className="flex gap-space-2">
+        <span role="radiogroup" aria-label="Accent" className="flex gap-space-2">
           {accents.map((offer) => (
             <button
-              key={offer}
+              key={offer.identifier}
               type="button"
-              aria-label={offer}
-              aria-pressed={accent === offer}
-              data-swatch={offer}
-              className={classes(
-                "pressable size-swatch cursor-pointer rounded-pill bg-(--chosen-accent)",
-                accent === offer && "shadow-swatch-ring",
-              )}
-              onClick={() => void host.appearance.setAccent(offer)}
+              role="radio"
+              aria-label={offer.title}
+              aria-checked={accent === offer.identifier}
+              data-swatch={offer.identifier}
+              className="accent-swatch pressable size-accent-dot cursor-pointer rounded-pill"
+              onClick={() => void host.appearance.setAccent(offer.identifier)}
             />
           ))}
         </span>

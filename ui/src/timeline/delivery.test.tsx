@@ -15,7 +15,7 @@ async function renderDraft(delivery: Delivery | null) {
   await host.start();
   connection.emit({
     ...snapshot,
-    outgoing: delivery === null ? [] : [{ entry: "draft-1", delivery }],
+    outgoing: delivery === null ? [] : [{ target: "reply", entry: "draft-1", delivery }],
   });
   return renderToStaticMarkup(
     <HostProvider host={host}>

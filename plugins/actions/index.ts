@@ -3,6 +3,7 @@ import { definePlugin, selectedPost, type PostIdentifier } from "@basalt/sdk";
 export const actions = definePlugin({
   identifier: "actions",
   title: "Actions",
+  description: "Like, repost, bookmark and reply to a post.",
   setup(context) {
     const onSelected = (act: (post: PostIdentifier) => unknown) => () => {
       const post = selectedPost(context);
