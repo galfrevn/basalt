@@ -104,6 +104,7 @@ const entries: readonly Entry[] = [
 export const accounts: Artboard = {
   now,
   destination: "home",
+  selected: "coldstart",
   overlay: { kind: "accounts" },
   snapshot: {
     ...snapshot,
