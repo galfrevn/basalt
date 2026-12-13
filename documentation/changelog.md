@@ -7,6 +7,8 @@
   model it runs on, and Stop with its Esc key beside Copy
 - the post inspector reads as the design draws it: four copy buttons, the facts as a monospaced
   grid of times, counts and flags, and the exported data in colour under them
+- a hover card over a name opens the profile without leaving the keyboard behind: the card carries
+  an Open profile button, and drops the banner and the place for the counts in full
 
 - home marks the end of what arrived while you were away: a card there says you are caught up,
   with how long you read today, how many posts went by, how many the filters took out and how

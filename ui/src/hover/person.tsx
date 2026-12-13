@@ -1,18 +1,14 @@
 import type { Fragment, Portrait } from "@basalt/sdk";
-import { BadgeCheck, MapPin } from "lucide-react";
+import { BadgeCheck } from "lucide-react";
 import { Avatar } from "@/components/arc/avatar/avatar";
-import { Badge } from "@/components/arc/badge/badge";
-import { SizedImage } from "@/components/image";
 import { useHost } from "@/host/context";
-import { classes } from "@/styles/classes";
 import { stroke } from "@/styles/icons";
-import { avatarSize, hovercardWidth } from "@/styles/images";
-import { compactNumber } from "@/timeline/number";
+import { avatarSize } from "@/styles/images";
 import { fragmentLabel, hasText } from "@/timeline/text";
 
 function Bio({ fragments }: { fragments: Fragment[] }) {
   return (
-    <p className="m-0 line-clamp-4 whitespace-pre-wrap wrap-break-word text-base text-foreground">
+    <p className="m-0 line-clamp-4 whitespace-pre-wrap wrap-break-word text-label leading-label text-foreground">
       {fragments.map((fragment, position) =>
         "target" in fragment ? (
           <span key={position} className="text-link">
@@ -29,7 +25,7 @@ function Bio({ fragments }: { fragments: Fragment[] }) {
 function Count({ value, label }: { value: number; label: string }) {
   return (
     <span>
-      <strong className="font-bold text-foreground">{compactNumber(value)}</strong> {label}
+      <strong className="font-semibold text-foreground">{value.toLocaleString()}</strong> {label}
     </span>
   );
 }
@@ -39,37 +35,28 @@ export function PersonCard({ handle, portrait }: { handle: string; portrait: Por
   if (portrait === null)
     return <div className="truncate text-base font-bold text-foreground">@{handle}</div>;
   return (
-    <div className="flex flex-col gap-space-3">
-      <div>
-        {portrait.banner && (
-          <div className="-mx-space-4 -mt-space-4 aspect-banner bg-surface-muted">
-            <SizedImage
-              className="size-full object-cover"
-              address={portrait.banner}
-              size={hovercardWidth}
-              alt=""
-            />
-          </div>
-        )}
-        <div
-          className={classes(
-            "w-fit rounded-pill",
-            portrait.banner &&
-              "relative -mt-[calc(var(--spacing-avatar-hovercard)/2)] -ml-avatar-ring bg-surface-raised p-avatar-ring",
-          )}
+    <div className="flex flex-col gap-cozy">
+      <div className="flex items-start justify-between gap-space-2">
+        <Avatar
+          className="size-avatar-hovercard! shrink-0 border-0! bg-placeholder! text-heading! font-semibold! text-foreground! after:pointer-events-none after:absolute after:inset-0 after:rounded-pill after:shadow-hairline"
+          name={portrait.name}
+          {...(portrait.avatar
+            ? { src: host.transport.image(portrait.avatar, avatarSize.hovercard) }
+            : {})}
+        />
+        <button
+          className="pressable flex h-title-action shrink-0 cursor-pointer items-center rounded-pill px-space-3 text-xs font-medium text-foreground shadow-ring transition-colors ease-standard hover:bg-control-hover motion-reduce:transition-none"
+          type="button"
+          onClick={() =>
+            host.navigation.open({ kind: "profile", handle: portrait.handle, tab: "posts" })
+          }
         >
-          <Avatar
-            className="size-avatar-hovercard! shrink-0 border-0! bg-placeholder! text-lg! text-secondary! after:pointer-events-none after:absolute after:inset-0 after:rounded-pill after:shadow-hairline"
-            name={portrait.name}
-            {...(portrait.avatar
-              ? { src: host.transport.image(portrait.avatar, avatarSize.hovercard) }
-              : {})}
-          />
-        </div>
+          Open profile
+        </button>
       </div>
-      <div className="min-w-0">
+      <div className="flex min-w-0 flex-col gap-badge-gap">
         <div className="flex min-w-0 items-center gap-badge-gap">
-          <span className="min-w-0 truncate text-lg font-bold text-foreground">
+          <span className="min-w-0 truncate text-heading leading-metric font-semibold tracking-title text-foreground">
             {portrait.name}
           </span>
           {portrait.isVerified && (
@@ -82,28 +69,18 @@ export function PersonCard({ handle, portrait }: { handle: string; portrait: Por
             />
           )}
         </div>
-        <div className="flex min-w-0 items-center gap-space-2 text-base text-secondary">
+        <div className="flex min-w-0 items-center gap-snug text-sm text-muted">
           <span className="min-w-0 truncate">@{portrait.handle}</span>
           {portrait.isFollowingReader && (
-            <Badge tone="neutral" size="sm" pill>
+            <span className="shrink-0 rounded-chip bg-surface px-chip-inset py-px text-caption font-semibold text-secondary">
               Follows you
-            </Badge>
+            </span>
           )}
         </div>
       </div>
       {hasText(portrait.bio) && <Bio fragments={portrait.bio} />}
-      {portrait.location && (
-        <div className="flex min-w-0 items-center gap-space-1 text-base text-secondary">
-          <MapPin
-            className="size-icon-action shrink-0 text-muted"
-            strokeWidth={stroke.regular}
-            aria-hidden="true"
-          />
-          <span className="min-w-0 truncate">{portrait.location}</span>
-        </div>
-      )}
       {(portrait.following !== null || portrait.followers !== null) && (
-        <div className="flex flex-wrap items-center gap-x-space-4 text-base text-secondary">
+        <div className="flex flex-wrap items-center gap-x-space-4 text-sm text-muted tabular-nums">
           {portrait.following !== null && <Count value={portrait.following} label="Following" />}
           {portrait.followers !== null && <Count value={portrait.followers} label="Followers" />}
         </div>
