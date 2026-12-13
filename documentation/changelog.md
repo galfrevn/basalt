@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- the icons in the post menu and the account menu read in the colour of the row they sit in,
+  as the design draws them, instead of a dimmer grey
 - every switch reads the way the design draws it in every theme: a grey track with a muted knob
   when it is off, a blue track with a white knob when it is on, and no shadow under the knob
 - "Notifications that mention @handle" in the palette now opens the mentions that person wrote:

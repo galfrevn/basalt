@@ -94,7 +94,7 @@ function Item({
       onClick={onRun}
     >
       <Icon
-        className={isDangerous ? "shrink-0" : "shrink-0 text-secondary"}
+        className="shrink-0"
         size={iconSize.item}
         strokeWidth={stroke.regular}
         aria-hidden="true"
