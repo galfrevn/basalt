@@ -2,10 +2,13 @@
 
 ## Unreleased
 
-- the command palette shows per-command icons, groups results under headers, checks the
-  current theme, and has a footer with the arrow hints and the command count
-- the shortcuts sheet is a near-full-window panel with a filter field, six groups in two
-  columns, and kbd chips joined by "then" and "or"
+- the command palette keeps its result groups under their headings, draws an icon for every
+  command, shows its shortcut beside the title, marks the theme already in use with a check, and
+  ends in a footer with the arrow hints and how many commands there are
+- the shortcuts sheet fills the window: a filter field in its header, the six groups in two
+  columns, and no command with a key left out of them
+- key caps everywhere are a flat hairline ring in the monospaced face, the way the design draws
+  them
 - losing the network no longer stalls the app: the title bar says you are offline, the feed you
   already have stays readable with the time it was saved, and one gesture tries the site again
 - a like, repost or bookmark made while offline is kept, shown on the post as waiting, and sent
