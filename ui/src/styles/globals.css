@@ -128,7 +128,7 @@
   --shadow-floating: var(--shadow-floating);
   --shadow-sheet: var(--sheet-shadow);
   --shadow-ring: inset 0 0 0 1px var(--border);
-  --shadow-alert: inset 0 0 0 1px var(--tone-red-line), var(--shadow-floating);
+  --shadow-alert: inset 0 0 0 1px var(--tone-red-line), var(--toast-shadow);
   --shadow-ring-subtle: inset 0 0 0 1px var(--border-subtle);
   --shadow-dialog: inset 0 0 0 1px var(--border), var(--dialog-shadow);
   --shadow-aside: inset 0 0 0 1px var(--border), var(--sheet-shadow);
@@ -662,6 +662,7 @@ html[data-native] img[data-loading] {
   --sheet-shadow: -12px 0 32px rgb(15 20 25 / 0.08);
   --dialog-shadow: 0 24px 64px rgb(15 20 25 / 0.12);
   --card-shadow: 0 16px 40px rgb(15 20 25 / 0.12);
+  --toast-shadow: 0 8px 24px rgb(15 20 25 / 0.12);
   --column-width: 600px;
   --compact-row: 48px;
   --post-text-lines: 8;
@@ -855,6 +856,7 @@ html[data-native] img[data-loading] {
   --sheet-shadow: -12px 0 32px rgb(0 0 0 / 0.5);
   --dialog-shadow: 0 24px 64px rgb(0 0 0 / 0.7);
   --card-shadow: 0 16px 40px rgb(0 0 0 / 0.65);
+  --toast-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
   --hover: rgb(231 233 234 / 0.03);
   --selection: #0b0c0e;
   --avatar-hairline: rgb(231 233 234 / 0.08);

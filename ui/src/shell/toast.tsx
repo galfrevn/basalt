@@ -125,12 +125,7 @@ export function Toast() {
         <AnimatePresence>
           {problems.map((problem) => (
             <Floater key={problem.key} tone="alert">
-              <CircleAlert
-                className="text-tone-red"
-                size={iconSize.action}
-                strokeWidth={stroke.strong}
-                aria-hidden="true"
-              />
+              <CircleAlert size={iconSize.action} strokeWidth={stroke.strong} aria-hidden="true" />
               {problem.text}
               <span className="text-secondary">Please try again.</span>
             </Floater>

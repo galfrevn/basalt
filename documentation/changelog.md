@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- a notice that something could not be done sits under the shadow the design draws, and its
+  mark reads in the text colour with the red kept for the outline
 - while you sign in, the lock beside the notice and the globe on the waiting page read in
   the text colour the design draws instead of green and grey
 - the account menu is the width the design draws and each account sits in a row the height
