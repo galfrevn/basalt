@@ -84,8 +84,11 @@
   --tracking-focal: var(--tracking-focal);
   --tracking-title: var(--tracking-title);
   --leading-heading: 1.2308;
+  --leading-reading: 1.5714;
+  --leading-code: 1.6364;
   --leading-note: 1.5;
   --leading-caption: 1.25;
+  --radius-caret: 1px;
   --radius-chip: 4px;
   --radius-theme-preview: 7px;
   --radius-dialog: 16px;
@@ -109,6 +112,8 @@
   --shadow-ring: inset 0 0 0 1px var(--border);
   --shadow-ring-subtle: inset 0 0 0 1px var(--border-subtle);
   --shadow-dialog: inset 0 0 0 1px var(--border), var(--shadow-floating);
+  --shadow-aside: inset 0 0 0 1px var(--border), var(--sheet-shadow);
+  --shadow-card: inset 0 0 0 1px var(--border), var(--card-shadow);
   --shadow-slider-thumb: 0 1px 4px oklch(0% 0 0 / 0.6);
   --shadow-notice-ring: 0 0 0 2px var(--accent);
   --shadow-unread-ring: 0 0 0 2px var(--background);
@@ -148,7 +153,15 @@
   --spacing-inset-gap: 6px;
   --spacing-row: 36px;
   --spacing-row-inset: 10px;
-  --spacing-aside: 300px;
+  --spacing-aside: 320px;
+  --spacing-aside-wide: 340px;
+  --spacing-drawer: 420px;
+  --spacing-drawer-gutter: 72px;
+  --spacing-fact-label: 110px;
+  --spacing-reason: 22px;
+  --spacing-avatar-source: 16px;
+  --spacing-caret: 7px;
+  --spacing-caret-tall: 15px;
   --spacing-settings: 560px;
   --spacing-palette: 600px;
   --spacing-palette-top: 120px;
@@ -164,6 +177,7 @@
   --spacing-notice-action: 28px;
   --spacing-dialog-action: 36px;
   --color-scrim: oklch(0% 0 0 / 0.6);
+  --color-scrim-soft: oklch(0% 0 0 / 0.45);
   --blur-scrim: 7px;
   --spacing-choice: calc(220px * var(--text-scale, 1));
   --spacing-theme-preview: 54px;
@@ -240,7 +254,7 @@
   --spacing-column-dot: 6px;
   --spacing-column-control: 24px;
   --shadow-column-focused: inset 0 2px 0 var(--accent);
-  --spacing-avatar-hovercard: 56px;
+  --spacing-avatar-hovercard: 52px;
   --spacing-repost-icon: 13px;
   --spacing-context: 14px;
   --spacing-actions: 460px;
@@ -279,6 +293,20 @@
     var(--delay-appear) both;
   --animate-fade-in: appear var(--duration-standard) var(--ease-fade, var(--ease-enter)) both;
   --animate-fade-out: vanish var(--duration-fast) var(--ease-fade, var(--ease-standard)) both;
+  --animate-slide-in: slide-in var(--duration-panel) var(--ease-drawer) both;
+  --animate-slide-out: slide-out var(--duration-panel) var(--ease-drawer) both;
+
+  @keyframes slide-in {
+    from {
+      translate: 100% 0;
+    }
+  }
+
+  @keyframes slide-out {
+    to {
+      translate: 100% 0;
+    }
+  }
 
   @keyframes vanish {
     to {
@@ -517,6 +545,7 @@ html[data-native] img[data-loading] {
   --row-hover: #f5f8fa;
   --row-selected: #e8ecee;
   --sheet-shadow: -12px 0 32px rgb(15 20 25 / 0.08);
+  --card-shadow: 0 16px 40px rgb(15 20 25 / 0.12);
   --column-width: 600px;
   --compact-row: 48px;
   --post-text-lines: 8;
@@ -694,6 +723,7 @@ html[data-native] img[data-loading] {
   --tone-sky: #1d9bf0;
   --tone-green: #00ba7c;
   --sheet-shadow: -12px 0 32px rgb(0 0 0 / 0.5);
+  --card-shadow: 0 16px 40px rgb(0 0 0 / 0.65);
   --hover: rgb(231 233 234 / 0.03);
   --selection: #0b0c0e;
   --avatar-hairline: rgb(231 233 234 / 0.08);

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- the context panel floats over the reading panel as the design draws it, and the assistant fills
+  it with the post you asked about, the answer as it arrives behind a caret, the provider and
+  model it runs on, and Stop with its Esc key beside Copy
+
 - home marks the end of what arrived while you were away: a card there says you are caught up,
   with how long you read today, how many posts went by, how many the filters took out and how
   many you saved, and offers to close the app for now or to keep reading
