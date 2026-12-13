@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- an outlined button is the outline the design draws: a hairline ring around the colour it sits
+  on, instead of a black fill and a heavier border that made it wider than it is drawn
 - the hint bar and the focus notice float on the shadow the design draws, and the token that
   carried it twice carries it once
 - a notice that something could not be done sits under the shadow the design draws, and its
