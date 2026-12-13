@@ -10,6 +10,7 @@ import type {
   PostIdentifier,
   Portrait,
   Snapshot,
+  Surface,
 } from "@basalt/sdk";
 
 import type { ApplicationHost } from "@/host/host";
@@ -36,6 +37,8 @@ export interface Artboard {
   readonly now: string;
   readonly destination: Destination;
   readonly snapshot: Snapshot;
+  readonly surface?: Surface | null;
+  readonly pushed?: boolean;
   readonly selected?: EntryIdentifier;
   readonly expanded?: readonly EntryIdentifier[];
   readonly revealed?: readonly EntryIdentifier[];
@@ -308,7 +311,13 @@ export function applyArtboard(
   preview: ArtboardPreview,
 ): void {
   const surface = artboard.snapshot.surface;
-  host.navigation.go(artboard.destination, surface);
+  const requested = artboard.surface === undefined ? surface : artboard.surface;
+  if (artboard.pushed) {
+    host.navigation.go(artboard.destination);
+    if (requested !== null) host.navigation.open(requested);
+  } else {
+    host.navigation.go(artboard.destination, requested ?? undefined);
+  }
   if (artboard.expanded) host.expanded.set(new Set(artboard.expanded));
   if (artboard.revealed) host.revealed.set(new Set(artboard.revealed));
   if (artboard.selected !== undefined) host.selection.set(artboard.selected);
