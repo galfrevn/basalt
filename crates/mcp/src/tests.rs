@@ -456,6 +456,34 @@ fn a_token_the_bridge_no_longer_accepts_is_reported_as_refused() {
     assert!(failure(&running.bridge(), "list_surfaces", "{}").contains("refused"));
 }
 
+fn read_whole_request(stream: &mut std::net::TcpStream) {
+    let mut received = Vec::new();
+    let mut chunk = [0_u8; 1024];
+    loop {
+        let count = stream.read(&mut chunk).unwrap();
+        if count == 0 {
+            return;
+        }
+        received.extend_from_slice(&chunk[..count]);
+        let text = String::from_utf8_lossy(&received);
+        let Some(end) = text.find("\r\n\r\n") else {
+            continue;
+        };
+        let length = text[..end]
+            .lines()
+            .find_map(|line| {
+                let (name, value) = line.split_once(':')?;
+                name.eq_ignore_ascii_case("content-length")
+                    .then(|| value.trim().parse::<usize>().ok())
+                    .flatten()
+            })
+            .unwrap_or(0);
+        if received.len() >= end + 4 + length {
+            return;
+        }
+    }
+}
+
 #[test]
 fn an_unreadable_bridge_response_is_a_tool_error() {
     let folder = tempfile::tempdir().unwrap();
@@ -464,8 +492,7 @@ fn an_unreadable_bridge_response_is_a_tool_error() {
     let _address = AddressFile::publish(folder.path(), listener.local_addr().unwrap()).unwrap();
     let answering = thread::spawn(move || {
         let (mut stream, _) = listener.accept().unwrap();
-        let mut request = [0_u8; 1024];
-        let _ = stream.read(&mut request).unwrap();
+        read_whole_request(&mut stream);
         stream
             .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 8\r\n\r\nnot json")
             .unwrap();

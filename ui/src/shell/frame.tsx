@@ -5,7 +5,13 @@ import { shownSurface, type Surface } from "@basalt/sdk";
 import { CoveredContext } from "@/components/feed/scroller";
 import { Spinner } from "@/components/spinner";
 import { columnOf, splitOf, type Split as SplitView } from "@/host/arrangement";
-import { useHost, useIsLinkShown, useLayoutValue, useRoute } from "@/host/context";
+import {
+  useHost,
+  useIsLinkShown,
+  useLayoutValue,
+  useRoute,
+  useSnapshotValue,
+} from "@/host/context";
 import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
 import { Aside, useIsAsideOpen } from "./aside";
@@ -15,6 +21,7 @@ import { ConnectionNotice } from "./offline";
 import { Screens, ScreensProvider } from "./screens";
 import { Sidebar } from "./sidebar";
 import { Split } from "./split";
+import { StartingView } from "./starting";
 import { Toast } from "./toast";
 
 export function ContextToggle() {
@@ -141,6 +148,7 @@ function Covered({ children }: { children: ReactNode }) {
 export function Frame() {
   const isFocusMode = useLayoutValue((layout) => layout.isFocusMode);
   const isSidebarCollapsed = useLayoutValue((layout) => layout.isSidebarCollapsed);
+  const session = useSnapshotValue((snapshot) => snapshot.session);
   const panes = usePanes();
   const isOnePanel = panes.kind === "single";
   return (
@@ -166,11 +174,15 @@ export function Frame() {
       >
         <ConnectionNotice />
         <div className="relative isolate min-h-0 flex-1">
-          <Covered>
-            <ScreensProvider>
-              <Arranged panes={panes} />
-            </ScreensProvider>
-          </Covered>
+          {session === "starting" ? (
+            <StartingView />
+          ) : (
+            <Covered>
+              <ScreensProvider>
+                <Arranged panes={panes} />
+              </ScreensProvider>
+            </Covered>
+          )}
         </div>
         <Toast />
         <FocusHint isFocusMode={isFocusMode} />

@@ -10,6 +10,21 @@
   resolve, and adding a screen that is already a column just moves to it
 - focus mode leaves the window bare: no rail, no title, a thin strip with the traffic lights, the
   reading column filling the panel and a hint at the foot saying Escape leaves
+- home marks the end of what arrived while you were away: a card there says you are caught up,
+  with how long you read today, how many posts went by, how many the filters took out and how
+  many you saved, and offers to close the app for now or to keep reading
+- the command palette keeps its result groups under their headings, draws an icon for every
+  command, shows its shortcut beside the title, marks the theme already in use with a check, and
+  ends in a footer with the arrow hints and how many commands there are
+- the shortcuts sheet fills the window: a filter field in its header, the six groups in two
+  columns, and no command with a key left out of them
+- key caps everywhere are a flat hairline ring in the monospaced face, the way the design draws
+  them
+- the way in matches the new look: the sign in screen reads as one left-aligned column with the
+  mark, the promise and what the app costs you, signing in frames the site's own page inside the
+  reading panel, and opening a session fills that panel with placeholder rows under a status pill
+- the reply dialog quotes the post you answer with its author, relative time and text, and the
+  media viewer carries its controls in one pill with the count, the size and the alternative text
 
 - losing the network no longer stalls the app: the title bar says you are offline, the feed you
   already have stays readable with the time it was saved, and one gesture tries the site again
