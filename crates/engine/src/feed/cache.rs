@@ -139,7 +139,7 @@ impl Cache {
         self.evict();
     }
 
-    pub fn restore(&mut self, surface: Surface, entries: Vec<Entry>) {
+    pub fn restore(&mut self, surface: Surface, entries: Vec<Entry>, saved_at: Option<SystemTime>) {
         let position = self.place(surface);
         let slot = &mut self.slots[position];
         slot.store.receive(&Page {
@@ -147,6 +147,7 @@ impl Cache {
             ..Page::default()
         });
         slot.status = FeedStatus::Cached;
+        slot.updated_at = saved_at;
     }
 
     pub fn receive(&mut self, surface: Surface, page: &Page, header: Option<&Header>) -> Arrival {
