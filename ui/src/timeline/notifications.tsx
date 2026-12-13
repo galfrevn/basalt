@@ -18,7 +18,7 @@ import { Post } from "./post";
 import { createPager } from "@/host/pager";
 
 const placeholders = 8;
-const estimatedHeight = { base: 124, preview: 44, post: 180 };
+const estimatedHeight = { base: 78, preview: 25, post: 180 };
 
 const loading: SurfaceFeed = { status: "loading", entries: [], filtered: [] };
 

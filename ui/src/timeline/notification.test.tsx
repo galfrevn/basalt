@@ -28,7 +28,7 @@ test("invalid dates do not render a time element in post bylines", () => {
   }
 });
 
-test("notification names are bold only as whole words and all supplied avatars are rendered", () => {
+test("notification names are bold only as whole words and the strip stops after three avatars", () => {
   const people = [
     person,
     ...Array.from({ length: 8 }, (_, position) => ({
@@ -48,7 +48,6 @@ test("notification names are bold only as whole words and all supplied avatars a
       createdAt: "invalid",
       post: null,
       target: null,
-      sortIndex: "1",
       isUnread: false,
     },
   };
@@ -57,7 +56,8 @@ test("notification names are bold only as whole words and all supplied avatars a
   );
   expect(markup).toContain("Annabelle and <strong");
   expect(markup).toContain(">Ann</strong>");
-  expect(markup).toContain('aria-label="Person7"');
+  expect(markup).toContain('aria-label="Person1"');
+  expect(markup).not.toContain('aria-label="Person2"');
   expect(markup).not.toContain("<time");
 });
 
@@ -78,7 +78,6 @@ test("the longest name wins where names overlap and names keep their punctuation
       createdAt: "invalid",
       post: null,
       target: null,
-      sortIndex: "1",
       isUnread: false,
     },
   };

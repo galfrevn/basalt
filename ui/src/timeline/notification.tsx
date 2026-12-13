@@ -1,5 +1,5 @@
 import type { Author, Fragment, NotificationEntry, NotificationKind } from "@basalt/sdk";
-import { Bell, Heart, MessageSquareQuote, Repeat2, UserRound, type LucideIcon } from "lucide-react";
+import { Bell, Heart, MessageCircleMore, Repeat, UserRound, type LucideIcon } from "lucide-react";
 import { memo, type ReactNode } from "react";
 import { Avatar } from "@/components/arc/avatar/avatar";
 import { LazyTooltip } from "@/components/tooltip";
@@ -10,15 +10,18 @@ import { iconSize, stroke } from "@/styles/icons";
 import { Fragments } from "./text";
 import { fullTime, relativeTime } from "./time";
 
-const kinds: Readonly<Record<NotificationKind, { Icon: LucideIcon; tone: string; fill?: string }>> =
-  {
-    liked: { Icon: Heart, tone: "text-tone-pink", fill: "currentColor" },
-    reposted: { Icon: Repeat2, tone: "text-tone-green" },
-    followed: { Icon: UserRound, tone: "text-tone-sky" },
-    mentioned: { Icon: Bell, tone: "text-secondary" },
-    quoted: { Icon: MessageSquareQuote, tone: "text-tone-green" },
-    other: { Icon: Bell, tone: "text-secondary" },
-  };
+const kinds: Readonly<
+  Record<NotificationKind, { Icon: LucideIcon; tone: string; isFilled?: true }>
+> = {
+  liked: { Icon: Heart, tone: "text-tone-pink", isFilled: true },
+  reposted: { Icon: Repeat, tone: "text-tone-green" },
+  followed: { Icon: UserRound, tone: "text-tone-sky" },
+  mentioned: { Icon: Bell, tone: "text-secondary" },
+  quoted: { Icon: MessageCircleMore, tone: "text-tone-green" },
+  other: { Icon: Bell, tone: "text-secondary" },
+};
+
+const mostAvatarsShown = 3;
 
 function plain(fragments: Fragment[]): string {
   return fragments
@@ -72,15 +75,13 @@ function People({ people }: { people: Author[] }) {
   const host = useHost();
   if (people.length === 0) return null;
   return (
-    <div className="flex gap-1" aria-hidden="true">
-      {people.map((person) => (
+    <div className="flex gap-space-1" aria-hidden="true">
+      {people.slice(0, mostAvatarsShown).map((person) => (
         <Avatar
           key={person.identifier}
-          className="size-avatar-muted! border-background! bg-placeholder! text-2xs!"
+          className="size-avatar-muted! border-transparent! bg-placeholder! text-2xs!"
           name={person.name}
-          {...(person.avatar
-            ? { src: host.transport.image(person.avatar, avatarSize.medium) }
-            : {})}
+          {...(person.avatar ? { src: host.transport.image(person.avatar, avatarSize.muted) } : {})}
         />
       ))}
     </div>
@@ -114,7 +115,7 @@ export const NotificationRow = memo(function NotificationRow({
 }) {
   const host = useHost();
   const { notification } = entry;
-  const { Icon, tone, fill: fillColor } = kinds[notification.kind];
+  const { Icon, tone, isFilled } = kinds[notification.kind];
   const message = plain(notification.message).trim();
   const preview = notification.post ? plain(notification.post.text).trim() : "";
   const created = notification.createdAt ? relativeTime(notification.createdAt) : "";
@@ -133,12 +134,14 @@ export const NotificationRow = memo(function NotificationRow({
   return (
     <article
       className={classes(
-        "cursor-pointer border-b border-border-subtle px-space-4 py-[14px] transition-colors ease-standard motion-reduce:transition-none [--focus-outline-offset:var(--focus-outline-inset)]",
+        "flex cursor-pointer items-start gap-space-3 border-b border-border-subtle px-space-4 py-row-block transition-colors ease-standard motion-reduce:transition-none [--focus-outline-offset:var(--focus-outline-inset)]",
         notification.isUnread && "bg-unread",
         isSelected && "shadow-selected",
       )}
       data-selected={isSelected || undefined}
-      aria-label={[message || "Notification", created].filter(Boolean).join(", ")}
+      aria-label={[notification.isUnread ? "Unread" : "", message || "Notification", created]
+        .filter(Boolean)
+        .join(", ")}
       aria-current={isSelected || undefined}
       aria-posinset={position}
       aria-setsize={total}
@@ -156,41 +159,37 @@ export const NotificationRow = memo(function NotificationRow({
         open();
       }}
     >
-      <div className="flex gap-space-3">
-        <div className="flex w-avatar shrink-0 justify-end pt-0.5">
-          <Icon
-            className={tone}
-            size={iconSize.regular}
-            strokeWidth={stroke.regular}
-            {...(fillColor ? { fill: fillColor } : {})}
-            aria-hidden="true"
-          />
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-col gap-snug">
-            <People people={notification.people} />
-            {message !== "" && <Message notification={notification} />}
-            {preview !== "" && (
-              <p className="m-0 line-clamp-2 whitespace-pre-wrap wrap-break-word text-sm text-muted">
-                {preview}
-              </p>
-            )}
-          </div>
-        </div>
-        {created !== "" && (
-          <div className="shrink-0 pt-0.5">
-            <LazyTooltip content={fullTime(notification.createdAt)}>
-              <time
-                className="cursor-default text-xs text-muted tabular-nums"
-                dateTime={notification.createdAt}
-                tabIndex={0}
-              >
-                {created}
-              </time>
-            </LazyTooltip>
-          </div>
+      <div className="flex h-avatar-muted w-avatar shrink-0 items-center justify-end">
+        <Icon
+          className={tone}
+          size={iconSize.regular}
+          strokeWidth={stroke.regular}
+          {...(isFilled ? { fill: "currentColor" } : {})}
+          aria-hidden="true"
+        />
+      </div>
+      <div
+        className={classes("flex min-w-0 flex-1 flex-col gap-snug", preview === "" && "pb-snug")}
+      >
+        <People people={notification.people} />
+        {message !== "" && <Message notification={notification} />}
+        {preview !== "" && (
+          <p className="m-0 line-clamp-2 whitespace-pre-wrap wrap-break-word text-sm leading-body text-muted">
+            {preview}
+          </p>
         )}
       </div>
+      {created !== "" && (
+        <LazyTooltip content={fullTime(notification.createdAt)}>
+          <time
+            className="shrink-0 cursor-default text-xs text-muted tabular-nums"
+            dateTime={notification.createdAt}
+            tabIndex={0}
+          >
+            {created}
+          </time>
+        </LazyTooltip>
+      )}
     </article>
   );
 });

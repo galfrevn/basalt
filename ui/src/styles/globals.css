@@ -51,6 +51,7 @@
   --text-2xl: var(--text-2xl);
   --text-3xl: var(--text-3xl);
   --text-4xl: var(--text-4xl);
+  --leading-body: var(--leading-body);
   --text-key--line-height: var(--leading-key);
   --text-status--line-height: var(--leading-tight);
   --text-xs--line-height: var(--leading-tight);
@@ -89,6 +90,7 @@
   --shadow-hairline: inset 0 0 0 1px var(--avatar-hairline);
   --spacing-snug: 6px;
   --spacing-cozy: 10px;
+  --spacing-row-block: 14px;
   --spacing-space-1: var(--space-1);
   --spacing-space-2: var(--space-2);
   --spacing-space-3: var(--space-3);
