@@ -68,7 +68,7 @@ function Controls() {
         {isPaused ? "Resume" : "Pause"}
       </button>
       <Popover>
-        <PopoverTrigger className={classes(control, "data-[state=open]:bg-surface-raised")}>
+        <PopoverTrigger className={classes(control, "data-[state=open]:bg-background")}>
           Clear
         </PopoverTrigger>
         <PopoverContent align="end" className="flex w-confirm flex-col gap-space-3 shadow-floating">
