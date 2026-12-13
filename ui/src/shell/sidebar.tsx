@@ -191,13 +191,13 @@ export const Sidebar = memo(function Sidebar() {
   );
   return (
     <aside
-      className="flex h-full w-sidebar shrink-0 flex-col items-stretch overflow-x-clip bg-background px-space-2 pt-space-1 pb-space-2 group-data-collapsed/sidebar:w-rail group-data-collapsed/sidebar:items-center"
+      className="flex h-full w-sidebar shrink-0 flex-col items-stretch overflow-x-clip bg-background px-space-2 pt-rail-gap pb-space-2 group-data-collapsed/sidebar:w-rail group-data-collapsed/sidebar:items-center"
       id="sidebar"
       aria-label="Sidebar"
     >
       <Palette />
       <nav className="mt-cozy" aria-label="Destinations">
-        <ul className="flex flex-col gap-space-1">
+        <ul className="flex flex-col gap-rail-gap">
           {places
             .filter((place) => place.destination !== "history" || isHistoryEnabled)
             .map((place) => (
@@ -206,7 +206,7 @@ export const Sidebar = memo(function Sidebar() {
         </ul>
       </nav>
       <div className="min-h-space-4 flex-1" data-tauri-drag-region />
-      <div className="flex flex-col gap-space-1">
+      <div className="flex flex-col gap-rail-gap">
         <FilteredRow />
         <SettingsRow />
         <Collapse />

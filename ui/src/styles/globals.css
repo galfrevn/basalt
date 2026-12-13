@@ -82,7 +82,7 @@
   --text-key--line-height: var(--leading-key);
   --text-status--line-height: var(--leading-tight);
   --text-hint--line-height: var(--leading-tight);
-  --text-xs--line-height: var(--leading-tight);
+  --text-xs--line-height: var(--leading-meta);
   --text-sm--line-height: var(--leading-tight);
   --text-label--line-height: var(--leading-label);
   --text-prose--line-height: var(--leading-prose);
@@ -173,6 +173,7 @@
   --spacing-sidebar: 220px;
   --spacing-rail: 52px;
   --spacing-rail-item: 36px;
+  --spacing-rail-gap: 2px;
   --spacing-inset-gap: 6px;
   --spacing-row: 36px;
   --spacing-row-person: 48px;
@@ -587,6 +588,7 @@ html[data-native] img[data-loading] {
   --leading-metric: normal;
   --leading-key: 1.4545;
   --leading-tight: 1.3846;
+  --leading-meta: 1.25;
   --leading-label: 1.4286;
   --leading-prose: 1.5;
   --leading-stat: 1.28;
