@@ -49,6 +49,9 @@ const COMMANDS: &[&str] = &[
     "run_assistant",
     "cancel_assistant",
     "capture",
+    "show_window",
+    "pause_updates",
+    "resume_updates",
     "close_app",
     "painted",
 ];

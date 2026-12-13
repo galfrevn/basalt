@@ -3,8 +3,8 @@ use basalt_assistant::{Keychain, Request, Secret, SystemKeychain, Target};
 use basalt_engine::{ExportFormat, ImageRequest, InstalledFonts, font_catalog};
 use basalt_model::{
     Action, Article, AssistantEvent, AssistantFailure, AssistantSettings, AssistantTask,
-    DigestRules, FilterPreview, FilterSettings, FontCatalog, Layout, Portrait, Position,
-    PostIdentifier, Published, Surface,
+    Destination, DigestRules, FilterPreview, FilterSettings, FontCatalog, Layout, Portrait,
+    Position, PostIdentifier, Published, Surface,
 };
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -360,6 +360,28 @@ pub fn capture(address: String, body: String, engine: State<'_, Arc<Core>>) {
 }
 
 #[tauri::command]
+pub fn show_window(
+    destination: Destination,
+    engine: State<'_, Arc<Core>>,
+    handle: AppHandle,
+) -> Outcome {
+    crate::tray::close(&handle);
+    engine.show(destination).map_err(describe)
+}
+
+#[tauri::command]
+pub fn pause_updates(engine: State<'_, Arc<Core>>, handle: AppHandle) {
+    crate::tray::close(&handle);
+    engine.pause_updates();
+}
+
+#[tauri::command]
+pub fn resume_updates(engine: State<'_, Arc<Core>>, handle: AppHandle) {
+    crate::tray::close(&handle);
+    engine.resume_updates();
+}
+
+#[tauri::command]
 pub fn close_app(handle: AppHandle) {
     handle.exit(0);
 }
@@ -429,8 +451,47 @@ mod tests {
         let _: RunCommand = run_assistant;
         let _: fn(State<'_, Arc<Helper>>) = cancel_assistant;
         let _: fn(String, String, State<'_, Arc<Core>>) = capture;
+        let _: fn(Destination, State<'_, Arc<Core>>, AppHandle) -> Outcome = show_window;
+        let _: fn(State<'_, Arc<Core>>, AppHandle) = pause_updates;
+        let _: fn(State<'_, Arc<Core>>, AppHandle) = resume_updates;
         let _: fn(AppHandle) = close_app;
         let _: fn(State<'_, Startup>) = painted;
+    }
+
+    #[test]
+    fn the_menu_bar_popover_may_only_do_what_its_rows_offer() {
+        let tray = include_str!("../capabilities/tray.json");
+        for permission in [
+            "allow-snapshot",
+            "allow-show-window",
+            "allow-pause-updates",
+            "allow-resume-updates",
+            "allow-close-app",
+        ] {
+            assert!(tray.contains(permission));
+        }
+        for permission in [
+            "allow-act",
+            "allow-sign-in",
+            "allow-browse",
+            "allow-open",
+            "allow-set-filters",
+            "allow-run-assistant",
+        ] {
+            assert!(!tray.contains(permission));
+        }
+    }
+
+    #[test]
+    fn opening_a_screen_from_the_menu_bar_is_not_offered_to_the_site() {
+        let site = include_str!("../capabilities/site.json");
+        for permission in [
+            "allow-show-window",
+            "allow-pause-updates",
+            "allow-resume-updates",
+        ] {
+            assert!(!site.contains(permission));
+        }
     }
 
     #[test]

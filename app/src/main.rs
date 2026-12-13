@@ -8,13 +8,14 @@ mod media;
 mod network;
 mod startup;
 mod stream;
+mod tray;
 mod video;
 
 use basalt_article::Articles;
 use basalt_assistant::{Assistant, Network};
 use basalt_contract::Contract;
 use basalt_engine::{Engine, IMAGE_BUDGET, ImageCache, InstalledFonts, USER_AGENT, VideoStream};
-use basalt_model::Site;
+use basalt_model::{Destination, Site};
 use startup::Startup;
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -88,6 +89,8 @@ fn open(app: &mut App, startup: Startup) -> Result<(), Box<dyn std::error::Error
     startup.mark("interface created");
     app.state::<Arc<Core>>().attach(&window)?;
     startup.mark("site attached");
+    tray::install(app)?;
+    startup.mark("menu bar ready");
     Ok(())
 }
 
@@ -95,6 +98,7 @@ fn main() {
     let started = Instant::now();
     let outcome = tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(
             tauri_plugin_log::Builder::new()
                 .level(log::LevelFilter::Info)
@@ -154,15 +158,25 @@ fn main() {
             commands::run_assistant,
             commands::cancel_assistant,
             commands::capture,
+            commands::show_window,
+            commands::pause_updates,
+            commands::resume_updates,
             commands::close_app,
             commands::painted,
         ])
         .on_window_event(|window, event| {
-            if matches!(event, WindowEvent::CloseRequested { .. })
-                && let Some(engine) = window.try_state::<Arc<Core>>()
-                && engine.flush().is_err()
-            {
-                log::warn!("reading state not saved on close");
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                if let Some(engine) = window.try_state::<Arc<Core>>()
+                    && engine.flush().is_err()
+                {
+                    log::warn!("reading state not saved on close");
+                }
+                if window.label() != tray::POPOVER {
+                    api.prevent_close();
+                    if window.hide().is_err() {
+                        log::warn!("the window stayed open");
+                    }
+                }
             }
             if let WindowEvent::Resized(_) = event
                 && let Some(engine) = window.try_state::<Arc<Core>>()
@@ -174,6 +188,12 @@ fn main() {
         .build(tauri::generate_context!());
     let outcome = outcome.map(|app| {
         app.run(|handle, event| {
+            if let RunEvent::Reopen { .. } = event
+                && let Some(engine) = handle.try_state::<Arc<Core>>()
+                && engine.show(Destination::Window).is_err()
+            {
+                log::warn!("the window did not open again");
+            }
             if matches!(event, RunEvent::ExitRequested { .. })
                 && let Some(engine) = handle.try_state::<Arc<Core>>()
                 && engine.flush().is_err()
