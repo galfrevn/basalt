@@ -187,7 +187,7 @@ export function PostText({
       {isLong && (
         <button
           type="button"
-          className="text-link hover:underline"
+          className="cursor-pointer text-link text-sm hover:underline"
           aria-expanded={isExpanded}
           aria-controls={contentIdentifier}
           onClick={() => {

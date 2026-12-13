@@ -14,6 +14,28 @@ pub(crate) struct WireLegacyCard {
     pub binding_values: Vec<WireBinding>,
 }
 
+impl WireLegacyCard {
+    pub(crate) fn text(&self, key: &str) -> Option<&str> {
+        self.binding_values
+            .iter()
+            .find(|binding| binding.key == key)?
+            .value
+            .as_ref()?
+            .string_value
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+    }
+
+    pub(crate) fn flag(&self, key: &str) -> bool {
+        self.binding_values
+            .iter()
+            .find(|binding| binding.key == key)
+            .and_then(|binding| binding.value.as_ref()?.boolean_value)
+            .unwrap_or_default()
+    }
+}
+
 #[derive(serde::Deserialize)]
 pub(crate) struct WireBinding {
     pub key: String,
@@ -25,6 +47,8 @@ pub(crate) struct WireBinding {
 pub(crate) struct WireBindingValue {
     #[serde(default)]
     pub string_value: Option<String>,
+    #[serde(default)]
+    pub boolean_value: Option<bool>,
     #[serde(default)]
     pub image_value: Option<WireImageValue>,
 }

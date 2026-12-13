@@ -10,6 +10,19 @@
   resolve, and adding a screen that is already a column just moves to it
 - focus mode leaves the window bare: no rail, no title, a thin strip with the traffic lights, the
   reading column filling the panel and a hint at the foot saying Escape leaves
+- a poll shows its choices with the share of every vote, the one you chose, how many voted and
+  whether it is over; a tap opens the post in the browser, where voting happens
+- media an author marked as sensitive arrives blurred, with the reason and a way to show it
+- a quote the site withheld says so where the quote would be, instead of leaving a gap
+- a filtered post can be kept in its place in the column, with the rule that hid it and a way to
+  show it, from a new switch in settings
+- a like, repost or bookmark that did not go through says so on the post, with one gesture to try
+  again, instead of only a notice that scrolls away
+- a reply on its way says so beside its name and dims its actions, so the row no longer changes
+  shape while it sends
+- a post written in another language offers a translation from your own model, which replaces the
+  text in the card with the language it came from and one gesture back to the original
+
 - the first run welcomes a new reader in three steps before the feed: pick a theme and an accent
   and watch them apply, choose what should never reach you and see how much of your last posts
   that would have hidden, and practice the keys on a sample post; it is shown once, and a reader

@@ -15,6 +15,7 @@ export const iconSize = {
   item: 15,
   small: 16,
   rail: 18,
+  cover: 18,
   regular: 20,
   large: 24,
   play: 26,

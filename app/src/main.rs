@@ -153,6 +153,7 @@ fn main() {
             commands::save_assistant_key,
             commands::delete_assistant_key,
             commands::run_assistant,
+            commands::translate_post,
             commands::cancel_assistant,
             commands::capture,
             commands::close_app,
