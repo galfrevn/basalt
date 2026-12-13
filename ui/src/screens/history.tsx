@@ -1,7 +1,6 @@
 import type { Entry, Surface } from "@basalt/sdk";
 import { History, Search, SearchX } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { Button } from "@/components/arc/button/button";
 import {
   Popover,
   PopoverClose,
@@ -10,6 +9,7 @@ import {
 } from "@/components/arc/popover/popover";
 import type { FeedRow } from "@/components/feed/feed";
 import { useHost, useSnapshotValue, useSurfaceFeed } from "@/host/context";
+import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
 import { Timeline } from "@/timeline/timeline";
 import { dayHeading, VisitRow } from "@/timeline/visit";
@@ -19,12 +19,12 @@ type HistorySurface = Extract<Surface, { kind: "history" }>;
 
 const emptyEntries: readonly Entry[] = [];
 const filterDelay = 150;
-const estimatedHeight = { post: 56, other: 54 };
+const visitHeight = 53;
+const control =
+  "flex h-action cursor-pointer items-center rounded-control px-space-3 text-xs font-medium text-foreground shadow-ring transition-colors ease-standard hover:bg-control-hover motion-reduce:transition-none";
 
 function estimateVisit(entry: Entry): number {
-  if (entry.kind !== "visit") return 0;
-  const { kind } = entry.visit;
-  return kind === "post" || kind === "article" ? estimatedHeight.post : estimatedHeight.other;
+  return entry.kind === "visit" ? visitHeight : 0;
 }
 
 function usePaused(): boolean {
@@ -41,8 +41,8 @@ function Controls() {
     return () => clearTimeout(timer);
   }, [host, draft]);
   return (
-    <div className="flex items-center gap-snug">
-      <label className="flex h-search-bar w-60 items-center gap-space-2 rounded-control px-space-3 shadow-ring bg-surface-raised focus-within:shadow-notice-ring">
+    <div className="flex items-center gap-cozy">
+      <label className="flex h-action w-65 items-center gap-space-2 rounded-control px-cozy shadow-ring bg-surface-raised focus-within:shadow-notice-ring">
         <Search
           size={iconSize.action}
           strokeWidth={stroke.regular}
@@ -60,32 +60,33 @@ function Controls() {
           spellCheck={false}
         />
       </label>
-      <Button variant="secondary" size="sm" onClick={() => void host.history.setPaused(!isPaused)}>
+      <button
+        className={classes(control, "pressable")}
+        type="button"
+        onClick={() => void host.history.setPaused(!isPaused)}
+      >
         {isPaused ? "Resume" : "Pause"}
-      </Button>
+      </button>
       <Popover>
-        <PopoverTrigger asChild>
-          <Button variant="secondary" size="sm">
-            Clear
-          </Button>
+        <PopoverTrigger className={classes(control, "data-[state=open]:bg-surface-raised")}>
+          Clear
         </PopoverTrigger>
         <PopoverContent
           align="end"
-          className="flex w-choice flex-col gap-space-3 p-section shadow-floating"
+          className="flex w-confirm flex-col gap-space-3 rounded-media p-section shadow-floating"
         >
           <p className="text-sm leading-detail text-foreground">
             Remove every post, profile, search and article from history? This cannot be undone.
           </p>
           <div className="flex items-center justify-end gap-snug">
-            <PopoverClose asChild>
-              <Button variant="ghost" size="sm">
-                Cancel
-              </Button>
+            <PopoverClose className="pressable flex h-action cursor-pointer items-center rounded-control px-space-3 text-xs font-medium text-secondary transition-colors ease-standard hover:text-foreground motion-reduce:transition-none">
+              Cancel
             </PopoverClose>
-            <PopoverClose asChild>
-              <Button variant="danger" size="sm" onClick={() => void host.history.clear()}>
-                Clear history
-              </Button>
+            <PopoverClose
+              className="pressable flex h-action cursor-pointer items-center rounded-control bg-danger-strong px-space-3 text-xs font-semibold text-accent-foreground"
+              onClick={() => void host.history.clear()}
+            >
+              Clear history
             </PopoverClose>
           </div>
         </PopoverContent>
