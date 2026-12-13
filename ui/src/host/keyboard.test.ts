@@ -523,6 +523,22 @@ describe("keyboard", () => {
     }
   });
 
+  test("while hints are shown letters build the prefix instead of running shortcuts", () => {
+    const { host, runs, target, keyboard } = recording();
+    host.hints.toggle();
+    press(target, { key: "j" });
+    press(target, { key: "k" });
+    expect(host.hints.state.value).toEqual({ isActive: true, prefix: "jk" });
+    expect(runs).toEqual([]);
+    press(target, { key: "Backspace" });
+    expect(host.hints.state.value.prefix).toBe("j");
+    press(target, { key: "Escape" });
+    expect(host.hints.state.value).toEqual({ isActive: false, prefix: "" });
+    press(target, { key: "j" });
+    expect(runs).toEqual(["next"]);
+    keyboard.dispose();
+  });
+
   test("a key that something else already handled is not a shortcut", () => {
     const { runs, target } = recording();
     const event = Object.assign(new Event("keydown", { cancelable: true }), {

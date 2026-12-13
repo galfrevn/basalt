@@ -83,6 +83,7 @@ export const tauri: Transport = {
   },
   signIn: () => invoke("sign_in"),
   cancelSignIn: () => invoke("cancel_sign_in"),
+  retryConnection: () => invoke("retry_connection"),
   loadMore: () => invoke("load_more"),
   open: (surface) => invoke("open", { surface }),
   keep: (surfaces) => invoke("keep", { surfaces }),

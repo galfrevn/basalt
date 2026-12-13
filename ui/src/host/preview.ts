@@ -14,6 +14,7 @@ import {
   type PostIdentifier,
   type Position,
   type Preferences,
+  type Connection,
   type Session,
   type Snapshot,
   type Surface,
@@ -245,6 +246,7 @@ function firstPresent(positions: readonly Position[], feed: Feed): Position | nu
 
 export function createPreview(
   session: Session = "signedIn",
+  connection: Connection = "online",
   storage?: Pick<Storage, "getItem" | "setItem">,
 ): Transport {
   storage ??= typeof window === "undefined" ? undefined : window.localStorage;
@@ -285,7 +287,7 @@ export function createPreview(
       ? (feed.entries[index]?.identifier ?? null)
       : null;
   };
-  let current = { ...sampleSnapshot(), session };
+  let current = { ...sampleSnapshot(), session, connection };
   try {
     if (storage?.getItem("basalt-remember-position") === "false") {
       current.preferences.layout.isReadingPositionRemembered = false;
@@ -465,6 +467,10 @@ export function createPreview(
       });
     }, refresh);
   }
+  const withoutWish = (identifier: PostIdentifier) =>
+    current.outgoing.filter(
+      (outgoing) => outgoing.target !== "action" || outgoing.post !== identifier,
+    );
   const changeEverywhere = (identifier: PostIdentifier, change: (post: Post) => Post): Feed => {
     const touch = (post: Post) => (post.identifier === identifier ? change(post) : post);
     history.push(touch);
@@ -524,6 +530,12 @@ export function createPreview(
     },
     signIn: async () => update({ ...current, session: "signingIn" }),
     cancelSignIn: async () => update({ ...current, session: "signedOut" }),
+    retryConnection: async () =>
+      update({
+        ...current,
+        connection: "online",
+        outgoing: current.outgoing.filter((outgoing) => outgoing.target !== "action"),
+      }),
     open: async (surface) => {
       const visit = isRecording() ? visitOf(surface) : null;
       if (visit) visits = recorded(visits, visit);
@@ -624,7 +636,10 @@ export function createPreview(
         update({
           ...current,
           pending: stillPending(),
-          outgoing: [...current.outgoing, { entry: draftIdentifier, delivery: "sending" }],
+          outgoing: [
+            ...current.outgoing,
+            { target: "reply", entry: draftIdentifier, delivery: "sending" },
+          ],
           feed:
             current.surface.kind === "post"
               ? withReply(current.feed, identifier, draft)
@@ -638,8 +653,8 @@ export function createPreview(
             pending: stillPending(),
             notice: fail(action.kind),
             outgoing: current.outgoing.map((outgoing) =>
-              outgoing.entry === draftIdentifier
-                ? { entry: draftIdentifier, delivery: "failed" }
+              outgoing.target === "reply" && outgoing.entry === draftIdentifier
+                ? { target: "reply", entry: draftIdentifier, delivery: "failed" }
                 : outgoing,
             ),
           });
@@ -649,7 +664,9 @@ export function createPreview(
         update({
           ...current,
           pending: stillPending(),
-          outgoing: current.outgoing.filter((outgoing) => outgoing.entry !== draftIdentifier),
+          outgoing: current.outgoing.filter(
+            (outgoing) => outgoing.target !== "reply" || outgoing.entry !== draftIdentifier,
+          ),
           feed: {
             ...replied,
             entries: replied.entries.filter((entry) => entry.identifier !== draftIdentifier),
@@ -668,6 +685,20 @@ export function createPreview(
           ...current,
           pending: stillPending(),
           feed: changeEverywhere(identifier, (post) => applied(post, action.kind)),
+          outgoing: withoutWish(identifier),
+        });
+        return;
+      }
+      if (current.connection !== "online") {
+        acting.set(key, { identifier, kind: action.kind });
+        update({
+          ...current,
+          pending: stillPending(),
+          feed: changeEverywhere(identifier, (post) => applied(post, action.kind)),
+          outgoing: [
+            ...withoutWish(identifier),
+            { target: "action", post: identifier, kind: action.kind, delivery: "waiting" },
+          ],
         });
         return;
       }

@@ -3,6 +3,7 @@ import { Alert } from "@/components/arc/alert/alert";
 import { Kbd } from "@/components/arc/kbd/kbd";
 import { useCopied, useFailure, useHost, useLayoutValue, useSnapshotValue } from "@/host/context";
 import { Dialogs } from "./dialogs";
+import { Expired } from "./expired";
 import { Frame } from "./frame";
 import { Hover } from "./hover";
 import { HintsOverlay } from "@/hints/overlay";
@@ -35,6 +36,7 @@ export function PendingKeys() {
 export function Shell() {
   const host = useHost();
   const session = useSnapshotValue((snapshot) => snapshot.session);
+  const connection = useSnapshotValue((snapshot) => snapshot.connection);
   const width = useLayoutValue((layout) => layout.width);
   const density = useLayoutValue((layout) => layout.density);
   const isFocusMode = useLayoutValue((layout) => layout.isFocusMode);
@@ -49,11 +51,12 @@ export function Shell() {
       data-tauri-drag-region
       data-width={width}
       data-density={density}
+      data-connection={connection === "online" ? undefined : connection}
       data-focus={isFocusMode || undefined}
     >
       <TitleBarRegion region={region}>
         <TitleBar ref={setRegion} />
-        {session === "signedIn" || session === "resuming" ? (
+        {session === "signedIn" || session === "resuming" || session === "expired" ? (
           <main className="min-h-0 flex-1">
             <Frame />
           </main>
@@ -86,6 +89,7 @@ export function Shell() {
         )}
       </div>
       <Dialogs />
+      {session === "expired" && <Expired />}
       <Hover />
       <HintsOverlay />
       <PendingKeys />

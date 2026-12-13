@@ -1,186 +1,183 @@
-import type { Post } from "@basalt/sdk";
-import {
-  Bookmark,
-  EyeOff,
-  FileCode2,
-  Link,
-  MessageCircle,
-  Repeat2,
-  Share,
-  Sparkles,
-  Languages,
-  Code2,
-  VolumeX,
-} from "lucide-react";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/arc/popover/popover";
-import { Kbd } from "@/components/arc/kbd/kbd";
-import { useHost } from "@/host/context";
+import type { EntryIdentifier, Post } from "@basalt/sdk";
+import * as Popover from "@radix-ui/react-popover";
+import { Ellipsis } from "lucide-react";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { withWord } from "@/filters/chips";
+import { useHost, useSnapshotValue } from "@/host/context";
+import { stroke } from "@/styles/icons";
+import { plainText } from "@/timeline/text";
+import { menuGroups, type MenuItem } from "./items";
+import { candidateWords } from "./words";
 
-function keysOf(identifier: string): readonly string[] | undefined {
+interface Point {
+  readonly left: number;
+  readonly top: number;
+}
+
+const itemClass =
+  "flex h-control w-full cursor-pointer items-center gap-cozy rounded-item px-cozy text-sm text-foreground hover:bg-menu-hover focus:bg-menu-hover";
+
+function focusItem(container: HTMLElement, step: number) {
+  const items = [...container.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+  if (items.length === 0) return;
+  const last = items.length - 1;
+  const current = items.indexOf(document.activeElement as HTMLElement);
+  const next = current < 0 ? (step > 0 ? 0 : last) : (current + step + items.length) % items.length;
+  items[next]?.focus();
+}
+
+function Separator() {
+  return <div role="separator" className="mx-snug my-space-1 h-divider bg-border" />;
+}
+
+function Command({ item, onRun }: { item: MenuItem; onRun: () => void }) {
+  return (
+    <button type="button" role="menuitem" tabIndex={-1} className={itemClass} onClick={onRun}>
+      <item.icon
+        className="size-icon-menu shrink-0 text-secondary"
+        strokeWidth={stroke.regular}
+        aria-hidden="true"
+      />
+      <span className="flex-1 text-left whitespace-nowrap">{item.label}</span>
+      {item.caption !== null && (
+        <span className="font-mono text-key text-muted">{item.caption}</span>
+      )}
+    </button>
+  );
+}
+
+function Words({ post, onPick }: { post: Post; onPick: (word: string) => void }) {
+  const filtered = useSnapshotValue((snapshot) => snapshot.preferences.filters.words);
+  const words = candidateWords(plainText(post.text), filtered);
+  return (
+    <>
+      <p role="presentation" className="flex h-control items-center px-cozy text-xs text-muted">
+        {words.length === 0 ? "Every word of this post is filtered." : "Filter a word"}
+      </p>
+      {words.map((word) => (
+        <button
+          key={word}
+          type="button"
+          role="menuitem"
+          tabIndex={-1}
+          className={itemClass}
+          onClick={() => onPick(word)}
+        >
+          <span className="flex-1 text-left whitespace-nowrap">{word}</span>
+        </button>
+      ))}
+    </>
+  );
+}
+
+export function PostMenu({ entry, post }: { entry: EntryIdentifier; post: Post }) {
   const host = useHost();
-  const command = host.commands.list().find((candidate) => candidate.identifier === identifier);
-  return command?.keys;
-}
+  const [point, setPoint] = useState<Point | null>(null);
+  const [isOpen, setOpen] = useState(false);
+  const [isPicking, setPicking] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
 
-interface MenuAction {
-  kind: "action";
-  label: string;
-  icon: typeof MessageCircle;
-  commandId: string;
-  shortcut: readonly string[] | undefined;
-}
+  useEffect(() => {
+    const row = trigger.current?.closest("article");
+    if (!row) return;
+    const open = (event: MouseEvent) => {
+      event.preventDefault();
+      host.selection.set(entry);
+      setPoint({ left: event.clientX, top: event.clientY });
+      setPicking(false);
+      setOpen(true);
+    };
+    row.addEventListener("contextmenu", open);
+    return () => row.removeEventListener("contextmenu", open);
+  }, [entry, host]);
 
-interface MenuSeparator {
-  kind: "separator";
-}
+  const close = () => {
+    setOpen(false);
+    setPoint(null);
+    setPicking(false);
+  };
 
-type Entry = MenuAction | MenuSeparator;
+  const run = (item: MenuItem) => {
+    if (item.action.kind === "words") {
+      setPicking(true);
+      return;
+    }
+    close();
+    void host.commands.run(item.action.command);
+  };
 
-export function PostMenu({ post, children }: { post: Post; children: React.ReactNode }) {
-  const host = useHost();
-  const assistantShortcut = keysOf("assistant.explain");
-  const inspectorShortcut = keysOf("inspector.toggle");
-  const isAssistantEnabled = assistantShortcut !== undefined;
-  const isInspectorEnabled = inspectorShortcut !== undefined;
-
-  const entries: Entry[] = [
-    {
-      kind: "action",
-      label: "Reply",
-      icon: MessageCircle,
-      commandId: "post.reply",
-      shortcut: keysOf("post.reply"),
-    },
-    {
-      kind: "action",
-      label: "Repost",
-      icon: Repeat2,
-      commandId: "post.repost",
-      shortcut: keysOf("post.repost"),
-    },
-    {
-      kind: "action",
-      label: "Bookmark",
-      icon: Bookmark,
-      commandId: "post.bookmark",
-      shortcut: keysOf("post.bookmark"),
-    },
-    { kind: "separator" },
-    {
-      kind: "action",
-      label: "Copy link",
-      icon: Link,
-      commandId: "share.link",
-      shortcut: keysOf("share.link"),
-    },
-    {
-      kind: "action",
-      label: "Copy as Markdown",
-      icon: FileCode2,
-      commandId: "share.markdown",
-      shortcut: keysOf("share.markdown"),
-    },
-    {
-      kind: "action",
-      label: "Open in browser",
-      icon: Share,
-      commandId: "post.browse",
-      shortcut: keysOf("post.browse"),
-    },
-  ];
-
-  if (isAssistantEnabled || isInspectorEnabled) {
-    entries.push({ kind: "separator" });
-  }
-
-  if (isAssistantEnabled) {
-    entries.push({
-      kind: "action",
-      label: "Explain",
-      icon: Sparkles,
-      commandId: "assistant.explain",
-      shortcut: assistantShortcut,
+  const pick = (word: string) => {
+    close();
+    const { enabled, words } = host.snapshot.preferences.filters;
+    void host.filter.setRules({
+      enabled: enabled.includes("words") ? [...enabled] : [...enabled, "words"],
+      words: [...withWord(words, word)],
     });
-    entries.push({
-      kind: "action",
-      label: "Translate",
-      icon: Languages,
-      commandId: "assistant.translate",
-      shortcut: undefined,
-    });
-  }
-
-  if (isInspectorEnabled) {
-    entries.push({
-      kind: "action",
-      label: "Inspect",
-      icon: Code2,
-      commandId: "inspector.toggle",
-      shortcut: inspectorShortcut,
-    });
-  }
-
-  entries.push({ kind: "separator" });
-  entries.push({
-    kind: "action",
-    label: "Hide this post",
-    icon: EyeOff,
-    commandId: "quiet.hide",
-    shortcut: keysOf("quiet.hide"),
-  });
-  entries.push({
-    kind: "action",
-    label: `Mute @${post.author.handle}`,
-    icon: VolumeX,
-    commandId: "quiet.mute",
-    shortcut: keysOf("quiet.mute"),
-  });
+  };
 
   return (
-    <Popover>
-      <PopoverTrigger asChild>{children}</PopoverTrigger>
-      <PopoverContent
-        className="w-[260px] border-none! bg-[#1C1F23]! px-[4px]! py-[4px]! text-left"
-        align="start"
-        sideOffset={4}
-        style={{
-          boxShadow: "inset 0 0 0 1px #2F3336, 0 16px 40px rgba(0,0,0,.65)",
+    <Popover.Root
+      open={isOpen}
+      onOpenChange={(next) => {
+        setOpen(next);
+        setPicking(false);
+        if (!next) setPoint(null);
+      }}
+    >
+      {point !== null && (
+        <Popover.Anchor
+          className="pointer-events-none fixed"
+          style={{ left: point.left, top: point.top }}
+        />
+      )}
+      <Popover.Trigger
+        ref={trigger}
+        type="button"
+        aria-haspopup="menu"
+        aria-label={`More for the post of ${post.author.name}`}
+        className="-m-space-1 flex cursor-pointer rounded-pill p-space-1 text-muted transition-colors ease-standard hover:text-foreground motion-reduce:transition-none"
+        onClick={(event) => {
+          event.stopPropagation();
+          host.selection.set(entry);
         }}
       >
-        {entries.map((entry, index) => {
-          if (entry.kind === "separator") {
-            return (
-              <div
-                key={"sep-" + String(index)}
-                role="separator"
-                className="mx-[6px] my-1 h-px bg-[#2F3336]"
-              />
-            );
-          }
-          const shortcut = entry.shortcut;
-          return (
-            <button
-              key={entry.commandId}
-              type="button"
-              role="menuitem"
-              className="flex h-8 cursor-pointer items-center gap-[10px] rounded-item px-[10px] text-[13px] text-foreground hover:bg-[#202327]"
-              onClick={() => {
-                void host.commands.run(entry.commandId);
-              }}
-            >
-              <entry.icon
-                className="size-[15px] shrink-0 text-[#8B9096]"
-                strokeWidth={1.75}
-                aria-hidden="true"
-              />
-              <span className="flex-1 whitespace-nowrap">{entry.label}</span>
-              {shortcut && shortcut.length > 0 && shortcut[0] !== undefined && (
-                <Kbd keys={shortcut[0]} size="sm" />
-              )}
-            </button>
-          );
-        })}
-      </PopoverContent>
-    </Popover>
+        <Ellipsis
+          className="size-icon-action"
+          strokeWidth={stroke.regular}
+          fill="currentColor"
+          aria-hidden="true"
+        />
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content
+          role="menu"
+          aria-label={isPicking ? "Words of this post" : "Post actions"}
+          side="bottom"
+          align={point === null ? "end" : "start"}
+          sideOffset={6}
+          alignOffset={point === null ? 0 : 6}
+          collisionPadding={10}
+          className="z-80 flex max-h-(--radix-popover-content-available-height) w-menu origin-(--radix-popover-content-transform-origin) animate-menu flex-col overflow-y-auto rounded-panel bg-menu p-space-1 shadow-menu"
+          onKeyDown={(event) => {
+            if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+            event.preventDefault();
+            focusItem(event.currentTarget, event.key === "ArrowDown" ? 1 : -1);
+          }}
+        >
+          {isPicking ? (
+            <Words post={post} onPick={pick} />
+          ) : (
+            menuGroups(host.commands.list(), post.author.handle).map((group, position) => (
+              <Fragment key={group[0]?.label ?? position}>
+                {position > 0 && <Separator />}
+                {group.map((item) => (
+                  <Command key={item.label} item={item} onRun={() => run(item)} />
+                ))}
+              </Fragment>
+            ))
+          )}
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }

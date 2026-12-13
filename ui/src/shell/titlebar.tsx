@@ -6,6 +6,7 @@ import { Tooltip } from "@/components/arc/tooltip/tooltip";
 import { useHost, useSnapshotValue } from "@/host/context";
 import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
+import { ConnectionPill } from "./offline";
 
 export interface Crumb {
   readonly title: string;
@@ -202,7 +203,13 @@ export function TitleBar({ ref }: { ref: Ref<HTMLDivElement> }) {
       {isSigningIn ? (
         <SigningIn />
       ) : (
-        <div className="@container/titlebar flex min-w-0 flex-1 items-center gap-cozy" ref={ref} />
+        <>
+          <div
+            className="@container/titlebar flex min-w-0 flex-1 items-center gap-cozy"
+            ref={ref}
+          />
+          <ConnectionPill />
+        </>
       )}
     </header>
   );

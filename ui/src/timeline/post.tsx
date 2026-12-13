@@ -1,7 +1,8 @@
 import type { Delivery, Fragment, PostEntry } from "@basalt/sdk";
-import { Ellipsis, Pin, Repeat2 } from "lucide-react";
+import { Pin, Repeat2 } from "lucide-react";
 import { memo, useContext } from "react";
 import { useHost, useIsExpanded, useSnapshotValue } from "@/host/context";
+import { PostMenu } from "@/menu/post";
 import { classes } from "@/styles/classes";
 import { stroke } from "@/styles/icons";
 import { avatarSize } from "@/styles/images";
@@ -15,9 +16,10 @@ import { Quote } from "./quote";
 import { PostText } from "./text";
 import { ThreadAvatar } from "./thread";
 import { relativeTime } from "./time";
-import { PostMenu } from "@/menu/post";
+import { WaitingWish } from "./waiting";
 
 const deliveryLabel: Record<Delivery, string> = {
+  waiting: "Waiting for the connection",
   sending: "Sending…",
   failed: "Not sent",
 };
@@ -45,7 +47,6 @@ const PostBody = memo(function PostBody({
 }) {
   const { post, repostedBy, isPinned, line } = entry;
   const hasContextAbove = isPinned || repostedBy !== null;
-  const host = useHost();
   return (
     <>
       {line && <Rails line={line} />}
@@ -81,25 +82,10 @@ const PostBody = memo(function PostBody({
             delivery === "sending" && "opacity-pending",
           )}
         >
-          <Byline
-            author={post.author}
-            createdAt={post.createdAt}
-            actions={
-              <PostMenu post={post}>
-                <button
-                  type="button"
-                  className="grid size-action shrink-0 cursor-pointer place-items-center rounded-pill text-muted hover:text-foreground"
-                  aria-label="More actions"
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    host.selection.set(entry.identifier);
-                  }}
-                >
-                  <Ellipsis className="size-icon-action" strokeWidth={1.75} aria-hidden="true" />
-                </button>
-              </PostMenu>
-            }
-          />
+          <Byline author={post.author} createdAt={post.createdAt}>
+            <WaitingWish post={post.identifier} />
+            <PostMenu entry={entry.identifier} post={post} />
+          </Byline>
           <PostText identifier={post.identifier} fragments={post.text} />
           <PostLink post={post} />
           <PostMedia media={post.media} />
@@ -189,7 +175,9 @@ export const Post = memo(function Post({
   );
   const delivery = useSnapshotValue(
     (snapshot) =>
-      snapshot.outgoing.find((outgoing) => outgoing.entry === entry.identifier)?.delivery ?? null,
+      snapshot.outgoing.find(
+        (outgoing) => outgoing.target === "reply" && outgoing.entry === entry.identifier,
+      )?.delivery ?? null,
   );
   const isExpanded = useIsExpanded(entry.identifier);
   const isBesidePane = useContext(BesidePaneContext);

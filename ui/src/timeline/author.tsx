@@ -1,5 +1,6 @@
 import type { Author } from "@basalt/sdk";
 import { BadgeCheck } from "lucide-react";
+import type { ReactNode } from "react";
 import { Avatar } from "@/components/arc/avatar/avatar";
 import { LazyTooltip } from "@/components/tooltip";
 import { useHost } from "@/host/context";
@@ -51,11 +52,11 @@ export function AuthorAvatar({
 export function Byline({
   author,
   createdAt,
-  actions,
+  children,
 }: {
   author: Author;
   createdAt: string;
-  actions?: React.ReactNode;
+  children?: ReactNode;
 }) {
   const openProfile = useOpenProfile(author);
   const created = relativeTime(createdAt);
@@ -98,8 +99,7 @@ export function Byline({
           </LazyTooltip>
         </>
       )}
-      <span className="flex-1" />
-      {actions}
+      {children}
     </div>
   );
 }

@@ -10,12 +10,12 @@ test("preview retains a pending restore across tab switches until acknowledged",
     getItem: (key: string) => values.get(key) ?? null,
     setItem: (key: string, value: string) => void values.set(key, value),
   };
-  const preview = createPreview("signedIn", storage);
+  const preview = createPreview("signedIn", "online", storage);
   const entry = (await preview.snapshot()).feed.entries[4];
   if (!entry || entry.kind !== "post") throw new Error("missing post");
   const position = { identifier: entry.identifier, offset: 22 };
   await preview.rememberPosition({ kind: "home", tab: "forYou" }, [position]);
-  const reopened = createPreview("signedIn", storage);
+  const reopened = createPreview("signedIn", "online", storage);
   expect((await reopened.snapshot()).restorePosition).toEqual(position);
   await reopened.open({ kind: "home", tab: "following" });
   await reopened.open({ kind: "home", tab: "forYou" });
@@ -34,13 +34,13 @@ test("preview restores a saved home position after reopening", async () => {
       values.set(key, value);
     },
   } as Storage;
-  const first = createPreview("signedIn", storage);
+  const first = createPreview("signedIn", "online", storage);
   const entry = (await first.snapshot()).feed.entries[4];
   if (!entry || entry.kind !== "post") throw new Error("missing post");
   await first.rememberPosition({ kind: "home", tab: "forYou" }, [
     { identifier: entry.identifier, offset: 22 },
   ]);
-  const reopened = createPreview("signedIn", storage);
+  const reopened = createPreview("signedIn", "online", storage);
   expect((await reopened.snapshot()).restorePosition).toEqual({
     identifier: entry.identifier,
     offset: 22,
@@ -56,7 +56,7 @@ test("preview falls back to the next saved row when the first is missing", async
     getItem: (key: string) => values.get(key) ?? null,
     setItem: (key: string, value: string) => void values.set(key, value),
   };
-  const preview = createPreview("signedIn", storage);
+  const preview = createPreview("signedIn", "online", storage);
   const entry = (await preview.snapshot()).feed.entries[4];
   if (!entry) throw new Error("missing post");
   const fallback = { identifier: entry.identifier, offset: -40 };
@@ -64,7 +64,9 @@ test("preview falls back to the next saved row when the first is missing", async
     "basalt-reading-forYou",
     JSON.stringify({ positions: [{ identifier: "missing-row", offset: 12 }, fallback] }),
   );
-  expect((await createPreview("signedIn", storage).snapshot()).restorePosition).toEqual(fallback);
+  expect((await createPreview("signedIn", "online", storage).snapshot()).restorePosition).toEqual(
+    fallback,
+  );
 });
 
 test("preview keeps position restoration disabled after reopening", async () => {
@@ -75,11 +77,11 @@ test("preview keeps position restoration disabled after reopening", async () => 
       values.set(key, value);
     },
   } as Storage;
-  const preview = createPreview("signedIn", storage);
+  const preview = createPreview("signedIn", "online", storage);
   const layout = (await preview.snapshot()).preferences.layout;
   await preview.setLayout({ ...layout, isReadingPositionRemembered: false });
   expect(
-    (await createPreview("signedIn", storage).snapshot()).preferences.layout
+    (await createPreview("signedIn", "online", storage).snapshot()).preferences.layout
       .isReadingPositionRemembered,
   ).toBe(false);
 });
@@ -449,7 +451,7 @@ test("a preview reply shows as sending under its parent until the real one arriv
   await preview.open({ kind: "post", identifier: "just-now" });
   const sending = preview.act({ kind: "reply", identifier: "just-now", text: "On my way" });
   const draft = await preview.snapshot();
-  expect(draft.outgoing).toEqual([{ entry: "draft-1", delivery: "sending" }]);
+  expect(draft.outgoing).toEqual([{ target: "reply", entry: "draft-1", delivery: "sending" }]);
   const position = draft.feed.entries.findIndex((entry) => entry.identifier === "draft-1");
   expect(draft.feed.entries[position - 1]?.identifier).toBe("just-now");
   await sending;
