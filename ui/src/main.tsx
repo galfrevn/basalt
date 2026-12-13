@@ -1,6 +1,7 @@
 import foundation from "@/components/arc/foundation.css?inline";
 import { plugins } from "@basalt/plugins";
 import type { Connection, Session } from "@basalt/sdk";
+import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { HostProvider } from "@/host/context";
 import { createHost, type ApplicationHost } from "@/host/host";
@@ -34,7 +35,11 @@ const connection: Connection =
     : asked.get("connection") === "reconnecting"
       ? "reconnecting"
       : "online";
-function start(transport: Transport, ready?: (host: ApplicationHost) => void) {
+function start(
+  transport: Transport,
+  ready?: (host: ApplicationHost) => void,
+  view: ReactNode = <Shell />,
+) {
   const host = createHost(transport, import.meta.env.DEV ? console.warn : undefined);
   installKeyboard(host);
   installIntent(host);
@@ -47,11 +52,7 @@ function start(transport: Transport, ready?: (host: ApplicationHost) => void) {
   });
   const root = document.getElementById("root");
   if (!root) throw new Error("The application root is missing");
-  createRoot(root).render(
-    <HostProvider host={host}>
-      <Shell />
-    </HostProvider>,
-  );
+  createRoot(root).render(<HostProvider host={host}>{view}</HostProvider>);
 }
 
 const requestedArtboard = asked.get("artboard");
@@ -61,12 +62,17 @@ else if (import.meta.env.DEV && requestedArtboard !== null)
     import("@/preview/artboard"),
     import("@/preview/artboards/registry"),
     import("@/preview/clock"),
-  ]).then(([board, registry, clock]) => {
+    import("@/preview/piece"),
+  ]).then(([board, registry, clock, piece]) => {
     const artboard = registry.artboards[requestedArtboard];
     if (!artboard) throw new Error(`No fixture is registered for "${requestedArtboard}"`);
     clock.freezeClock(artboard.now);
     const preview = board.createArtboardPreview(artboard);
-    start(preview.transport, (host) => board.applyArtboard(host, artboard, preview));
+    start(
+      preview.transport,
+      (host) => board.applyArtboard(host, artboard, preview),
+      artboard.piece ? <piece.PieceView piece={artboard.piece} /> : undefined,
+    );
   });
 else
   void import("@/host/preview").then((preview) =>

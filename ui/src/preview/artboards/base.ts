@@ -56,7 +56,7 @@ export function post(
     quote: null,
     isQuoteUnavailable: false,
     permalink: `https://example.org/${writer.handle}/${identifier}`,
-    language: "en",
+    language: "English",
     isSensitive: false,
     isLiked: false,
     isReposted: false,
