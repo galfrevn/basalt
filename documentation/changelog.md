@@ -23,6 +23,12 @@
 - a post written in another language offers a translation from your own model, which replaces the
   text in the card with the language it came from and one gesture back to the original
 
+- every post carries a menu, opened from the dots beside its byline or by a right click anywhere on
+  it: reply, repost, bookmark, copy the link or the Markdown, open it in the browser, explain,
+  translate, inspect, hide it, mute its author, or pick one of its words to filter from now on, each
+  with the key that runs it and reachable with the arrow keys
+- the semicolon key labels every action button and link in view with two letters: type them and that
+  button is pressed, with a pill at the foot of the panel and escape to leave
 - the first run welcomes a new reader in three steps before the feed: pick a theme and an accent
   and watch them apply, choose what should never reach you and see how much of your last posts
   that would have hidden, and practice the keys on a sample post; it is shown once, and a reader

@@ -198,6 +198,11 @@ export function createScope(plugin: Plugin, services: Services): Scope {
           await host.assistant.translate(post);
       },
     },
+    hints: {
+      toggle: () => {
+        if (!isStopped) host.hints.toggle();
+      },
+    },
     hover: {
       start: () => (isStopped ? inactive() : track(host.hover.start())),
     },

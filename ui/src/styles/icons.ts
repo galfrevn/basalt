@@ -1,4 +1,5 @@
 export const stroke = {
+  fine: 1.2,
   light: 1.5,
   regular: 1.75,
   strong: 2,
