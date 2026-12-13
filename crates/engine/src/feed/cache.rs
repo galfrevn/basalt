@@ -300,13 +300,11 @@ fn normalize(surface: Surface) -> Surface {
 }
 
 fn is_same_page(first: &Surface, second: &Surface) -> bool {
-    page(first) == page(second)
-}
-
-fn page(surface: &Surface) -> Surface {
-    match surface {
-        Surface::Notifications { tab, .. } => Surface::notifications(*tab),
-        other => other.clone(),
+    match (first, second) {
+        (Surface::Notifications { tab: first, .. }, Surface::Notifications { tab: second, .. }) => {
+            first == second
+        }
+        _ => first == second,
     }
 }
 
