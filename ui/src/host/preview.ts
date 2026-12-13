@@ -61,6 +61,21 @@ function foundRanges(text: string, needle: string): FindRange[] {
   return found;
 }
 
+function writtenBy(entries: readonly Entry[], surface: Surface): Entry[] {
+  const handle =
+    surface.kind === "notifications" && surface.tab === "mentions"
+      ? (surface.mentions.kind === "author" ? surface.mentions.handle : "").toLowerCase()
+      : "";
+  if (handle === "") return [...entries];
+  return entries.filter((entry) =>
+    entry.kind === "post"
+      ? entry.post.author.handle.toLowerCase() === handle
+      : entry.kind === "notification"
+        ? entry.notification.people.some((author) => author.handle.toLowerCase() === handle)
+        : false,
+  );
+}
+
 function boundary(surface: Surface, feed: Feed, since: string | null): CaughtUp | null {
   if (surface.kind !== "home" || since === null) return null;
   const index = feed.entries.findIndex(
@@ -649,7 +664,11 @@ export function createPreview(
       }
       await wait(arrival);
       const filtered = sampleSnapshot().feed.filtered;
-      settle(surface, { status: "ready", entries: replay(sampleEntries(surface)), filtered });
+      settle(surface, {
+        status: "ready",
+        entries: writtenBy(replay(sampleEntries(surface)), surface),
+        filtered,
+      });
     },
     keep: async (surfaces) => {
       keptSurfaces = surfaces;
@@ -665,7 +684,7 @@ export function createPreview(
       update({ ...current, feed: { ...current.feed, status: "loadingMore" } });
       await wait(600);
       if (pages.get(key) !== request) return;
-      const more =
+      const more = writtenBy(
         surface.kind === "lists"
           ? []
           : surface.kind === "post"
@@ -674,7 +693,9 @@ export function createPreview(
               ? surface.tab === "mentions"
                 ? sampleNextMentions(request)
                 : sampleNextNotifications(request)
-              : sampleNextPage(surface, request);
+              : sampleNextPage(surface, request),
+        surface,
+      );
       const entries =
         surface.kind === "post"
           ? withReplies(feed.entries, replay(more))

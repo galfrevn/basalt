@@ -130,6 +130,18 @@ test("the actions of a person open their posts and the mentions they wrote", () 
   expect(host.navigation.current.surface).toEqual({
     kind: "notifications",
     tab: "mentions",
+    mentions: { kind: "author", handle: "maraellison" },
+  });
+});
+
+test("returning to notifications leaves the mentions of one person behind", () => {
+  const host = createHost(createTransport());
+  runPaletteResult(host, "person.mentions:maraellison", "@ma");
+  host.navigation.go("home");
+  host.navigation.go("notifications");
+  expect(host.navigation.current.surface).toEqual({
+    kind: "notifications",
+    tab: "mentions",
     mentions: { kind: "everyone" },
   });
 });

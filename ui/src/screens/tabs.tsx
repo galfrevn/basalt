@@ -59,7 +59,7 @@ export const SurfaceTabs = memo(function SurfaceTabs({
   const tabs = surfaceTabs(surface);
   const position = Math.max(
     0,
-    tabs.findIndex((tab) => isSameSurface(tab, surface)),
+    tabs.findIndex((tab) => tabOf(tab) === tabOf(surface)),
   );
   const group = surfaceKey(tabs[0] ?? surface);
   const isShown = useRouteValue((route) => isSameSurface(shownSurface(route), surface));
