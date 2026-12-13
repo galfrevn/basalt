@@ -1087,7 +1087,7 @@ html[data-native] img[data-loading] {
 .theme-preview-sample span {
   width: var(--preview-line-long);
   height: var(--spacing-theme-preview-line);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-mark);
   background: var(--preview-foreground);
 }
 
@@ -1102,6 +1102,7 @@ html[data-native] img[data-loading] {
   bottom: var(--spacing-cozy);
   width: var(--spacing-theme-preview-dot);
   height: var(--spacing-theme-preview-dot);
+  border-radius: var(--radius-pill);
   background: var(--accent);
   opacity: 1;
 }

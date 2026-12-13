@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- the lines of text inside a theme card have the soft corners the design draws instead of
+  fully rounded ends, and the accent dot beside them stays a circle
 - the icons in the post menu and the account menu read in the colour of the row they sit in,
   as the design draws them, instead of a dimmer grey
 - every switch reads the way the design draws it in every theme: a grey track with a muted knob
