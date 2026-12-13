@@ -2,6 +2,7 @@ import { LockKeyhole } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { motionTokens } from "@/components/arc/lib/motion-tokens";
 import { useHost } from "@/host/context";
+import { TrafficLights } from "./titlebar";
 
 const hexagons = [
   { d: "M32 4 41 9.2v10.4L32 24.8l-9-5.2V9.2z", fill: "rgba(231,233,234,.9)" },
@@ -38,10 +39,9 @@ export function Signin() {
       className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-surface"
       data-tauri-drag-region
     >
-      <div className="traffic-lights z-40" aria-hidden="true" />
+      <TrafficLights />
       <motion.div
-        className="flex flex-1 flex-col justify-center px-space-16 gap-[28px]"
-        style={{ maxWidth: 520 }}
+        className="flex w-full max-w-[648px] flex-1 flex-col justify-center gap-[28px] px-space-24"
         initial={reduced ? false : { opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={
@@ -60,7 +60,7 @@ export function Signin() {
           </p>
         </div>
         <button
-          className="pressable inline-flex h-[44px] shrink-0 cursor-pointer items-center rounded-pill bg-foreground px-space-8 text-[15px] font-semibold text-surface transition-colors ease-standard motion-reduce:transition-none"
+          className="pressable inline-flex h-[44px] shrink-0 cursor-pointer items-center self-start rounded-pill bg-foreground px-[28px] text-[15px] font-semibold text-surface transition-colors ease-standard motion-reduce:transition-none"
           type="button"
           aria-label="Sign in to your account"
           onClick={() =>
@@ -81,7 +81,7 @@ export function Signin() {
           You sign in on the site itself, with your own session. Basalt never sees your password.
         </p>
       </motion.div>
-      <div className="px-space-16 pb-space-8 flex gap-[18px] text-xs text-muted">
+      <div className="flex gap-[18px] px-space-24 pb-[28px] text-xs text-muted">
         <span>macOS 14 or later</span>
         <span>Open source · MIT</span>
         <span>No server, no API</span>
