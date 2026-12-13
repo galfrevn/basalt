@@ -1731,6 +1731,7 @@ export function sampleMissed(now = Date.now()): PostEntry[] {
 export function sampleSnapshot(now = Date.now()): Snapshot {
   return {
     session: "signedIn",
+    connection: "online",
     surface: { kind: "home", tab: "forYou" },
     header: null,
     viewer: "maravale",
@@ -1789,5 +1790,7 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
     notice: null,
     outgoing: [],
     kept: [],
+    savedAt: null,
+    unreadNotifications: 3,
   };
 }

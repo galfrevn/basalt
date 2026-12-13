@@ -447,7 +447,7 @@ test("a preview reply shows as sending under its parent until the real one arriv
   await preview.open({ kind: "post", identifier: "just-now" });
   const sending = preview.act({ kind: "reply", identifier: "just-now", text: "On my way" });
   const draft = await preview.snapshot();
-  expect(draft.outgoing).toEqual([{ entry: "draft-1", delivery: "sending" }]);
+  expect(draft.outgoing).toEqual([{ target: "reply", entry: "draft-1", delivery: "sending" }]);
   const position = draft.feed.entries.findIndex((entry) => entry.identifier === "draft-1");
   expect(draft.feed.entries[position - 1]?.identifier).toBe("just-now");
   await sending;

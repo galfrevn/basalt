@@ -17,6 +17,7 @@ import { ThreadAvatar } from "./thread";
 import { relativeTime } from "./time";
 
 const deliveryLabel: Record<Delivery, string> = {
+  waiting: "Waiting for the connection",
   sending: "Sending…",
   failed: "Not sent",
 };
@@ -165,7 +166,9 @@ export const Post = memo(function Post({
   );
   const delivery = useSnapshotValue(
     (snapshot) =>
-      snapshot.outgoing.find((outgoing) => outgoing.entry === entry.identifier)?.delivery ?? null,
+      snapshot.outgoing.find(
+        (outgoing) => outgoing.target === "reply" && outgoing.entry === entry.identifier,
+      )?.delivery ?? null,
   );
   const isExpanded = useIsExpanded(entry.identifier);
   const isBesidePane = useContext(BesidePaneContext);

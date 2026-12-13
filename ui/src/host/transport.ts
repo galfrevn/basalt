@@ -27,6 +27,7 @@ export interface Transport {
   listen(listener: (snapshot: Snapshot) => void): Promise<() => void>;
   signIn(): Promise<void>;
   cancelSignIn(): Promise<void>;
+  retryConnection(): Promise<void>;
   loadMore(): Promise<void>;
   open(surface: Surface): Promise<void>;
   keep(surfaces: readonly Surface[]): Promise<void>;
