@@ -5,6 +5,7 @@ import type {
   DigestRules,
   Disposable,
   EntryIdentifier,
+  FilterSettings,
   FontCatalog,
   Listener,
   Media,
@@ -94,7 +95,9 @@ export interface ApplicationHost {
     subscribe(listener: Listener<Summarizer | null>): Disposable;
     setRules(change: Partial<DigestRules>): Promise<void>;
   };
-  readonly filter: Pick<Context["filter"], "setHidden" | "setMuted">;
+  readonly filter: Pick<Context["filter"], "setHidden" | "setMuted"> & {
+    setRules(filters: FilterSettings): Promise<void>;
+  };
   readonly conversation: Context["conversation"];
   readonly share: Context["share"];
   readonly reader: Context["reader"] & {
@@ -449,6 +452,8 @@ export function createHost(transport: Transport, report: Report = () => {}): App
         attempt(() => transport.setHidden(post, isHidden), "The filter could not be updated."),
       setMuted: (handle, isMuted) =>
         attempt(() => transport.setMuted(handle, isMuted), "The filter could not be updated."),
+      setRules: (filters) =>
+        attempt(() => transport.setFilters(filters), "The filter could not be updated."),
     },
     conversation: {
       setCollapsed: (post, isCollapsed) =>
