@@ -245,7 +245,7 @@ export const Post = memo(function Post({
         )}
         {isLeftOff && (
           <div
-            className="pointer-events-none flex items-center gap-cozy py-cozy text-key font-bold text-accent"
+            className="pointer-events-none flex items-center gap-cozy py-cozy text-key leading-metric font-bold text-accent"
             role="separator"
           >
             <span className="h-divider flex-1 bg-accent-line" />
