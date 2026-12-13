@@ -1,11 +1,11 @@
 import { destinationOf, isSameSurface, surfaceKey, type Surface } from "@basalt/sdk";
-import { Plus, X } from "lucide-react";
+import { X } from "lucide-react";
 import { memo, useEffect, useState } from "react";
-import { Kbd } from "@/components/arc/kbd/kbd";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
 import { useHost, useSnapshotValue } from "@/host/context";
 import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
+import { KeyCap } from "./keycap";
 import { useRegionFocus } from "./regions";
 import { SurfaceView } from "./screens";
 import { ScreenTitle, TitleBarActive } from "./titlebar";
@@ -13,6 +13,19 @@ import { ScreenTitle, TitleBarActive } from "./titlebar";
 const minute = 60;
 const hour = 60 * minute;
 const tick = 30_000;
+const glyphs: Record<string, string> = {
+  mod: "⌘",
+  ctrl: "⌃",
+  alt: "⌥",
+  shift: "⇧",
+};
+
+function keyLabel(shortcut: string): string {
+  return shortcut
+    .split("+")
+    .map((token) => glyphs[token] ?? token.toUpperCase())
+    .join("");
+}
 
 function freshness(updatedAt: number, now: number): string {
   const seconds = Math.max(0, Math.floor(now / 1000) - updatedAt);
@@ -30,13 +43,18 @@ function useNow(): number {
   return now;
 }
 
-function Freshness({ surface }: { surface: Surface }) {
-  const now = useNow();
-  const state = useSnapshotValue((snapshot) =>
+type Loaded = "live" | number | null;
+
+function useLoaded(surface: Surface): Loaded {
+  return useSnapshotValue((snapshot) =>
     isSameSurface(snapshot.surface, surface)
       ? "live"
       : (snapshot.kept.find((kept) => isSameSurface(kept.surface, surface))?.updatedAt ?? null),
   );
+}
+
+function Freshness({ state }: { state: Loaded }) {
+  const now = useNow();
   if (state === "live")
     return (
       <span className="flex min-w-0 items-center gap-space-2 text-muted">
@@ -112,6 +130,7 @@ const Column = memo(function Column({
     canRemove && host.commands.list().some((command) => command.identifier === "column.remove");
   const title = columnTitle(column);
   const subtitle = columnSubtitle(column);
+  const loaded = useLoaded(surface);
   return (
     <section
       className="relative flex h-full min-w-deck-column flex-1 flex-col overflow-hidden rounded-panel bg-surface shadow-ring outline-none"
@@ -130,19 +149,19 @@ const Column = memo(function Column({
         {subtitle && <span className="shrink-0 text-xs text-muted">{subtitle}</span>}
       </header>
       <div className="relative min-h-0 flex-1">
-        <TitleBarActive isActive={isFocused}>
+        {loaded !== null && (
           <SurfaceView surface={surface} destination={destinationOf(column)} depth={depth} />
-        </TitleBarActive>
+        )}
       </div>
       <footer
         className={classes(
-          "flex h-column-bar shrink-0 items-center gap-space-2 border-t border-border-subtle bg-surface px-space-3 text-xs",
+          "flex h-column-bar shrink-0 items-center gap-space-2 border-t border-border-subtle bg-surface pr-space-2 pl-cozy text-xs",
           isFocused && "shadow-column-focused",
         )}
       >
-        {shortcut && <Kbd keys={shortcut} size="sm" />}
+        {shortcut && <KeyCap>{keyLabel(shortcut)}</KeyCap>}
         <div className="flex min-w-0 flex-1" role="status">
-          <Freshness surface={surface} />
+          <Freshness state={loaded} />
         </div>
         {canRemoveHere && (
           <Tooltip content="Remove column" side="top">
@@ -182,11 +201,10 @@ export function Deck({
         actions={
           canAdd && (
             <button
-              className="pressable flex h-title-action shrink-0 cursor-pointer items-center gap-space-2 rounded-control px-cozy text-xs font-medium text-foreground shadow-ring transition-colors ease-standard hover:bg-control-hover motion-reduce:transition-none"
+              className="pressable flex h-title-action shrink-0 cursor-pointer items-center rounded-control px-cozy text-xs font-medium text-foreground shadow-ring transition-colors ease-standard hover:bg-control-hover motion-reduce:transition-none"
               type="button"
               onClick={() => void host.commands.run("column.add")}
             >
-              <Plus size={iconSize.tiny} strokeWidth={stroke.regular} aria-hidden="true" />
               Add this screen as a column
             </button>
           )
