@@ -123,28 +123,28 @@ const CompactLine = memo(function CompactLine({ entry }: { entry: PostEntry }) {
   const { post, repostedBy } = entry;
   const created = relativeTime(post.createdAt);
   return (
-    <div className="flex h-full min-w-0 items-center gap-space-3">
+    <div className="flex h-full min-w-0 items-center gap-cozy">
       <AuthorAvatar
         author={post.author}
         size={avatarSize.compact}
         className="size-avatar-compact! text-xs!"
         isBesideName
       />
-      <span className="flex min-w-0 shrink-0 items-center gap-space-1 max-w-compact-name">
-        {repostedBy && (
-          <Repeat2
-            className="size-repost-icon shrink-0 text-secondary"
-            strokeWidth={stroke.strong}
-            aria-label={`Reposted by ${repostedBy.name}`}
-          />
-        )}
-        <span className="min-w-0 truncate font-bold text-foreground">{post.author.name}</span>
+      {repostedBy && (
+        <Repeat2
+          className="size-repost-icon shrink-0 text-tone-green"
+          strokeWidth={stroke.strong}
+          aria-label={`Reposted by ${repostedBy.name}`}
+        />
+      )}
+      <span className="min-w-0 truncate text-sm font-semibold text-foreground max-w-compact-name">
+        {post.author.name}
       </span>
-      <span className="min-w-0 flex-1 truncate text-secondary">
+      <span className="min-w-0 flex-1 truncate text-sm text-secondary">
         {plainText(post.text) || (post.media.length > 0 ? "Media" : "")}
       </span>
       {created !== "" && (
-        <time className="shrink-0 text-sm text-secondary tabular-nums" dateTime={post.createdAt}>
+        <time className="shrink-0 text-xs text-muted tabular-nums" dateTime={post.createdAt}>
           {created}
         </time>
       )}

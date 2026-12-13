@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- compact density reads as one line again: a 28px picture, the repost mark in green, the name, the
+  text cut to one line and the time, all on the same 16px margin as the rest of the column
+- the reading pane and the columns are separate cards with the window showing between them, each
+  column with its own header, its key, how fresh it is and a button to close it
+- a column nobody has opened yet shows nothing until it loads, instead of placeholders that never
+  resolve, and adding a screen that is already a column just moves to it
+- focus mode leaves the window bare: no rail, no title, a thin strip with the traffic lights, the
+  reading column filling the panel and a hint at the foot saying Escape leaves
 - the first run welcomes a new reader in three steps before the feed: pick a theme and an accent
   and watch them apply, choose what should never reach you and see how much of your last posts
   that would have hidden, and practice the keys on a sample post; it is shown once, and a reader
@@ -30,6 +38,7 @@
   reading panel, and opening a session fills that panel with placeholder rows under a status pill
 - the reply dialog quotes the post you answer with its author, relative time and text, and the
   media viewer carries its controls in one pill with the count, the size and the alternative text
+
 - losing the network no longer stalls the app: the title bar says you are offline, the feed you
   already have stays readable with the time it was saved, and one gesture tries the site again
 - a like, repost or bookmark made while offline is kept, shown on the post as waiting, and sent
