@@ -8,6 +8,9 @@ import {
   UserRoundX,
   EyeOff,
   WholeWord,
+  Smile,
+  UserRoundPlus,
+  Copy as CopyIcon,
   type LucideIcon,
 } from "lucide-react";
 import { useId } from "react";
@@ -30,6 +33,9 @@ const sections: readonly { kind: Reason["kind"]; title: string; icon: LucideIcon
   { kind: "promoted", title: "Ads", icon: Megaphone },
   { kind: "bait", title: "Engagement bait", icon: MessageCircleWarning },
   { kind: "word", title: "Words", icon: WholeWord },
+  { kind: "emojiReply", title: "Replies with only emoji", icon: Smile },
+  { kind: "youngAccount", title: "Accounts younger than 30 days", icon: UserRoundPlus },
+  { kind: "repeatedPost", title: "Same post, many accounts", icon: CopyIcon },
 ];
 
 function fragmentText(fragment: Fragment): string {
@@ -45,8 +51,7 @@ function postCount(count: number): string {
 }
 
 function ReasonDetail({ reason }: { reason: Reason }) {
-  if (reason.kind === "promoted" || reason.kind === "hidden" || reason.kind === "muted")
-    return null;
+  if (reason.kind !== "bait" && reason.kind !== "word") return null;
   return (
     <div className="mt-space-2 flex min-w-0 items-center gap-space-2 text-secondary">
       <Badge size="sm" outline>{`“${reason.kind === "bait" ? reason.phrase : reason.word}”`}</Badge>
@@ -134,18 +139,12 @@ function HiddenPost({ filtered }: { filtered: FilteredPost }) {
   );
 }
 
-export function SavedQuietRules({
-  hiddenPosts,
-  mutedHandles,
-}: {
-  hiddenPosts: string[];
-  mutedHandles: string[];
-}) {
+export function SavedHiddenPosts({ hiddenPosts }: { hiddenPosts: string[] }) {
   const host = useHost();
-  if (!hiddenPosts.length && !mutedHandles.length) return null;
+  if (!hiddenPosts.length) return null;
   return (
-    <section aria-label="Hidden and muted">
-      <h3 className="font-medium text-secondary">Hidden and muted</h3>
+    <section aria-label="Hidden by you">
+      <h3 className="font-medium text-secondary">Hidden by you</h3>
       <ul>
         {hiddenPosts.map((identifier) => (
           <li key={identifier} className="flex items-center justify-between gap-space-2">
@@ -157,19 +156,6 @@ export function SavedQuietRules({
               onClick={() => void host.filter.setHidden(identifier, false)}
             >
               Undo
-            </Button>
-          </li>
-        ))}
-        {mutedHandles.map((handle) => (
-          <li key={handle} className="flex items-center justify-between gap-space-2">
-            <span className="break-all">@{handle}</span>
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-label={`Unmute ${handle}`}
-              onClick={() => void host.filter.setMuted(handle, false)}
-            >
-              Unmute
             </Button>
           </li>
         ))}
@@ -230,12 +216,9 @@ export function Filtered() {
         description="Ads, engagement bait, muted words and your quiet rules are hidden before they reach your timeline."
         side="right"
       >
-        {count || preferences.hiddenPosts.length || preferences.mutedHandles.length ? (
+        {count || preferences.hiddenPosts.length ? (
           <div className="flex flex-col gap-space-6">
-            <SavedQuietRules
-              hiddenPosts={preferences.hiddenPosts}
-              mutedHandles={preferences.mutedHandles}
-            />
+            <SavedHiddenPosts hiddenPosts={preferences.hiddenPosts} />
             {sections.map((section) => {
               const posts = filtered.filter(({ reason }) => reason.kind === section.kind);
               return posts.length ? (

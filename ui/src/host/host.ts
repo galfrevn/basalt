@@ -167,7 +167,8 @@ const initial: Snapshot = {
     textSize: "medium",
     disabledPlugins: ["bridge", "inspector", "assistant"],
     hiddenPosts: [],
-    mutedHandles: [],
+    muted: [],
+    filters: { enabled: ["ads", "bait", "words"], words: ["giveaway", "airdrop"] },
     isHistoryPaused: false,
     forYouReading: { positions: [], seen: null },
     followingReading: { positions: [], seen: null },
@@ -204,6 +205,7 @@ const initial: Snapshot = {
     assistantConsent: null,
   },
   kept: [],
+  filteredThisWeek: { total: 0, counts: [] },
 };
 
 type Toggle = { flag: (post: Post) => boolean; on: Action["kind"]; off: Action["kind"] };

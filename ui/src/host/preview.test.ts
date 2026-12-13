@@ -98,7 +98,9 @@ test("preview hiding and muting can be undone", async () => {
   await preview.setHidden(entry.post.identifier, false);
   expect((await preview.snapshot()).feed.entries).toEqual(before.feed.entries);
   await preview.setMuted(entry.post.author.handle, true);
-  expect((await preview.snapshot()).preferences.mutedHandles).toContain(entry.post.author.handle);
+  expect((await preview.snapshot()).preferences.muted.map((muted) => muted.handle)).toContain(
+    entry.post.author.handle,
+  );
   await preview.setMuted(entry.post.author.handle, false);
   expect(
     (await preview.snapshot()).feed.entries.some((item) => item.identifier === entry.identifier),
