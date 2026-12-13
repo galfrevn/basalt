@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- on a 120 Hz display the app now draws at 120 frames per second instead of the 60 the system's
+  web view holds pages to, so scrolling and every transition move twice as smoothly
 - the command palette opens in about half the time it took, the first time of a session as well
   as every time after, because asking for it no longer makes the browser restyle every element on
   the page. The keyboard is still held inside it, the rest of the app is still hidden from a

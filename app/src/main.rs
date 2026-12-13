@@ -9,6 +9,7 @@ mod media;
 mod network;
 #[cfg(test)]
 mod permissions;
+mod refresh;
 mod startup;
 mod stream;
 mod tray;
@@ -85,11 +86,12 @@ fn open(app: &mut App, startup: Startup) -> Result<(), Box<dyn std::error::Error
     let interface = WebviewBuilder::new("interface", WebviewUrl::App("index.html".into()))
         .auto_resize()
         .transparent(true);
-    window.add_child(
+    let interface = window.add_child(
         interface,
         LogicalPosition::new(0.0, 0.0),
         LogicalSize::new(WIDTH, HEIGHT),
     )?;
+    refresh::follow_display_rate(&interface);
     startup.mark("interface created");
     app.state::<Arc<Accounts>>().attach(&window)?;
     startup.mark("site attached");

@@ -56,8 +56,8 @@ member, so the frame gaps are the only signal there.
 WebKit caps page rendering updates near 60 frames per second by default. The
 preference is `PreferPageRenderingUpdatesNear60FPSEnabled`, on by default on
 every port but one, so a 120 Hz display yields exactly 60. The only way to lift
-it is a private selector on `WKPreferences`, which this app does not call. The
-run therefore reports the measured refresh interval and whether it is a high
+it is a private selector on `WKPreferences`, which the app now calls; see
+`framerate.md`. The run still reports the measured refresh interval and whether it is a high
 refresh rate, so a 60 Hz reading is recognised as the cap rather than mistaken
 for a slow interface.
 

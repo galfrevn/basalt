@@ -33,6 +33,7 @@ pub fn install(app: &App) -> Result<(), Box<dyn std::error::Error>> {
         .visible(false)
         .focused(false)
         .build()?;
+    crate::refresh::follow_display_rate(popover.as_ref());
     popover.on_window_event({
         let popover = popover.clone();
         move |event| {
