@@ -1,5 +1,6 @@
 import { PanelRight } from "lucide-react";
 import { lazy, Suspense, useState, type ReactNode } from "react";
+import { Kbd } from "@/components/arc/kbd/kbd";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
 import { shownSurface, type Surface } from "@basalt/sdk";
 import { CoveredContext } from "@/components/feed/scroller";
@@ -16,7 +17,6 @@ import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
 import { Aside, useIsAsideOpen } from "./aside";
 import { Deck } from "./deck";
-import { KeyCap } from "./keycap";
 import { ConnectionNotice } from "./offline";
 import { Screens, ScreensProvider } from "./screens";
 import { Sidebar } from "./sidebar";
@@ -64,7 +64,7 @@ function FocusHint({ isFocusMode }: { isFocusMode: boolean }) {
         <div className="focus-hint gap-space-2" onAnimationEnd={() => setFaded(true)}>
           Focus
           <span className="text-muted">·</span>
-          <KeyCap>Esc</KeyCap>
+          <Kbd size="sm">Esc</Kbd>
           <span className="text-secondary">to leave</span>
         </div>
       )}

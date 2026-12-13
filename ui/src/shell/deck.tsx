@@ -1,11 +1,11 @@
 import { destinationOf, isSameSurface, surfaceKey, type Surface } from "@basalt/sdk";
 import { X } from "lucide-react";
 import { memo, useEffect, useState } from "react";
+import { Kbd } from "@/components/arc/kbd/kbd";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
 import { useHost, useSnapshotValue } from "@/host/context";
 import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
-import { KeyCap } from "./keycap";
 import { useRegionFocus } from "./regions";
 import { SurfaceView } from "./screens";
 import { ScreenTitle, TitleBarActive } from "./titlebar";
@@ -159,7 +159,7 @@ const Column = memo(function Column({
           isFocused && "shadow-column-focused",
         )}
       >
-        {shortcut && <KeyCap>{keyLabel(shortcut)}</KeyCap>}
+        {shortcut && <Kbd size="sm">{keyLabel(shortcut)}</Kbd>}
         <div className="flex min-w-0 flex-1" role="status">
           <Freshness state={loaded} />
         </div>
