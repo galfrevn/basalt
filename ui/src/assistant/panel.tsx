@@ -81,7 +81,7 @@ function Source({ post }: { post: Post }) {
           · {relativeTime(post.createdAt)}
         </time>
       </span>
-      <span className="line-clamp-2 text-xs leading-label text-secondary">
+      <span className="line-clamp-2 text-xs leading-body text-secondary">
         {plainText(post.text)}
       </span>
     </div>

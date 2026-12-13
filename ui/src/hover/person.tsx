@@ -8,7 +8,7 @@ import { fragmentLabel, hasText } from "@/timeline/text";
 
 function Bio({ fragments }: { fragments: Fragment[] }) {
   return (
-    <p className="m-0 line-clamp-4 whitespace-pre-wrap wrap-break-word text-label leading-label text-foreground">
+    <p className="m-0 line-clamp-4 whitespace-pre-wrap wrap-break-word text-label text-foreground">
       {fragments.map((fragment, position) =>
         "target" in fragment ? (
           <span key={position} className="text-link">

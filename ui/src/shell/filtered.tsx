@@ -210,7 +210,7 @@ export function FilteredPosts() {
           <DialogPrimitive.Title className="text-heading leading-metric font-semibold tracking-title">
             {filtered.length ? `${postCount(filtered.length)} filtered` : "Filtered"}
           </DialogPrimitive.Title>
-          <DialogPrimitive.Description className="text-xs leading-prose text-secondary">
+          <DialogPrimitive.Description className="text-xs leading-note text-secondary">
             Ads, engagement bait, muted words and your quiet rules are hidden before they reach your
             timeline.
           </DialogPrimitive.Description>

@@ -17,7 +17,7 @@ export function LinkCard({ address }: { address: string }) {
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-badge-gap">
         <span className="truncate text-sm font-semibold text-foreground">{domainOf(address)}</span>
-        <span className="text-xs leading-label wrap-anywhere text-muted">{address}</span>
+        <span className="text-xs leading-body wrap-anywhere text-muted">{address}</span>
       </div>
     </div>
   );

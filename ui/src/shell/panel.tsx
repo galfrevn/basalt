@@ -14,7 +14,7 @@ export function PanelHeader({
   onClose: () => void;
 }) {
   return (
-    <div className="flex h-titlebar shrink-0 items-center gap-space-2 border-b border-border pr-space-2 pl-context">
+    <div className="box-content flex h-titlebar shrink-0 items-center gap-space-2 border-b border-border pr-space-2 pl-context">
       {icon}
       <h2 className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">{title}</h2>
       <button
