@@ -2,6 +2,7 @@ import type { Destination } from "@basalt/sdk";
 import {
   Bell,
   Bookmark,
+  Command,
   History,
   House,
   List,
@@ -14,9 +15,10 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { memo } from "react";
-import { SlotText } from "@/components/arc/slot-text/slot-text";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
 import { useHost, useLayoutValue, usePanel, useRouteValue, useSnapshotValue } from "@/host/context";
+import { iconSize, stroke } from "@/styles/icons";
+import { Account } from "./account";
 import { Row } from "./row";
 
 const places: readonly { destination: Destination; title: string; icon: LucideIcon }[] = [
@@ -32,6 +34,31 @@ const places: readonly { destination: Destination; title: string; icon: LucideIc
 function filteredLabel(count: number): string {
   if (count === 0) return "Filtered, nothing hidden yet";
   return `Filtered, ${count} ${count === 1 ? "post" : "posts"} hidden`;
+}
+
+function Palette() {
+  const host = useHost();
+  return (
+    <Tooltip content="Go to or run a command" side="right">
+      <button
+        className="pressable flex h-rail-item shrink-0 cursor-pointer items-center gap-space-2 rounded-control bg-row-hover pr-snug pl-cozy text-sm text-secondary shadow-ring transition-colors ease-standard hover:text-foreground group-data-collapsed/sidebar:w-rail-item group-data-collapsed/sidebar:justify-center group-data-collapsed/sidebar:bg-transparent group-data-collapsed/sidebar:px-0 motion-reduce:transition-none"
+        type="button"
+        aria-label="Go to or run a command"
+        onClick={() => host.palette.toggle()}
+      >
+        <Command
+          className="shrink-0"
+          size={iconSize.small}
+          strokeWidth={stroke.regular}
+          aria-hidden="true"
+        />
+        <span className="flex-1 text-left group-data-collapsed/sidebar:hidden">Go to or run…</span>
+        <kbd className="flex h-hint items-center rounded-media-badge px-space-1 font-mono text-key text-muted shadow-ring group-data-collapsed/sidebar:hidden">
+          ⌘K
+        </kbd>
+      </button>
+    </Tooltip>
+  );
 }
 
 function Place({
@@ -92,13 +119,14 @@ function FilteredRow() {
         accessory={
           count > 0 && (
             <>
-              <SlotText
-                className="relative inline-flex! shrink-0 items-center text-sm text-secondary tabular-nums transition-opacity duration-standard ease-standard group-data-collapsed/sidebar:opacity-0 motion-reduce:transition-none"
-                value={count}
-                announce={false}
-              />
               <span
-                className="absolute top-space-1 right-space-1 grid h-space-4 min-w-space-4 place-items-center rounded-pill bg-accent px-space-1 text-2xs font-bold text-accent-foreground tabular-nums opacity-0 transition-opacity duration-standard ease-standard group-data-collapsed/sidebar:opacity-100 motion-reduce:transition-none"
+                className="shrink-0 text-xs text-muted tabular-nums group-data-collapsed/sidebar:hidden"
+                aria-hidden="true"
+              >
+                {count}
+              </span>
+              <span
+                className="absolute top-space-1 right-space-1 hidden h-count min-w-count place-items-center rounded-pill bg-border px-space-1 text-2xs font-bold text-foreground tabular-nums group-data-collapsed/sidebar:grid"
                 aria-hidden="true"
               >
                 {count}
@@ -119,7 +147,7 @@ function Collapse() {
     <Tooltip content={label} side="right">
       <Row
         icon={isCollapsed ? PanelLeftOpen : PanelLeftClose}
-        label="Collapse"
+        label={label}
         aria-label={label}
         aria-expanded={!isCollapsed}
         aria-controls="sidebar"
@@ -135,12 +163,12 @@ export const Sidebar = memo(function Sidebar() {
   );
   return (
     <aside
-      className="flex h-full w-sidebar shrink-0 flex-col overflow-x-clip bg-background group-data-collapsed/sidebar:w-rail"
+      className="flex h-full w-sidebar shrink-0 flex-col items-stretch overflow-x-clip bg-background px-space-2 pt-space-1 pb-space-2 group-data-collapsed/sidebar:w-rail group-data-collapsed/sidebar:items-center"
       id="sidebar"
       aria-label="Sidebar"
     >
-      <div className="h-titlebar shrink-0" />
-      <nav className="px-space-2" aria-label="Destinations">
+      <Palette />
+      <nav className="mt-cozy" aria-label="Destinations">
         <ul className="flex flex-col gap-space-1">
           {places
             .filter((place) => place.destination !== "history" || isHistoryEnabled)
@@ -149,12 +177,13 @@ export const Sidebar = memo(function Sidebar() {
             ))}
         </ul>
       </nav>
-      <div className="min-h-space-6 flex-1" data-tauri-drag-region />
-      <div className="flex flex-col gap-space-1 px-space-2 pb-space-4">
+      <div className="min-h-space-4 flex-1" data-tauri-drag-region />
+      <div className="flex flex-col gap-space-1">
         <FilteredRow />
         <SettingsRow />
         <Collapse />
       </div>
+      <Account />
     </aside>
   );
 });

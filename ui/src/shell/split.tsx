@@ -6,6 +6,7 @@ import { Empty } from "@/screens/empty";
 import { BesidePaneContext } from "@/timeline/pane";
 import { useRegionFocus } from "./regions";
 import { Screens, SurfaceView } from "./screens";
+import { TitleBarActive } from "./titlebar";
 
 export function Split({ split }: { split: SplitView }) {
   const host = useHost();
@@ -32,7 +33,9 @@ export function Split({ split }: { split: SplitView }) {
         onFocusCapture={returnToFeed}
       >
         <BesidePaneContext value>
-          <Screens surface={split.base} depth={split.depth} />
+          <TitleBarActive isActive={!isPaneFocused}>
+            <Screens surface={split.base} depth={split.depth} />
+          </TitleBarActive>
         </BesidePaneContext>
       </div>
       <section
@@ -48,11 +51,13 @@ export function Split({ split }: { split: SplitView }) {
             description="Move with j and k. Enter opens the replies, Escape comes back."
           />
         ) : (
-          <SurfaceView
-            surface={reading}
-            destination={destination}
-            depth={split.reading === null ? 0 : depth}
-          />
+          <TitleBarActive isActive={isPaneFocused}>
+            <SurfaceView
+              surface={reading}
+              destination={destination}
+              depth={split.reading === null ? 0 : depth}
+            />
+          </TitleBarActive>
         )}
       </section>
     </div>

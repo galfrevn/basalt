@@ -52,9 +52,9 @@ function ActionButton({ control, isPending }: { control: Control; isPending: boo
     <div className="flex min-w-0 flex-1">
       <button
         className={classes(
-          "group flex h-action cursor-pointer items-center gap-space-1 rounded-pill",
+          "group pressable flex h-action cursor-pointer items-center gap-snug rounded-pill px-space-2",
           transition,
-          isActive ? control.activeTone : "text-secondary",
+          isActive ? control.activeTone : "text-muted",
           control.tone,
         )}
         type="button"
@@ -164,13 +164,13 @@ export function PostActions({ post, hasCounts = true }: { post: Post; hasCounts?
     },
   ];
   return (
-    <div className="post-actions mt-space-1 flex h-action items-center text-sm text-secondary tabular-nums">
+    <div className="post-actions -ml-space-2 mt-snug flex h-action max-w-actions items-center justify-between text-xs text-muted tabular-nums">
       {controls.map((control) => (
         <ActionButton key={control.key} control={control} isPending={isPending} />
       ))}
       <div className="flex min-w-0 flex-1">
         {hasCounts && counts.views !== null && (
-          <span className="flex h-action items-center gap-space-1">
+          <span className="flex h-action items-center gap-snug px-space-2">
             <BarChart3 className={iconClass} strokeWidth={stroke.regular} aria-hidden="true" />
             <span className="sr-only">{spoken(counts.views, "view", "views")}</span>
             {counts.views > 0 && (
@@ -184,7 +184,7 @@ export function PostActions({ post, hasCounts = true }: { post: Post; hasCounts?
       <LazyTooltip content="Open in browser">
         <button
           className={classes(
-            "-mr-action-inset grid size-action shrink-0 cursor-pointer place-items-center rounded-pill text-secondary hover:bg-tone-sky-subtle hover:text-tone-sky",
+            "pressable grid size-action shrink-0 cursor-pointer place-items-center rounded-pill text-muted hover:bg-tone-sky-subtle hover:text-tone-sky",
             transition,
           )}
           type="button"

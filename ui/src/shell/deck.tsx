@@ -8,6 +8,7 @@ import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
 import { useRegionFocus } from "./regions";
 import { SurfaceView } from "./screens";
+import { TitleBarActive } from "./titlebar";
 
 const minute = 60;
 const hour = 60 * minute;
@@ -85,7 +86,9 @@ const Column = memo(function Column({
       }}
     >
       <div className="relative min-h-0 flex-1">
-        <SurfaceView surface={surface} destination={destinationOf(column)} depth={depth} />
+        <TitleBarActive isActive={isFocused}>
+          <SurfaceView surface={surface} destination={destinationOf(column)} depth={depth} />
+        </TitleBarActive>
       </div>
       <footer
         className={classes(

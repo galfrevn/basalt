@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- a new look: Plus Jakarta Sans and JetBrains Mono come with the app, every theme takes its
+  colors, type and motion from the design, each screen puts its title, tabs and actions in the
+  window's own title bar, the sidebar is a narrow rail of icons that opens into labels, and the
+  posts sit in a rounded panel inset from the window edge
 - settings has a filters section: every rule has a switch and a count of what it hid this week,
   the word list is yours to edit word by word, and muted accounts are listed with the day you
   muted them and a way to undo it

@@ -1,6 +1,7 @@
 import { isSameSurface, shownSurface, surfaceKey, surfaceTabs, type Surface } from "@basalt/sdk";
-import { memo, useLayoutEffect, useRef, type CSSProperties } from "react";
+import { memo, useLayoutEffect, useRef } from "react";
 import { useHost, useRouteValue } from "@/host/context";
+import { classes } from "@/styles/classes";
 
 const titles: Readonly<Record<string, string>> = {
   forYou: "For you",
@@ -15,7 +16,6 @@ const titles: Readonly<Record<string, string>> = {
   mentions: "Mentions",
 };
 
-let lastShown: { group: string; position: number } | null = null;
 let focusAfterSwitch: string | null = null;
 
 function tabOf(surface: Surface): string {
@@ -53,36 +53,20 @@ export const SurfaceTabs = memo(function SurfaceTabs({
   const group = surfaceKey(tabs[0] ?? surface);
   const isShown = useRouteValue((route) => isSameSurface(shownSurface(route), surface));
   const list = useRef<HTMLDivElement>(null);
-  const indicator = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     if (!isShown) return;
-    const previous = lastShown?.group === group ? lastShown.position : position;
-    lastShown = { group, position };
-    if (previous !== position && indicator.current) {
-      indicator.current.style.setProperty("--tab-from", String(previous));
-      for (const animation of indicator.current.getAnimations()) {
-        animation.cancel();
-        animation.play();
-      }
-    }
     if (focusAfterSwitch !== group) return;
     focusAfterSwitch = null;
     list.current
       ?.querySelector<HTMLElement>('[aria-selected="true"]')
       ?.focus({ preventScroll: true });
-  }, [group, position, isShown]);
+  }, [group, isShown]);
   return (
     <div
       ref={list}
       role="tablist"
       aria-label={label}
-      className="relative flex h-tab max-w-reading"
-      style={
-        {
-          "--tab-count": tabs.length,
-          "--tab-position": position,
-        } as CSSProperties
-      }
+      className="flex min-w-0 shrink items-center gap-badge-gap rounded-pill bg-background p-pill-inset shadow-ring"
     >
       {tabs.map((tab, index) => {
         const isSelected = index === position;
@@ -93,7 +77,12 @@ export const SurfaceTabs = memo(function SurfaceTabs({
             role="tab"
             aria-selected={isSelected}
             tabIndex={isSelected ? 0 : -1}
-            className="min-w-0 flex-1 cursor-pointer truncate px-space-2 text-base text-secondary hover:text-foreground aria-selected:font-medium aria-selected:text-foreground"
+            className={classes(
+              "pressable h-tab min-w-0 cursor-pointer truncate rounded-pill px-tab-inset text-sm tracking-title whitespace-nowrap",
+              isSelected
+                ? "bg-surface font-semibold text-foreground shadow-ring-outer"
+                : "font-medium text-secondary hover:text-foreground",
+            )}
             onClick={() => host.navigation.select(tab)}
             onKeyDown={(event) => {
               const target = tabAfter(event.key, position, tabs.length);
@@ -109,7 +98,6 @@ export const SurfaceTabs = memo(function SurfaceTabs({
           </button>
         );
       })}
-      <span ref={indicator} className="tab-indicator" aria-hidden="true" />
     </div>
   );
 });

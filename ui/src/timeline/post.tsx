@@ -48,25 +48,29 @@ const PostBody = memo(function PostBody({
     <>
       {line && <Rails line={line} />}
       {isPinned && (
-        <div className="mb-space-1 flex items-center gap-space-2 pt-post-top text-sm font-bold text-secondary">
-          <div className="flex w-avatar shrink-0 justify-end">
-            <Pin className="size-repost-icon" strokeWidth={stroke.strong} aria-hidden="true" />
-          </div>
+        <div className="mb-space-1 flex items-center gap-space-2 pt-post-top pl-context text-xs font-semibold text-muted">
+          <Pin
+            className="size-repost-icon shrink-0"
+            strokeWidth={stroke.strong}
+            aria-hidden="true"
+          />
           <span>Pinned</span>
         </div>
       )}
       {repostedBy && (
-        <div className="mb-space-1 flex items-center gap-space-2 pt-post-top text-sm font-bold text-secondary">
-          <div className="flex w-avatar shrink-0 justify-end">
-            <Repeat2 className="size-repost-icon" strokeWidth={stroke.strong} aria-hidden="true" />
-          </div>
+        <div className="mb-space-1 flex items-center gap-space-2 pt-post-top pl-context text-xs font-semibold text-muted">
+          <Repeat2
+            className="size-repost-icon shrink-0"
+            strokeWidth={stroke.strong}
+            aria-hidden="true"
+          />
           <span className="flex min-w-0 gap-space-1">
             <span className="min-w-0 truncate">{repostedBy.name}</span>
             <span className="shrink-0">reposted</span>
           </span>
         </div>
       )}
-      <div className="flex items-stretch gap-space-2">
+      <div className="flex items-stretch gap-space-3">
         <ThreadAvatar author={post.author} line={entry.line} hasSpaceAbove={!hasContextAbove} />
         <div
           className={classes(
@@ -176,8 +180,8 @@ export const Post = memo(function Post({
   return (
     <article
       className={classes(
-        "group relative cursor-pointer border-b border-border reading-padding transition-colors ease-standard motion-reduce:transition-none [--focus-outline-offset:var(--focus-outline-inset)]",
-        isSelected && "bg-selection shadow-selected",
+        "group relative cursor-pointer border-b border-border-subtle reading-padding transition-colors ease-standard motion-reduce:transition-none [--focus-outline-offset:var(--focus-outline-inset)]",
+        isSelected && "bg-row-hover",
         delivery !== null && "cursor-default",
         isLine && "h-compact-row",
         placement && "thread-indent",
@@ -219,11 +223,20 @@ export const Post = memo(function Post({
         }
       }}
     >
+      {isSelected && (
+        <span
+          className="absolute top-cozy bottom-cozy left-0 w-selection-bar rounded-pill bg-accent"
+          aria-hidden="true"
+        />
+      )}
       {isLeftOff && (
-        <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center gap-space-2 text-xs font-bold text-accent">
-          <span className="h-divider flex-1 bg-accent" />
-          <span className="bg-background">You left off here</span>
-          <span className="h-divider flex-1 bg-accent" />
+        <div
+          className="pointer-events-none flex items-center gap-cozy py-cozy text-key font-bold text-accent"
+          role="separator"
+        >
+          <span className="h-divider flex-1 bg-accent-line" />
+          <span>You left off here</span>
+          <span className="h-divider flex-1 bg-accent-line" />
         </div>
       )}
       {isLine ? <CompactLine entry={entry} /> : <PostBody entry={entry} delivery={delivery} />}

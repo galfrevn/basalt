@@ -1,12 +1,15 @@
 export const stroke = {
   regular: 1.75,
   strong: 2,
+  notice: 2.25,
   spinner: 3,
 } as const;
 
 export const iconSize = {
   tiny: 12,
+  action: 14,
   small: 16,
+  rail: 18,
   regular: 20,
   large: 24,
   play: 26,

@@ -20,7 +20,7 @@ export function PostMedia({ media, className }: { media: Media[]; className?: st
   return (
     <div
       className={classes(
-        "mt-space-3 grid gap-media-gap overflow-hidden rounded-media border border-border",
+        "mt-space-2 grid gap-media-gap overflow-hidden rounded-media shadow-hairline",
         isSingle ? "max-h-media-tall w-full" : "aspect-media grid-cols-2",
         visible.length > 2 && "grid-rows-2",
         className,

@@ -15,30 +15,30 @@ import { Sidebar } from "./sidebar";
 import { Split } from "./split";
 import { Toast } from "./toast";
 
-function ContextToggle() {
+export function ContextToggle() {
   const host = useHost();
   const isOpen = useIsAsideOpen();
+  const isFocusMode = useLayoutValue((layout) => layout.isFocusMode);
   const label = isOpen ? "Hide context panel" : "Show context panel";
+  if (isFocusMode) return null;
   return (
-    <div className="absolute top-0 right-space-3 z-30 flex h-titlebar items-center">
-      <Tooltip content={label} side="bottom">
-        <button
-          className="grid size-control cursor-pointer place-items-center rounded-pill text-secondary transition-colors ease-standard hover:bg-control-hover hover:text-foreground motion-reduce:transition-none"
-          type="button"
-          aria-label={label}
-          aria-expanded={isOpen}
-          aria-controls="context"
-          onClick={() => {
-            if (host.inspector.isOpen) host.inspector.close();
-            if (host.assistant.current.phase !== "closed") void host.assistant.close();
-            if (host.snapshot.preferences.layout.isContextOpen || !isOpen)
-              void host.layout.update({ isContextOpen: !isOpen });
-          }}
-        >
-          <PanelRight size={iconSize.small} strokeWidth={stroke.regular} aria-hidden="true" />
-        </button>
-      </Tooltip>
-    </div>
+    <Tooltip content={label} side="bottom">
+      <button
+        className="pressable grid size-title-action shrink-0 cursor-pointer place-items-center rounded-item text-muted transition-colors ease-standard hover:bg-control-hover hover:text-foreground motion-reduce:transition-none"
+        type="button"
+        aria-label={label}
+        aria-expanded={isOpen}
+        aria-controls="context"
+        onClick={() => {
+          if (host.inspector.isOpen) host.inspector.close();
+          if (host.assistant.current.phase !== "closed") void host.assistant.close();
+          if (host.snapshot.preferences.layout.isContextOpen || !isOpen)
+            void host.layout.update({ isContextOpen: !isOpen });
+        }}
+      >
+        <PanelRight size={iconSize.small} strokeWidth={stroke.regular} aria-hidden="true" />
+      </button>
+    </Tooltip>
   );
 }
 
@@ -108,7 +108,7 @@ export function Frame() {
   const isFocusMode = useLayoutValue((layout) => layout.isFocusMode);
   const isSidebarCollapsed = useLayoutValue((layout) => layout.isSidebarCollapsed);
   return (
-    <div className="relative flex h-full min-h-0">
+    <div className="relative flex h-full min-h-0 pr-inset-gap pb-inset-gap">
       <div
         className="focus-sidebar group/sidebar"
         inert={isFocusMode}
@@ -118,8 +118,8 @@ export function Frame() {
       </div>
       <div
         className={classes(
-          "relative isolate min-w-0 flex-1 bg-background",
-          !isFocusMode && "border-l border-border",
+          "relative isolate min-w-0 flex-1 overflow-hidden rounded-panel bg-surface",
+          !isFocusMode && "border-t border-border",
         )}
       >
         <Covered>
@@ -131,7 +131,6 @@ export function Frame() {
         <FocusHint isFocusMode={isFocusMode} />
       </div>
       <Aside />
-      {!isFocusMode && <ContextToggle />}
     </div>
   );
 }

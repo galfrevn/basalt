@@ -51,7 +51,7 @@ test("the font button names the setting and the chosen font in that font", () =>
   );
   expect(html).toContain('aria-expanded="false"');
   expect(html).toContain('aria-label="Text font, Georgia"');
-  expect(html).toContain("font-family:&quot;Georgia&quot;, var(--font-choice-system)");
+  expect(html).toContain("font-family:&quot;Georgia&quot;, var(--font-choice-jakarta)");
 });
 
 test("an open picker lists the choices with the selected one marked", () => {

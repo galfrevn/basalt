@@ -7,7 +7,7 @@ import { Frame } from "./frame";
 import { Hover } from "./hover";
 import { Signin } from "./signin";
 import { Starting } from "./starting";
-import { Titlebar } from "./titlebar";
+import { TitleBar, TitleBarRegion } from "./titlebar";
 
 export function PendingKeys() {
   const { pendingKeys } = useHost();
@@ -40,29 +40,28 @@ export function Shell() {
   const failure = useFailure();
   const isCopied = useCopied();
   const [message, setMessage] = useState(failure);
+  const [region, setRegion] = useState<HTMLDivElement | null>(null);
   if (failure !== null && failure !== message) setMessage(failure);
   return (
     <div
-      className="relative flex h-full min-h-0 flex-col"
+      className="relative flex h-full min-h-0 flex-col bg-background"
       data-tauri-drag-region
       data-width={width}
       data-density={density}
       data-focus={isFocusMode || undefined}
     >
-      <div
-        className="absolute inset-x-0 top-0 z-20 h-titlebar bg-background"
-        data-tauri-drag-region
-      />
-      <Titlebar />
-      {session === "signedIn" || session === "resuming" ? (
-        <main className="min-h-0 flex-1">
-          <Frame />
-        </main>
-      ) : (
-        <main className="mx-auto flex min-h-0 w-full max-w-column flex-1 flex-col overflow-hidden border-x border-border bg-background">
-          {session === "starting" ? <Starting /> : session === "signedOut" ? <Signin /> : null}
-        </main>
-      )}
+      <TitleBarRegion region={region}>
+        <TitleBar ref={setRegion} />
+        {session === "signedIn" || session === "resuming" ? (
+          <main className="min-h-0 flex-1">
+            <Frame />
+          </main>
+        ) : (
+          <main className="mb-inset-gap flex min-h-0 flex-1 flex-col overflow-hidden rounded-panel border-t border-border bg-surface mx-inset-gap">
+            {session === "starting" ? <Starting /> : session === "signedOut" ? <Signin /> : null}
+          </main>
+        )}
+      </TitleBarRegion>
       <div className="pointer-events-none absolute inset-x-0 bottom-space-6 z-60 mx-auto w-full max-w-column px-space-4 *:pointer-events-auto">
         <Alert
           className="border-border! bg-surface-raised! shadow-floating!"

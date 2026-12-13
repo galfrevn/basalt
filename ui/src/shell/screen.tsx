@@ -1,4 +1,3 @@
-import { ArrowLeft } from "lucide-react";
 import {
   createContext,
   useContext,
@@ -9,7 +8,6 @@ import {
   type UIEvent,
 } from "react";
 import { ScrollArea } from "@/components/arc/scroll-area/scroll-area";
-import { Tooltip } from "@/components/arc/tooltip/tooltip";
 import {
   ScrollDirectionContext,
   ScrollerContext,
@@ -17,29 +15,15 @@ import {
 } from "@/components/feed/scroller";
 import { useHost, useLayoutValue } from "@/host/context";
 import { classes } from "@/styles/classes";
-import { iconSize, stroke } from "@/styles/icons";
+import { ScreenTitle, type Crumb } from "./titlebar";
 
 export const DepthContext = createContext(0);
-
-function Back({ onBack }: { onBack?: () => void }) {
-  const host = useHost();
-  return (
-    <Tooltip content="Back" side="bottom">
-      <button
-        className="-ml-space-2 grid size-control shrink-0 cursor-pointer place-items-center rounded-pill text-foreground transition-colors ease-standard hover:bg-control-hover motion-reduce:transition-none"
-        type="button"
-        aria-label="Back"
-        onClick={onBack ?? host.navigation.back}
-      >
-        <ArrowLeft size={iconSize.regular} strokeWidth={stroke.strong} aria-hidden="true" />
-      </button>
-    </Tooltip>
-  );
-}
 
 export function Screen({
   title,
   label,
+  crumbs,
+  subtitle,
   tabs,
   notice,
   actions,
@@ -49,6 +33,8 @@ export function Screen({
 }: {
   title: string;
   label: string;
+  crumbs?: readonly Crumb[];
+  subtitle?: string;
   tabs?: ReactNode;
   notice?: ReactNode;
   actions?: ReactNode;
@@ -56,6 +42,7 @@ export function Screen({
   onScroll?: (event: UIEvent<HTMLDivElement>) => void;
   children: ReactNode;
 }) {
+  const host = useHost();
   const hasBack = useContext(DepthContext) > 0;
   const isFocusMode = useLayoutValue((layout) => layout.isFocusMode);
   const viewport = useRef<HTMLDivElement>(null);
@@ -72,45 +59,39 @@ export function Screen({
     [isFocusMode],
   );
   return (
-    <ScrollArea
-      className="absolute! inset-x-0 top-titlebar bottom-0"
-      viewportClassName="h-full [overflow-anchor:none]"
-      viewportRef={viewport}
-      label={label}
-      fade={0}
-      {...(onScroll ? { onScroll } : {})}
-    >
-      <div
-        className={classes(
-          "@container flex min-h-full w-full flex-col bg-background",
-          isFocusMode && "mx-auto max-w-reading border-x border-border",
-        )}
+    <>
+      <ScreenTitle
+        title={title}
+        {...(crumbs ? { crumbs } : {})}
+        {...(subtitle ? { subtitle } : {})}
+        {...(tabs ? { center: tabs } : {})}
+        {...(actions ? { actions } : {})}
+        {...(hasBack || onBack ? { onBack: onBack ?? host.navigation.back } : {})}
+      />
+      <ScrollArea
+        className="absolute! inset-0"
+        viewportClassName="h-full [overflow-anchor:none]"
+        viewportRef={viewport}
+        label={label}
+        fade={0}
+        {...(onScroll ? { onScroll } : {})}
       >
-        <header
-          ref={stickyHeader}
-          className="focus-header sticky top-0 z-20 shrink-0 border-b border-border bg-background"
+        <div
+          className={classes(
+            "@container flex min-h-full w-full flex-col",
+            isFocusMode && "mx-auto max-w-reading",
+          )}
         >
-          <div
-            className="@container flex h-column-header items-center gap-space-4 reading-padding"
-            data-tauri-drag-region
-          >
-            {(hasBack || onBack) && <Back {...(onBack ? { onBack } : {})} />}
-            <h1 className="pointer-events-none min-w-0 truncate text-xl font-bold text-foreground">
-              {title}
-            </h1>
-            {actions && <div className="ml-auto">{actions}</div>}
+          <div className="pointer-events-none sticky top-0 z-30 flex h-0 items-start justify-center px-space-4">
+            {notice}
           </div>
-          {tabs}
-        </header>
-        <div className="pointer-events-none sticky top-0 z-30 flex h-0 max-w-reading items-start justify-center px-space-4">
-          {notice}
+          <ScrollerContext value={viewport}>
+            <StickyHeaderContext value={stickyHeader}>
+              <ScrollDirectionContext value={onDirectionChange}>{children}</ScrollDirectionContext>
+            </StickyHeaderContext>
+          </ScrollerContext>
         </div>
-        <ScrollerContext value={viewport}>
-          <StickyHeaderContext value={stickyHeader}>
-            <ScrollDirectionContext value={onDirectionChange}>{children}</ScrollDirectionContext>
-          </StickyHeaderContext>
-        </ScrollerContext>
-      </div>
-    </ScrollArea>
+      </ScrollArea>
+    </>
   );
 }
