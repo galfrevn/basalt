@@ -578,6 +578,15 @@ mod tests {
     }
 
     #[test]
+    fn only_the_hidden_window_of_an_account_may_hand_over_a_captured_response() {
+        let site = include_str!("../capabilities/site.json");
+        let interface = include_str!("../capabilities/interface.json");
+        assert!(site.contains(&format!("\"{}-*\"", basalt_engine::SITE)));
+        assert!(site.contains("allow-capture"));
+        assert!(!interface.contains("allow-capture"));
+    }
+
+    #[test]
     fn reading_linked_articles_is_available_only_to_the_interface() {
         let interface = include_str!("../capabilities/interface.json");
         let site = include_str!("../capabilities/site.json");

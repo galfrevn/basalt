@@ -31,7 +31,7 @@ mod storage;
 mod translation;
 mod video;
 
-pub use engine::{Engine, USER_AGENT};
+pub use engine::{Engine, SITE, USER_AGENT};
 pub use error::EngineError;
 pub use export::{ExportFormat, export_post};
 pub use font::{FontLibrary, InstalledFonts, font_catalog};
