@@ -202,9 +202,7 @@ mod tests {
                 is_unread: false,
             },
         });
-        let notifications = Surface::Notifications {
-            tab: NotificationsTab::All,
-        };
+        let notifications = Surface::notifications(NotificationsTab::All);
         let mut cache = cached(vec![reposted]);
         cache.receive(notifications, &page(vec![notified]), None);
         for handle in ["quoted", "reposter", "liker"] {

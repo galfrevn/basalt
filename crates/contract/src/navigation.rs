@@ -35,7 +35,7 @@ pub(crate) fn navigation(surface: &Surface) -> Result<Navigation, ContractError>
             };
             format!("/search?q={encoded}&src=typed_query{filter}")
         }
-        Surface::Notifications { tab } => match tab {
+        Surface::Notifications { tab, .. } => match tab {
             NotificationsTab::All => String::from("/notifications"),
             NotificationsTab::Mentions => String::from("/notifications/mentions"),
         },

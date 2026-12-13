@@ -127,7 +127,23 @@ test("the actions of a person open their posts and the mentions they wrote", () 
     tab: "latest",
   });
   runPaletteResult(host, "person.mentions:maraellison", "@ma");
-  expect(host.navigation.current.surface).toEqual({ kind: "notifications", tab: "mentions" });
+  expect(host.navigation.current.surface).toEqual({
+    kind: "notifications",
+    tab: "mentions",
+    mentions: { kind: "author", handle: "maraellison" },
+  });
+});
+
+test("returning to notifications leaves the mentions of one person behind", () => {
+  const host = createHost(createTransport());
+  runPaletteResult(host, "person.mentions:maraellison", "@ma");
+  host.navigation.go("home");
+  host.navigation.go("notifications");
+  expect(host.navigation.current.surface).toEqual({
+    kind: "notifications",
+    tab: "mentions",
+    mentions: { kind: "everyone" },
+  });
 });
 
 test("the people search opens the people tab with the words after the sign", () => {

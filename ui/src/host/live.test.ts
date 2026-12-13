@@ -5,7 +5,11 @@ import { snapshot as base } from "./double";
 import { createLive, paneDelay } from "./live";
 
 const home: Surface = { kind: "home", tab: "forYou" };
-const notifications: Surface = { kind: "notifications", tab: "all" };
+const notifications: Surface = {
+  kind: "notifications",
+  tab: "all",
+  mentions: { kind: "everyone" },
+};
 
 function setup(layout: Partial<Layout>) {
   let now = 0;

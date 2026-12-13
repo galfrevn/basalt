@@ -10,6 +10,7 @@ import {
   useSurfaceFeed,
 } from "@/host/context";
 import { Screen } from "@/shell/screen";
+import type { Crumb } from "@/shell/titlebar";
 import { isActiveSurface } from "./activity";
 import { NotificationRow } from "./notification";
 import { Placeholder } from "./placeholder";
@@ -46,11 +47,15 @@ function renderRow(entry: Entry, { position, total, isSelected }: FeedRow) {
 export const NotificationTimeline = memo(function NotificationTimeline({
   surface,
   title,
+  label,
+  crumbs,
   tabs,
   empty,
 }: {
   surface: Surface;
   title: string;
+  label?: string;
+  crumbs?: readonly Crumb[];
   tabs?: ReactNode;
   empty: ReactNode;
 }) {
@@ -65,11 +70,12 @@ export const NotificationTimeline = memo(function NotificationTimeline({
     if (isActive && feed.status === "ready") requestPage(feed.entries.length);
   }
   const isLoading = feed.status === "loading" && !feed.entries.length;
+  const region = label ?? title;
   return (
-    <Screen title={title} label={title} tabs={tabs}>
+    <Screen title={title} label={region} tabs={tabs} {...(crumbs ? { crumbs } : {})}>
       <PositionContext value={readingPosition}>
         <Feed
-          label={title}
+          label={region}
           items={feed.entries}
           identify={identify}
           estimate={estimate}

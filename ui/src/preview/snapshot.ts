@@ -1900,7 +1900,10 @@ export const sampleAccounts: readonly AccountSummary[] = [
 
 function sampleTray(now = Date.now()): Tray {
   return {
-    notifications: sampleEntries({ kind: "notifications", tab: "all" }, now)
+    notifications: sampleEntries(
+      { kind: "notifications", tab: "all", mentions: { kind: "everyone" } },
+      now,
+    )
       .filter((listed) => listed.kind === "notification")
       .slice(0, 3)
       .map(({ notification: listed }) => ({
@@ -1966,7 +1969,7 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
         arrangement: "single",
         columns: [
           { kind: "home", tab: "forYou" },
-          { kind: "notifications", tab: "all" },
+          { kind: "notifications", tab: "all", mentions: { kind: "everyone" } },
         ],
       },
       assistant: {

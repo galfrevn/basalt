@@ -972,7 +972,7 @@ describe("host", () => {
     host.navigation.go("notifications");
     connection.emit({
       ...snapshot,
-      surface: { kind: "notifications", tab: "all" },
+      surface: { kind: "notifications", tab: "all", mentions: { kind: "everyone" } },
       feed: { ...snapshot.feed, entries: [mentionNotification, followNotification] },
     });
     host.selection.set("mention");

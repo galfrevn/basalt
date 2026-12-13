@@ -52,9 +52,7 @@ mod tests {
     }
 
     fn notifications() -> Surface {
-        Surface::Notifications {
-            tab: NotificationsTab::All,
-        }
+        Surface::notifications(NotificationsTab::All)
     }
 
     #[test]

@@ -24,7 +24,7 @@ test("a post conversation renders with its own surface selection", async () => {
 });
 
 test("notifications render with their own surface selection", async () => {
-  const surface = { kind: "notifications", tab: "all" } as const;
+  const surface = { kind: "notifications", tab: "all", mentions: { kind: "everyone" } } as const;
   const preview = createPreview();
   const host = createHost(preview);
   await host.start();

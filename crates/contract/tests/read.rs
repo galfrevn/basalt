@@ -649,12 +649,7 @@ fn the_notifications_operation_maps_the_timeline_type_to_its_tab() {
         .read(NOTIFICATIONS_ADDRESS, &notification_fixture("all"))
         .expect("the page parses")
         .expect("the operation is read");
-    assert_eq!(
-        all.surface,
-        Surface::Notifications {
-            tab: NotificationsTab::All
-        }
-    );
+    assert_eq!(all.surface, Surface::notifications(NotificationsTab::All));
     assert!(
         all.page
             .entries
@@ -667,9 +662,7 @@ fn the_notifications_operation_maps_the_timeline_type_to_its_tab() {
         .expect("the operation is read");
     assert_eq!(
         mentions.surface,
-        Surface::Notifications {
-            tab: NotificationsTab::Mentions
-        }
+        Surface::notifications(NotificationsTab::Mentions)
     );
 }
 
@@ -680,9 +673,7 @@ fn an_explicit_all_tab_is_captured_but_an_unknown_tab_is_not() {
     let body = notification_fixture("all");
     assert_eq!(
         Contract.read(all, &body).unwrap().unwrap().surface,
-        Surface::Notifications {
-            tab: NotificationsTab::All
-        }
+        Surface::notifications(NotificationsTab::All)
     );
     assert!(Contract.read(unknown, &body).unwrap().is_none());
     for value in ["null", "42", "%22all%22"] {

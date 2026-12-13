@@ -19,6 +19,7 @@ use crate::filter::{Place, Rules, Tally, Verdicts};
 use crate::find;
 use crate::history::History;
 use crate::home::window;
+use crate::mentions;
 use crate::people;
 use crate::portrait::Portraits;
 use crate::preferences::PreferencesFile;
@@ -960,14 +961,15 @@ impl State {
                 filtered: Vec::new(),
             };
         }
-        let reasons =
-            self.verdicts
-                .judge(&self.rules, Place::of(&slot.surface), slot.store.entries());
+        let written = mentions::shown(&slot.surface, slot.store.entries());
+        let reasons = self
+            .verdicts
+            .judge(&self.rules, Place::of(&slot.surface), &written);
         let is_shown_inline = self.preferences.current().filters.is_shown_inline
             && !matches!(slot.surface, Surface::Post { .. });
         let mut entries = Vec::new();
         let mut filtered = Vec::new();
-        for (entry, reason) in slot.store.entries().iter().zip(&reasons) {
+        for (entry, reason) in written.iter().zip(&reasons) {
             match reason {
                 Some(reason) => {
                     filtered.push(Filtered {
@@ -1110,9 +1112,7 @@ impl State {
 
     fn notified(&self) -> &[Entry] {
         self.feeds
-            .get(&Surface::Notifications {
-                tab: NotificationsTab::All,
-            })
+            .get(&Surface::notifications(NotificationsTab::All))
             .map_or(&[][..], |slot| slot.store.entries())
     }
 
@@ -1672,6 +1672,86 @@ mod tests {
             }];
         }
         written
+    }
+
+    fn mention(identifier: &str, handle: &str) -> Entry {
+        let mut written = entry(identifier);
+        if let Entry::Post(ref mut post) = written {
+            post.post.author.handle = String::from(handle);
+        }
+        written
+    }
+
+    fn mentions_from(handle: &str) -> Surface {
+        Surface::Notifications {
+            tab: NotificationsTab::Mentions,
+            mentions: basalt_model::MentionsFilter::Author {
+                handle: String::from(handle),
+            },
+        }
+    }
+
+    fn mentions_received(state: &mut State) {
+        let mut capture = captured(
+            Surface::notifications(NotificationsTab::Mentions),
+            &["first", "second", "third"],
+            None,
+        );
+        capture.page.entries = vec![
+            mention("first", "kit"),
+            mention("second", "zoe"),
+            mention("third", "kit"),
+        ];
+        state.receive(&capture);
+    }
+
+    #[test]
+    fn the_mentions_of_one_person_are_the_only_ones_the_reader_is_shown() {
+        let mut state = ready();
+        mentions_received(&mut state);
+        state.open(mentions_from("kit"));
+        assert_eq!(shown(&state), ["first", "third"]);
+        assert_eq!(state.snapshot().surface, mentions_from("kit"));
+    }
+
+    #[test]
+    fn mentions_that_arrive_later_are_narrowed_to_the_same_person() {
+        let mut state = ready();
+        mentions_received(&mut state);
+        state.open(mentions_from("kit"));
+        let mut more = captured(
+            Surface::notifications(NotificationsTab::Mentions),
+            &["fourth", "fifth"],
+            Some("bottom-after-first-second-third"),
+        );
+        more.page.entries = vec![mention("fourth", "zoe"), mention("fifth", "kit")];
+        state.receive(&more);
+        assert_eq!(shown(&state), ["first", "third", "fifth"]);
+    }
+
+    #[test]
+    fn leaving_the_mentions_of_one_person_shows_all_of_them_again() {
+        let mut state = ready();
+        mentions_received(&mut state);
+        state.open(mentions_from("kit"));
+        state.open(Surface::default());
+        state.open(Surface::notifications(NotificationsTab::Mentions));
+        assert_eq!(shown(&state), ["first", "second", "third"]);
+    }
+
+    #[test]
+    fn the_other_notifications_tab_is_never_narrowed_to_a_person() {
+        let mut state = ready();
+        state.open(Surface::Notifications {
+            tab: NotificationsTab::All,
+            mentions: basalt_model::MentionsFilter::Author {
+                handle: String::from("kit"),
+            },
+        });
+        assert_eq!(
+            state.snapshot().surface,
+            Surface::notifications(NotificationsTab::All)
+        );
     }
 
     #[test]
@@ -2859,9 +2939,7 @@ mod tests {
     #[test]
     fn a_cached_notification_feed_exports_only_unfiltered_posts() {
         let (_folder, mut state) = state();
-        let surface = Surface::Notifications {
-            tab: basalt_model::NotificationsTab::All,
-        };
+        let surface = Surface::notifications(basalt_model::NotificationsTab::All);
         let notification = |identifier: &str, text: &str| {
             let Entry::Post(mut entry) = entry(identifier) else {
                 unreachable!();
@@ -2911,9 +2989,7 @@ mod tests {
     #[test]
     fn the_menu_bar_shows_the_three_newest_notifications_and_the_waiting_posts() {
         let mut state = ready();
-        let surface = Surface::Notifications {
-            tab: basalt_model::NotificationsTab::All,
-        };
+        let surface = Surface::notifications(basalt_model::NotificationsTab::All);
         let notification = |identifier: &str, is_unread: bool| {
             Entry::Notification(basalt_model::NotificationEntry {
                 identifier: EntryIdentifier(identifier.into()),
@@ -4462,9 +4538,7 @@ mod tests {
         assert!(state.set_unread_notifications(3));
         assert!(!state.set_unread_notifications(3));
         assert_eq!(state.snapshot().unread_notifications, 3);
-        state.open(Surface::Notifications {
-            tab: basalt_model::NotificationsTab::All,
-        });
+        state.open(Surface::notifications(basalt_model::NotificationsTab::All));
         assert_eq!(state.snapshot().unread_notifications, 0);
     }
 

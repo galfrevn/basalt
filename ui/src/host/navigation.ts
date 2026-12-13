@@ -25,7 +25,7 @@ function starting(destination: Destination, viewer: string | null): Surface | nu
     case "digest":
       return null;
     case "notifications":
-      return { kind: "notifications", tab: "all" };
+      return { kind: "notifications", tab: "all", mentions: { kind: "everyone" } };
     case "bookmarks":
       return { kind: "bookmarks" };
     case "lists":
@@ -39,6 +39,12 @@ function starting(destination: Destination, viewer: string | null): Surface | nu
   }
 }
 
+function withoutMentionsFilter(surface: Surface): Surface {
+  return surface.kind === "notifications" && surface.mentions.kind !== "everyone"
+    ? { ...surface, mentions: { kind: "everyone" } }
+    : surface;
+}
+
 export function createNavigation(viewer: () => string | null = () => null): Navigation {
   const remembered = new Map<Destination, Surface | null>();
   const route = createStore<Route>({
@@ -50,7 +56,7 @@ export function createNavigation(viewer: () => string | null = () => null): Navi
     route,
     go(destination, selected) {
       let surface = selected ?? remembered.get(destination) ?? starting(destination, viewer());
-      if (selected) remembered.set(destination, selected);
+      if (selected) remembered.set(destination, withoutMentionsFilter(selected));
       if (destination === "profile" && !selected) {
         const own = starting(destination, viewer());
         surface =
@@ -83,7 +89,7 @@ export function createNavigation(viewer: () => string | null = () => null): Navi
         route.set({ ...route.value, stack: [...stack.slice(0, -1), surface] });
         return;
       }
-      remembered.set(destination, surface);
+      remembered.set(destination, withoutMentionsFilter(surface));
       route.set({ ...route.value, surface });
     },
     back() {

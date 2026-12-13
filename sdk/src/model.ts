@@ -56,6 +56,7 @@ export type { ListIdentifier } from "./generated/ListIdentifier";
 export type { ListSection } from "./generated/ListSection";
 export type { ListSectionKind } from "./generated/ListSectionKind";
 export type { Media } from "./generated/Media";
+export type { MentionsFilter } from "./generated/MentionsFilter";
 export type { MutedAccount } from "./generated/MutedAccount";
 export type { Notification } from "./generated/Notification";
 export type { NotificationEntry } from "./generated/NotificationEntry";
