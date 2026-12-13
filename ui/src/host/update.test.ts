@@ -126,7 +126,7 @@ describe("applyUpdate", () => {
       revision: 4,
       snapshot: {
         ...current.snapshot,
-        kept: [{ surface: { kind: "bookmarks" }, feed: bookmarks, updatedAt: 1 }],
+        kept: [{ surface: { kind: "bookmarks" }, feed: bookmarks, title: null, updatedAt: 1 }],
       },
     };
     const unchanged: FeedChange = { status: "ready", order: null, entries: [], filtered: null };
@@ -138,7 +138,9 @@ describe("applyUpdate", () => {
         { field: "feed", value: unchanged },
         {
           field: "kept",
-          value: [{ surface: current.snapshot.surface, feed: unchanged, updatedAt: 2 }],
+          value: [
+            { surface: current.snapshot.surface, feed: unchanged, title: null, updatedAt: 2 },
+          ],
         },
       ],
     });

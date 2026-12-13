@@ -53,6 +53,14 @@ function useLoaded(surface: Surface): Loaded {
   );
 }
 
+function useLoadedName(surface: Surface): string | null {
+  return useSnapshotValue((snapshot) =>
+    isSameSurface(snapshot.surface, surface)
+      ? (snapshot.header?.name ?? null)
+      : (snapshot.kept.find((kept) => isSameSurface(kept.surface, surface))?.title ?? null),
+  );
+}
+
 function Freshness({ state }: { state: Loaded }) {
   const now = useNow();
   if (state === "live")
@@ -69,7 +77,7 @@ function Freshness({ state }: { state: Loaded }) {
   );
 }
 
-function columnTitle(surface: Surface): string {
+function columnTitle(surface: Surface, name: string | null): string {
   switch (surface.kind) {
     case "home":
       return "Home";
@@ -82,11 +90,11 @@ function columnTitle(surface: Surface): string {
     case "lists":
       return "Lists";
     case "profile":
-      return "Profile";
+      return name ?? `@${surface.handle}`;
     case "history":
       return "History";
     case "list":
-      return "List";
+      return name ?? "List";
     case "post":
       return "Post";
   }
@@ -102,6 +110,8 @@ function columnSubtitle(surface: Surface): string {
       return "Search";
     case "profile":
       return surface.tab === "media" ? "Media" : surface.tab === "replies" ? "Replies" : "Posts";
+    case "list":
+      return "List";
     default:
       return "";
   }
@@ -128,7 +138,8 @@ const Column = memo(function Column({
     .find((command) => command.identifier === `column.${position + 1}`)?.keys[0];
   const canRemoveHere =
     canRemove && host.commands.list().some((command) => command.identifier === "column.remove");
-  const title = columnTitle(column);
+  const name = useLoadedName(column);
+  const title = columnTitle(column, name);
   const subtitle = columnSubtitle(column);
   const loaded = useLoaded(surface);
   return (

@@ -97,10 +97,10 @@ function applyChanges(snapshot: Snapshot, update: Update): Snapshot | null {
         break;
       case "kept": {
         const kept = [];
-        for (const { surface, feed, updatedAt } of change.value) {
+        for (const { surface, feed, title, updatedAt } of change.value) {
           const applied = applyFeed(shownFeed(snapshot, surface), feed);
           if (applied === null) return null;
-          kept.push({ surface, feed: applied, updatedAt });
+          kept.push({ surface, feed: applied, title, updatedAt });
         }
         next.kept = kept;
         break;

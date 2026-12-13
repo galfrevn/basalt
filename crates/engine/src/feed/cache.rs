@@ -186,16 +186,19 @@ impl Cache {
         arrival
     }
 
-    pub fn header(&self) -> Option<&Header> {
-        let current = self.current();
-        match &current.surface {
+    pub fn header_of<'a>(&'a self, slot: &'a Slot) -> Option<&'a Header> {
+        match &slot.surface {
             Surface::Profile { handle, .. } => self
                 .profiles
                 .iter()
                 .find(|(key, _)| key == handle)
                 .map(|(_, header)| header),
-            _ => current.header.as_ref(),
+            _ => slot.header.as_ref(),
         }
+    }
+
+    pub fn header(&self) -> Option<&Header> {
+        self.header_of(self.current())
     }
 
     pub fn profile_handle(&self, identifier: &basalt_model::AuthorIdentifier) -> Option<&str> {
