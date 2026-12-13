@@ -8,10 +8,13 @@ export const stroke = {
 export const iconSize = {
   status: 11,
   tiny: 12,
+  glyph: 13,
   action: 14,
+  badge: 15,
   small: 16,
   rail: 18,
   regular: 20,
   large: 24,
   play: 26,
+  feature: 26,
 } as const;
