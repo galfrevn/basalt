@@ -8,14 +8,13 @@ import { compactNumber } from "@/timeline/number";
 import { dismissCaughtUp, useIsCaughtUpDismissed } from "./dismissed";
 import { caughtUpSentence, readingTime, tabName } from "./labels";
 
-const action =
-  "h-action! min-h-action! rounded-pill! px-caught-inset! text-sm! font-semibold! tracking-title!";
+const action = "h-action! min-h-action! rounded-pill! px-caught-inset! text-sm! font-semibold!";
 
 function Counter({ value, label }: { value: string; label: string }) {
   return (
     <div className="flex flex-col gap-badge-gap bg-surface px-space-2 py-caught-inset">
       <span className="text-stat font-semibold text-foreground tabular-nums">{value}</span>
-      <span className="text-status text-muted">{label}</span>
+      <span className="text-caption text-muted">{label}</span>
     </div>
   );
 }
@@ -32,7 +31,7 @@ export const CaughtUp = memo(function CaughtUp({ caughtUp }: { caughtUp: CaughtU
         aria-labelledby={title}
         className="flex flex-col items-center gap-caught-inset px-space-10 py-space-12 text-center"
       >
-        <span className="grid size-caught-mark place-items-center rounded-pill bg-tone-green-subtle">
+        <span className="grid size-caught-mark place-items-center rounded-pill bg-tone-green-faint">
           <Check
             className="text-tone-green"
             size={iconSize.regular}
@@ -73,7 +72,7 @@ export const CaughtUp = memo(function CaughtUp({ caughtUp }: { caughtUp: CaughtU
         </div>
       </section>
       <div
-        className="flex items-center gap-cozy py-cozy text-status font-semibold text-muted reading-padding"
+        className="flex items-center gap-cozy py-cozy text-caption font-semibold text-muted reading-padding"
         role="separator"
       >
         <span className="h-divider flex-1 bg-border" />
