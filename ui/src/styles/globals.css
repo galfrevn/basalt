@@ -426,6 +426,7 @@ html[data-native] img[data-loading] {
   --tracking-focal: -0.015em;
   --tracking-display: -0.02em;
   --leading-key: 1.4545;
+  --leading-heading: 1.2667;
   --leading-tight: 1.3846;
   --leading-label: 1.4286;
   --leading-body: 1.4667;
@@ -766,7 +767,11 @@ html[data-native] img[data-loading] {
 }
 
 :root:is([data-theme="dark"], [data-theme="dim"], [data-theme="midnight"])[data-accent] {
+  --accent: var(--chosen-accent);
   --accent-strong: var(--chosen-accent);
+  --accent-subtle: color-mix(in srgb, var(--chosen-accent) 15%, transparent);
+  --control-on: var(--chosen-accent);
+  --control-fill: var(--chosen-accent);
   --link: var(--chosen-accent);
 }
 

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- every empty screen now says what is missing in the same shape, with the next step on it: retry a
+  screen that could not load, open a page the site refuses to share
+- notices are one family of pills over the reading column: what went wrong and an invitation to try
+  again, what was copied, the key the app is waiting on, and a post you just hid with an Undo that
+  brings it straight back
 - losing the network no longer stalls the app: the title bar says you are offline, the feed you
   already have stays readable with the time it was saved, and one gesture tries the site again
 - a like, repost or bookmark made while offline is kept, shown on the post as waiting, and sent

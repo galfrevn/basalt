@@ -4,7 +4,7 @@ import {
   Megaphone,
   MessageCircleWarning,
   Play,
-  ShieldCheck,
+  Shield,
   UserRoundX,
   EyeOff,
   WholeWord,
@@ -233,9 +233,7 @@ export function Filtered() {
           </div>
         ) : (
           <EmptyState
-            icon={
-              <ShieldCheck size={iconSize.large} strokeWidth={stroke.regular} aria-hidden="true" />
-            }
+            icon={<Shield size={iconSize.rail} strokeWidth={stroke.regular} aria-hidden="true" />}
             title="Nothing filtered yet"
             description="When a post is hidden, it shows up here with the reason why."
             label="Filtered posts"

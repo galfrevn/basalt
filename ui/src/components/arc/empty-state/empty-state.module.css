@@ -3,10 +3,9 @@
 .glyph { display: grid; place-items: center; }
 .frame { width: 100%; max-width: 100%; }
 .copy { display: flow-root; }
-.root h3 { position: relative; margin: 0; color: var(--foreground); font-size: var(--text-base); font-weight: 600; line-height: var(--leading-body); }
+.root h3 { position: relative; margin: 0; color: var(--foreground); font-size: var(--text-base); font-weight: 600; line-height: var(--leading-heading); }
 .root p { position: relative; max-width: var(--spacing-empty-copy); margin: var(--spacing-cozy) auto 0; color: var(--text-secondary); font-size: var(--text-sm); line-height: var(--leading-body); }
-/* Centered copy wraps into even lines, so a new description never leaves a single word hanging. */
-.line { display: block; text-wrap: balance; }
+.line { display: block; }
 .action { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); margin-top: var(--space-1); }
 /* The icon settles in once when the state first appears; later changes crossfade in place. */
 @keyframes empty-state-icon { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: scale(1); } }

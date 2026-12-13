@@ -115,22 +115,26 @@ export function Toast() {
     const timer = window.setTimeout(() => host.justHidden.set(null), shownFor);
     return () => window.clearTimeout(timer);
   }, [justHidden, host]);
+  const problems = [
+    ...(failure === null ? [] : [{ key: "failure", text: failure }]),
+    ...(shown === null ? [] : [{ key: `notice-${shown.identifier}`, text: shown.text }]),
+  ];
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-notice-offset z-50 flex flex-col items-center gap-space-2 px-space-4">
       <div className="flex flex-col items-center gap-space-2 empty:hidden" role="alert">
         <AnimatePresence>
-          {failure !== null && (
-            <Floater key="failure" tone="alert">
+          {problems.map((problem) => (
+            <Floater key={problem.key} tone="alert">
               <CircleAlert
                 className="text-tone-red"
                 size={iconSize.action}
                 strokeWidth={stroke.strong}
                 aria-hidden="true"
               />
-              {failure}
+              {problem.text}
               <span className="text-secondary">Please try again.</span>
             </Floater>
-          )}
+          ))}
         </AnimatePresence>
       </div>
       <div
@@ -150,16 +154,11 @@ export function Toast() {
               Post hidden
               <button
                 type="button"
-                className="cursor-pointer font-semibold text-accent"
+                className="cursor-pointer px-snug font-semibold text-accent"
                 onClick={() => void host.filter.setHidden(justHidden.post, false)}
               >
                 Undo
               </button>
-            </Floater>
-          )}
-          {shown !== null && (
-            <Floater key={`notice-${shown.identifier}`} tone="offer">
-              {shown.text}
             </Floater>
           )}
         </AnimatePresence>
