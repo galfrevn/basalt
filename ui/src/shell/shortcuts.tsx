@@ -126,7 +126,7 @@ export function Shortcuts() {
                     Move through your timeline without leaving the keyboard.
                   </span>
                 </div>
-                <label className="box-content flex h-field w-filter-field items-center gap-space-2 rounded-control bg-surface shadow-ring px-cozy">
+                <label className="box-content flex h-field-compact w-title-field items-center gap-space-2 rounded-control bg-surface shadow-ring px-cozy">
                   <svg
                     width={iconSize.action}
                     height={iconSize.action}
