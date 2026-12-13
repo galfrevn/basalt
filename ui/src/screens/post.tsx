@@ -24,7 +24,7 @@ import { FocalPost } from "@/timeline/focal";
 import { Post } from "@/timeline/post";
 import { Placeholder } from "@/timeline/placeholder";
 import { previewHeight } from "@/timeline/preview";
-import { createAnchor, Progress } from "@/timeline/progress";
+import { createAnchor, ProgressBar, ProgressText } from "@/timeline/progress";
 import { Empty } from "./empty";
 import { createPager } from "@/host/pager";
 
@@ -33,10 +33,10 @@ const Reader = lazy(() => import("./reader").then((screen) => ({ default: screen
 const placeholders = 6;
 const estimatedHeight = {
   base: 100,
-  focal: 280,
+  focal: 380,
   line: 22,
   charactersPerLine: 60,
-  focalCharactersPerLine: 50,
+  focalCharactersPerLine: 45,
   media: 300,
   focalMedia: 440,
   quote: 110,
@@ -124,10 +124,13 @@ export function PostScreen({ surface }: { surface: Extract<Surface, { kind: "pos
     <Screen
       title="Post"
       label="Post"
+      crumbs={[
+        { title: "Home", open: () => host.navigation.open({ kind: "home", tab: "forYou" }) },
+      ]}
       actions={
         <div className="flex items-center gap-space-3">
           {isConversationEnabled && focal && (
-            <Progress entries={feed.entries} focal={focal} anchor={anchor} />
+            <ProgressText entries={feed.entries} focal={focal} anchor={anchor} />
           )}
           {isActive && thread && isReaderEnabled && (
             <Button variant="ghost" size="sm" onClick={host.reader.toggle}>
@@ -137,39 +140,44 @@ export function PostScreen({ surface }: { surface: Extract<Surface, { kind: "pos
         </div>
       }
     >
-      <Feed
-        label="Post"
-        items={feed.entries}
-        identify={identify}
-        estimate={estimate}
-        renderRow={renderRow}
-        selected={isActive ? selection : null}
-        isBusy={feed.status !== "ready"}
-        isActive={isActive}
-        onEndReached={loadMore}
-        onAnchorChange={anchor.report}
-      >
-        {isLoading && (
-          <div role="status">
-            <span className="sr-only">Loading the post</span>
-            {Array.from({ length: placeholders }, (_, position) => (
-              <Placeholder key={position} position={position} />
-            ))}
-          </div>
+      <div className="relative">
+        {isConversationEnabled && focal && (
+          <ProgressBar entries={feed.entries} focal={focal} anchor={anchor} />
         )}
-        {feed.status === "ready" && !feed.entries.length && (
-          <Empty
-            icon={MessageSquareText}
-            heading="A post and its replies"
-            description="The post and the conversation under it will show up here."
-          />
-        )}
-        {feed.status === "loadingMore" && (
-          <div className="grid max-w-reading place-items-center py-space-8">
-            <Spinner label="Loading more replies" />
-          </div>
-        )}
-      </Feed>
+        <Feed
+          label="Post"
+          items={feed.entries}
+          identify={identify}
+          estimate={estimate}
+          renderRow={renderRow}
+          selected={isActive ? selection : null}
+          isBusy={feed.status !== "ready"}
+          isActive={isActive}
+          onEndReached={loadMore}
+          onAnchorChange={anchor.report}
+        >
+          {isLoading && (
+            <div role="status">
+              <span className="sr-only">Loading the post</span>
+              {Array.from({ length: placeholders }, (_, position) => (
+                <Placeholder key={position} position={position} />
+              ))}
+            </div>
+          )}
+          {feed.status === "ready" && !feed.entries.length && (
+            <Empty
+              icon={MessageSquareText}
+              heading="A post and its replies"
+              description="The post and the conversation under it will show up here."
+            />
+          )}
+          {feed.status === "loadingMore" && (
+            <div className="grid max-w-reading place-items-center py-space-8">
+              <Spinner label="Loading more replies" />
+            </div>
+          )}
+        </Feed>
+      </div>
     </Screen>
   );
 }

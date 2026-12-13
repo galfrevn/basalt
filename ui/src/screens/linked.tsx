@@ -1,5 +1,5 @@
 import type { Article, Block, Figure, Inline, Media } from "@basalt/sdk";
-import { Link2Off } from "lucide-react";
+import { ArrowUpRight, Link2Off } from "lucide-react";
 import { memo, useEffect, useMemo, useRef } from "react";
 import { Button } from "@/components/arc/button/button";
 import { EmptyState } from "@/components/arc/empty-state/empty-state";
@@ -10,16 +10,16 @@ import { linkAnchor } from "@/host/hover";
 import { Screen } from "@/shell/screen";
 import { iconSize, stroke } from "@/styles/icons";
 import { linkParts } from "@/timeline/link";
-import { calendarDate } from "@/timeline/time";
+import { calendarDate, readingTime } from "@/timeline/time";
 
 type Row = { readonly key: string; readonly block: Block };
 
 const estimatedHeight = {
-  line: 24,
-  charactersPerLine: 62,
+  line: 28,
+  charactersPerLine: 58,
   gap: 20,
   heading: 56,
-  code: 18,
+  code: 20,
   figure: 380,
 };
 
@@ -84,7 +84,10 @@ function Inlines({ inlines }: { inlines: readonly Inline[] }) {
         );
       case "code":
         return (
-          <code key={position} className="rounded-control bg-surface-muted px-space-1 font-mono">
+          <code
+            key={position}
+            className="rounded-control bg-surface-muted px-space-1 font-mono text-sm"
+          >
             {inline.text}
           </code>
         );
@@ -112,7 +115,7 @@ function Picture({ figure, isLead = false }: { figure: Figure; isLead?: boolean 
   const host = useHost();
   const label = figure.description ? `Open image, ${figure.description}` : "Open image";
   return (
-    <figure className="px-space-6 pb-space-5">
+    <figure className="pb-space-6">
       <button
         type="button"
         aria-label={label}
@@ -146,22 +149,27 @@ const Passage = memo(function Passage({ block }: { block: Block }) {
   switch (block.kind) {
     case "paragraph":
       return (
-        <p className="px-space-6 pb-space-5 text-lg whitespace-pre-line text-foreground wrap-break-word">
+        <p className="pb-space-6 text-[17px] leading-[28px] whitespace-pre-line text-foreground wrap-break-word">
           <Inlines inlines={block.inlines} />
         </p>
       );
     case "heading": {
-      const Tag = block.level <= 2 ? "h3" : block.level === 3 ? "h4" : "h5";
+      const isLead = block.level <= 2;
+      const size = isLead
+        ? "text-[30px] leading-[36px] tracking-display"
+        : "text-[19px] leading-[26px] tracking-focal";
       return (
-        <Tag
-          className={
-            block.level <= 2
-              ? "px-space-6 pt-space-3 pb-space-3 text-2xl font-bold text-foreground"
-              : "px-space-6 pt-space-2 pb-space-2 text-xl font-bold text-foreground"
-          }
-        >
-          <Inlines inlines={block.inlines} />
-        </Tag>
+        <div className="mt-space-3 mb-space-1">
+          {isLead ? (
+            <h2 className={`m-0 font-bold text-foreground ${size}`}>
+              <Inlines inlines={block.inlines} />
+            </h2>
+          ) : (
+            <h3 className={`m-0 font-semibold text-foreground ${size}`}>
+              <Inlines inlines={block.inlines} />
+            </h3>
+          )}
+        </div>
       );
     }
     case "list": {
@@ -170,8 +178,8 @@ const Passage = memo(function Passage({ block }: { block: Block }) {
         <List
           className={
             block.isOrdered
-              ? "list-decimal space-y-space-2 pr-space-6 pb-space-5 pl-space-12 text-lg text-foreground"
-              : "list-disc space-y-space-2 pr-space-6 pb-space-5 pl-space-12 text-lg text-foreground"
+              ? "list-decimal space-y-space-2 pr-space-6 pb-space-6 pl-space-10 text-[17px] leading-[28px] text-foreground"
+              : "list-disc space-y-space-2 pr-space-6 pb-space-6 pl-space-10 text-[17px] leading-[28px] text-foreground"
           }
         >
           {block.items.map((item, position) => (
@@ -184,7 +192,7 @@ const Passage = memo(function Passage({ block }: { block: Block }) {
     }
     case "quote":
       return (
-        <blockquote className="mx-space-6 mb-space-5 space-y-space-3 border-l-(length:--spacing-quote-rule) border-accent pl-space-4 text-lg text-secondary">
+        <blockquote className="mb-space-6 space-y-space-3 border-l-(length:--spacing-quote-rule) border-accent py-space-1 pl-space-4 text-[17px] leading-[28px] text-secondary">
           {block.paragraphs.map((paragraph, position) => (
             <p key={position} className="whitespace-pre-line wrap-break-word">
               <Inlines inlines={paragraph} />
@@ -194,9 +202,9 @@ const Passage = memo(function Passage({ block }: { block: Block }) {
       );
     case "code":
       return (
-        <div className="px-space-6 pb-space-5">
+        <div className="pb-space-6">
           <pre
-            className="overflow-x-auto rounded-control bg-surface-muted p-space-3 font-mono text-sm text-foreground"
+            className="overflow-x-auto rounded-panel bg-surface-muted p-space-4 font-mono text-sm leading-[20px] text-foreground shadow-ring"
             tabIndex={0}
             aria-label="Code block"
           >
@@ -217,19 +225,19 @@ function Heading({ article }: { article: Article }) {
   const details = [
     article.byline,
     article.published && calendarDate(article.published),
-    `${article.minutes} min read`,
+    readingTime(article.minutes),
   ].filter(Boolean);
   return (
-    <header className="px-space-6 pt-space-8 pb-space-6">
-      <div className="pb-space-3 text-sm font-bold text-secondary">{article.site}</div>
+    <header className="pt-space-10 pb-space-6">
+      <div className="text-sm font-semibold text-muted">{article.site}</div>
       <h2
         ref={title}
         tabIndex={-1}
-        className="font-display text-3xl font-bold tracking-display text-foreground outline-none"
+        className="m-0 pt-space-2 text-[30px] font-bold leading-[36px] tracking-display text-foreground outline-none"
       >
         {article.title}
       </h2>
-      <div className="pt-space-3 text-sm text-secondary">{details.join(" · ")}</div>
+      <div className="pt-space-2 text-sm text-muted tabular-nums">{details.join(" · ")}</div>
     </header>
   );
 }
@@ -259,7 +267,7 @@ function Reading({ article }: { article: Article }) {
         </>
       }
     >
-      <footer className="px-space-6 py-space-8 text-sm text-secondary">
+      <footer className="py-space-8 text-sm text-muted">
         <button
           type="button"
           className="cursor-pointer text-link hover:underline"
@@ -290,18 +298,32 @@ export function LinkedScreen() {
   const { site } = linkParts(linked.address);
   return (
     <Screen
-      title="Article"
+      title={site}
       label="Linked article"
+      crumbs={[{ title: "Post", open: host.links.close }]}
       onBack={host.links.close}
       actions={
-        linked.status === "ready" ? (
-          <Button variant="ghost" size="sm" onClick={() => void host.links.copy()}>
-            Copy as Markdown
-          </Button>
-        ) : null
+        <div className="flex items-center gap-snug">
+          {linked.status === "ready" && (
+            <Button variant="ghost" size="sm" onClick={() => void host.links.copy()}>
+              Copy as Markdown
+            </Button>
+          )}
+          <a
+            href={linked.address}
+            aria-label="Open in browser"
+            className="grid size-title-action shrink-0 cursor-pointer place-items-center rounded-control text-muted transition-colors ease-standard hover:bg-control-hover hover:text-foreground motion-reduce:transition-none shadow-ring"
+            onClick={(event) => {
+              event.preventDefault();
+              void host.links.open(linked.address);
+            }}
+          >
+            <ArrowUpRight size={iconSize.action} strokeWidth={stroke.regular} aria-hidden="true" />
+          </a>
+        </div>
       }
     >
-      <div className="flex max-w-column flex-1 flex-col">
+      <div className="flex max-w-column flex-1 flex-col px-space-10">
         {linked.status === "loading" && (
           <div className="flex justify-center pt-space-16">
             <Spinner className="animate-appear" label={`Reading ${site}`} />

@@ -1,18 +1,18 @@
 import type { Counts, PostEntry } from "@basalt/sdk";
-import { Repeat2 } from "lucide-react";
+import { BadgeCheck, Repeat2 } from "lucide-react";
 import { memo } from "react";
 import { useHost } from "@/host/context";
 import { classes } from "@/styles/classes";
 import { stroke } from "@/styles/icons";
-import { Byline } from "./author";
-import { PostActions } from "./counts";
+import { avatarSize } from "@/styles/images";
+import { AuthorAvatar } from "./author";
 import { PostLink } from "./link";
 import { PostMedia } from "./media";
 import { compactNumber } from "./number";
 import { Quote } from "./quote";
 import { PostText } from "./text";
-import { ThreadAvatar } from "./thread";
 import { fullTime } from "./time";
+import { PostActions } from "./counts";
 
 type Tally = { key: string; value: number; label: string };
 
@@ -53,10 +53,10 @@ function TallyRow({ counts }: { counts: Counts }) {
   const items = tally(counts);
   if (!items.length) return null;
   return (
-    <div className="mt-space-3 flex flex-wrap items-center gap-x-space-4 gap-y-space-1 border-t border-border pt-space-3 text-sm text-secondary tabular-nums">
+    <div className="flex flex-wrap items-center gap-x-stat-gap gap-y-space-1 border-t border-border pt-cozy text-sm text-muted tabular-nums">
       {items.map((item) => (
         <span key={item.key} className="whitespace-nowrap">
-          <span className="font-bold text-foreground">{compactNumber(item.value)}</span>{" "}
+          <span className="font-semibold text-foreground">{compactNumber(item.value)}</span>{" "}
           {item.label}
         </span>
       ))}
@@ -76,12 +76,12 @@ export const FocalPost = memo(function FocalPost({
   isSelected: boolean;
 }) {
   const host = useHost();
-  const { post, repostedBy, line } = entry;
+  const { post, repostedBy } = entry;
   return (
     <article
       className={classes(
-        "cursor-pointer border-b border-border reading-padding transition-colors ease-standard motion-reduce:transition-none [--focus-outline-offset:var(--focus-outline-inset)]",
-        isSelected && "bg-selection shadow-selected",
+        "cursor-pointer border-b border-border-subtle reading-padding transition-colors ease-standard motion-reduce:transition-none [--focus-outline-offset:var(--focus-outline-inset)]",
+        isSelected && "bg-row-hover",
       )}
       data-selected={isSelected || undefined}
       aria-label={[post.author.name, `@${post.author.handle}`, fullTime(post.createdAt)].join(", ")}
@@ -99,9 +99,15 @@ export const FocalPost = memo(function FocalPost({
         if (event.key === "Enter") void host.feed.browse(post.identifier);
       }}
     >
+      {isSelected && (
+        <span
+          className="absolute top-cozy bottom-cozy left-0 w-selection-bar rounded-pill bg-accent"
+          aria-hidden="true"
+        />
+      )}
       {repostedBy && (
-        <div className="mb-space-1 flex items-center gap-space-2 pt-post-top text-sm font-bold text-secondary">
-          <div className="flex w-avatar shrink-0 justify-end">
+        <div className="flex items-center gap-space-2 pt-post-focal-top text-xs font-semibold text-muted">
+          <div className="flex w-avatar-focal shrink-0 justify-end">
             <Repeat2 className="size-repost-icon" strokeWidth={stroke.strong} aria-hidden="true" />
           </div>
           <span className="flex min-w-0 gap-space-1">
@@ -110,27 +116,62 @@ export const FocalPost = memo(function FocalPost({
           </span>
         </div>
       )}
-      <div className="flex items-stretch gap-space-2">
-        <ThreadAvatar author={post.author} line={line} hasSpaceAbove={!repostedBy} />
-        <div className={classes("min-w-0 flex-1", !repostedBy && "pt-post-top")}>
-          <Byline author={post.author} createdAt={post.createdAt} />
-          <PostText identifier={post.identifier} fragments={post.text} className="text-lg!" />
+      <div
+        className={classes(
+          "flex flex-col gap-post-focal-gap",
+          repostedBy ? "pt-space-1" : "pt-post-focal-top",
+        )}
+      >
+        <div className="flex items-start gap-space-3">
+          <AuthorAvatar
+            author={post.author}
+            size={avatarSize.focal}
+            className="size-avatar-focal! text-sm!"
+            isBesideName
+          />
+          <div className="flex min-w-0 flex-col">
+            <span className="flex items-center gap-badge-gap text-[15px] font-semibold tracking-title">
+              {post.author.name}
+              {post.author.isVerified && (
+                <BadgeCheck
+                  className="size-verified shrink-0 text-surface"
+                  fill="var(--accent)"
+                  strokeWidth={stroke.strong}
+                  role="img"
+                  aria-label="Verified"
+                />
+              )}
+            </span>
+            <span className="text-sm text-muted">@{post.author.handle}</span>
+          </div>
         </div>
-      </div>
-      <PostLink post={post} />
-      <PostMedia media={post.media} />
-      {post.quote && <Quote post={post.quote} />}
-      <div className="pb-post-bottom">
-        <time
-          className="mt-space-3 block text-sm text-secondary"
-          dateTime={post.createdAt}
-          tabIndex={0}
-        >
+        <PostText
+          identifier={post.identifier}
+          fragments={post.text}
+          className="text-xl! tracking-focal"
+        />
+        <PostLink post={post} />
+        <PostMedia media={post.media} />
+        {post.quote && <Quote post={post.quote} />}
+        <time className="text-sm text-muted tabular-nums" dateTime={post.createdAt} tabIndex={0}>
           {fullTime(post.createdAt)}
         </time>
         <TallyRow counts={post.counts} />
-        <div className="mt-space-2 border-t border-border pt-space-1">
-          <PostActions post={post} hasCounts={false} />
+        <div className="-mx-space-2 border-t border-border border-b">
+          <div className="flex items-center justify-between">
+            <PostActions post={post} hasCounts={false} />
+            <button
+              type="button"
+              className="pressable mr-space-2 flex h-control shrink-0 cursor-pointer items-center rounded-pill bg-foreground px-space-4 text-sm font-semibold text-surface transition-colors ease-standard hover:bg-foreground/90 motion-reduce:transition-none"
+              aria-label={`Reply to ${post.author.name}`}
+              onClick={(event) => {
+                event.stopPropagation();
+                host.actions.compose(post.identifier);
+              }}
+            >
+              Reply
+            </button>
+          </div>
         </div>
       </div>
     </article>

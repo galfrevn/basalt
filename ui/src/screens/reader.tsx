@@ -9,17 +9,30 @@ import { AuthorAvatar } from "@/timeline/author";
 import { PostMedia } from "@/timeline/media";
 import { Quote } from "@/timeline/quote";
 import { Fragments } from "@/timeline/text";
-import { fullTime } from "@/timeline/time";
+import { fullTime, readingTime } from "@/timeline/time";
 
 const identify = (post: Post) => post.identifier;
 const estimate = (post: Post) =>
   100 + post.text.length * 40 + (post.media.length ? 300 : 0) + (post.quote ? 120 : 0);
 const nothing = () => {};
 
+function postCountAndReading(posts: Post[]): string {
+  const count = posts.length;
+  const totalWords = posts.reduce((total, post) => {
+    const text = post.text
+      .map((fragment) => ("text" in fragment ? fragment.text : ""))
+      .join(" ")
+      .trim();
+    return total + (text ? text.split(/\s+/).length : 0);
+  }, 0);
+  const minutes = Math.max(1, Math.ceil(totalWords / 225));
+  return `${count} ${count === 1 ? "post" : "posts"} · ${readingTime(minutes)}`;
+}
+
 const Passage = memo(function Passage({ post }: { post: Post }) {
   return (
-    <article className="px-space-6 pb-space-6 text-lg text-foreground">
-      <div className="whitespace-pre-wrap wrap-break-word">
+    <article className="px-reading pb-space-8">
+      <div className="whitespace-pre-wrap wrap-break-word text-[17px] leading-[28px]">
         <Fragments fragments={post.text} isLinkExpanded />
       </div>
       <PostMedia media={post.media} />
@@ -42,6 +55,7 @@ export function Reader({ posts }: { posts: Post[] }) {
     <Screen
       title="Article"
       label="Article"
+      crumbs={[{ title: "Post", open: host.reader.close }]}
       onBack={host.reader.close}
       actions={
         <Button variant="ghost" size="sm" onClick={() => void host.reader.copy()}>
@@ -62,20 +76,24 @@ export function Reader({ posts }: { posts: Post[] }) {
           isEndEnabled={false}
           onEndReached={nothing}
           header={
-            <div className="flex items-center gap-space-3 px-space-6 pt-space-8 pb-space-8">
-              <AuthorAvatar
-                author={first.author}
-                size={avatarSize.regular}
-                className="size-avatar"
-              />
-              <div>
-                <div className="font-bold text-foreground">{first.author.name}</div>
-                <div className="text-secondary">@{first.author.handle}</div>
+            <header className="px-reading pt-space-10 pb-space-8">
+              <div className="flex items-center gap-space-3">
+                <AuthorAvatar
+                  author={first.author}
+                  size={avatarSize.reader}
+                  className="size-avatar-reader! text-sm!"
+                />
+                <div className="flex flex-col">
+                  <span className="text-label font-semibold">{first.author.name}</span>
+                  <span className="text-sm text-muted">
+                    @{first.author.handle} · {postCountAndReading(posts)}
+                  </span>
+                </div>
               </div>
-            </div>
+            </header>
           }
         >
-          <footer className="px-space-6 py-space-8 text-sm text-secondary">
+          <footer className="px-reading py-space-8 text-sm text-muted">
             <time dateTime={first.createdAt}>{fullTime(first.createdAt)}</time>
             <span aria-hidden="true"> · </span>
             <button
