@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- the command palette shows per-command icons, groups results under headers, checks the
+  current theme, and has a footer with the arrow hints and the command count
+- the shortcuts sheet is a near-full-window panel with a filter field, six groups in two
+  columns, and kbd chips joined by "then" and "or"
 - a new look: Plus Jakarta Sans and JetBrains Mono come with the app, every theme takes its
   colors, type and motion from the design, each screen puts its title, tabs and actions in the
   window's own title bar, the sidebar is a narrow rail of icons that opens into labels, and the
