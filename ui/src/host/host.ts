@@ -39,7 +39,7 @@ import { createStore, type Store } from "./store";
 import { createThemes } from "./themes";
 import type { Transport } from "./transport";
 
-export interface HintMode {
+interface HintMode {
   readonly isActive: boolean;
   readonly prefix: string;
 }

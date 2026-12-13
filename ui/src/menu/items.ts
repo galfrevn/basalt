@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import type { ListedCommand } from "@/host/commands";
 
-export type MenuAction =
+type MenuAction =
   | { readonly kind: "command"; readonly command: string }
   | { readonly kind: "words" };
 
