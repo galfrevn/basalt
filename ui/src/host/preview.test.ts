@@ -478,3 +478,20 @@ test("a resumed preview shows the cached home, then merges the live page above i
   expect(live.feed.entries.length).toBeGreaterThan(cached.feed.entries.length);
   expect(live.feed.entries.slice(-cached.feed.entries.length)).toEqual(cached.feed.entries);
 });
+
+test("the dry run counts the posts the fixed rules would hide out of those examined", async () => {
+  const preview = createPreview("signedIn");
+  const snapshot = await preview.snapshot();
+  const dryRun = await preview.filterPreview();
+  expect(dryRun.examined).toBe(snapshot.feed.entries.length + snapshot.feed.filtered.length);
+  expect(dryRun.total).toBe(dryRun.counts.reduce((sum, count) => sum + count.count, 0));
+  expect(dryRun.counts.map((count) => count.rule)).toEqual(["ads", "bait", "words"]);
+  expect(dryRun.total).toBeGreaterThan(0);
+});
+
+test("saving the rules keeps them in the preferences the preview reports", async () => {
+  const preview = createPreview("signedIn");
+  await preview.setFilters({ enabled: ["bait"], words: ["crypto"] });
+  const snapshot = await preview.snapshot();
+  expect(snapshot.preferences.filters).toEqual({ enabled: ["bait"], words: ["crypto"] });
+});

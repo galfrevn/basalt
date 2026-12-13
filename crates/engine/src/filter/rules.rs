@@ -27,6 +27,8 @@ const YOUNG: Duration = Duration::from_secs(30 * 24 * 60 * 60);
 
 const REMEMBERED_TEXTS: usize = 4096;
 
+const DAY_LENGTH: usize = "2026-01-01".len();
+
 fn allows(rule: FilterRule, place: Place) -> bool {
     match rule {
         FilterRule::EmojiReply => place == Place::Conversation,
@@ -227,8 +229,6 @@ impl Rules {
         reader.chain(contributed)
     }
 }
-
-const DAY_LENGTH: usize = "2026-01-01".len();
 
 fn quiet_match(post: &Post, matches: &impl Fn(&Post) -> bool) -> bool {
     matches(post)
