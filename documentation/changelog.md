@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- compact density rows match the design: 28px avatar, green repost icon, 13px name and text,
+  12px muted time, 16px horizontal padding
+- the split layout is two separate rounded panels with a 6px gap instead of a single divided
+  surface
+- the deck layouts columns are rounded cards with their own headers (title and tab) and a
+  title bar with an add-as-column button
+- focus mode hides the sidebar completely, shows a 32px strip with dimmed traffic lights only,
+  gives the column a left inset gap, and moves the floating hint pill to the bottom with a
+  styled esc kbd
+
 - losing the network no longer stalls the app: the title bar says you are offline, the feed you
   already have stays readable with the time it was saved, and one gesture tries the site again
 - a like, repost or bookmark made while offline is kept, shown on the post as waiting, and sent
