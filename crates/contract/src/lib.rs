@@ -25,6 +25,7 @@ pub mod profile;
 mod request;
 pub mod search;
 mod shape;
+mod signal;
 mod surface;
 mod text;
 mod video;

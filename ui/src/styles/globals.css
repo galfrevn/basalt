@@ -40,6 +40,7 @@
   --font-mono: var(--font-code);
   --text-2xs: 0.5625rem;
   --text-key: var(--text-key);
+  --text-status: var(--text-status);
   --text-xs: var(--text-xs);
   --text-sm: var(--text-sm);
   --text-label: var(--text-label);
@@ -50,6 +51,7 @@
   --text-3xl: var(--text-3xl);
   --text-4xl: var(--text-4xl);
   --text-key--line-height: var(--leading-key);
+  --text-status--line-height: var(--leading-tight);
   --text-xs--line-height: var(--leading-tight);
   --text-sm--line-height: var(--leading-tight);
   --text-label--line-height: var(--leading-label);
@@ -80,6 +82,7 @@
   --shadow-sheet: var(--sheet-shadow);
   --shadow-ring: inset 0 0 0 1px var(--border);
   --shadow-notice-ring: 0 0 0 2px var(--accent);
+  --shadow-unread-ring: 0 0 0 2px var(--background);
   --shadow-selected: inset 2px 0 0 var(--accent);
   --shadow-media-play: 0 0 0 4px var(--media-overlay-foreground);
   --shadow-hairline: inset 0 0 0 1px var(--avatar-hairline);
@@ -121,6 +124,12 @@
   --spacing-palette: 600px;
   --spacing-palette-offset: 18vh;
   --spacing-palette-top: 120px;
+  --spacing-expired: 380px;
+  --spacing-expired-offset: 200px;
+  --spacing-status: 22px;
+  --spacing-status-dot: 6px;
+  --spacing-notice-action: 28px;
+  --spacing-dialog-action: 36px;
   --color-scrim: oklch(10% 0 0 / 0.46);
   --blur-scrim: 7px;
   --spacing-choice: calc(240px * var(--text-scale, 1));
@@ -387,6 +396,7 @@ html[data-native] img[data-loading] {
   --radius-tooltip: 6px;
   --focus-header-height: 40px;
   --focus-actions-opacity: 0.3;
+  --unreachable-actions-opacity: 0.4;
   --traffic-left: 18px;
   --traffic-top: 16px;
   --traffic-dot: 12px;
@@ -515,6 +525,11 @@ html[data-native] img[data-loading] {
 
 [data-focus] .post-actions {
   opacity: var(--focus-actions-opacity);
+  transition: opacity var(--duration-standard) var(--ease-standard);
+}
+
+[data-connection] .post-actions {
+  opacity: var(--unreachable-actions-opacity);
   transition: opacity var(--duration-standard) var(--ease-standard);
 }
 
@@ -701,6 +716,7 @@ html[data-native] img[data-loading] {
 
 :root[data-text-size] {
   --text-key: calc(0.6875rem * var(--text-scale, 1));
+  --text-status: calc(0.6875rem * var(--text-scale, 1));
   --text-xs: calc(0.75rem * var(--text-scale, 1));
   --text-sm: calc(0.8125rem * var(--text-scale, 1));
   --text-label: calc(0.875rem * var(--text-scale, 1));

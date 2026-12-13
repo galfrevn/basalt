@@ -1,4 +1,4 @@
-use crate::{Capture, Confirmation, Location, Navigation, Portrait, Surface};
+use crate::{Capture, Confirmation, Location, Navigation, Portrait, Signal, Surface};
 
 pub trait Site: Send + Sync + 'static {
     type Error: std::error::Error + Send + Sync + 'static;
@@ -17,7 +17,7 @@ pub trait Site: Send + Sync + 'static {
 
     fn navigation(&self, surface: &Surface) -> Result<Navigation, Self::Error>;
 
-    fn viewer(&self, address: &str, body: &str) -> Option<String>;
+    fn signal(&self, address: &str, body: &str) -> Option<Signal>;
 
     fn read(&self, address: &str, body: &str) -> Result<Option<Capture>, Self::Error>;
 

@@ -1,4 +1,5 @@
 export type { Action } from "./generated/Action";
+export type { ActionKind } from "./generated/ActionKind";
 export type { Arrangement } from "./generated/Arrangement";
 export type { Article } from "./generated/Article";
 export type { AssistantEvent } from "./generated/AssistantEvent";
@@ -9,6 +10,7 @@ export type { Author } from "./generated/Author";
 export type { Change } from "./generated/Change";
 export type { AuthorIdentifier } from "./generated/AuthorIdentifier";
 export type { Block } from "./generated/Block";
+export type { Connection } from "./generated/Connection";
 export type { Counts } from "./generated/Counts";
 export type { Delivery } from "./generated/Delivery";
 export type { Density } from "./generated/Density";
