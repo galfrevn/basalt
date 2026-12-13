@@ -1,4 +1,4 @@
-.kbd { --kbd-h: 22px; --kbd-pad: 6px; --kbd-gap: 3px; display: inline-flex; align-items: center; gap: var(--kbd-gap); margin: 0; padding: 0; font: inherit; font-family: var(--font-code); font-size: var(--text-cap); font-weight: 500; letter-spacing: 0; line-height: 1; vertical-align: middle; white-space: nowrap; }
+.kbd { --kbd-h: 22px; --kbd-pad: 6px; --kbd-gap: 3px; display: inline-flex; align-items: center; gap: var(--kbd-gap); margin: 0; padding: 0; font: inherit; font-family: var(--font-code); font-size: var(--text-chip); font-weight: 500; letter-spacing: 0; line-height: 1; vertical-align: middle; white-space: nowrap; }
 .sm { --kbd-h: var(--spacing-hint); --kbd-pad: 5px; --kbd-gap: 2px; }
 .md { --kbd-h: 22px; }
 .lg { --kbd-h: 28px; --kbd-pad: 8px; --kbd-gap: 4px; font-size: var(--text-key); }

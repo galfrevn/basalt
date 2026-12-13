@@ -53,7 +53,7 @@ export function shortcutGroups(commands: readonly ListedCommand[], query: string
 export function ShortcutKeys({ shortcut }: { shortcut: string }) {
   return shortcut.split(" ").map((chord, position) => (
     <Fragment key={`${position}:${chord}`}>
-      {position > 0 && <span className="text-cap text-muted">then</span>}
+      {position > 0 && <span className="text-chip text-muted">then</span>}
       <Kbd keys={chord} size="sm" />
     </Fragment>
   ));
@@ -75,7 +75,7 @@ function ShortcutGroup({ title, commands }: { title: string; commands: readonly 
           <span className="flex shrink-0 items-center gap-space-2 whitespace-nowrap">
             {command.keys.map((key, position) => (
               <Fragment key={key}>
-                {position > 0 && <span className="text-cap text-muted">or</span>}
+                {position > 0 && <span className="text-chip text-muted">or</span>}
                 <ShortcutKeys shortcut={key} />
               </Fragment>
             ))}

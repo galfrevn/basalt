@@ -53,6 +53,11 @@ pub(crate) enum NotificationsInstruction {
         #[serde(default)]
         entries: Vec<Lenient<NotificationsEntry>>,
     },
+    #[serde(rename = "TimelineMarkEntriesUnreadGreaterThanSortIndex")]
+    MarkUnreadAbove {
+        #[serde(default)]
+        sort_index: String,
+    },
     #[serde(other)]
     Unknown,
 }
@@ -62,6 +67,8 @@ pub(crate) struct NotificationsEntry {
     #[serde(rename = "entry_id")]
     pub identifier: String,
     pub content: NotificationsEntryContent,
+    #[serde(default)]
+    pub sort_index: String,
 }
 
 #[derive(serde::Deserialize)]

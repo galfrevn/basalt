@@ -24,7 +24,7 @@
 .searchRow input::placeholder { color: var(--text-muted); }
 .searchRow input:focus-visible { outline: none; }
 
-.closeButton { display: grid; min-width: var(--spacing-hint); height: var(--spacing-hint); flex: none; place-items: center; border-radius: var(--radius-key); background: transparent; color: var(--text-muted); padding: 0 5px; font-family: var(--font-code); font-size: var(--text-cap); font-weight: 500; line-height: 1; cursor: pointer; box-shadow: var(--shadow-ring); transition: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard); }
+.closeButton { display: grid; min-width: var(--spacing-hint); height: var(--spacing-hint); flex: none; place-items: center; border-radius: var(--radius-key); background: transparent; color: var(--text-muted); padding: 0 5px; font-family: var(--font-code); font-size: var(--text-chip); font-weight: 500; line-height: 1; cursor: pointer; box-shadow: var(--shadow-ring); transition: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard); }
 @media (hover: hover) and (pointer: fine) { .closeButton:hover { background: var(--row-selected); color: var(--foreground); } }
 .closeButton:active { background: var(--row-selected); color: var(--foreground); }
 @media (prefers-reduced-motion: no-preference) { .closeButton:active { transform: scale(var(--scale-press)); } }

@@ -28,7 +28,8 @@
                           "__typename": "TimelineTrend",
                           "name": "#slowweb",
                           "trend_metadata": {
-                            "domain_context": "Trending in Example"
+                            "domain_context": "Trending in Example",
+                            "meta_description": "18.2K posts"
                           },
                           "url": {
                             "url": "example://search/?query=%23slowweb&src=trend_click&pc=true&vertical=trends",
@@ -72,7 +73,8 @@
                           "__typename": "TimelineTrend",
                           "name": "Morning Fog",
                           "trend_metadata": {
-                            "domain_context": ""
+                            "domain_context": "",
+                            "meta_description": "   "
                           },
                           "url": {
                             "url": "example://search/",
