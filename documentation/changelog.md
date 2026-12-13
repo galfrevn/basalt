@@ -2,15 +2,14 @@
 
 ## Unreleased
 
-- compact density rows match the design: 28px avatar, green repost icon, 13px name and text,
-  12px muted time, 16px horizontal padding
-- the split layout is two separate rounded panels with a 6px gap instead of a single divided
-  surface
-- the deck layouts columns are rounded cards with their own headers (title and tab) and a
-  title bar with an add-as-column button
-- focus mode hides the sidebar completely, shows a 32px strip with dimmed traffic lights only,
-  gives the column a left inset gap, and moves the floating hint pill to the bottom with a
-  styled esc kbd
+- compact density reads as one line again: a 28px picture, the repost mark in green, the name, the
+  text cut to one line and the time, all on the same 16px margin as the rest of the column
+- the reading pane and the columns are separate cards with the window showing between them, each
+  column with its own header, its key, how fresh it is and a button to close it
+- a column nobody has opened yet shows nothing until it loads, instead of placeholders that never
+  resolve, and adding a screen that is already a column just moves to it
+- focus mode leaves the window bare: no rail, no title, a thin strip with the traffic lights, the
+  reading column filling the panel and a hint at the foot saying Escape leaves
 
 - losing the network no longer stalls the app: the title bar says you are offline, the feed you
   already have stays readable with the time it was saved, and one gesture tries the site again
