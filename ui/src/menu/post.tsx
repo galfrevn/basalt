@@ -37,7 +37,7 @@ function Command({ item, onRun }: { item: MenuItem; onRun: () => void }) {
   return (
     <button type="button" role="menuitem" tabIndex={-1} className={itemClass} onClick={onRun}>
       <item.icon
-        className="shrink-0 text-secondary"
+        className="shrink-0"
         size={iconSize.item}
         strokeWidth={stroke.regular}
         aria-hidden="true"

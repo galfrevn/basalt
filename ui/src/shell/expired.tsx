@@ -67,7 +67,7 @@ export function Expired() {
         <DialogPrimitive.Content
           aria-describedby={DETAIL}
           aria-labelledby={TITLE}
-          className="fixed inset-x-0 top-expired-offset z-60 mx-auto flex w-expired max-w-[calc(100vw-var(--space-8))] flex-col items-center gap-space-3 rounded-surface bg-surface-raised border border-border p-space-8 text-center shadow-floating outline-none data-[state=closed]:animate-fade-out data-[state=open]:animate-appear"
+          className="fixed inset-x-0 top-expired-offset z-60 mx-auto flex w-expired max-w-[calc(100vw-var(--space-8))] flex-col items-center gap-space-3 rounded-dialog bg-surface-raised p-space-8 text-center shadow-dialog outline-none data-[state=closed]:animate-fade-out data-[state=open]:animate-appear"
           onCloseAutoFocus={focus.onCloseAutoFocus}
           onOpenAutoFocus={focus.onOpenAutoFocus}
         >

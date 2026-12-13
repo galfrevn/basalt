@@ -166,7 +166,7 @@ export const FocalPost = memo(function FocalPost({
             <PostActions post={post} hasCounts={false} isFocal />
             <button
               type="button"
-              className="pressable flex h-focal-action shrink-0 cursor-pointer items-center rounded-pill bg-foreground px-control-inset text-sm font-semibold text-surface transition-colors ease-standard hover:bg-foreground/90 motion-reduce:transition-none"
+              className="pressable flex h-focal-action shrink-0 cursor-pointer items-center rounded-pill bg-foreground px-control-inset text-sm font-semibold text-inverse-foreground transition-colors ease-standard hover:bg-foreground/90 motion-reduce:transition-none"
               aria-label={`Reply to ${post.author.name}`}
               onClick={(event) => {
                 event.stopPropagation();

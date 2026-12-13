@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+- the hint bar and the focus notice float on the shadow the design draws, and the token that
+  carried it twice carries it once
+- a notice that something could not be done sits under the shadow the design draws, and its
+  mark reads in the text colour with the red kept for the outline
+- while you sign in, the lock beside the notice and the globe on the waiting page read in
+  the text colour the design draws instead of green and grey
+- the account menu is the width the design draws and each account sits in a row the height
+  of its picture
+- in the plugin list each name, note and required badge sits on the line the design draws,
+  and the badge is the height it is drawn at
+- every line in settings sits where the design draws it: the panel title, the section list
+  and each row label and note keep the type's own line height instead of a looser one
+- the words on a light filled button read in the dark ink the design draws instead of pure
+  black, and the sentence under the sign in heading is the size the design draws
+- the four counters on the caught up card centre their number and label inside their cell,
+  the way the design draws them
+- the command palette and the session ended dialog cast the same drop shadow and hairline as
+  the settings and shortcuts panels, and the dialog keeps the corner the design draws
+- what the assistant writes in the context panel reads at the line spacing the design draws,
+  the same one the summary of what you missed already uses
+- the lines of text inside a theme card have the soft corners the design draws instead of
+  fully rounded ends, and the accent dot beside them stays a circle
+- the icons in the post menu and the account menu read in the colour of the row they sit in,
+  as the design draws them, instead of a dimmer grey
+- every switch reads the way the design draws it in every theme: a grey track with a muted knob
+  when it is off, a blue track with a white knob when it is on, and no shadow under the knob
 - the navigation rail sits where the design draws it: two pixels in at the top, two between
   rows, with the unread dot and the filtered count pinned to the same corner, and the row
   that widens it keeps one glyph in both states

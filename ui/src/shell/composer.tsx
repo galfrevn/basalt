@@ -148,7 +148,7 @@ export function Composer() {
                 </span>
                 <Kbd keys="mod+Enter" size="sm" />
                 <button
-                  className="pressable inline-flex h-control shrink-0 cursor-pointer items-center rounded-pill bg-foreground px-space-4 text-[13px] font-semibold text-surface transition-opacity ease-standard disabled:cursor-default disabled:opacity-50 motion-reduce:transition-none"
+                  className="pressable inline-flex h-control shrink-0 cursor-pointer items-center rounded-pill bg-foreground px-space-4 text-[13px] font-semibold text-inverse-foreground transition-opacity ease-standard disabled:cursor-default disabled:opacity-50 motion-reduce:transition-none"
                   type="button"
                   disabled={!isSendable}
                   onClick={send}

@@ -35,7 +35,7 @@ export function Choice({
   );
   return (
     <div className="flex min-h-setting-row items-center justify-between gap-space-3 border-border-subtle border-b">
-      <span className="font-medium text-foreground text-sm">{label}</span>
+      <span className="text-sm leading-metric font-medium text-foreground">{label}</span>
       <div
         role="radiogroup"
         aria-label={label}
@@ -91,8 +91,10 @@ export function Toggle({
   return (
     <div className="flex min-h-setting-row-tall items-center justify-between gap-space-3 border-border-subtle border-b">
       <span className="flex min-w-0 flex-col gap-badge-gap">
-        <span className="font-medium text-foreground text-sm">{label}</span>
-        {description !== undefined && <span className="text-muted text-xs">{description}</span>}
+        <span className="text-sm leading-metric font-medium text-foreground">{label}</span>
+        {description !== undefined && (
+          <span className="text-xs leading-metric text-muted">{description}</span>
+        )}
       </span>
       <Switch aria-label={label} checked={isOn} onCheckedChange={onChange} />
     </div>

@@ -55,12 +55,12 @@ export function Signin() {
           <h1 className="m-0 text-[38px] leading-[42px] font-extrabold -tracking-[0.03em] text-foreground">
             Your timeline, without the noise.
           </h1>
-          <p className="m-0 text-base leading-[25px] text-secondary">
+          <p className="m-0 text-[16px] leading-[25px] text-secondary">
             A calm, fast reader for the people you follow. Slop is hidden before it reaches you.
           </p>
         </div>
         <button
-          className="pressable inline-flex h-[44px] shrink-0 cursor-pointer items-center self-start rounded-pill bg-foreground px-[28px] text-[15px] font-semibold text-surface transition-colors ease-standard motion-reduce:transition-none"
+          className="pressable inline-flex h-[44px] shrink-0 cursor-pointer items-center self-start rounded-pill bg-foreground px-[28px] text-[15px] font-semibold text-inverse-foreground transition-colors ease-standard motion-reduce:transition-none"
           type="button"
           aria-label="Sign in to your account"
           onClick={() =>
