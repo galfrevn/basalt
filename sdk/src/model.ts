@@ -1,3 +1,5 @@
+export type { Account } from "./generated/Account";
+export type { AccountSummary } from "./generated/AccountSummary";
 export type { Action } from "./generated/Action";
 export type { ActionKind } from "./generated/ActionKind";
 export type { Arrangement } from "./generated/Arrangement";

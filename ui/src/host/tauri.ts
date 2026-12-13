@@ -1,7 +1,7 @@
 import { Channel, convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import type { Article, AssistantEvent, FilterPreview, FontCatalog, Portrait } from "@basalt/sdk";
-import { live } from "./published";
+import { live, resync } from "./published";
 import type { BridgeStatus, Transport } from "./transport";
 
 export const tauri: Transport = {
@@ -74,6 +74,18 @@ export const tauri: Transport = {
     invoke("run_assistant", { task, events: new Channel<AssistantEvent>(listener) }),
   translatePost: (post) => invoke("translate_post", { post }),
   cancelAssistant: () => invoke("cancel_assistant"),
+  switchAccount: async (identifier) => {
+    await invoke("switch_account", { identifier });
+    resync();
+  },
+  addAccount: async () => {
+    await invoke("add_account");
+    resync();
+  },
+  signOutAccount: async (identifier) => {
+    await invoke("sign_out_account", { identifier });
+    resync();
+  },
   closeApp: () => invoke("close_app"),
   painted: () => invoke("painted"),
 };

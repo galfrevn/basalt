@@ -3,9 +3,9 @@ use std::sync::Arc;
 use basalt_bridge::{Response, SignedOut, Summary};
 use basalt_model::{CachedPost, HomeTab, NotificationsTab, PostIdentifier, Surface};
 
-use crate::Core;
+use crate::accounts::Accounts;
 
-pub struct Cached(pub Arc<Core>);
+pub struct Cached(pub Arc<Accounts>);
 
 fn surface(name: basalt_bridge::Surface) -> Surface {
     match name {
@@ -25,6 +25,7 @@ fn surface(name: basalt_bridge::Surface) -> Surface {
 impl basalt_bridge::Cache for Cached {
     fn feed(&self, name: basalt_bridge::Surface) -> Result<Option<Response>, SignedOut> {
         self.0
+            .active()
             .cached_feed(&surface(name))
             .map(|posts| posts.map(Response::Feed))
             .map_err(|_| SignedOut)
@@ -32,6 +33,7 @@ impl basalt_bridge::Cache for Cached {
 
     fn post(&self, identifier: &PostIdentifier) -> Result<Option<Response>, SignedOut> {
         self.0
+            .active()
             .cached_post(identifier)
             .map(|post| {
                 post.map(|post| match post {
@@ -44,6 +46,7 @@ impl basalt_bridge::Cache for Cached {
 
     fn thread(&self, identifier: &PostIdentifier) -> Result<Option<Response>, SignedOut> {
         self.0
+            .active()
             .cached_thread(identifier)
             .map(|posts| posts.map(Response::Thread))
             .map_err(|_| SignedOut)
@@ -59,6 +62,7 @@ impl basalt_bridge::Cache for Cached {
         ] {
             if let Some(metadata) = self
                 .0
+                .active()
                 .cached_feed_metadata(&surface(name))
                 .map_err(|_| SignedOut)?
             {

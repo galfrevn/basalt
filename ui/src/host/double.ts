@@ -117,6 +117,7 @@ export const snapshot: Snapshot = {
   kept: [],
   filteredThisWeek: { total: 0, counts: [] },
   translations: [],
+  accounts: [],
   tray: { notifications: [], newPosts: 0, missed: null, pausedUntil: null },
 };
 
@@ -150,6 +151,7 @@ export interface TransportDouble extends Transport {
   readonly collapsed: [string, boolean][];
   readonly digestRequests: string[];
   readonly digestRules: DigestRules[];
+  readonly accountRequests: string[];
   readonly assistant: {
     readonly tasks: AssistantTask[];
     readonly translated: PostIdentifier[];
@@ -177,6 +179,7 @@ export function createTransport(): TransportDouble {
   const collapsed: [string, boolean][] = [];
   const digestRequests: string[] = [];
   const digestRules: DigestRules[] = [];
+  const accountRequests: string[] = [];
   const readArticles: string[] = [];
   const exportedArticles: string[] = [];
   const listeners = new Set<(next: Snapshot) => void>();
@@ -206,6 +209,7 @@ export function createTransport(): TransportDouble {
     muted,
     history,
     collapsed,
+    accountRequests,
     digestRequests,
     digestRules,
     readArticles,
@@ -330,6 +334,15 @@ export function createTransport(): TransportDouble {
     },
     cancelAssistant: async () => {
       assistant.cancels += 1;
+    },
+    switchAccount: async (identifier) => {
+      accountRequests.push(`switch ${identifier}`);
+    },
+    addAccount: async () => {
+      accountRequests.push("add");
+    },
+    signOutAccount: async (identifier) => {
+      accountRequests.push(`sign out ${identifier}`);
     },
     closeApp: async () => {},
     painted: async () => {},

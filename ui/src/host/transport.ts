@@ -80,6 +80,9 @@ export interface Transport {
   runAssistant(task: AssistantTask, listener: (event: AssistantEvent) => void): Promise<void>;
   translatePost(post: PostIdentifier): Promise<void>;
   cancelAssistant(): Promise<void>;
+  switchAccount(identifier: string): Promise<void>;
+  addAccount(): Promise<void>;
+  signOutAccount(identifier: string): Promise<void>;
   closeApp(): Promise<void>;
   painted(): Promise<void>;
 }

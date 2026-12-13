@@ -30,6 +30,7 @@ test("matching commands precede search actions and exclude the palette toggle", 
   const results = paletteResults(host, "ntf", []);
   expect(results.map((item) => item.identifier)).toEqual([
     "command:go.notifications",
+    "command:account.signOut",
     "search.query",
   ]);
   expect(paletteResults(host, "", []).map((item) => item.identifier)).not.toContain(

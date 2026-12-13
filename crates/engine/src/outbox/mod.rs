@@ -18,6 +18,15 @@ impl Outbox {
         }
     }
 
+    pub fn revision(&self) -> u32 {
+        self.revision
+    }
+
+    pub fn restart(&mut self, revision: u32, snapshot: Snapshot) {
+        self.revision = revision;
+        self.published = snapshot;
+    }
+
     pub fn published(&self) -> Published {
         Published {
             revision: self.revision,
@@ -66,6 +75,7 @@ fn changes(previous: &Snapshot, next: &Snapshot) -> Vec<Change> {
         unread_notifications,
         filtered_this_week,
         translations,
+        accounts,
         tray,
     } = previous;
     let mut changes = Vec::new();
@@ -145,6 +155,9 @@ fn changes(previous: &Snapshot, next: &Snapshot) -> Vec<Change> {
     }
     if translations != &next.translations {
         changes.push(Change::Translations(next.translations.clone()));
+    }
+    if accounts != &next.accounts {
+        changes.push(Change::Accounts(next.accounts.clone()));
     }
     if tray != &next.tray {
         changes.push(Change::Tray(next.tray.clone()));

@@ -97,6 +97,7 @@ export interface ApplicationHost {
   };
   readonly layout: Context["layout"];
   readonly app: Context["app"];
+  readonly accounts: Context["accounts"];
   readonly digest: Context["digest"] & {
     readonly summarizer: Summarizer | null;
     subscribe(listener: Listener<Summarizer | null>): Disposable;
@@ -233,6 +234,7 @@ const initial: Snapshot = {
   kept: [],
   filteredThisWeek: { total: 0, counts: [] },
   translations: [],
+  accounts: [],
   tray: { notifications: [], newPosts: 0, missed: null, pausedUntil: null },
 };
 
@@ -825,6 +827,19 @@ export function createHost(transport: Transport, report: Report = () => {}): App
     },
     app: {
       close: () => attempt(() => transport.closeApp(), "Basalt could not be closed just now."),
+    },
+    accounts: {
+      switchTo: (identifier) =>
+        attempt(
+          () => transport.switchAccount(identifier),
+          "Basalt could not switch to that account.",
+        ),
+      add: () => attempt(() => transport.addAccount(), "Basalt could not add another account."),
+      signOut: (identifier) =>
+        attempt(
+          () => transport.signOutAccount(identifier),
+          "Basalt could not sign out of that account.",
+        ),
     },
     digest: {
       get summarizer() {

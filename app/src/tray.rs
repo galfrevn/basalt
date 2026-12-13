@@ -9,7 +9,7 @@ use tauri::{
 };
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
-use crate::Core;
+use crate::accounts::Accounts;
 
 pub const POPOVER: &str = "tray";
 
@@ -69,7 +69,7 @@ pub fn install(app: &App) -> Result<(), Box<dyn std::error::Error>> {
             }
         })
         .build(app)?;
-    app.state::<Arc<Core>>().watch_menu_bar(move |count| {
+    app.state::<Arc<Accounts>>().watch_menu_bar(move |count| {
         if item.set_title(count).is_err() {
             log::warn!("the menu bar count was not drawn");
         }
@@ -79,7 +79,12 @@ pub fn install(app: &App) -> Result<(), Box<dyn std::error::Error>> {
             if event.state != ShortcutState::Pressed {
                 return;
             }
-            if handle.state::<Arc<Core>>().show(Landing::Window).is_err() {
+            if handle
+                .state::<Arc<Accounts>>()
+                .active()
+                .show(Landing::Window)
+                .is_err()
+            {
                 log::warn!("the window did not open from the shortcut");
             }
         })?;
@@ -114,7 +119,7 @@ fn toggle(
         return Ok(());
     }
     let screen = screen(handle, position)?;
-    let placed = handle.state::<Arc<Core>>().popover(
+    let placed = handle.state::<Arc<Accounts>>().active().popover(
         MenuBarItem {
             center: position.x + size.width / 2.0,
             bottom: position.y + size.height,

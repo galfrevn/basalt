@@ -18,6 +18,12 @@
 - the article reader and a linked page fill the reading panel with page margins, 17px reading text
   and an outlined Copy as Markdown button, and the screen under a linked page no longer leaves its
   own title in the title bar
+- the avatar at the foot of the rail opens the account list: read as any account signed in on this
+  Mac, see how many notifications the others have, add another one on the site's own page, or sign
+  out of this one, with control shift and a digit to switch
+- each account keeps its own session, cache, history, reading position and filters, while the theme,
+  the layout and the plugins stay the reader's; whatever one account had before this change moves
+  into its own folder untouched
 - the context panel floats over the reading panel as the design draws it, and the assistant fills
   it with the post you asked about, the answer as it arrives behind a caret, the provider and
   model it runs on, and Stop with its Esc key beside Copy

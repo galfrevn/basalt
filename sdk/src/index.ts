@@ -1,3 +1,4 @@
+export { accountTitle } from "./account";
 export type { Command } from "./command";
 export type { Context, ExportFormat, Listener } from "./context";
 export { digestEntries } from "./digest";

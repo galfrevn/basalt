@@ -57,6 +57,9 @@
     "allow-cancel-assistant",
     "allow-set-filters",
     "allow-filter-preview",
+    "allow-switch-account",
+    "allow-add-account",
+    "allow-sign-out-account",
     "allow-close-app",
     "allow-painted"
   ]

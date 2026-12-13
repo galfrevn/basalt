@@ -40,6 +40,7 @@ const keyNames = new Map<string, string>([
 ]);
 
 const physicalLetter = new RegExp("^Key([A-Z])$");
+const physicalDigit = new RegExp("^Digit([0-9])$");
 
 export interface Keystroke {
   readonly key: string;
@@ -54,6 +55,10 @@ function isLetter(character: string): boolean {
   return character.toLowerCase() !== character.toUpperCase();
 }
 
+function isDigit(character: string): boolean {
+  return character >= "0" && character <= "9";
+}
+
 function canonicalKey(key: string): string | undefined {
   if (key === " ") return "space";
   const named = keyNames.get(key.toLowerCase());
@@ -63,7 +68,7 @@ function canonicalKey(key: string): string | undefined {
 }
 
 function implicitlyShifted(key: string): boolean {
-  return key.length === 1 && !isLetter(key);
+  return key.length === 1 && !isLetter(key) && !isDigit(key);
 }
 
 function chord(modifiers: ReadonlySet<Modifier>, key: string): string {
@@ -96,7 +101,8 @@ function parseChord(text: string): string {
 
 export function chordOf(keystroke: Keystroke): string | undefined {
   const letter = keystroke.altKey ? physicalLetter.exec(keystroke.code ?? "")?.[1] : undefined;
-  const key = letter ? letter.toLowerCase() : canonicalKey(keystroke.key);
+  const digit = keystroke.shiftKey ? physicalDigit.exec(keystroke.code ?? "")?.[1] : undefined;
+  const key = letter?.toLowerCase() ?? digit ?? canonicalKey(keystroke.key);
   if (key === undefined) return undefined;
   const modifiers = new Set<Modifier>();
   if (keystroke.metaKey) modifiers.add("mod");
