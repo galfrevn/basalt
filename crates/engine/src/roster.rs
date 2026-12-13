@@ -132,26 +132,29 @@ impl Roster {
         true
     }
 
-    pub fn remove(&mut self, identifier: &str) -> Option<String> {
-        if self.accounts.len() < 2 {
-            return None;
-        }
-        let position = self
+    pub fn remove(&mut self, identifier: &str, now: SystemTime) -> String {
+        let Some(position) = self
             .accounts
             .iter()
-            .position(|account| account.identifier == identifier)?;
+            .position(|account| account.identifier == identifier)
+        else {
+            return self.active.clone();
+        };
         self.accounts.remove(position);
+        if fs::remove_dir_all(storage::folder(&self.root, identifier)).is_err() {
+            log::warn!("account storage not removed");
+        }
+        if self.accounts.is_empty() {
+            self.accounts.push(Account::new(identify(now)));
+        }
         if self.active == identifier {
             let next = position.min(self.accounts.len() - 1);
             self.active = self.accounts[next].identifier.clone();
         }
-        if fs::remove_dir_all(storage::folder(&self.root, identifier)).is_err() {
-            log::warn!("account storage not removed");
-        }
         if self.save().is_err() {
             log::warn!("account list not saved");
         }
-        Some(self.active.clone())
+        self.active.clone()
     }
 
     fn adopt(&mut self) -> io::Result<()> {
@@ -196,7 +199,7 @@ fn identify(now: SystemTime) -> String {
     format!("{moment:032x}")
 }
 
-pub fn bytes(identifier: &str) -> [u8; 16] {
+pub fn profile(identifier: &str) -> [u8; 16] {
     let mut bytes = [0u8; 16];
     for (index, slot) in bytes.iter_mut().enumerate() {
         let start = index * 2;
@@ -289,22 +292,30 @@ mod tests {
             fs::write(account.join("home.json"), identifier).unwrap();
         }
 
-        let active = roster.remove(&second);
+        let active = roster.remove(&second, moment(3));
 
-        assert_eq!(active.as_deref(), Some(first.as_str()));
+        assert_eq!(active, first);
         assert!(storage::folder(&root, &first).join("home.json").exists());
         assert!(!storage::folder(&root, &second).exists());
         assert_eq!(roster.accounts().len(), 1);
     }
 
     #[test]
-    fn the_last_account_cannot_be_removed() {
+    fn signing_out_of_the_only_account_leaves_a_fresh_one_in_its_place() {
         let folder = tempfile::tempdir().unwrap();
-        let mut roster = Roster::open(folder.path().to_path_buf(), moment(1));
+        let root = folder.path().to_path_buf();
+        let mut roster = Roster::open(root.clone(), moment(1));
         let only = String::from(roster.active());
+        let account = storage::folder(&root, &only);
+        fs::create_dir_all(&account).unwrap();
+        fs::write(account.join("home.json"), "kept").unwrap();
 
-        assert_eq!(roster.remove(&only), None);
+        let active = roster.remove(&only, moment(2));
+
+        assert_ne!(active, only);
         assert_eq!(roster.accounts().len(), 1);
+        assert_eq!(roster.active(), active);
+        assert!(!account.exists());
     }
 
     #[test]
@@ -313,11 +324,11 @@ mod tests {
 
         assert_eq!(identifier.len(), 32);
         assert_eq!(
-            bytes(&identifier).len(),
+            profile(&identifier).len(),
             16,
             "a browsing profile is named by sixteen bytes"
         );
-        assert_ne!(bytes(&identify(moment(2))), bytes(&identifier));
+        assert_ne!(profile(&identify(moment(2))), profile(&identifier));
     }
 
     #[test]

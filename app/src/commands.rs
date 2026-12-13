@@ -10,13 +10,14 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Instant;
 use tauri::ipc::Channel;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, State, Webview};
 use tauri_plugin_opener::OpenerExt;
 
+use crate::accounts::Accounts;
 use crate::bridge::{Bridge, BridgeStatus};
 use crate::cache::Cached;
 use crate::startup::Startup;
-use crate::{Core, Helper, Images};
+use crate::{Helper, Images};
 
 type Outcome = Result<(), String>;
 
@@ -25,27 +26,32 @@ fn describe(error: impl ToString) -> String {
 }
 
 #[tauri::command]
-pub fn snapshot(engine: State<'_, Arc<Core>>) -> Published {
+pub fn snapshot(accounts: State<'_, Arc<Accounts>>) -> Published {
+    let engine = accounts.active();
     engine.snapshot()
 }
 
 #[tauri::command]
-pub fn sign_in(engine: State<'_, Arc<Core>>) -> Outcome {
+pub fn sign_in(accounts: State<'_, Arc<Accounts>>) -> Outcome {
+    let engine = accounts.active();
     engine.sign_in().map_err(describe)
 }
 
 #[tauri::command]
-pub fn cancel_sign_in(engine: State<'_, Arc<Core>>) -> Outcome {
+pub fn cancel_sign_in(accounts: State<'_, Arc<Accounts>>) -> Outcome {
+    let engine = accounts.active();
     engine.cancel_sign_in().map_err(describe)
 }
 
 #[tauri::command]
-pub fn retry_connection(engine: State<'_, Arc<Core>>) -> Outcome {
+pub fn retry_connection(accounts: State<'_, Arc<Accounts>>) -> Outcome {
+    let engine = accounts.active();
     engine.retry_connection().map_err(describe)
 }
 
 #[tauri::command]
-pub fn load_more(engine: State<'_, Arc<Core>>) {
+pub fn load_more(accounts: State<'_, Arc<Accounts>>) {
+    let engine = accounts.active();
     engine.load_more();
 }
 
@@ -62,22 +68,30 @@ pub fn prefetch_images(sources: Vec<String>, images: State<'_, Arc<Images>>) {
 }
 
 #[tauri::command]
-pub fn open(surface: Surface, engine: State<'_, Arc<Core>>) -> Outcome {
+pub fn open(surface: Surface, accounts: State<'_, Arc<Accounts>>) -> Outcome {
+    let engine = accounts.active();
     engine.open(surface).map_err(describe)
 }
 
 #[tauri::command]
-pub fn keep(surfaces: Vec<Surface>, engine: State<'_, Arc<Core>>) {
+pub fn keep(surfaces: Vec<Surface>, accounts: State<'_, Arc<Accounts>>) {
+    let engine = accounts.active();
     engine.keep(surfaces);
 }
 
 #[tauri::command]
-pub fn act(action: Action, engine: State<'_, Arc<Core>>) {
+pub fn act(action: Action, accounts: State<'_, Arc<Accounts>>) {
+    let engine = accounts.active();
     engine.act(action);
 }
 
 #[tauri::command]
-pub fn browse(post: PostIdentifier, engine: State<'_, Arc<Core>>, handle: AppHandle) -> Outcome {
+pub fn browse(
+    post: PostIdentifier,
+    accounts: State<'_, Arc<Accounts>>,
+    handle: AppHandle,
+) -> Outcome {
+    let engine = accounts.active();
     let permalink = engine
         .permalink(&post)
         .ok_or_else(|| String::from("the post is no longer in a feed"))?;
@@ -88,7 +102,8 @@ pub fn browse(post: PostIdentifier, engine: State<'_, Arc<Core>>, handle: AppHan
 }
 
 #[tauri::command]
-pub fn portrait(handle: String, engine: State<'_, Arc<Core>>) -> Option<Portrait> {
+pub fn portrait(handle: String, accounts: State<'_, Arc<Accounts>>) -> Option<Portrait> {
+    let engine = accounts.active();
     engine.portrait(&handle)
 }
 
@@ -96,13 +111,15 @@ pub fn portrait(handle: String, engine: State<'_, Arc<Core>>) -> Option<Portrait
 pub fn export(
     identifiers: Vec<PostIdentifier>,
     format: ExportFormat,
-    engine: State<'_, Arc<Core>>,
+    accounts: State<'_, Arc<Accounts>>,
 ) -> Result<String, String> {
+    let engine = accounts.active();
     engine.export(&identifiers, format).map_err(describe)
 }
 
 #[tauri::command]
-pub fn export_thread(engine: State<'_, Arc<Core>>) -> Result<String, String> {
+pub fn export_thread(accounts: State<'_, Arc<Accounts>>) -> Result<String, String> {
+    let engine = accounts.active();
     engine.export_thread().map_err(describe)
 }
 
@@ -145,22 +162,26 @@ pub async fn export_article(
 }
 
 #[tauri::command]
-pub fn set_theme(theme: String, engine: State<'_, Arc<Core>>) -> Outcome {
+pub fn set_theme(theme: String, accounts: State<'_, Arc<Accounts>>) -> Outcome {
+    let engine = accounts.active();
     engine.set_theme(theme).map_err(describe)
 }
 
 #[tauri::command]
-pub fn set_accent(accent: String, engine: State<'_, Arc<Core>>) -> Outcome {
+pub fn set_accent(accent: String, accounts: State<'_, Arc<Accounts>>) -> Outcome {
+    let engine = accounts.active();
     engine.set_accent(accent).map_err(describe)
 }
 
 #[tauri::command]
-pub fn set_font(font: String, engine: State<'_, Arc<Core>>) -> Outcome {
+pub fn set_font(font: String, accounts: State<'_, Arc<Accounts>>) -> Outcome {
+    let engine = accounts.active();
     engine.set_font(font).map_err(describe)
 }
 
 #[tauri::command]
-pub fn set_code_font(code_font: String, engine: State<'_, Arc<Core>>) -> Outcome {
+pub fn set_code_font(code_font: String, accounts: State<'_, Arc<Accounts>>) -> Outcome {
+    let engine = accounts.active();
     engine.set_code_font(code_font).map_err(describe)
 }
 
@@ -170,15 +191,17 @@ pub fn fonts() -> FontCatalog {
 }
 
 #[tauri::command]
-pub fn set_text_size(text_size: String, engine: State<'_, Arc<Core>>) -> Outcome {
+pub fn set_text_size(text_size: String, accounts: State<'_, Arc<Accounts>>) -> Outcome {
+    let engine = accounts.active();
     engine.set_text_size(text_size).map_err(describe)
 }
 
 #[tauri::command]
 pub fn set_disabled_plugins(
     disabled_plugins: Vec<String>,
-    engine: State<'_, Arc<Core>>,
+    accounts: State<'_, Arc<Accounts>>,
 ) -> Outcome {
+    let engine = accounts.active();
     engine
         .set_disabled_plugins(disabled_plugins)
         .map_err(describe)
@@ -213,102 +236,130 @@ pub fn regenerate_bridge_token(bridge: State<'_, Mutex<Bridge>>) -> Outcome {
 }
 
 #[tauri::command]
-pub fn set_layout(layout: Layout, engine: State<'_, Arc<Core>>) -> Outcome {
+pub fn set_layout(layout: Layout, accounts: State<'_, Arc<Accounts>>) -> Outcome {
+    let engine = accounts.active();
     engine.set_layout(layout).map_err(describe)
 }
 
 #[tauri::command]
-pub fn remember_position(surface: Surface, positions: Vec<Position>, engine: State<'_, Arc<Core>>) {
+pub fn remember_position(
+    surface: Surface,
+    positions: Vec<Position>,
+    accounts: State<'_, Arc<Accounts>>,
+) {
+    let engine = accounts.active();
     engine.remember_position(surface, positions);
 }
 
 #[tauri::command]
-pub fn acknowledge_restore(surface: Surface, engine: State<'_, Arc<Core>>) {
+pub fn acknowledge_restore(surface: Surface, accounts: State<'_, Arc<Accounts>>) {
+    let engine = accounts.active();
     engine.acknowledge_restore(surface);
 }
 
 #[tauri::command]
-pub fn open_digest(engine: State<'_, Arc<Core>>) {
+pub fn open_digest(accounts: State<'_, Arc<Accounts>>) {
+    let engine = accounts.active();
     engine.open_digest();
 }
 
 #[tauri::command]
-pub fn close_digest(engine: State<'_, Arc<Core>>) {
+pub fn close_digest(accounts: State<'_, Arc<Accounts>>) {
+    let engine = accounts.active();
     engine.close_digest();
 }
 
 #[tauri::command]
-pub fn set_digest_rules(rules: DigestRules, engine: State<'_, Arc<Core>>) -> Outcome {
+pub fn set_digest_rules(rules: DigestRules, accounts: State<'_, Arc<Accounts>>) -> Outcome {
+    let engine = accounts.active();
     engine.set_digest_rules(rules).map_err(describe)
 }
 
 #[tauri::command]
-pub fn mark_digest_seen(engine: State<'_, Arc<Core>>) -> Outcome {
+pub fn mark_digest_seen(accounts: State<'_, Arc<Accounts>>) -> Outcome {
+    let engine = accounts.active();
     engine.mark_digest_seen().map_err(describe)
 }
 
 #[tauri::command]
-pub fn set_filters(filters: FilterSettings, engine: State<'_, Arc<Core>>) -> Outcome {
+pub fn set_filters(filters: FilterSettings, accounts: State<'_, Arc<Accounts>>) -> Outcome {
+    let engine = accounts.active();
     engine.set_filters(filters).map_err(describe)
 }
 
 #[tauri::command]
-pub fn filter_preview(engine: State<'_, Arc<Core>>) -> FilterPreview {
+pub fn filter_preview(accounts: State<'_, Arc<Accounts>>) -> FilterPreview {
+    let engine = accounts.active();
     engine.filter_preview()
 }
 
 #[tauri::command]
-pub fn set_words(source: String, words: Vec<String>, engine: State<'_, Arc<Core>>) {
+pub fn set_words(source: String, words: Vec<String>, accounts: State<'_, Arc<Accounts>>) {
+    let engine = accounts.active();
     engine.set_words(source, words);
 }
 
 #[tauri::command]
-pub fn set_hidden(identifier: String, is_hidden: bool, engine: State<'_, Arc<Core>>) -> Outcome {
+pub fn set_hidden(
+    identifier: String,
+    is_hidden: bool,
+    accounts: State<'_, Arc<Accounts>>,
+) -> Outcome {
+    let engine = accounts.active();
     engine.set_hidden(identifier, is_hidden).map_err(describe)
 }
 
 #[tauri::command]
-pub fn set_collapsed(post: PostIdentifier, is_collapsed: bool, engine: State<'_, Arc<Core>>) {
+pub fn set_collapsed(post: PostIdentifier, is_collapsed: bool, accounts: State<'_, Arc<Accounts>>) {
+    let engine = accounts.active();
     engine.set_collapsed(post, is_collapsed);
 }
 
 #[tauri::command]
-pub fn set_muted(handle: String, is_muted: bool, engine: State<'_, Arc<Core>>) -> Outcome {
+pub fn set_muted(handle: String, is_muted: bool, accounts: State<'_, Arc<Accounts>>) -> Outcome {
+    let engine = accounts.active();
     engine.set_muted(handle, is_muted).map_err(describe)
 }
 
 #[tauri::command]
-pub fn record_article(engine: State<'_, Arc<Core>>) {
+pub fn record_article(accounts: State<'_, Arc<Accounts>>) {
+    let engine = accounts.active();
     engine.record_article();
 }
 
 #[tauri::command]
-pub fn filter_history(query: String, engine: State<'_, Arc<Core>>) {
+pub fn filter_history(query: String, accounts: State<'_, Arc<Accounts>>) {
+    let engine = accounts.active();
     engine.filter_history(query);
 }
 
 #[tauri::command(async)]
-pub fn clear_history(engine: State<'_, Arc<Core>>) -> Outcome {
+pub fn clear_history(accounts: State<'_, Arc<Accounts>>) -> Outcome {
+    let engine = accounts.active();
     engine.clear_history().map_err(describe)
 }
 
 #[tauri::command]
-pub fn set_history_paused(is_paused: bool, engine: State<'_, Arc<Core>>) -> Outcome {
+pub fn set_history_paused(is_paused: bool, accounts: State<'_, Arc<Accounts>>) -> Outcome {
+    let engine = accounts.active();
     engine.set_history_paused(is_paused).map_err(describe)
 }
 
 #[tauri::command]
-pub fn finish_onboarding(engine: State<'_, Arc<Core>>) -> Outcome {
+pub fn finish_onboarding(accounts: State<'_, Arc<Accounts>>) -> Outcome {
+    let engine = accounts.active();
     engine.finish_onboarding().map_err(describe)
 }
 
 #[tauri::command]
-pub fn set_assistant(settings: AssistantSettings, engine: State<'_, Arc<Core>>) -> Outcome {
+pub fn set_assistant(settings: AssistantSettings, accounts: State<'_, Arc<Accounts>>) -> Outcome {
+    let engine = accounts.active();
     engine.set_assistant(settings).map_err(describe)
 }
 
 #[tauri::command]
-pub fn consent_assistant(engine: State<'_, Arc<Core>>) -> Outcome {
+pub fn consent_assistant(accounts: State<'_, Arc<Accounts>>) -> Outcome {
+    let engine = accounts.active();
     engine.consent_assistant().map_err(describe)
 }
 
@@ -331,16 +382,17 @@ pub fn delete_assistant_key() -> Result<(), AssistantFailure> {
 pub fn run_assistant(
     task: AssistantTask,
     events: Channel<AssistantEvent>,
-    engine: State<'_, Arc<Core>>,
+    accounts: State<'_, Arc<Accounts>>,
     assistant: State<'_, Arc<Helper>>,
 ) -> Result<(), AssistantFailure> {
+    let engine = accounts.active();
     let preferences = engine.preferences();
     let target = Target::choose(
         &preferences.assistant,
         preferences.assistant_consent.as_deref(),
         &SystemKeychain,
     )?;
-    let request = Request::resolve(&task, &Cached(Arc::clone(&engine)))?;
+    let request = Request::resolve(&task, &Cached(Arc::clone(&accounts)))?;
     let abort = assistant.begin();
     let assistant = Arc::clone(&assistant);
     let language = preferences.assistant.language;
@@ -357,9 +409,10 @@ pub fn run_assistant(
 #[tauri::command(async)]
 pub fn translate_post(
     post: PostIdentifier,
-    engine: State<'_, Arc<Core>>,
+    accounts: State<'_, Arc<Accounts>>,
     assistant: State<'_, Arc<Helper>>,
 ) -> Result<(), AssistantFailure> {
+    let engine = accounts.active();
     if !engine.translate(post.clone()) {
         return Ok(());
     }
@@ -372,7 +425,7 @@ pub fn translate_post(
         )?;
         let request = Request::resolve(
             &AssistantTask::Translate { post: post.clone() },
-            &Cached(Arc::clone(&engine)),
+            &Cached(Arc::clone(&accounts)),
         )?;
         Ok::<_, AssistantFailure>((target, request))
     })();
@@ -412,8 +465,32 @@ pub fn cancel_assistant(assistant: State<'_, Arc<Helper>>) {
 }
 
 #[tauri::command(async)]
-pub fn capture(address: String, body: String, engine: State<'_, Arc<Core>>) {
+pub fn capture(
+    address: String,
+    body: String,
+    webview: Webview,
+    accounts: State<'_, Arc<Accounts>>,
+) {
+    let Some(engine) = accounts.of_webview(webview.label()) else {
+        log::warn!("a captured response arrived from an unknown window");
+        return;
+    };
     engine.capture(&address, &body);
+}
+
+#[tauri::command]
+pub fn switch_account(identifier: String, accounts: State<'_, Arc<Accounts>>) -> Outcome {
+    accounts.switch(&identifier).map_err(describe)
+}
+
+#[tauri::command]
+pub fn add_account(accounts: State<'_, Arc<Accounts>>) -> Outcome {
+    accounts.add().map_err(describe)
+}
+
+#[tauri::command]
+pub fn sign_out_account(identifier: String, accounts: State<'_, Arc<Accounts>>) -> Outcome {
+    accounts.sign_out(&identifier).map_err(describe)
 }
 
 #[tauri::command]
@@ -431,68 +508,71 @@ mod tests {
     use super::*;
 
     type ExportCommand =
-        fn(Vec<PostIdentifier>, ExportFormat, State<'_, Arc<Core>>) -> Result<String, String>;
+        fn(Vec<PostIdentifier>, ExportFormat, State<'_, Arc<Accounts>>) -> Result<String, String>;
     type TranslateCommand = fn(
         PostIdentifier,
-        State<'_, Arc<Core>>,
+        State<'_, Arc<Accounts>>,
         State<'_, Arc<Helper>>,
     ) -> Result<(), AssistantFailure>;
     type RunCommand = fn(
         AssistantTask,
         Channel<AssistantEvent>,
-        State<'_, Arc<Core>>,
+        State<'_, Arc<Accounts>>,
         State<'_, Arc<Helper>>,
     ) -> Result<(), AssistantFailure>;
 
     #[test]
     fn every_command_accepts_its_managed_state() {
-        let _: fn(State<'_, Arc<Core>>) -> Published = snapshot;
-        let _: fn(State<'_, Arc<Core>>) -> Outcome = sign_in;
-        let _: fn(State<'_, Arc<Core>>) -> Outcome = cancel_sign_in;
-        let _: fn(State<'_, Arc<Core>>) = load_more;
-        let _: fn(Surface, State<'_, Arc<Core>>) -> Outcome = open;
-        let _: fn(Vec<Surface>, State<'_, Arc<Core>>) = keep;
-        let _: fn(Action, State<'_, Arc<Core>>) = act;
-        let _: fn(PostIdentifier, State<'_, Arc<Core>>, AppHandle) -> Outcome = browse;
-        let _: fn(String, State<'_, Arc<Core>>) -> Option<Portrait> = portrait;
+        let _: fn(State<'_, Arc<Accounts>>) -> Published = snapshot;
+        let _: fn(State<'_, Arc<Accounts>>) -> Outcome = sign_in;
+        let _: fn(State<'_, Arc<Accounts>>) -> Outcome = cancel_sign_in;
+        let _: fn(State<'_, Arc<Accounts>>) = load_more;
+        let _: fn(Surface, State<'_, Arc<Accounts>>) -> Outcome = open;
+        let _: fn(Vec<Surface>, State<'_, Arc<Accounts>>) = keep;
+        let _: fn(Action, State<'_, Arc<Accounts>>) = act;
+        let _: fn(PostIdentifier, State<'_, Arc<Accounts>>, AppHandle) -> Outcome = browse;
+        let _: fn(String, State<'_, Arc<Accounts>>) -> Option<Portrait> = portrait;
         let _: ExportCommand = export;
-        let _: fn(String, State<'_, Arc<Core>>) -> Outcome = set_theme;
-        let _: fn(String, State<'_, Arc<Core>>) -> Outcome = set_accent;
-        let _: fn(String, State<'_, Arc<Core>>) -> Outcome = set_font;
-        let _: fn(String, State<'_, Arc<Core>>) -> Outcome = set_code_font;
+        let _: fn(String, State<'_, Arc<Accounts>>) -> Outcome = set_theme;
+        let _: fn(String, State<'_, Arc<Accounts>>) -> Outcome = set_accent;
+        let _: fn(String, State<'_, Arc<Accounts>>) -> Outcome = set_font;
+        let _: fn(String, State<'_, Arc<Accounts>>) -> Outcome = set_code_font;
         let _: fn() -> FontCatalog = fonts;
-        let _: fn(String, State<'_, Arc<Core>>) -> Outcome = set_text_size;
-        let _: fn(Vec<String>, State<'_, Arc<Core>>) -> Outcome = set_disabled_plugins;
+        let _: fn(String, State<'_, Arc<Accounts>>) -> Outcome = set_text_size;
+        let _: fn(Vec<String>, State<'_, Arc<Accounts>>) -> Outcome = set_disabled_plugins;
         let _: fn(State<'_, Mutex<Bridge>>) -> Option<BridgeStatus> = bridge_status;
         let _: fn(bool, State<'_, Mutex<Bridge>>) -> Outcome = set_bridge_enabled;
         let _: fn(State<'_, Mutex<Bridge>>) -> Outcome = regenerate_bridge_token;
-        let _: fn(Layout, State<'_, Arc<Core>>) -> Outcome = set_layout;
-        let _: fn(Surface, Vec<Position>, State<'_, Arc<Core>>) = remember_position;
-        let _: fn(Surface, State<'_, Arc<Core>>) = acknowledge_restore;
-        let _: fn(State<'_, Arc<Core>>) = open_digest;
-        let _: fn(State<'_, Arc<Core>>) = close_digest;
-        let _: fn(DigestRules, State<'_, Arc<Core>>) -> Outcome = set_digest_rules;
-        let _: fn(State<'_, Arc<Core>>) -> Outcome = mark_digest_seen;
-        let _: fn(FilterSettings, State<'_, Arc<Core>>) -> Outcome = set_filters;
-        let _: fn(State<'_, Arc<Core>>) -> FilterPreview = filter_preview;
-        let _: fn(String, Vec<String>, State<'_, Arc<Core>>) = set_words;
-        let _: fn(String, bool, State<'_, Arc<Core>>) -> Outcome = set_hidden;
-        let _: fn(String, bool, State<'_, Arc<Core>>) -> Outcome = set_muted;
-        let _: fn(State<'_, Arc<Core>>) = record_article;
-        let _: fn(String, State<'_, Arc<Core>>) = filter_history;
-        let _: fn(State<'_, Arc<Core>>) -> Outcome = clear_history;
-        let _: fn(bool, State<'_, Arc<Core>>) -> Outcome = set_history_paused;
-        let _: fn(PostIdentifier, bool, State<'_, Arc<Core>>) = set_collapsed;
-        let _: fn(State<'_, Arc<Core>>) -> Outcome = finish_onboarding;
-        let _: fn(AssistantSettings, State<'_, Arc<Core>>) -> Outcome = set_assistant;
-        let _: fn(State<'_, Arc<Core>>) -> Outcome = consent_assistant;
+        let _: fn(Layout, State<'_, Arc<Accounts>>) -> Outcome = set_layout;
+        let _: fn(Surface, Vec<Position>, State<'_, Arc<Accounts>>) = remember_position;
+        let _: fn(Surface, State<'_, Arc<Accounts>>) = acknowledge_restore;
+        let _: fn(State<'_, Arc<Accounts>>) = open_digest;
+        let _: fn(State<'_, Arc<Accounts>>) = close_digest;
+        let _: fn(DigestRules, State<'_, Arc<Accounts>>) -> Outcome = set_digest_rules;
+        let _: fn(State<'_, Arc<Accounts>>) -> Outcome = mark_digest_seen;
+        let _: fn(FilterSettings, State<'_, Arc<Accounts>>) -> Outcome = set_filters;
+        let _: fn(State<'_, Arc<Accounts>>) -> FilterPreview = filter_preview;
+        let _: fn(String, Vec<String>, State<'_, Arc<Accounts>>) = set_words;
+        let _: fn(String, bool, State<'_, Arc<Accounts>>) -> Outcome = set_hidden;
+        let _: fn(String, bool, State<'_, Arc<Accounts>>) -> Outcome = set_muted;
+        let _: fn(State<'_, Arc<Accounts>>) = record_article;
+        let _: fn(String, State<'_, Arc<Accounts>>) = filter_history;
+        let _: fn(State<'_, Arc<Accounts>>) -> Outcome = clear_history;
+        let _: fn(bool, State<'_, Arc<Accounts>>) -> Outcome = set_history_paused;
+        let _: fn(PostIdentifier, bool, State<'_, Arc<Accounts>>) = set_collapsed;
+        let _: fn(State<'_, Arc<Accounts>>) -> Outcome = finish_onboarding;
+        let _: fn(AssistantSettings, State<'_, Arc<Accounts>>) -> Outcome = set_assistant;
+        let _: fn(State<'_, Arc<Accounts>>) -> Outcome = consent_assistant;
         let _: fn() -> Result<bool, AssistantFailure> = assistant_key;
         let _: fn(String) -> Result<(), AssistantFailure> = save_assistant_key;
         let _: fn() -> Result<(), AssistantFailure> = delete_assistant_key;
         let _: RunCommand = run_assistant;
         let _: TranslateCommand = translate_post;
         let _: fn(State<'_, Arc<Helper>>) = cancel_assistant;
-        let _: fn(String, String, State<'_, Arc<Core>>) = capture;
+        let _: fn(String, String, Webview, State<'_, Arc<Accounts>>) = capture;
+        let _: fn(String, State<'_, Arc<Accounts>>) -> Outcome = switch_account;
+        let _: fn(State<'_, Arc<Accounts>>) -> Outcome = add_account;
+        let _: fn(String, State<'_, Arc<Accounts>>) -> Outcome = sign_out_account;
         let _: fn(AppHandle) = close_app;
         let _: fn(State<'_, Startup>) = painted;
     }

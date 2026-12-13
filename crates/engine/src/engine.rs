@@ -94,7 +94,7 @@ impl<S: Site, R: Runtime> Engine<S, R> {
             site,
             handle,
             label: format!("{SITE}-{account}"),
-            profile: roster::bytes(account),
+            profile: roster::profile(account),
             is_active: AtomicBool::new(false),
             state: Mutex::new(state),
             outbox: Mutex::new(outbox),
@@ -172,7 +172,18 @@ impl<S: Site, R: Runtime> Engine<S, R> {
     }
 
     pub fn set_accounts(&self, accounts: Vec<AccountSummary>) {
-        self.shared.update(|state| state.set_accounts(accounts));
+        if self.shared.state().set_accounts(accounts) {
+            self.shared.delivery.request();
+        }
+    }
+
+    pub fn connection(&self) -> Connection {
+        self.shared.state().connection()
+    }
+
+    pub fn reload(&self) -> Result<(), EngineError> {
+        let webview = self.shared.webview()?;
+        Ok(webview.navigate(Url::parse(self.shared.site.timeline())?)?)
     }
 
     pub fn unread(&self) -> u32 {

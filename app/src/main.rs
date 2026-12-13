@@ -1,5 +1,6 @@
 #![deny(unused, dead_code)]
 
+mod accounts;
 mod bridge;
 mod cache;
 mod commands;
@@ -10,6 +11,7 @@ mod startup;
 mod stream;
 mod video;
 
+use accounts::Accounts;
 use basalt_article::Articles;
 use basalt_assistant::{Assistant, Network};
 use basalt_contract::Contract;
@@ -37,20 +39,20 @@ fn open(app: &mut App, startup: Startup) -> Result<(), Box<dyn std::error::Error
     startup.mark("setup started");
     app.manage(startup);
     let startup = app.state::<Startup>();
-    let engine = Arc::new(Core::new(
-        Contract,
-        app.handle().clone(),
-        app.path().app_data_dir()?,
-    ));
+    let accounts = Accounts::open(app.handle().clone(), app.path().app_data_dir()?);
     startup.mark("engine ready");
     let bridge = bridge::Bridge::new(
         app.path().app_data_dir()?,
         4747,
-        Arc::new(cache::Cached(Arc::clone(&engine))),
+        Arc::new(cache::Cached(Arc::clone(&accounts))),
     );
-    let validating = Arc::clone(&engine);
+    let validating = Arc::clone(&accounts);
     thread::spawn(move || {
-        if validating.keep_available_fonts(&InstalledFonts).is_err() {
+        if validating
+            .active()
+            .keep_available_fonts(&InstalledFonts)
+            .is_err()
+        {
             log::warn!("font fallback not saved");
         }
     });
@@ -60,7 +62,7 @@ fn open(app: &mut App, startup: Startup) -> Result<(), Box<dyn std::error::Error
         |address, pixels| Contract.image(address, pixels),
         network::Session::new(),
     );
-    app.manage(engine);
+    app.manage(accounts);
     app.manage(Arc::new(Articles::default()));
     app.manage(Mutex::new(bridge));
     let videos = Videos::new(
@@ -86,9 +88,17 @@ fn open(app: &mut App, startup: Startup) -> Result<(), Box<dyn std::error::Error
         LogicalSize::new(WIDTH, HEIGHT),
     )?;
     startup.mark("interface created");
-    app.state::<Arc<Core>>().attach(&window)?;
+    app.state::<Arc<Accounts>>().attach(&window)?;
     startup.mark("site attached");
     Ok(())
+}
+
+fn flush(accounts: &Accounts, moment: &str) {
+    for engine in accounts.each() {
+        if engine.flush().is_err() {
+            log::warn!("reading state not saved on {moment}");
+        }
+    }
 }
 
 fn main() {
@@ -156,31 +166,35 @@ fn main() {
             commands::translate_post,
             commands::cancel_assistant,
             commands::capture,
+            commands::switch_account,
+            commands::add_account,
+            commands::sign_out_account,
             commands::close_app,
             commands::painted,
         ])
         .on_window_event(|window, event| {
             if matches!(event, WindowEvent::CloseRequested { .. })
-                && let Some(engine) = window.try_state::<Arc<Core>>()
-                && engine.flush().is_err()
+                && let Some(accounts) = window.try_state::<Arc<Accounts>>()
             {
-                log::warn!("reading state not saved on close");
+                flush(&accounts, "close");
             }
             if let WindowEvent::Resized(_) = event
-                && let Some(engine) = window.try_state::<Arc<Core>>()
-                && engine.resize().is_err()
+                && let Some(accounts) = window.try_state::<Arc<Accounts>>()
             {
-                log::warn!("site placement failed after a resize");
+                for engine in accounts.each() {
+                    if engine.resize().is_err() {
+                        log::warn!("site placement failed after a resize");
+                    }
+                }
             }
         })
         .build(tauri::generate_context!());
     let outcome = outcome.map(|app| {
         app.run(|handle, event| {
             if matches!(event, RunEvent::ExitRequested { .. })
-                && let Some(engine) = handle.try_state::<Arc<Core>>()
-                && engine.flush().is_err()
+                && let Some(accounts) = handle.try_state::<Arc<Accounts>>()
             {
-                log::warn!("reading state not saved on exit");
+                flush(&accounts, "exit");
             }
             if matches!(event, RunEvent::Exit)
                 && let Some(bridge) = handle.try_state::<Mutex<bridge::Bridge>>()
