@@ -74,8 +74,21 @@ leave their fill transparent, because every one of the twenty-nine outlined cont
 is drawn that way: no layout border anywhere, and the colour of whatever the control sits on. The
 layout border also made each of them 2 pixels wider than it is drawn, so the ring settles them on
 the drawn width without changing their height. The two places the canvas paints a fill behind one,
-the sign-in notice and the history clear button, sit on a black surface and ask for the ground at
-the call site. Hover and press take `--control-hover`, a translucent overlay that reads on any
+the sign-in notice and the history clear button, ask for that fill at the call site.
+
+No button carries a layout border at all now. The canvas gives every control `border: 0`, and the
+only two borders it draws are on a panel and on a dashed placeholder. The 1px transparent border in
+the vendored base rule widened every button by 2 pixels, which the secondary and danger variants
+each worked around with a border width of zero and the welcome footer with a utility class, so the
+border leaves the base rule and all three workarounds go with it.
+
+The filled button takes `--inverse` and `--inverse-foreground`, the pair the app's own filled
+controls already read. Its label took `--background`, the window ground, where the canvas draws
+`#0F1419` under the dark themes and `#FFFFFF` under the light ones, which is what
+`--inverse-foreground` already holds. The close action on the caught up card now measures 155.56 by
+30 with `#0F1419` on `#E7E9EA`, the values the artboard draws.
+
+Hover and press take `--control-hover`, a translucent overlay that reads on any
 ground, where `--surface-muted` was all but invisible against the black panel;
 the switch is 34 by 20 with a 16px thumb; the key cap is flat with a hairline ring; the palette
 takes a sublabel, a badge, a row height, a slot beside its field, an active item callback and an
