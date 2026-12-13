@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- what I missed opens with a summary the assistant writes, whenever the assistant runs on a model
+  of your own on this mac
 - the settings and shortcuts panels cast the drop shadow the design draws, and the plugin list
   reads in the drawn order, with the ones that only answer keys at the end
 - a mention reads as a row with a bell, the person and what they did on the all notifications tab,

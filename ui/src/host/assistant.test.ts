@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { AssistantTask, Snapshot } from "@basalt/sdk";
+import type { AssistantTask, Digest, Snapshot } from "@basalt/sdk";
 import { plugins } from "@basalt/plugins";
 
 import { createAssistant, type AssistantView } from "./assistant";
@@ -8,6 +8,17 @@ import { createHost } from "./host";
 import { installKeyboard } from "./keyboard";
 
 const task: AssistantTask = { kind: "explain", post: "first" };
+const digest: Digest = { missed: 24, sections: [] };
+
+function withProvider(provider: "local" | "remote"): Snapshot {
+  return {
+    ...snapshot,
+    preferences: {
+      ...snapshot.preferences,
+      assistant: { ...snapshot.preferences.assistant, provider },
+    },
+  };
+}
 
 function manualFrames() {
   const frames: (() => void)[] = [];
@@ -174,6 +185,26 @@ describe("assistant plugin", () => {
     expect(host.assistant.current.phase).toBe("closed");
     expect(transport.assistant.cancels).toBe(1);
     expect(host.commands.bound("a e")).toBeUndefined();
+  });
+
+  test("a local model writes the digest summary and a remote one withdraws it", async () => {
+    const { transport, host } = await started();
+    const summarizer = host.digest.summarizer;
+    if (!summarizer) throw new Error("the summarizer was not offered");
+    const summary = summarizer(digest, new AbortController().signal);
+    await Promise.resolve();
+    expect(transport.assistant.tasks).toEqual([{ kind: "missed", tab: "forYou" }]);
+    transport.assistant.send({ kind: "text", text: "Two threads " });
+    transport.assistant.send({ kind: "text", text: "about cold start." });
+    transport.assistant.send({ kind: "finished" });
+    expect(await summary).toBe("Two threads about cold start.");
+    expect(host.assistant.current.phase).toBe("closed");
+    transport.emit(withProvider("remote"));
+    expect(host.digest.summarizer).toBeNull();
+    transport.emit(withProvider("local"));
+    expect(host.digest.summarizer).not.toBeNull();
+    await host.plugins.setEnabled("assistant", false);
+    expect(host.digest.summarizer).toBeNull();
   });
 
   test("escape stops a streaming answer and a second escape closes the panel", async () => {

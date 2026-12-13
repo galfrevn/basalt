@@ -1,4 +1,10 @@
-import { definePlugin, selectedPost, type AssistantTask, type Context } from "@basalt/sdk";
+import {
+  definePlugin,
+  selectedPost,
+  type AssistantTask,
+  type Context,
+  type Disposable,
+} from "@basalt/sdk";
 
 type PostTask = Extract<AssistantTask, { post: unknown }>["kind"];
 
@@ -7,11 +13,33 @@ function aboutSelected(context: Context, kind: PostTask) {
   if (post) context.assistant.run({ kind, post: post.identifier });
 }
 
+function isWrittenHere(context: Context): boolean {
+  const { provider, localModel } = context.snapshot.preferences.assistant;
+  return provider === "local" && localModel.trim() !== "";
+}
+
+function offerSummaries(context: Context) {
+  let offer: Disposable | null = null;
+  const follow = () => {
+    if (isWrittenHere(context) && offer === null)
+      offer = context.digest.summarize((_digest, signal) =>
+        context.assistant.write({ kind: "missed", tab: "forYou" }, signal),
+      );
+    if (!isWrittenHere(context) && offer !== null) {
+      offer.dispose();
+      offer = null;
+    }
+  };
+  follow();
+  context.subscribe(follow);
+}
+
 export const assistant = definePlugin({
   identifier: "assistant",
   title: "Assistant",
   description: "Explain, summarize and translate posts with a model you choose.",
   setup(context) {
+    offerSummaries(context);
     context.commands.register({
       identifier: "assistant.explain",
       title: "Explain this post",

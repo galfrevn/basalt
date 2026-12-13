@@ -96,7 +96,7 @@ describe("digest", () => {
   test("a summarizer is offered while its plugin runs and its failures become rejections", async () => {
     const host = createHost(createTransport());
     host.activate([
-      ...plugins,
+      ...plugins.filter((plugin) => plugin.identifier !== "assistant"),
       definePlugin({
         identifier: "summaries",
         title: "Summaries",
