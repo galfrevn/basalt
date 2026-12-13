@@ -12,7 +12,7 @@ import { Fragments, hasText } from "@/timeline/text";
 function Bio({ bio }: { bio: Fragment[] }) {
   if (!hasText(bio)) return null;
   return (
-    <div className="line-clamp-2 whitespace-pre-wrap wrap-break-word text-base text-secondary">
+    <div className="mt-space-1 line-clamp-2 whitespace-pre-wrap wrap-break-word text-label text-foreground">
       <Fragments fragments={bio} />
     </div>
   );
@@ -20,16 +20,16 @@ function Bio({ bio }: { bio: Fragment[] }) {
 
 const PersonBody = memo(function PersonBody({ person }: { person: PersonEntry["person"] }) {
   return (
-    <div className="flex items-start gap-space-2">
-      <AuthorAvatar author={person} size={avatarSize.regular} className="size-avatar! text-sm!" />
-      <div className="min-w-0 flex-1">
+    <div className="flex items-start gap-space-3">
+      <AuthorAvatar author={person} size={avatarSize.row} className="size-avatar-row! text-sm!" />
+      <div className="flex min-w-0 flex-1 flex-col gap-badge-gap">
         <div className="flex min-w-0 items-center gap-badge-gap">
-          <span className="min-w-0 truncate text-base font-bold text-foreground">
+          <span className="min-w-0 truncate text-label font-semibold text-foreground">
             {person.name}
           </span>
           {person.isVerified && (
             <BadgeCheck
-              className="size-badge shrink-0 text-background"
+              className="size-verified shrink-0 text-background"
               fill="var(--accent)"
               strokeWidth={stroke.strong}
               role="img"
@@ -37,12 +37,14 @@ const PersonBody = memo(function PersonBody({ person }: { person: PersonEntry["p
             />
           )}
         </div>
-        <div className="truncate text-base text-secondary">@{person.handle}</div>
+        <div className="truncate text-sm text-muted">@{person.handle}</div>
         <Bio bio={person.bio} />
-        {person.followers !== null && (
-          <div className="text-base text-secondary">{`${compactNumber(person.followers)} followers`}</div>
-        )}
       </div>
+      {person.followers !== null && (
+        <span className="shrink-0 text-xs tabular-nums whitespace-nowrap text-muted">
+          {`${compactNumber(person.followers)} followers`}
+        </span>
+      )}
     </div>
   );
 });
@@ -64,7 +66,7 @@ export const PersonRow = memo(function PersonRow({
   return (
     <article
       className={classes(
-        "cursor-pointer border-b border-border reading-padding pt-post-top pb-post-bottom transition-colors ease-standard motion-reduce:transition-none [--focus-outline-offset:var(--focus-outline-inset)]",
+        "cursor-pointer border-b border-border-subtle px-space-4 py-person-row transition-colors ease-standard motion-reduce:transition-none [--focus-outline-offset:var(--focus-outline-inset)]",
         isSelected && "bg-selection shadow-selected",
       )}
       data-selected={isSelected || undefined}

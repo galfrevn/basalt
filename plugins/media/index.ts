@@ -3,6 +3,7 @@ import { definePlugin, selectedPost } from "@basalt/sdk";
 export const media = definePlugin({
   identifier: "media",
   title: "Media",
+  description: "Open the photos and video of a post in the viewer.",
   setup(context) {
     context.commands.register({
       identifier: "media.open",

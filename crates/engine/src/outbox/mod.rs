@@ -75,7 +75,7 @@ fn changes(previous: &Snapshot, next: &Snapshot) -> Vec<Change> {
         changes.push(Change::Surface(next.surface.clone()));
     }
     if header != &next.header {
-        changes.push(Change::Header(next.header.clone()));
+        changes.push(Change::Header(next.header.clone().map(Box::new)));
     }
     if viewer != &next.viewer {
         changes.push(Change::Viewer(next.viewer.clone()));

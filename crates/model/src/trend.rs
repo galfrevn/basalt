@@ -7,5 +7,6 @@ use ts_rs::TS;
 pub struct Trend {
     pub name: String,
     pub context: Option<String>,
+    pub post_count: Option<String>,
     pub query: String,
 }

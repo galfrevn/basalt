@@ -4,7 +4,7 @@ import { useComposing, useIsPaletteOpen, useMedia, usePanel } from "@/host/conte
 const loadComposer = () => import("./composer");
 const loadFiltered = () => import("./filtered");
 const loadPalette = () => import("./palette");
-const loadSettings = () => import("./settings");
+const loadSettings = () => import("@/settings/dialog");
 const loadShortcuts = () => import("./shortcuts");
 const loadViewer = () => import("@/viewer/viewer");
 

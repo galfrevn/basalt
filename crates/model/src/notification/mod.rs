@@ -25,4 +25,5 @@ pub struct Notification {
     pub created_at: String,
     pub post: Option<Post>,
     pub target: Option<String>,
+    pub is_unread: bool,
 }
