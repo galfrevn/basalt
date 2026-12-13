@@ -5,8 +5,8 @@ use basalt_model::Landing;
 use tauri::image::Image;
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{
-    App, AppHandle, LogicalPosition, LogicalSize, Manager, WebviewUrl, WebviewWindowBuilder,
-    WindowEvent,
+    App, AppHandle, LogicalPosition, LogicalSize, Manager, Webview, WebviewUrl,
+    WebviewWindowBuilder, WindowEvent,
 };
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
@@ -129,6 +129,7 @@ fn toggle(
     popover.set_position(LogicalPosition::new(placed.left, placed.top))?;
     popover.show()?;
     popover.set_focus()?;
+    AsRef::<Webview>::as_ref(&popover).set_focus()?;
     Ok(())
 }
 
