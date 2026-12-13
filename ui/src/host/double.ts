@@ -108,6 +108,7 @@ export const snapshot: Snapshot = {
     filtered: [],
   },
   trends: [],
+  trendsUpdatedAt: null,
   pending: [],
   notice: null,
   outgoing: [],

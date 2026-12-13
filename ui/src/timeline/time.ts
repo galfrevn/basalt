@@ -32,6 +32,14 @@ export function relativeTime(value: string, now: Date = new Date()): string {
   return (date.getFullYear() === now.getFullYear() ? dayOfYear : dayWithYear).format(date);
 }
 
+export function freshnessTime(seconds: number | null, now: Date = new Date()): string {
+  if (seconds === null) return "";
+  const elapsed = Math.max(0, Math.floor(now.getTime() / 1000) - seconds);
+  if (elapsed < 60) return "just now";
+  if (elapsed < 3600) return `${Math.floor(elapsed / 60)}m ago`;
+  return `${Math.floor(elapsed / 3600)}h ago`;
+}
+
 const spans = [
   { size: 86400, singular: "day", plural: "days" },
   { size: 3600, singular: "hour", plural: "hours" },

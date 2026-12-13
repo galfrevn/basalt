@@ -1937,6 +1937,7 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
     feed: { status: "ready", entries: timeline(now), filtered: filtered(now) },
     thread: null,
     trends: sampleTrends,
+    trendsUpdatedAt: Math.floor(Date.now() / 1000),
     pending: [],
     notice: null,
     outgoing: [],

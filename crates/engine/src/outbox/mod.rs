@@ -52,6 +52,7 @@ fn changes(previous: &Snapshot, next: &Snapshot) -> Vec<Change> {
         thread,
         preferences,
         trends,
+        trends_updated_at,
         pending,
         notice,
         outgoing,
@@ -97,6 +98,9 @@ fn changes(previous: &Snapshot, next: &Snapshot) -> Vec<Change> {
     }
     if trends != &next.trends {
         changes.push(Change::Trends(next.trends.clone()));
+    }
+    if trends_updated_at != &next.trends_updated_at {
+        changes.push(Change::TrendsUpdatedAt(next.trends_updated_at));
     }
     if pending != &next.pending {
         changes.push(Change::Pending(next.pending.clone()));

@@ -3,33 +3,18 @@ import { TrendingUp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useHost, useSnapshotValue } from "@/host/context";
 import { classes } from "@/styles/classes";
+import { freshnessTime } from "@/timeline/time";
 import { Empty } from "./empty";
 
-const minute = 60;
-const hour = 60 * minute;
 const tick = 30_000;
 
-export function trendsFreshness(seconds: number): string {
-  if (seconds < minute) return "Updated just now";
-  if (seconds < hour) return `Updated ${Math.floor(seconds / minute)}m ago`;
-  return `Updated ${Math.floor(seconds / hour)}h ago`;
-}
-
-function useSecondsSince(moment: number): number {
-  const [now, setNow] = useState(Date.now);
+function useFreshness(updatedAt: number | null): string {
+  const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), tick);
+    const timer = setInterval(() => setNow(new Date()), tick);
     return () => clearInterval(timer);
   }, []);
-  return Math.max(0, Math.floor((Math.max(now, moment) - moment) / 1000));
-}
-
-let lastArrival: { trends: readonly Trend[]; at: number } | null = null;
-
-function arrivalOf(trends: readonly Trend[]): number {
-  if (lastArrival === null || lastArrival.trends !== trends)
-    lastArrival = { trends, at: Date.now() };
-  return lastArrival.at;
+  return freshnessTime(updatedAt, now);
 }
 
 function isTypingTarget(target: EventTarget | null): boolean {
@@ -116,7 +101,7 @@ function TrendRow({
 export function Trends() {
   const trends = useSnapshotValue((snapshot) => snapshot.trends);
   const selected = useTrendSelection(trends);
-  const seconds = useSecondsSince(arrivalOf(trends));
+  const freshness = useFreshness(useSnapshotValue((snapshot) => snapshot.trendsUpdatedAt));
   if (trends.length === 0)
     return (
       <div className="pt-space-16">
@@ -131,7 +116,7 @@ export function Trends() {
     <section className="flex flex-col">
       <div className="flex items-baseline justify-between px-space-1 pb-space-2">
         <h2 className="text-base font-semibold tracking-title text-foreground">Trends</h2>
-        <span className="text-xs text-muted">{trendsFreshness(seconds)}</span>
+        {freshness !== "" && <span className="text-xs text-muted">{`Updated ${freshness}`}</span>}
       </div>
       <ul className="flex flex-col" aria-label="Trending">
         {trends.map((trend, position) => (

@@ -20,6 +20,7 @@ pub enum Change {
     Thread(Option<Vec<Post>>),
     Preferences(Box<Preferences>),
     Trends(Vec<Trend>),
+    TrendsUpdatedAt(#[ts(type = "number | null")] Option<u64>),
     Pending(Vec<PostIdentifier>),
     Notice(Option<Notice>),
     Outgoing(Vec<Outgoing>),

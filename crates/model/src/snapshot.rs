@@ -21,6 +21,9 @@ pub struct Snapshot {
     pub thread: Option<Vec<Post>>,
     pub preferences: Preferences,
     pub trends: Vec<Trend>,
+    #[serde(default)]
+    #[ts(type = "number | null")]
+    pub trends_updated_at: Option<u64>,
     pub pending: Vec<PostIdentifier>,
     pub notice: Option<Notice>,
     #[serde(default)]

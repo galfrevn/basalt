@@ -109,6 +109,7 @@ pub struct State {
     feeds: Cache,
     portraits: Portraits,
     trends: Vec<Trend>,
+    trends_updated_at: Option<SystemTime>,
     watch: Watch,
     generation: u64,
     refresh_generation: u64,
@@ -152,6 +153,7 @@ impl State {
             feeds: Cache::new(Surface::default()),
             portraits: Portraits::default(),
             trends: Vec::new(),
+            trends_updated_at: None,
             watch: Watch::default(),
             generation: 0,
             refresh_generation: 0,
@@ -537,6 +539,9 @@ impl State {
             self.portraits.remember([Portrait::from(profile)]);
         }
         if !capture.trends.is_empty() {
+            if self.trends != capture.trends {
+                self.trends_updated_at = Some(SystemTime::now());
+            }
             self.trends = capture.trends.clone();
             if capture.page == Page::default() {
                 return Arrival::Ignored;
@@ -1029,6 +1034,7 @@ impl State {
             thread: self.thread(),
             preferences: self.preferences.current().clone(),
             trends: self.trends.clone(),
+            trends_updated_at: self.trends_updated_at.and_then(epoch_seconds),
             pending: self.ledger.pending(),
             outgoing: self.ledger.outgoing(self.queued_delivery()).collect(),
             notice: self.ledger.notice().cloned(),
@@ -3362,6 +3368,32 @@ mod tests {
         assert_eq!(state.snapshot().trends, capture.trends);
         assert_eq!(identifiers(&state), ["1"]);
         assert_eq!(state.snapshot().surface, Surface::default());
+    }
+
+    #[test]
+    fn trends_carry_the_moment_they_arrived_and_keep_it_until_they_change() {
+        let mut state = ready();
+        let trend = |name: &str| Trend {
+            name: String::from(name),
+            context: None,
+            post_count: None,
+            query: String::from(name),
+        };
+        let capture = |trends: Vec<Trend>| Capture {
+            surface: Surface::default(),
+            header: None,
+            profile_identifier: None,
+            page: Page::default(),
+            trends,
+        };
+        assert_eq!(state.snapshot().trends_updated_at, None);
+        state.receive(&capture(vec![trend("#slowweb")]));
+        let arrived = state.snapshot().trends_updated_at;
+        assert!(arrived.is_some());
+        state.receive(&capture(vec![trend("#slowweb")]));
+        assert_eq!(state.snapshot().trends_updated_at, arrived);
+        state.receive(&capture(vec![trend("#fieldnotes")]));
+        assert!(state.snapshot().trends_updated_at >= arrived);
     }
 
     fn like(identifier: &str) -> Action {

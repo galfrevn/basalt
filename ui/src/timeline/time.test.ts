@@ -2,6 +2,7 @@ import { beforeAll, expect, test } from "bun:test";
 import {
   clockTime,
   dayLabel,
+  freshnessTime,
   fullTime,
   isSameLocalDay,
   laterTime,
@@ -68,4 +69,17 @@ test("a reply reads how long after the post it came", () => {
   expect(laterTime(post, "2026-03-05T15:10:00Z")).toBe("3h later");
   expect(laterTime(post, "2026-03-07T13:00:00Z")).toBe("2d later");
   expect(laterTime(post, "garbage")).toBe("");
+});
+
+function epochSeconds(value: string): number {
+  return Math.floor(new Date(value).getTime() / 1000);
+}
+
+test("a list says how long ago it arrived, and says nothing without a moment", () => {
+  const now = new Date("2026-03-05T12:00:00Z");
+  expect(freshnessTime(epochSeconds("2026-03-05T11:59:30Z"), now)).toBe("just now");
+  expect(freshnessTime(epochSeconds("2026-03-05T11:05:00Z"), now)).toBe("55m ago");
+  expect(freshnessTime(epochSeconds("2026-03-05T09:30:00Z"), now)).toBe("2h ago");
+  expect(freshnessTime(epochSeconds("2026-03-05T12:30:00Z"), now)).toBe("just now");
+  expect(freshnessTime(null, now)).toBe("");
 });

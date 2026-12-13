@@ -137,6 +137,7 @@ fn apply(snapshot: &mut Snapshot, changes: Vec<Change>) {
             Change::Thread(value) => snapshot.thread = value,
             Change::Preferences(value) => snapshot.preferences = *value,
             Change::Trends(value) => snapshot.trends = value,
+            Change::TrendsUpdatedAt(value) => snapshot.trends_updated_at = value,
             Change::Pending(value) => snapshot.pending = value,
             Change::Outgoing(value) => snapshot.outgoing = value,
             Change::Notice(value) => snapshot.notice = value,
