@@ -1070,6 +1070,10 @@ impl State {
                     Some(KeptFeed {
                         surface: slot.surface.clone(),
                         feed: self.feed(slot),
+                        title: self
+                            .feeds
+                            .header_of(slot)
+                            .map(|header| header.name().to_owned()),
                         updated_at: epoch_seconds(slot.updated_at?)?,
                     })
                 })
@@ -2544,6 +2548,55 @@ mod tests {
         );
         assert_eq!(kept.feed.filtered.len(), 1);
         assert!(kept.updated_at > 0);
+    }
+
+    #[test]
+    fn a_kept_list_names_itself_with_the_list_it_shows() {
+        let mut state = ready();
+        let surface = Surface::List {
+            identifier: String::from("list"),
+        };
+        let mut capture = captured(surface.clone(), &["kept"], None);
+        capture.header = Some(list_header("Sync and storage"));
+        state.receive(&capture);
+        state.keep(vec![Surface::default(), surface.clone()]);
+        let snapshot = state.snapshot();
+        let kept = snapshot
+            .kept
+            .iter()
+            .find(|kept| kept.surface == surface)
+            .expect("the list is kept beside the open feed");
+        assert_eq!(kept.title.as_deref(), Some("Sync and storage"));
+    }
+
+    #[test]
+    fn a_kept_profile_names_itself_with_the_person_it_shows() {
+        let mut state = ready();
+        let surface = profile("mara", ProfileTab::Posts);
+        let Header::Profile(mut visited) = profile_header("mara-identifier", "mara") else {
+            unreachable!("the helper builds a profile header")
+        };
+        visited.name = String::from("Mara Vance");
+        let mut capture = captured(surface.clone(), &["kept"], None);
+        capture.header = Some(Header::Profile(visited));
+        state.receive(&capture);
+        state.keep(vec![Surface::default(), surface.clone()]);
+        let snapshot = state.snapshot();
+        let kept = snapshot
+            .kept
+            .iter()
+            .find(|kept| kept.surface == surface)
+            .expect("the profile is kept beside the open feed");
+        assert_eq!(kept.title.as_deref(), Some("Mara Vance"));
+    }
+
+    #[test]
+    fn a_kept_home_feed_has_no_name_of_its_own() {
+        let mut state = ready();
+        state.receive(&captured(following(), &["kept"], None));
+        state.keep(vec![Surface::default(), following()]);
+        let snapshot = state.snapshot();
+        assert_eq!(snapshot.kept[0].title, None);
     }
 
     #[test]

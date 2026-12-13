@@ -397,7 +397,14 @@ export function createPreview(
       const updated = updatedAt.get(key);
       return isSameSurface(kept, surface) || !feed || updated === undefined
         ? []
-        : [{ surface: kept, feed, updatedAt: updated }];
+        : [
+            {
+              surface: kept,
+              feed,
+              title: sampleHeader(kept)?.name ?? null,
+              updatedAt: updated,
+            },
+          ];
     });
   const simulatedHidden = new Map<string, { entry: Entry; position: number; surface: string }>();
   const pages = new Map<string, number>();

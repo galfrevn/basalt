@@ -54,6 +54,7 @@ pub struct FeedChange {
 pub struct KeptChange {
     pub surface: Surface,
     pub feed: FeedChange,
+    pub title: Option<String>,
     #[ts(type = "number")]
     pub updated_at: u64,
 }

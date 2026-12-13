@@ -101,6 +101,7 @@ export const layout = definePlugin({
       identifier: "column.add",
       title: "Add this screen as a column",
       group: "Columns",
+      isAvailable: () => isBrowsable(shownSurface(context.navigation.current)),
       run: () => addColumn(context),
     });
     context.commands.register({

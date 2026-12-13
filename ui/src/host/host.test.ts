@@ -65,6 +65,22 @@ describe("host", () => {
     await host.plugins.setEnabled("focus", false);
     expect(host.commands.bound("z")).toBeUndefined();
   });
+  test("adding this screen as a column is offered only where it can become one", async () => {
+    const host = createHost(createTransport());
+    host.activate(plugins);
+    await host.start();
+    const isOffered = () =>
+      host.commands.list().some((listed) => listed.identifier === "column.add");
+    expect(isOffered()).toBe(true);
+    host.navigation.go("lists");
+    expect(isOffered()).toBe(false);
+    host.navigation.go("history");
+    expect(isOffered()).toBe(false);
+    host.navigation.go("home");
+    expect(isOffered()).toBe(true);
+    host.navigation.open({ kind: "post", identifier: "1" });
+    expect(isOffered()).toBe(false);
+  });
   test("hover cards start with their plugin, on by default, and stop when it is turned off", async () => {
     const host = createHost(createTransport());
     let listening = 0;

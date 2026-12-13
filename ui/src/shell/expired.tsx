@@ -30,7 +30,7 @@ export function ExpiredPanel({ keepReading }: { keepReading(): void }) {
       </p>
       <div className="mt-snug flex w-full flex-col gap-space-2">
         <Button
-          className="h-dialog-action! min-h-dialog-action! rounded-pill! px-space-4! text-sm! font-semibold!"
+          className="h-dialog-action! min-h-dialog-action! rounded-pill! px-control-inset! text-sm! font-semibold!"
           onClick={() =>
             void host.transport
               .signIn()
@@ -40,7 +40,7 @@ export function ExpiredPanel({ keepReading }: { keepReading(): void }) {
           Sign in again
         </Button>
         <Button
-          className="h-control! min-h-control! rounded-pill! px-space-4! text-sm! font-semibold!"
+          className="h-control! min-h-control! rounded-pill! px-control-inset! text-sm! font-semibold!"
           variant="ghost"
           onClick={keepReading}
         >

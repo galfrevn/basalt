@@ -56,11 +56,13 @@ export function createCommands(report: Report): Commands {
         return { dispose: () => {} };
       }
       const accepted = bind(command);
+      const isAvailable = command.isAvailable?.bind(command);
       const listed: ListedCommand = {
         identifier: command.identifier,
         title: command.title,
         group: command.group ?? group,
         keys: [...accepted.values()],
+        ...(isAvailable ? { isAvailable } : {}),
         run: () => command.run(),
       };
       commands.set(listed.identifier, listed);
@@ -79,6 +81,6 @@ export function createCommands(report: Report): Commands {
       return identifier === undefined ? undefined : commands.get(identifier);
     },
     hasPrefix: (prefix) => [...bindings.keys()].some((binding) => binding.startsWith(`${prefix} `)),
-    list: () => [...commands.values()],
+    list: () => [...commands.values()].filter((command) => command.isAvailable?.() ?? true),
   };
 }

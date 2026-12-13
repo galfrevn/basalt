@@ -6,6 +6,12 @@
   browser, as the palette's footer now says
 - the command palette opens in a single frame however many commands it holds
 - closing the command palette puts the keyboard back where it was before you opened it
+- an outlined button is the outline the design draws: a hairline ring around the colour it sits
+  on, instead of a black fill and a heavier border that made it wider than it is drawn
+- a column in the columns layout names itself: a list column is headed with the list's name and
+  a profile column with the person's name, instead of the words "List" and "Profile"
+- "Add this screen as a column" is offered only on a screen that can become one: the lists
+  overview, a post and your history no longer show a command that did nothing
 - the hint bar and the focus notice float on the shadow the design draws, and the token that
   carried it twice carries it once
 - a notice that something could not be done sits under the shadow the design draws, and its
