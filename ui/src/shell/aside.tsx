@@ -29,7 +29,7 @@ export function Aside() {
     <AnimatePresence initial={false}>
       {isOpen && (
         <motion.aside
-          className="absolute inset-y-0 right-0 z-10 flex w-aside flex-col border-l border-border bg-background shadow-sheet"
+          className="absolute inset-y-0 right-inset-gap bottom-inset-gap z-10 flex w-aside flex-col overflow-hidden rounded-panel border-t border-border bg-surface"
           id="context"
           aria-label="Context panel"
           initial={hidden}
@@ -39,7 +39,6 @@ export function Aside() {
             reduced ? { duration: motionTokens.duration.instant } : motionTokens.spring.smooth
           }
         >
-          <div className="h-titlebar shrink-0" />
           {isAssisting ? (
             <Suspense fallback={null}>
               <AssistantPanel />

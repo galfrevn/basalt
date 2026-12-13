@@ -20,7 +20,7 @@ pub struct Layout {
 impl Default for Layout {
     fn default() -> Self {
         Self {
-            is_sidebar_collapsed: false,
+            is_sidebar_collapsed: true,
             width: Width::default(),
             density: Density::default(),
             is_context_open: false,

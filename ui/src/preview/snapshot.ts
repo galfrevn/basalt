@@ -1760,7 +1760,7 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
       },
       caughtUpAt: null,
       layout: {
-        isSidebarCollapsed: false,
+        isSidebarCollapsed: true,
         width: "comfortable",
         density: "comfortable",
         isContextOpen: false,

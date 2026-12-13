@@ -181,7 +181,7 @@ const initial: Snapshot = {
     },
     caughtUpAt: null,
     layout: {
-      isSidebarCollapsed: false,
+      isSidebarCollapsed: true,
       width: "comfortable",
       density: "comfortable",
       isContextOpen: false,

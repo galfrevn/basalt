@@ -13,6 +13,7 @@
   --color-border-subtle: var(--border-subtle);
   --color-accent: var(--accent);
   --color-accent-subtle: var(--accent-subtle);
+  --color-accent-line: var(--accent-line);
   --color-selection: var(--selection);
   --color-hover: var(--hover);
   --color-link: var(--link);
@@ -77,9 +78,13 @@
   --shadow-raised: var(--shadow-raised);
   --shadow-floating: var(--shadow-floating);
   --shadow-sheet: var(--sheet-shadow);
+  --shadow-ring: inset 0 0 0 1px var(--border);
+  --shadow-notice-ring: 0 0 0 2px var(--accent);
   --shadow-selected: inset 2px 0 0 var(--accent);
   --shadow-media-play: 0 0 0 4px var(--media-overlay-foreground);
   --shadow-hairline: inset 0 0 0 1px var(--avatar-hairline);
+  --spacing-snug: 6px;
+  --spacing-cozy: 10px;
   --spacing-space-1: var(--space-1);
   --spacing-space-2: var(--space-2);
   --spacing-space-3: var(--space-3);
@@ -128,10 +133,13 @@
   --spacing-post-top: var(--post-top);
   --spacing-post-bottom: var(--post-bottom);
   --spacing-column-header: 53px;
-  --spacing-icon-action: 18px;
-  --spacing-action: 32px;
+  --spacing-icon-action: 16px;
+  --spacing-action: 30px;
   --spacing-action-inset: 7px;
   --spacing-badge: 18px;
+  --spacing-hint: 18px;
+  --spacing-verified: 15px;
+  --spacing-count: 14px;
   --spacing-badge-gap: 2px;
   --spacing-titlebar: 44px;
   --spacing-signin: 52px;
@@ -140,6 +148,8 @@
   --spacing-title-action: 28px;
   --spacing-avatar: 36px;
   --spacing-avatar-account: 26px;
+  --spacing-avatar-notice: 22px;
+  --spacing-notice: 34px;
   --spacing-selection-bar: 2px;
   --spacing-avatar-profile: 134px;
   --spacing-avatar-ring: 4px;
@@ -158,7 +168,9 @@
   --spacing-column-control: 24px;
   --shadow-column-focused: inset 0 2px 0 var(--accent);
   --spacing-avatar-hovercard: 56px;
-  --spacing-repost-icon: 16px;
+  --spacing-repost-icon: 13px;
+  --spacing-context: 14px;
+  --spacing-actions: 460px;
   --spacing-thread-line: 2px;
   --spacing-thread-indent: var(--thread-indent);
   --spacing-thread-fold: var(--thread-fold);
@@ -166,6 +178,7 @@
   --spacing-divider: 1px;
   --spacing-avatar-preview: 32px;
   --spacing-thumbnail: 48px;
+  --spacing-thumbnail-small: 36px;
   --spacing-preview-thumbnail: 112px;
   --spacing-shortcut-row: 36px;
   --spacing-mark: 56px;
@@ -243,6 +256,54 @@
   padding-right: var(--space-4);
 }
 
+@utility pressable {
+  transition: transform var(--duration-press) var(--ease-press);
+
+  &:active {
+    transform: scale(var(--scale-press));
+  }
+}
+
+.traffic-lights {
+  position: absolute;
+  top: var(--traffic-top);
+  left: var(--traffic-left);
+  display: flex;
+  gap: var(--space-2);
+}
+
+.traffic-lights span {
+  width: var(--traffic-dot);
+  height: var(--traffic-dot);
+  border-radius: var(--radius-pill);
+}
+
+.traffic-lights span:nth-child(1) {
+  background: var(--traffic-close);
+}
+
+.traffic-lights span:nth-child(2) {
+  background: var(--traffic-minimize);
+}
+
+.traffic-lights span:nth-child(3) {
+  background: var(--traffic-zoom);
+}
+
+html[data-native] .traffic-lights {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pressable {
+    transition: none;
+  }
+
+  .pressable:active {
+    transform: none;
+  }
+}
+
 .palette-shortcuts [role="option"] > span:first-child:has(> kbd) {
   order: 1;
   width: auto;
@@ -318,6 +379,12 @@ html[data-native] img[data-loading] {
   --radius-tooltip: 6px;
   --focus-header-height: 40px;
   --focus-actions-opacity: 0.3;
+  --traffic-left: 18px;
+  --traffic-top: 16px;
+  --traffic-dot: 12px;
+  --traffic-close: #ff5f57;
+  --traffic-minimize: #febc2e;
+  --traffic-zoom: #28c840;
   --font-choice-jakarta: "Plus Jakarta Sans", system-ui, sans-serif;
   --font-choice-jetbrains: "JetBrains Mono", ui-monospace, monospace;
   --font-choice-system:
@@ -362,6 +429,7 @@ html[data-native] img[data-loading] {
   --accent: #1d9bf0;
   --accent-strong: #1a8cd8;
   --accent-subtle: rgb(29 155 240 / 0.15);
+  --accent-line: rgb(29 155 240 / 0.5);
   --accent-foreground: #ffffff;
   --control-on: #1d9bf0;
   --link: #0c72b6;
@@ -574,6 +642,14 @@ html[data-native] img[data-loading] {
 }
 
 :root[data-theme="midnight"] {
+  --background: #0a0a0b;
+  --surface: #000000;
+  --surface-raised: #0a0a0b;
+  --surface-muted: #141416;
+  --border: #26292c;
+  --border-subtle: #18191b;
+  --row-hover: #141416;
+  --row-selected: #1b1d20;
   --foreground: var(--palette-dark-foreground);
   --text-secondary: #b6c0c7;
   --text-muted: #94a3ae;
@@ -647,6 +723,7 @@ html[data-native] img[data-loading] {
   --control-on: var(--chosen-accent);
   --link: var(--chosen-accent-text);
   --selection: color-mix(in srgb, var(--chosen-accent) 12%, transparent);
+  --accent-line: color-mix(in srgb, var(--chosen-accent) 50%, transparent);
   --spinner-track: color-mix(in srgb, var(--chosen-accent) 25%, transparent);
 }
 
@@ -748,46 +825,10 @@ html[data-native] img[data-loading] {
 }
 
 @theme inline {
-  --spacing-tab: 48px;
+  --spacing-tab: 26px;
+  --spacing-tab-inset: 14px;
+  --spacing-pill-inset: 3px;
   --spacing-font-row: 40px;
   --spacing-font-list: 280px;
-}
-
-:root {
-  --tab-indicator-width: 56px;
-  --tab-indicator-thickness: 3px;
-  --tab-indicator-radius: var(--radius-pill);
-}
-
-.tab-indicator {
-  --tab-from: var(--tab-position);
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  display: flex;
-  justify-content: center;
-  width: calc(100% / var(--tab-count));
-  transform: translateX(calc(var(--tab-position) * 100%));
-  animation: tab-slide var(--duration-standard) var(--ease-standard);
-  pointer-events: none;
-}
-
-.tab-indicator::after {
-  content: "";
-  width: var(--tab-indicator-width);
-  height: var(--tab-indicator-thickness);
-  border-radius: var(--tab-indicator-radius);
-  background: var(--accent);
-}
-
-@keyframes tab-slide {
-  from {
-    transform: translateX(calc(var(--tab-from) * 100%));
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .tab-indicator {
-    animation: none;
-  }
+  --shadow-ring-outer: 0 0 0 1px var(--border);
 }
