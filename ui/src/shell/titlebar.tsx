@@ -2,6 +2,7 @@ import { LockKeyhole } from "lucide-react";
 import { Button } from "@/components/arc/button/button";
 import { useHost, useSnapshotValue } from "@/host/context";
 import { iconSize, stroke } from "@/styles/icons";
+import { ConnectionPill } from "./offline";
 
 function SigningIn() {
   const host = useHost();
@@ -41,7 +42,7 @@ function SigningIn() {
 
 export function Titlebar() {
   const session = useSnapshotValue((snapshot) => snapshot.session);
-  if (session !== "signingIn") return null;
+  if (session !== "signingIn") return <ConnectionPill />;
   return (
     <header
       className="absolute inset-x-0 top-0 z-30 flex h-signin items-center justify-center pr-space-2 pl-traffic"

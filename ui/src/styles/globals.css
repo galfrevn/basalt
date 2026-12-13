@@ -105,6 +105,8 @@
   --spacing-shortcuts: 760px;
   --spacing-palette: 600px;
   --spacing-palette-offset: 18vh;
+  --spacing-expired: 380px;
+  --spacing-expired-offset: 200px;
   --color-scrim: oklch(10% 0 0 / 0.46);
   --blur-scrim: 7px;
   --spacing-choice: calc(240px * var(--text-scale, 1));
@@ -298,6 +300,7 @@ html[data-native] img[data-loading] {
   --radius-tooltip: 6px;
   --focus-header-height: 40px;
   --focus-actions-opacity: 0.3;
+  --unreachable-actions-opacity: 0.4;
   --font-choice-system:
     -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-choice-serif: "New York", ui-serif, Georgia, serif;
@@ -398,6 +401,11 @@ html[data-native] img[data-loading] {
 
 [data-focus] .post-actions {
   opacity: var(--focus-actions-opacity);
+  transition: opacity var(--duration-standard) var(--ease-standard);
+}
+
+[data-connection] .post-actions {
+  opacity: var(--unreachable-actions-opacity);
   transition: opacity var(--duration-standard) var(--ease-standard);
 }
 
