@@ -43,6 +43,7 @@ import type { Transport } from "./transport";
 
 const arrival = 400;
 const suggestedBody: readonly FontChoice[] = [
+  { identifier: "jakarta", title: "Plus Jakarta Sans" },
   { identifier: "system", title: "System" },
   { identifier: "serif", title: "New York" },
   { identifier: "rounded", title: "SF Pro Rounded" },
@@ -52,6 +53,7 @@ const suggestedBody: readonly FontChoice[] = [
   { identifier: "mono", title: "SF Mono" },
 ];
 const suggestedCode: readonly FontChoice[] = [
+  { identifier: "jetbrains", title: "JetBrains Mono" },
   { identifier: "mono", title: "SF Mono" },
   ...["Menlo", "Monaco", "Courier New"].map((family) => ({ identifier: family, title: family })),
 ];
