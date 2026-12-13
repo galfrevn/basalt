@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- every line in settings sits where the design draws it: the panel title, the section list
+  and each row label and note keep the type's own line height instead of a looser one
 - the words on a light filled button read in the dark ink the design draws instead of pure
   black, and the sentence under the sign in heading is the size the design draws
 - the four counters on the caught up card centre their number and label inside their cell,
