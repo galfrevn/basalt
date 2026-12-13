@@ -88,6 +88,7 @@ mod tests {
                 handle: "a".into(),
                 avatar: None,
                 is_verified: false,
+                joined_at: None,
             },
             created_at: "2026-01-01".into(),
             text: vec![basalt_model::Fragment::Text {

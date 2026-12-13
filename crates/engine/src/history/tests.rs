@@ -39,6 +39,7 @@ fn profile(handle: &str, name: &str) -> Visit {
             handle: handle.to_string(),
             avatar: None,
             is_verified: false,
+            joined_at: None,
         },
     }
 }

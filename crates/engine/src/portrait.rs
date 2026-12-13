@@ -85,6 +85,7 @@ mod tests {
             handle: handle.to_string(),
             avatar: Some(format!("https://example.org/{handle}.png")),
             is_verified: true,
+            joined_at: None,
         }
     }
 
