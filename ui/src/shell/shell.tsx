@@ -7,7 +7,7 @@ import { Expired } from "./expired";
 import { Frame } from "./frame";
 import { Hover } from "./hover";
 import { Signin } from "./signin";
-import { Starting } from "./starting";
+import { Site } from "./site";
 import { TitleBar, TitleBarRegion } from "./titlebar";
 
 export function PendingKeys() {
@@ -54,14 +54,12 @@ export function Shell() {
       data-focus={isFocusMode || undefined}
     >
       <TitleBarRegion region={region}>
-        <TitleBar ref={setRegion} />
-        {session === "signedIn" || session === "resuming" || session === "expired" ? (
-          <main className="min-h-0 flex-1">
-            <Frame />
-          </main>
+        {session !== "signedOut" && <TitleBar ref={setRegion} />}
+        {session === "signedOut" ? (
+          <Signin />
         ) : (
-          <main className="mb-inset-gap flex min-h-0 flex-1 flex-col overflow-hidden rounded-panel border-t border-border bg-surface mx-inset-gap">
-            {session === "starting" ? <Starting /> : session === "signedOut" ? <Signin /> : null}
+          <main className="flex min-h-0 flex-1 flex-col">
+            {session === "signingIn" ? <Site /> : <Frame />}
           </main>
         )}
       </TitleBarRegion>
