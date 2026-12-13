@@ -29,7 +29,7 @@ function measure(): Layer {
   const viewport = { width: window.innerWidth, height: window.innerHeight };
   return {
     targets: collectTargets(document, viewport),
-    pill: pillPlacement(document.querySelector("main"), viewport),
+    pill: pillPlacement(document.querySelector("[data-panel]"), viewport),
   };
 }
 

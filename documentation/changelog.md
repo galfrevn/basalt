@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- every post carries a menu, opened from the dots beside its byline or by a right click anywhere on
+  it: reply, repost, bookmark, copy the link or the Markdown, open it in the browser, explain,
+  translate, inspect, hide it, mute its author, or pick one of its words to filter from now on, each
+  with the key that runs it and reachable with the arrow keys
+- the semicolon key labels every action button and link in view with two letters: type them and that
+  button is pressed, with a pill at the foot of the panel and escape to leave
 - losing the network no longer stalls the app: the title bar says you are offline, the feed you
   already have stays readable with the time it was saved, and one gesture tries the site again
 - a like, repost or bookmark made while offline is kept, shown on the post as waiting, and sent

@@ -2,6 +2,7 @@ import type { EntryIdentifier, Post } from "@basalt/sdk";
 import * as Popover from "@radix-ui/react-popover";
 import { Ellipsis } from "lucide-react";
 import { Fragment, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { withWord } from "@/filters/chips";
 import { useHost, useSnapshotValue } from "@/host/context";
 import { stroke } from "@/styles/icons";
@@ -13,6 +14,8 @@ interface Point {
   readonly left: number;
   readonly top: number;
 }
+
+const pointerGap = 6;
 
 const itemClass =
   "flex h-control w-full cursor-pointer items-center gap-cozy rounded-item px-cozy text-sm text-foreground hover:bg-menu-hover focus:bg-menu-hover";
@@ -124,18 +127,20 @@ export function PostMenu({ entry, post }: { entry: EntryIdentifier; post: Post }
         if (!next) setPoint(null);
       }}
     >
-      {point !== null && (
-        <Popover.Anchor
-          className="pointer-events-none fixed"
-          style={{ left: point.left, top: point.top }}
-        />
-      )}
+      {point !== null &&
+        createPortal(
+          <Popover.Anchor
+            className="pointer-events-none fixed"
+            style={{ left: point.left + pointerGap, top: point.top }}
+          />,
+          document.body,
+        )}
       <Popover.Trigger
         ref={trigger}
         type="button"
         aria-haspopup="menu"
         aria-label={`More for the post of ${post.author.name}`}
-        className="-m-space-1 flex cursor-pointer rounded-pill p-space-1 text-muted transition-colors ease-standard hover:text-foreground motion-reduce:transition-none"
+        className="-m-space-1 ml-auto flex cursor-pointer rounded-pill p-space-1 text-muted transition-colors ease-standard hover:text-foreground motion-reduce:transition-none"
         onClick={(event) => {
           event.stopPropagation();
           host.selection.set(entry);
@@ -143,7 +148,7 @@ export function PostMenu({ entry, post }: { entry: EntryIdentifier; post: Post }
       >
         <Ellipsis
           className="size-icon-action"
-          strokeWidth={stroke.regular}
+          strokeWidth={stroke.fine}
           fill="currentColor"
           aria-hidden="true"
         />
@@ -154,8 +159,7 @@ export function PostMenu({ entry, post }: { entry: EntryIdentifier; post: Post }
           aria-label={isPicking ? "Words of this post" : "Post actions"}
           side="bottom"
           align={point === null ? "end" : "start"}
-          sideOffset={6}
-          alignOffset={point === null ? 0 : 6}
+          sideOffset={pointerGap}
           collisionPadding={10}
           className="z-80 flex max-h-(--radix-popover-content-available-height) w-menu origin-(--radix-popover-content-transform-origin) animate-menu flex-col overflow-y-auto rounded-panel bg-menu p-space-1 shadow-menu"
           onKeyDown={(event) => {

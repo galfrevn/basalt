@@ -6,9 +6,9 @@ import {
   EyeOff,
   Filter,
   Languages,
-  Link,
+  Link2,
   MessageCircle,
-  Repeat2,
+  Repeat,
   Sparkle,
   VolumeX,
   type LucideIcon,
@@ -55,11 +55,11 @@ export function menuGroups(
   const definitions: readonly (readonly Definition[])[] = [
     [
       { command: "post.reply", label: "Reply", icon: MessageCircle },
-      { command: "post.repost", label: "Repost", icon: Repeat2 },
+      { command: "post.repost", label: "Repost", icon: Repeat },
       { command: "post.bookmark", label: "Bookmark", icon: Bookmark },
     ],
     [
-      { command: "share.link", label: "Copy link", icon: Link },
+      { command: "share.link", label: "Copy link", icon: Link2 },
       { command: "share.markdown", label: "Copy as Markdown", icon: Copy },
       { command: "post.browse", label: "Open in browser", icon: ArrowUpRight },
     ],
