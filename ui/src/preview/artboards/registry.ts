@@ -1,6 +1,9 @@
 import type { Artboard } from "../artboard";
 import { hints } from "./hints";
 import { bookmarks } from "./bookmarks";
+import { accounts } from "./accounts";
+import { caughtup } from "./caughtup";
+import { expired } from "./expired";
 import { home } from "./home";
 import { homedim } from "./homedim";
 import { homelight } from "./homelight";
@@ -10,8 +13,10 @@ import { hover } from "./hover";
 import { menuBar } from "./menubar";
 import { list } from "./list";
 import { lists } from "./lists";
+import { layout } from "./layout";
 import { notifications } from "./notifications";
 import { notificationsdim } from "./notificationsdim";
+import { offline } from "./offline";
 import { palette } from "./palette";
 import { postPiece } from "./post";
 import { postMenu } from "./postmenu";
@@ -29,6 +34,8 @@ import { results } from "./results";
 import { search } from "./search";
 import { thread } from "./thread";
 import { threadlight } from "./threadlight";
+import { plugins } from "./plugins";
+import { settings } from "./settings";
 
 export const artboards: Readonly<Record<string, Artboard>> = {
   Home: home,
@@ -69,4 +76,11 @@ export const artboards: Readonly<Record<string, Artboard>> = {
   Bookmarks: bookmarks,
   Lists: lists,
   List: list,
+  Settings: settings,
+  Layout: layout,
+  Plugins: plugins,
+  Accounts: accounts,
+  Offline: offline,
+  Expired: expired,
+  CaughtUp: caughtup,
 };
