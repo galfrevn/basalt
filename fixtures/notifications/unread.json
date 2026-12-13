@@ -1,0 +1,116 @@
+{
+  "data": {
+    "viewer_v2": {
+      "user_results": {
+        "result": {
+          "__typename": "User",
+          "notification_timeline": {
+            "timeline": {
+              "instructions": [
+                {
+                  "__typename": "TimelineMarkEntriesUnreadGreaterThanSortIndex",
+                  "sort_index": "1796444349296"
+                },
+                {
+                  "__typename": "TimelineAddEntries",
+                  "entries": [
+                    {
+                      "content": {
+                        "__typename": "TimelineTimelineCursor",
+                        "cursor_type": "Top",
+                        "value": "DAACDAABCgABTop"
+                      },
+                      "entry_id": "cursor-top",
+                      "sort_index": "1796444349300"
+                    },
+                    {
+                      "content": {
+                        "__typename": "TimelineTimelineItem",
+                        "content": {
+                          "__typename": "TimelineNotification",
+                          "icon": "heart_icon",
+                          "rich_message": {
+                            "text": "reader1 liked your post"
+                          },
+                          "template": {
+                            "__typename": "TimelineNotificationAggregateUserActions",
+                            "from_users": [],
+                            "target_objects": []
+                          },
+                          "timestamp_ms": "2025-12-05T04:19:09.298Z",
+                          "url": {
+                            "url": "https://x.com/basaltreader/status/1",
+                            "url_type": "ExternalUrl"
+                          }
+                        }
+                      },
+                      "entry_id": "notification-first",
+                      "sort_index": "1796444349298"
+                    },
+                    {
+                      "content": {
+                        "__typename": "TimelineTimelineItem",
+                        "content": {
+                          "__typename": "TimelineNotification",
+                          "icon": "person_icon",
+                          "rich_message": {
+                            "text": "reader2 followed you"
+                          },
+                          "template": {
+                            "__typename": "TimelineNotificationAggregateUserActions",
+                            "from_users": [],
+                            "target_objects": []
+                          },
+                          "timestamp_ms": "2025-12-04T10:00:00.000Z",
+                          "url": {
+                            "url": "https://x.com/i/connect_people",
+                            "url_type": "ExternalUrl"
+                          }
+                        }
+                      },
+                      "entry_id": "notification-second",
+                      "sort_index": "1796444349297"
+                    },
+                    {
+                      "content": {
+                        "__typename": "TimelineTimelineItem",
+                        "content": {
+                          "__typename": "TimelineNotification",
+                          "icon": "retweet_icon",
+                          "rich_message": {
+                            "text": "reader3 reposted your post"
+                          },
+                          "template": {
+                            "__typename": "TimelineNotificationAggregateUserActions",
+                            "from_users": [],
+                            "target_objects": []
+                          },
+                          "timestamp_ms": "2025-12-03T08:30:00.000Z",
+                          "url": {
+                            "url": "https://x.com/basaltreader/status/2",
+                            "url_type": "ExternalUrl"
+                          }
+                        }
+                      },
+                      "entry_id": "notification-third",
+                      "sort_index": "1796444349296"
+                    },
+                    {
+                      "content": {
+                        "__typename": "TimelineTimelineCursor",
+                        "cursor_type": "Bottom",
+                        "value": "DAACDAABCgABBottom"
+                      },
+                      "entry_id": "cursor-bottom",
+                      "sort_index": "1796444349200"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

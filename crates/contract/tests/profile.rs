@@ -53,9 +53,11 @@ fn the_header_reads_name_handle_counts_and_join_date() {
     assert_eq!(profile.identifier.0, "4200000001");
     assert_eq!(profile.name, "Juniper Hale");
     assert_eq!(profile.handle, "juniperhale");
+    assert_eq!(profile.permalink, "https://x.com/juniperhale");
     assert_eq!(profile.followers, 2604);
     assert_eq!(profile.following, 422);
     assert_eq!(profile.posts, 4044);
+    assert_eq!(profile.media_posts, 57);
     assert_eq!(profile.joined_at.as_deref(), Some("2018-10-10T20:19:24Z"));
     assert_eq!(profile.location.as_deref(), Some("Harbor Town"));
     assert!(profile.is_verified);
@@ -229,6 +231,15 @@ fn the_video_tab_reads_posts_with_their_videos() {
         post_entry(&videos.page.entries[0]).post.text,
         vec![plain("Rain on the greenhouse roof")]
     );
+}
+
+#[test]
+fn a_video_carries_the_whole_seconds_it_lasts() {
+    let videos = timeline(VIDEOS_ADDRESS, "videos");
+    let [Media::Video(video)] = post_entry(&videos.page.entries[0]).post.media.as_slice() else {
+        panic!("the first video post carries one video")
+    };
+    assert_eq!(video.duration_seconds, Some(14));
 }
 
 #[test]

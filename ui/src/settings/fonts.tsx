@@ -214,23 +214,26 @@ export function FontSetting({
   const rows = useMemo(() => (group ? fontRows(group, query) : []), [group, query]);
   const title = group?.curated.find((choice) => choice.identifier === value)?.title ?? value;
   return (
-    <div className="flex flex-col gap-space-2 pb-space-2">
-      <div className="flex min-h-row items-center justify-between gap-space-4">
-        <span className="text-sm text-secondary">{label}</span>
+    <div className="flex flex-col gap-space-2">
+      <div className="flex items-center justify-between gap-space-3">
+        <h2 className="font-semibold text-foreground text-sm leading-heading">{label}</h2>
         <button
           type="button"
           aria-expanded={isOpen}
           aria-controls={picker}
           aria-label={`${label}, ${title}`}
-          className="flex h-control max-w-choice cursor-pointer items-center gap-space-2 rounded-control border border-border px-space-3 text-sm text-foreground hover:bg-row-hover"
+          className={classes(
+            "flex h-control w-choice shrink-0 cursor-pointer items-center justify-between gap-space-2 rounded-control bg-surface px-cozy text-foreground shadow-ring hover:bg-row-hover",
+            purpose === "code" ? "text-xs" : "text-sm",
+          )}
           onClick={onToggle}
         >
           <span className="truncate" style={{ fontFamily: fontFamily(value, purpose) }}>
             {title}
           </span>
           <ChevronDown
-            size={iconSize.small}
-            strokeWidth={stroke.regular}
+            size={iconSize.tiny}
+            strokeWidth={stroke.strong}
             className={classes("shrink-0 text-secondary", isOpen && "rotate-180")}
             aria-hidden="true"
           />

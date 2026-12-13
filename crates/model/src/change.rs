@@ -13,7 +13,7 @@ pub enum Change {
     Session(Session),
     Connection(Connection),
     Surface(Surface),
-    Header(Option<Header>),
+    Header(Option<Box<Header>>),
     Viewer(Option<String>),
     Feed(FeedChange),
     Thread(Option<Vec<Post>>),

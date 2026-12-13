@@ -23,7 +23,7 @@ export function PendingKeys() {
     <div className="pointer-events-none absolute right-space-6 bottom-space-6 z-50" role="status">
       {pending !== null && (
         <Chip tone="quiet">
-          <kbd className="inline-flex h-key-cap min-w-key-cap items-center justify-center rounded-media-badge px-space-1 font-mono text-cap text-foreground shadow-ring">
+          <kbd className="inline-flex h-key-cap min-w-key-cap items-center justify-center rounded-media-badge px-space-1 font-mono text-chip text-foreground shadow-ring">
             {pending.toUpperCase()}
           </kbd>
           Waiting for the next key
