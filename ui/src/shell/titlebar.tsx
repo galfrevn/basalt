@@ -94,6 +94,7 @@ export function ScreenTitle({
   title,
   crumbs,
   subtitle,
+  leading,
   center,
   actions,
   onBack,
@@ -101,6 +102,7 @@ export function ScreenTitle({
   title: string;
   crumbs?: readonly Crumb[];
   subtitle?: string;
+  leading?: ReactNode;
   center?: ReactNode;
   actions?: ReactNode;
   onBack?: () => void;
@@ -112,11 +114,16 @@ export function ScreenTitle({
   const groups = (
     <>
       <div
-        className="flex min-w-title-side shrink items-center gap-cozy @max-title/titlebar:min-w-0"
+        className={classes(
+          "flex shrink items-center gap-cozy",
+          leading === undefined && "min-w-title-side @max-title/titlebar:min-w-0",
+        )}
         data-tauri-drag-region
       >
         {onBack && <Back onBack={onBack} />}
-        {crumbs && crumbs.length > 0 ? (
+        {leading !== undefined ? (
+          leading
+        ) : crumbs && crumbs.length > 0 ? (
           <Breadcrumb crumbs={crumbs} title={title} />
         ) : (
           <div className="flex min-w-0 flex-col" data-tauri-drag-region>

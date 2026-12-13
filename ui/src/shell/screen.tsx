@@ -23,6 +23,7 @@ export function Screen({
   label,
   crumbs,
   subtitle,
+  leading,
   tabs,
   notice,
   actions,
@@ -34,6 +35,7 @@ export function Screen({
   label: string;
   crumbs?: readonly Crumb[];
   subtitle?: string;
+  leading?: ReactNode;
   tabs?: ReactNode;
   notice?: ReactNode;
   actions?: ReactNode;
@@ -63,6 +65,7 @@ export function Screen({
         title={title}
         {...(crumbs ? { crumbs } : {})}
         {...(subtitle ? { subtitle } : {})}
+        {...(leading ? { leading } : {})}
         {...(tabs ? { center: tabs } : {})}
         {...(actions ? { actions } : {})}
         {...(hasBack || onBack ? { onBack: onBack ?? host.navigation.back } : {})}

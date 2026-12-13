@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- the search field sits flush at the left of the title bar on a results screen, where the screen
+  title would be, with the result tabs at the right edge
 - a post and its replies match the design: the focal post carries a 44px photo, 20px reading text,
   a link card, the full tally of replies, reposts, quotes, likes, bookmarks and views, and an
   action row of four evenly spread icons with a solid Reply pill, between hairlines

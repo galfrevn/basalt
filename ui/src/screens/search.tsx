@@ -186,13 +186,13 @@ function Field({ surface, isCompact = false }: { surface: Search | null; isCompa
         className={classes(
           "flex items-center bg-background",
           isCompact
-            ? "h-control w-title-field gap-space-2 rounded-control px-space-2 shadow-ring"
+            ? "box-content h-control w-title-field gap-space-2 rounded-control px-cozy shadow-ring"
             : "h-field gap-cozy rounded-panel px-space-3 shadow-ring focus-within:shadow-field-focus",
         )}
       >
         <Search
           className="shrink-0 text-secondary"
-          size={iconSize.small}
+          size={isCompact ? iconSize.item : iconSize.small}
           strokeWidth={stroke.regular}
           aria-hidden="true"
         />
@@ -234,7 +234,7 @@ export const SearchScreen = memo(function SearchScreen({ surface }: { surface: S
     <Screen
       title="Search"
       label="Search results"
-      tabs={<Field surface={surface} isCompact />}
+      leading={<Field surface={surface} isCompact />}
       actions={<SurfaceTabs surface={surface} label="Search results" />}
     >
       <Results surface={surface} />

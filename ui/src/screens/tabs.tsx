@@ -78,7 +78,7 @@ export const SurfaceTabs = memo(function SurfaceTabs({
             aria-selected={isSelected}
             tabIndex={isSelected ? 0 : -1}
             className={classes(
-              "pressable h-tab min-w-0 cursor-pointer truncate rounded-pill px-tab-inset text-sm tracking-title whitespace-nowrap",
+              "pressable h-tab min-w-0 cursor-pointer truncate rounded-pill px-tab-inset text-sm whitespace-nowrap",
               isSelected
                 ? "bg-surface font-semibold text-foreground shadow-ring-outer"
                 : "font-medium text-secondary hover:text-foreground",
