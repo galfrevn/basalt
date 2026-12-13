@@ -1,6 +1,6 @@
 use basalt_model::{
-    Entry, EntryIdentifier, FeedStatus, Header, Page, Position, Post, PostEntry, PostIdentifier,
-    Profile, Surface,
+    Entry, EntryIdentifier, FeedStatus, Header, NotificationsTab, Page, Position, Post, PostEntry,
+    PostIdentifier, Profile, Surface,
 };
 use std::collections::HashSet;
 use std::time::SystemTime;
@@ -92,7 +92,8 @@ impl Cache {
     }
 
     pub fn is_kept(&self, surface: &Surface) -> bool {
-        self.kept.contains(&normalize(surface.clone()))
+        let surface = normalize(surface.clone());
+        self.kept.iter().any(|kept| is_same_page(kept, &surface))
     }
 
     pub fn kept(&self) -> impl Iterator<Item = &Slot> {
@@ -118,12 +119,13 @@ impl Cache {
     }
 
     pub fn get(&self, surface: &Surface) -> Option<&Slot> {
-        self.slots.iter().find(|slot| &slot.surface == surface)
+        let position = self.position(surface)?;
+        self.slots.get(position)
     }
 
     pub fn get_mut(&mut self, surface: &Surface) -> Option<&mut Slot> {
-        let surface = normalize(surface.clone());
-        self.slots.iter_mut().find(|slot| slot.surface == surface)
+        let position = self.position(&normalize(surface.clone()))?;
+        self.slots.get_mut(position)
     }
 
     pub fn slots_mut(&mut self) -> impl Iterator<Item = &mut Slot> {
@@ -132,10 +134,11 @@ impl Cache {
 
     pub fn open(&mut self, surface: Surface) {
         let surface = normalize(surface);
-        let slot = match self.position(&surface) {
+        let mut slot = match self.position(&surface) {
             Some(position) => self.slots.remove(position),
-            None => Slot::new(surface),
+            None => Slot::new(surface.clone()),
         };
+        slot.surface = surface;
         self.slots.insert(0, slot);
         for other in self.slots.iter_mut().skip(1) {
             if other.status == FeedStatus::LoadingMore {
@@ -262,7 +265,10 @@ impl Cache {
                 .rev()
                 .find(|(_, slot)| {
                     !matches!(slot.surface, Surface::Home { .. })
-                        && !self.kept.contains(&slot.surface)
+                        && !self
+                            .kept
+                            .iter()
+                            .any(|kept| is_same_page(kept, &slot.surface))
                 })
                 .map(|(position, _)| position)
             else {
@@ -273,7 +279,9 @@ impl Cache {
     }
 
     fn position(&self, surface: &Surface) -> Option<usize> {
-        self.slots.iter().position(|slot| &slot.surface == surface)
+        self.slots
+            .iter()
+            .position(|slot| is_same_page(&slot.surface, surface))
     }
 }
 
@@ -283,7 +291,22 @@ fn normalize(surface: Surface) -> Surface {
             handle: handle.to_lowercase(),
             tab,
         },
+        Surface::Notifications {
+            tab: NotificationsTab::All,
+            ..
+        } => Surface::notifications(NotificationsTab::All),
         other => other,
+    }
+}
+
+fn is_same_page(first: &Surface, second: &Surface) -> bool {
+    page(first) == page(second)
+}
+
+fn page(surface: &Surface) -> Surface {
+    match surface {
+        Surface::Notifications { tab, .. } => Surface::notifications(*tab),
+        other => other.clone(),
     }
 }
 
@@ -467,6 +490,28 @@ mod tests {
         assert!(kept.contains(&Surface::Home {
             tab: HomeTab::Following
         }));
+    }
+
+    #[test]
+    fn the_mentions_of_one_person_read_the_page_their_tab_has_already_loaded() {
+        let mentions = Surface::notifications(NotificationsTab::Mentions);
+        let from_one_person = Surface::Notifications {
+            tab: NotificationsTab::Mentions,
+            mentions: basalt_model::MentionsFilter::Author {
+                handle: String::from("kit"),
+            },
+        };
+        let mut cache = Cache::new(mentions.clone());
+        cache.receive(mentions.clone(), &page("1"), None);
+        cache.open(from_one_person.clone());
+        assert_eq!(cache.current().surface, from_one_person);
+        assert_eq!(cache.current().status, FeedStatus::Ready);
+        assert_eq!(cache.current().store.entries().len(), 1);
+        cache.receive(mentions.clone(), &page("2"), None);
+        assert_eq!(cache.slots.len(), 1);
+        assert_eq!(cache.current().surface, from_one_person);
+        cache.open(mentions.clone());
+        assert_eq!(cache.current().surface, mentions);
     }
 
     #[test]

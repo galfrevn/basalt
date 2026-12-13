@@ -16,6 +16,7 @@ mod font;
 mod history;
 mod home;
 mod image;
+mod mentions;
 mod metadata;
 mod outbox;
 mod people;
