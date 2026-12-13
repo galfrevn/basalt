@@ -2,17 +2,11 @@ import type { Entry, SearchTab, Visit, VisitEntry } from "@basalt/sdk";
 import { BookOpen, MessageCircle, Search, UserRound } from "lucide-react";
 import { memo } from "react";
 import { useHost } from "@/host/context";
+import { searchTabTitles } from "@/screens/tabs";
 import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
 import { plainText } from "./text";
 import { clockTime, dayLabel, isSameLocalDay } from "./time";
-
-const scopes: Record<SearchTab, string> = {
-  top: "Top",
-  latest: "Latest",
-  people: "People",
-  media: "Media",
-};
 
 export function dayHeading(
   previous: Entry | undefined,
@@ -88,7 +82,7 @@ function Detail({ visit, tab }: { visit: Visit; tab: SearchTab | null }) {
       case "profile":
         return `@${visit.author.handle}`;
       case "search":
-        return tab === null ? "" : scopes[tab];
+        return tab === null ? "" : searchTabTitles[tab];
     }
   })();
   return (
