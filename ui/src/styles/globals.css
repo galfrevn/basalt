@@ -173,6 +173,7 @@
   --spacing-sidebar: 220px;
   --spacing-rail: 52px;
   --spacing-rail-item: 36px;
+  --spacing-rail-gap: 2px;
   --spacing-inset-gap: 6px;
   --spacing-row: 36px;
   --spacing-row-person: 48px;
@@ -271,6 +272,7 @@
   --spacing-verified: 15px;
   --spacing-count: 14px;
   --spacing-badge-gap: 2px;
+  --spacing-badge-inset: 3px;
   --spacing-titlebar: 44px;
   --spacing-focus-bar: 32px;
   --spacing-signin: 52px;
