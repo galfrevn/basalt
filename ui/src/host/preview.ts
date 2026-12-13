@@ -312,6 +312,7 @@ export function createPreview(
   session: Session = "signedIn",
   connection: Connection = "online",
   storage?: Pick<Storage, "getItem" | "setItem">,
+  length = 0,
 ): Transport {
   storage ??= typeof window === "undefined" ? undefined : window.localStorage;
   const loadReading = (tab: string): { positions: Position[]; seen: string | null } => {
@@ -355,7 +356,7 @@ export function createPreview(
     const found = marker(surface, feed);
     return found !== null && found !== caughtUp?.entry ? found : null;
   };
-  let current = { ...sampleSnapshot(), session, connection };
+  let current = { ...sampleSnapshot(Date.now(), length), session, connection };
   if (isFirstRunRequested()) {
     current.preferences = { ...current.preferences, isOnboarded: false };
   }

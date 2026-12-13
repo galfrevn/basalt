@@ -1,5 +1,5 @@
 import type { EntryIdentifier, Fragment } from "@basalt/sdk";
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useFind, useHost } from "@/host/context";
 import { linkAnchor, personAnchor } from "@/host/hover";
 import { marksOf, pieces, unmarked, type Marks } from "@/find/marks";
@@ -213,7 +213,7 @@ export function PostText({
   const content = useRef<HTMLDivElement>(null);
   const shouldRestore = useRef(false);
   const contentIdentifier = useId();
-  const textKey = JSON.stringify(fragments);
+  const textKey = useMemo(() => JSON.stringify(fragments), [fragments]);
   useLayoutEffect(() => {
     const element = content.current;
     if (!element || isExpanded) return;

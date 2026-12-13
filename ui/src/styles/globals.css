@@ -173,6 +173,7 @@
   --spacing-sidebar: 220px;
   --spacing-rail: 52px;
   --spacing-rail-item: 36px;
+  --spacing-rail-gap: 2px;
   --spacing-inset-gap: 6px;
   --spacing-row: 36px;
   --spacing-row-person: 48px;
@@ -271,6 +272,7 @@
   --spacing-verified: 15px;
   --spacing-count: 14px;
   --spacing-badge-gap: 2px;
+  --spacing-badge-inset: 3px;
   --spacing-titlebar: 44px;
   --spacing-focus-bar: 32px;
   --spacing-signin: 52px;
@@ -981,7 +983,7 @@ html[data-native] img[data-loading] {
   --accent-strong: var(--chosen-accent-text);
   --accent-subtle: color-mix(in srgb, var(--chosen-accent) 15%, transparent);
   --control-on: var(--chosen-accent);
-  --link: var(--chosen-accent-text);
+  --link: var(--chosen-accent);
   --selection: color-mix(in srgb, var(--chosen-accent) 12%, transparent);
   --accent-line: color-mix(in srgb, var(--chosen-accent) 50%, transparent);
   --spinner-track: color-mix(in srgb, var(--chosen-accent) 25%, transparent);
@@ -989,7 +991,6 @@ html[data-native] img[data-loading] {
 
 :root:is([data-theme="dark"], [data-theme="dim"], [data-theme="midnight"])[data-accent] {
   --accent-strong: var(--chosen-accent);
-  --link: var(--chosen-accent);
 }
 
 :root[data-accent="blue"],
