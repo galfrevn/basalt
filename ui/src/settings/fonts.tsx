@@ -1,5 +1,4 @@
 import type { FontChoice, FontGroup } from "@basalt/sdk";
-import { Check, ChevronDown, Search } from "lucide-react";
 import {
   useId,
   useLayoutEffect,
@@ -12,6 +11,8 @@ import {
 import { classes } from "@/styles/classes";
 import { fontFamily, type FontPurpose } from "@/styles/fonts";
 import { iconSize, stroke } from "@/styles/icons";
+import { Icon } from "@/components/icon";
+import { glyph } from "@/styles/glyphs";
 
 export type FontRow = { kind: "heading"; title: string } | { kind: "font"; choice: FontChoice };
 
@@ -178,7 +179,8 @@ function FontList({
               <span className="min-w-0 shrink truncate text-sm text-secondary" style={family}>
                 {samples[purpose]}
               </span>
-              <Check
+              <Icon
+                glyph={glyph.check}
                 size={iconSize.small}
                 strokeWidth={stroke.strong}
                 className={classes("shrink-0 text-accent", !isSelected && "invisible")}
@@ -231,7 +233,8 @@ export function FontSetting({
           <span className="truncate" style={{ fontFamily: fontFamily(value, purpose) }}>
             {title}
           </span>
-          <ChevronDown
+          <Icon
+            glyph={glyph.chevronDown}
             size={iconSize.tiny}
             strokeWidth={stroke.strong}
             className={classes("shrink-0 text-secondary", isOpen && "rotate-180")}
@@ -245,7 +248,8 @@ export function FontSetting({
           className="flex flex-col gap-space-2 rounded-control border border-border p-space-2"
         >
           <label className="flex h-control items-center gap-space-2 rounded-control bg-surface-muted px-space-3">
-            <Search
+            <Icon
+              glyph={glyph.search}
               size={iconSize.small}
               strokeWidth={stroke.regular}
               className="shrink-0 text-muted"

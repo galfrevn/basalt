@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- every icon is the one the design draws: the post actions, the views chart, the arrow that opens
+  a post in the browser, the sidebar rail, the menus and the command palette now share one set of
+  glyphs, and the verified badge carries a white tick as drawn
 - on a 120 Hz display the app now draws at 120 frames per second instead of the 60 the system's
   web view holds pages to, so scrolling and every transition move twice as smoothly
 - the command palette opens in about half the time it took, the first time of a session as well

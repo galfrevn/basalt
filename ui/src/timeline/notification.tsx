@@ -1,5 +1,4 @@
 import type { Author, Fragment, NotificationEntry, NotificationKind } from "@basalt/sdk";
-import { Bell, Heart, MessageCircleMore, Repeat, UserRound, type LucideIcon } from "lucide-react";
 import { memo } from "react";
 import { Avatar } from "@/components/arc/avatar/avatar";
 import { LazyTooltip } from "@/components/tooltip";
@@ -9,16 +8,16 @@ import { avatarSize } from "@/styles/images";
 import { iconSize, stroke } from "@/styles/icons";
 import { Fragments, markedNames } from "./text";
 import { fullTime, relativeTime } from "./time";
+import { Icon } from "@/components/icon";
+import { glyph, type Glyph } from "@/styles/glyphs";
 
-const kinds: Readonly<
-  Record<NotificationKind, { Icon: LucideIcon; tone: string; isFilled?: true }>
-> = {
-  liked: { Icon: Heart, tone: "text-tone-pink", isFilled: true },
-  reposted: { Icon: Repeat, tone: "text-tone-green" },
-  followed: { Icon: UserRound, tone: "text-tone-sky" },
-  mentioned: { Icon: Bell, tone: "text-secondary" },
-  quoted: { Icon: MessageCircleMore, tone: "text-tone-green" },
-  other: { Icon: Bell, tone: "text-secondary" },
+const kinds: Readonly<Record<NotificationKind, { icon: Glyph; tone: string; isFilled?: true }>> = {
+  liked: { icon: glyph.like, tone: "text-tone-pink", isFilled: true },
+  reposted: { icon: glyph.repost, tone: "text-tone-green" },
+  followed: { icon: glyph.person, tone: "text-tone-sky" },
+  mentioned: { icon: glyph.bell, tone: "text-secondary" },
+  quoted: { icon: glyph.quote, tone: "text-tone-green" },
+  other: { icon: glyph.bell, tone: "text-secondary" },
 };
 
 const mostAvatarsShown = 3;
@@ -84,7 +83,7 @@ export const NotificationRow = memo(function NotificationRow({
 }) {
   const host = useHost();
   const { notification } = entry;
-  const { Icon, tone, isFilled } = kinds[notification.kind];
+  const { icon, tone, isFilled } = kinds[notification.kind];
   const message = plain(notification.message).trim();
   const preview = notification.post ? plain(notification.post.text).trim() : "";
   const created = notification.createdAt ? relativeTime(notification.createdAt) : "";
@@ -130,6 +129,7 @@ export const NotificationRow = memo(function NotificationRow({
     >
       <div className="flex h-avatar-muted w-avatar shrink-0 items-center justify-end">
         <Icon
+          glyph={icon}
           className={tone}
           size={iconSize.regular}
           strokeWidth={stroke.regular}

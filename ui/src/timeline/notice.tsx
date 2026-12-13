@@ -1,4 +1,3 @@
-import { ArrowUp } from "lucide-react";
 import { Avatar } from "@/components/arc/avatar/avatar";
 import { useHost } from "@/host/context";
 import { Chip, Turning } from "@/shell/toast";
@@ -6,6 +5,8 @@ import type { Unseen } from "@/host/notice";
 import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
 import { avatarSize } from "@/styles/images";
+import { Icon } from "@/components/icon";
+import { glyph } from "@/styles/glyphs";
 
 export function CatchingUp() {
   return (
@@ -44,7 +45,12 @@ export function Notice({ unseen }: { unseen: Unseen }) {
           />
         ))}
       </span>
-      <ArrowUp size={iconSize.action} strokeWidth={stroke.notice} aria-hidden="true" />
+      <Icon
+        glyph={glyph.arrowUp}
+        size={iconSize.action}
+        strokeWidth={stroke.notice}
+        aria-hidden="true"
+      />
       {countLabel(unseen.count)}
     </button>
   );

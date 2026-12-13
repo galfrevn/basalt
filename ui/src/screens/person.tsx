@@ -1,13 +1,12 @@
 import type { Fragment, PersonEntry } from "@basalt/sdk";
-import { BadgeCheck } from "lucide-react";
 import { memo } from "react";
 import { useHost } from "@/host/context";
 import { classes } from "@/styles/classes";
-import { stroke } from "@/styles/icons";
 import { avatarSize } from "@/styles/images";
 import { AuthorAvatar } from "@/timeline/author";
 import { compactNumber } from "@/timeline/number";
 import { Fragments, hasText } from "@/timeline/text";
+import { Verified } from "@/components/verified";
 
 function Bio({ bio }: { bio: Fragment[] }) {
   if (!hasText(bio)) return null;
@@ -27,15 +26,7 @@ const PersonBody = memo(function PersonBody({ person }: { person: PersonEntry["p
           <span className="min-w-0 truncate text-label font-semibold text-foreground">
             {person.name}
           </span>
-          {person.isVerified && (
-            <BadgeCheck
-              className="size-verified shrink-0 text-background"
-              fill="var(--accent)"
-              strokeWidth={stroke.strong}
-              role="img"
-              aria-label="Verified"
-            />
-          )}
+          {person.isVerified && <Verified className="size-verified" />}
         </div>
         <div className="truncate text-sm text-muted">@{person.handle}</div>
         <Bio bio={person.bio} />

@@ -1,8 +1,9 @@
 import type { Entry, HiddenEntry, Reason } from "@basalt/sdk";
-import { EyeOff } from "lucide-react";
 import type { ReactNode } from "react";
 import { useReveal } from "@/host/context";
 import { iconSize, stroke } from "@/styles/icons";
+import { Icon } from "@/components/icon";
+import { glyph } from "@/styles/glyphs";
 
 const lines: Readonly<Record<Reason["kind"], string>> = {
   hidden: "Hidden by you",
@@ -45,7 +46,12 @@ export function HiddenRow({ hidden, children }: { hidden: HiddenEntry; children:
   if (isShown) return children;
   return (
     <div className="flex items-center gap-cozy px-space-4 py-space-3 text-muted text-sm">
-      <EyeOff size={iconSize.item} strokeWidth={stroke.regular} aria-hidden="true" />
+      <Icon
+        glyph={glyph.hidden}
+        size={iconSize.item}
+        strokeWidth={stroke.regular}
+        aria-hidden="true"
+      />
       <span className="min-w-0 flex-1 truncate">{lines[hidden.reason.kind]}</span>
       {chip !== "" && (
         <span className="flex h-status shrink-0 items-center rounded-pill bg-surface-raised px-space-2 font-semibold text-secondary text-status whitespace-nowrap shadow-ring">

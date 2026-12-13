@@ -1,9 +1,10 @@
 import type { Digest } from "@basalt/sdk";
-import { Sparkles } from "lucide-react";
 import { useEffect, useEffectEvent, useState } from "react";
 import { TextShimmer } from "@/components/arc/text-shimmer/text-shimmer";
 import { useSummarizer } from "@/host/context";
 import { iconSize, stroke } from "@/styles/icons";
+import { Icon } from "@/components/icon";
+import { glyph } from "@/styles/glyphs";
 
 export function Summary({ digest }: { digest: Digest }) {
   const summarizer = useSummarizer();
@@ -34,7 +35,12 @@ export function Summary({ digest }: { digest: Digest }) {
       className="flex flex-col gap-space-2 rounded-media bg-surface-muted px-space-4 py-section shadow-ring-subtle"
     >
       <span className="inline-flex items-center gap-snug text-xs font-semibold text-secondary">
-        <Sparkles size={iconSize.glyph} strokeWidth={stroke.strong} aria-hidden="true" />
+        <Icon
+          glyph={glyph.sparkle}
+          size={iconSize.glyph}
+          strokeWidth={stroke.strong}
+          aria-hidden="true"
+        />
         Summary
       </span>
       {isWriting ? (

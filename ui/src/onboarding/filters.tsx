@@ -1,10 +1,11 @@
 import type { FilterPreview, FilterRule, FilterSettings } from "@basalt/sdk";
-import { Shield } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Switch } from "@/components/arc/switch/switch";
 import { ChipEditor } from "@/filters/chips";
 import { useHost, useSnapshotValue } from "@/host/context";
 import { iconSize, stroke } from "@/styles/icons";
+import { Icon } from "@/components/icon";
+import { glyph } from "@/styles/glyphs";
 
 const shown: readonly {
   readonly rule: FilterRule;
@@ -87,7 +88,8 @@ export function FiltersStep() {
         </div>
       </div>
       <p className="m-0 flex items-center gap-cozy rounded-panel bg-accent/8 px-control-inset py-space-3 text-sm leading-metric text-secondary">
-        <Shield
+        <Icon
+          glyph={glyph.shield}
           className="shrink-0 text-accent"
           size={iconSize.small}
           strokeWidth={stroke.regular}

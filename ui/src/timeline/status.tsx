@@ -1,8 +1,9 @@
 import type { ActionKind, Delivery, PostIdentifier } from "@basalt/sdk";
-import { Clock, LoaderCircle, TriangleAlert } from "lucide-react";
 import { useHost, useSnapshotValue } from "@/host/context";
 import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
+import { Icon } from "@/components/icon";
+import { glyph } from "@/styles/glyphs";
 
 export const chipShape =
   "ml-space-2 flex h-status shrink-0 items-center gap-snug rounded-pill bg-surface-raised px-space-2 text-status font-semibold whitespace-nowrap shadow-ring";
@@ -33,14 +34,15 @@ const retried: Partial<Record<ActionKind, "like" | "repost" | "bookmark">> = {
 };
 
 export function DeliveryChip({ delivery }: { delivery: Delivery }) {
-  const Glyph =
-    delivery === "failed" ? TriangleAlert : delivery === "sending" ? LoaderCircle : Clock;
+  const shown =
+    delivery === "failed" ? glyph.warning : delivery === "sending" ? glyph.loader : glyph.clock;
   return (
     <span
       className={classes(chipShape, delivery === "failed" ? "text-danger" : "text-secondary")}
       role="status"
     >
-      <Glyph
+      <Icon
+        glyph={shown}
         size={iconSize.status}
         strokeWidth={stroke.strong}
         className={classes(delivery === "sending" && "motion-safe:animate-spin")}
@@ -63,7 +65,12 @@ export function FailedWish({ post }: { post: PostIdentifier }) {
   const again = retried[kind];
   return (
     <p className="mt-space-2 flex items-center gap-snug text-danger text-xs" role="status">
-      <TriangleAlert size={iconSize.glyph} strokeWidth={stroke.strong} aria-hidden="true" />
+      <Icon
+        glyph={glyph.warning}
+        size={iconSize.glyph}
+        strokeWidth={stroke.strong}
+        aria-hidden="true"
+      />
       <span className="min-w-0">{failureLabel[kind]}</span>
       {again && (
         <button

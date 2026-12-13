@@ -1,10 +1,11 @@
 import type { Preview } from "@basalt/sdk";
-import { Link2 } from "lucide-react";
 import { SizedImage } from "@/components/image";
 import { useHost, useSnapshotValue } from "@/host/context";
 import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
 import { columnWidth, previewThumbnailSize } from "@/styles/images";
+import { Icon } from "@/components/icon";
+import { glyph } from "@/styles/glyphs";
 
 const estimatedHeight = { large: 360, compact: 124 };
 const readLabel = "Read here";
@@ -61,7 +62,8 @@ export function LinkPreview({ preview, isReadable }: { preview: Preview; isReada
             <span className="line-clamp-2 text-sm text-secondary">{preview.description}</span>
           )}
           <span className="mt-auto flex min-w-0 items-center gap-space-1 text-sm text-secondary">
-            <Link2
+            <Icon
+              glyph={glyph.link}
               className="shrink-0"
               size={iconSize.small}
               strokeWidth={stroke.regular}

@@ -1,8 +1,9 @@
-import { Check } from "lucide-react";
 import { useHost, useSnapshotValue } from "@/host/context";
 import { accents } from "@/settings/appearance";
 import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
+import { Icon } from "@/components/icon";
+import { glyph } from "@/styles/glyphs";
 
 const offered = ["dark", "dim", "light", "paper"];
 
@@ -56,7 +57,8 @@ export function ThemeStep() {
               <span className="flex w-full items-center justify-between text-sm leading-metric font-semibold text-foreground">
                 {offer.title}
                 {isChosen && (
-                  <Check
+                  <Icon
+                    glyph={glyph.check}
                     className="text-accent"
                     size={iconSize.action}
                     strokeWidth={stroke.strong}

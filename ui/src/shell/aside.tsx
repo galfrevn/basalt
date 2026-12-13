@@ -1,4 +1,3 @@
-import { PanelRight } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { lazy, Suspense } from "react";
 import { EmptyState } from "@/components/arc/empty-state/empty-state";
@@ -7,6 +6,8 @@ import { iconSize, stroke } from "@/styles/icons";
 import { useInspector, useIsAssisting, useLayoutValue } from "@/host/context";
 import { Inspector } from "@/inspector/inspector";
 import { classes } from "@/styles/classes";
+import { Icon } from "@/components/icon";
+import { glyph } from "@/styles/glyphs";
 
 const AssistantPanel = lazy(() =>
   import("@/assistant/panel").then((panel) => ({ default: panel.AssistantPanel })),
@@ -56,7 +57,8 @@ export function Aside() {
             >
               <EmptyState
                 icon={
-                  <PanelRight
+                  <Icon
+                    glyph={glyph.panelRight}
                     size={iconSize.rail}
                     strokeWidth={stroke.regular}
                     aria-hidden="true"

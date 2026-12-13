@@ -1,10 +1,11 @@
 import type { Connection } from "@basalt/sdk";
-import { LockKeyhole, WifiOff } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/arc/button/button";
 import { useHost, useSnapshotValue } from "@/host/context";
 import { iconSize, stroke } from "@/styles/icons";
 import { clockTime } from "@/timeline/time";
+import { Icon } from "@/components/icon";
+import { glyph } from "@/styles/glyphs";
 
 export function savedTime(savedAt: number | null): string | null {
   if (savedAt === null) return null;
@@ -92,7 +93,8 @@ export function ConnectionNotice() {
     return (
       <Notice
         icon={
-          <LockKeyhole
+          <Icon
+            glyph={glyph.lock}
             className="shrink-0 text-secondary"
             size={iconSize.small}
             strokeWidth={stroke.regular}
@@ -118,7 +120,8 @@ export function ConnectionNotice() {
   return (
     <Notice
       icon={
-        <WifiOff
+        <Icon
+          glyph={glyph.offline}
           className="shrink-0 text-secondary"
           size={iconSize.small}
           strokeWidth={stroke.regular}

@@ -1,6 +1,5 @@
 import type { Post } from "@basalt/sdk";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { X } from "lucide-react";
 import { useRef, useState } from "react";
 import { Avatar } from "@/components/arc/avatar/avatar";
 import { Kbd } from "@/components/arc/kbd/kbd";
@@ -11,6 +10,8 @@ import { avatarSize } from "@/styles/images";
 import { stroke } from "@/styles/icons";
 import { Fragments, hasText } from "@/timeline/text";
 import { relativeTime } from "@/timeline/time";
+import { Icon } from "@/components/icon";
+import { glyph } from "@/styles/glyphs";
 
 const limit = 280;
 
@@ -118,7 +119,12 @@ export function Composer() {
                   className="grid size-title-action shrink-0 cursor-pointer place-items-center rounded-control text-secondary transition-colors ease-standard hover:text-foreground motion-reduce:transition-none"
                   aria-label="Close"
                 >
-                  <X size={14} strokeWidth={stroke.regular} aria-hidden="true" />
+                  <Icon
+                    glyph={glyph.close}
+                    size={14}
+                    strokeWidth={stroke.regular}
+                    aria-hidden="true"
+                  />
                 </DialogPrimitive.Close>
               </div>
               {parent && (

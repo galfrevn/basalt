@@ -1,5 +1,4 @@
 import type { AssistantFailure, AssistantTask, Post } from "@basalt/sdk";
-import { Sparkle } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Avatar } from "@/components/arc/avatar/avatar";
 import { Button } from "@/components/arc/button/button";
@@ -13,6 +12,8 @@ import { iconSize, stroke } from "@/styles/icons";
 import { avatarSize } from "@/styles/images";
 import { relativeTime } from "@/timeline/time";
 import { plainText } from "@/timeline/text";
+import { Icon } from "@/components/icon";
+import { glyph } from "@/styles/glyphs";
 
 const titles: Record<AssistantTask["kind"], string> = {
   explain: "Explanation",
@@ -225,7 +226,8 @@ export function AssistantPanel() {
       <PanelHeader
         title={titles[view.task.kind]}
         icon={
-          <Sparkle
+          <Icon
+            glyph={glyph.sparkle}
             className="shrink-0 text-secondary"
             size={iconSize.action}
             strokeWidth={stroke.strong}

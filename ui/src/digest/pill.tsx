@@ -1,7 +1,8 @@
-import { Newspaper } from "lucide-react";
 import { memo } from "react";
 import { useHost, useSnapshotValue } from "@/host/context";
 import { iconSize, stroke } from "@/styles/icons";
+import { Icon } from "@/components/icon";
+import { glyph } from "@/styles/glyphs";
 
 export const DigestPill = memo(function DigestPill() {
   const host = useHost();
@@ -14,7 +15,12 @@ export const DigestPill = memo(function DigestPill() {
       aria-label={`What I missed, ${missed} posts since your last visit`}
       onClick={() => host.navigation.go("digest")}
     >
-      <Newspaper size={iconSize.action} strokeWidth={stroke.strong} aria-hidden="true" />
+      <Icon
+        glyph={glyph.missed}
+        size={iconSize.action}
+        strokeWidth={stroke.strong}
+        aria-hidden="true"
+      />
       <span className="truncate @max-digest/titlebar:hidden">What I missed</span>
       <span className="tabular-nums opacity-80">{missed}</span>
     </button>

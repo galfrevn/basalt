@@ -1,8 +1,9 @@
 import type { Line, PostIdentifier } from "@basalt/sdk";
-import { Minus } from "lucide-react";
 import type { CSSProperties } from "react";
 import { useHost } from "@/host/context";
 import { iconSize, stroke } from "@/styles/icons";
+import { Icon } from "@/components/icon";
+import { glyph } from "@/styles/glyphs";
 
 type Placement = CSSProperties & { "--thread-level"?: number; "--thread-rail"?: number };
 
@@ -61,7 +62,12 @@ export function Fold({ line, post }: { line: Line; post: PostIdentifier }) {
       aria-expanded="true"
       onClick={() => void host.conversation.setCollapsed(post, true)}
     >
-      <Minus size={iconSize.tiny} strokeWidth={stroke.strong} aria-hidden="true" />
+      <Icon
+        glyph={glyph.minus}
+        size={iconSize.tiny}
+        strokeWidth={stroke.strong}
+        aria-hidden="true"
+      />
     </button>
   );
 }

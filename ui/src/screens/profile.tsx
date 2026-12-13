@@ -1,13 +1,4 @@
 import type { Profile, Surface } from "@basalt/sdk";
-import {
-  ArrowUpRight,
-  BadgeCheck,
-  CalendarDays,
-  Images,
-  Link,
-  MapPin,
-  UserRound,
-} from "lucide-react";
 import { memo } from "react";
 import { Avatar } from "@/components/arc/avatar/avatar";
 import { SizedImage } from "@/components/image";
@@ -23,6 +14,9 @@ import { avatarSize, widestPane } from "@/styles/images";
 import { Empty, Unopened } from "./empty";
 import { MediaFeed } from "./grid";
 import { SurfaceTabs } from "./tabs";
+import { Verified } from "@/components/verified";
+import { Icon } from "@/components/icon";
+import { glyph } from "@/styles/glyphs";
 
 const grouped = new Intl.NumberFormat("en-US");
 
@@ -60,18 +54,6 @@ function Face({ profile }: { profile: Profile }) {
   );
 }
 
-function Verified({ className }: { className: string }) {
-  return (
-    <BadgeCheck
-      className={classes("shrink-0 text-background", className)}
-      fill="var(--accent)"
-      strokeWidth={stroke.strong}
-      role="img"
-      aria-label="Verified"
-    />
-  );
-}
-
 function BrowseProfile({ profile, isSmall = false }: { profile: Profile; isSmall?: boolean }) {
   const host = useHost();
   return (
@@ -84,7 +66,12 @@ function BrowseProfile({ profile, isSmall = false }: { profile: Profile; isSmall
       onClick={() => void host.links.open(profile.permalink)}
     >
       Open in browser
-      <ArrowUpRight size={iconSize.action} strokeWidth={stroke.regular} aria-hidden="true" />
+      <Icon
+        glyph={glyph.outward}
+        size={iconSize.action}
+        strokeWidth={stroke.regular}
+        aria-hidden="true"
+      />
     </button>
   );
 }
@@ -97,7 +84,12 @@ function Metadata({ profile }: { profile: Profile }) {
     <div className="flex flex-wrap items-center gap-x-space-4 gap-y-space-1 text-sm text-muted">
       {profile.location && (
         <span className="flex items-center gap-space-1">
-          <MapPin className={icon} strokeWidth={stroke.regular} aria-hidden="true" />
+          <Icon
+            glyph={glyph.location}
+            className={icon}
+            strokeWidth={stroke.regular}
+            aria-hidden="true"
+          />
           {profile.location}
         </span>
       )}
@@ -110,13 +102,23 @@ function Metadata({ profile }: { profile: Profile }) {
             void host.links.open(website.target);
           }}
         >
-          <Link className={icon} strokeWidth={stroke.regular} aria-hidden="true" />
+          <Icon
+            glyph={glyph.link}
+            className={icon}
+            strokeWidth={stroke.regular}
+            aria-hidden="true"
+          />
           <span className="truncate">{website.label}</span>
         </a>
       )}
       {profile.joinedAt && (
         <span className="flex items-center gap-space-1">
-          <CalendarDays className={icon} strokeWidth={stroke.regular} aria-hidden="true" />
+          <Icon
+            glyph={glyph.calendar}
+            className={icon}
+            strokeWidth={stroke.regular}
+            aria-hidden="true"
+          />
           {`Joined ${monthAndYear(profile.joinedAt)}`}
         </span>
       )}
@@ -240,7 +242,7 @@ function OpenedProfile({ surface }: { surface: Extract<Surface, { kind: "profile
           {...(profile ? { header: <MediaHeader profile={profile} /> } : {})}
           empty={
             <Empty
-              icon={Images}
+              icon={glyph.picture}
               heading="No media yet"
               description="Their photos and videos will show up here."
             />
@@ -263,7 +265,7 @@ function OpenedProfile({ surface }: { surface: Extract<Surface, { kind: "profile
       }
       empty={
         <Empty
-          icon={UserRound}
+          icon={glyph.person}
           heading="A profile"
           description="Their posts, replies and media will show up here."
         />
@@ -281,7 +283,7 @@ export function ProfileScreen({
     return (
       <Unopened
         title="Profile"
-        icon={UserRound}
+        icon={glyph.person}
         heading="Your profile"
         description="Your posts, replies and media will show up here."
       />

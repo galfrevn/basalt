@@ -1,11 +1,12 @@
 import type { Notice } from "@basalt/sdk";
-import { Check, CircleAlert } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion, type Transition } from "motion/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { motionTokens } from "@/components/arc/lib/motion-tokens";
 import { useCopied, useFailure, useHost, useJustHidden, useSnapshotValue } from "@/host/context";
 import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
+import { Icon } from "@/components/icon";
+import { glyph } from "@/styles/glyphs";
 
 const shownFor = 4000;
 
@@ -125,7 +126,12 @@ export function Toast() {
         <AnimatePresence>
           {problems.map((problem) => (
             <Floater key={problem.key} tone="alert">
-              <CircleAlert size={iconSize.action} strokeWidth={stroke.strong} aria-hidden="true" />
+              <Icon
+                glyph={glyph.alert}
+                size={iconSize.action}
+                strokeWidth={stroke.strong}
+                aria-hidden="true"
+              />
               {problem.text}
               <span className="text-secondary">Please try again.</span>
             </Floater>
@@ -140,7 +146,12 @@ export function Toast() {
         <AnimatePresence>
           {isCopied && (
             <Floater key="copied" tone="done">
-              <Check size={iconSize.action} strokeWidth={stroke.mark} aria-hidden="true" />
+              <Icon
+                glyph={glyph.check}
+                size={iconSize.action}
+                strokeWidth={stroke.mark}
+                aria-hidden="true"
+              />
               Copied
             </Floater>
           )}

@@ -1,13 +1,12 @@
 import type { Author } from "@basalt/sdk";
-import { BadgeCheck } from "lucide-react";
 import type { ReactNode } from "react";
 import { Avatar } from "@/components/arc/avatar/avatar";
 import { LazyTooltip } from "@/components/tooltip";
 import { useHost } from "@/host/context";
 import { personAnchor } from "@/host/hover";
 import { classes } from "@/styles/classes";
-import { stroke } from "@/styles/icons";
 import { fullTime, relativeTime } from "./time";
+import { Verified } from "@/components/verified";
 
 function useOpenProfile(author: Author): () => void {
   const host = useHost();
@@ -72,15 +71,7 @@ export function Byline({
         >
           {author.name}
         </button>
-        {author.isVerified && (
-          <BadgeCheck
-            className="size-verified shrink-0 text-surface"
-            fill="var(--accent)"
-            strokeWidth={stroke.strong}
-            role="img"
-            aria-label="Verified"
-          />
-        )}
+        {author.isVerified && <Verified className="size-verified" />}
       </span>
       <span className="max-w-1/2 shrink-0 truncate text-muted">@{author.handle}</span>
       {created !== "" && (

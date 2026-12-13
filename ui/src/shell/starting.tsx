@@ -1,6 +1,7 @@
-import { LoaderCircle } from "lucide-react";
 import { ScrollArea } from "@/components/arc/scroll-area/scroll-area";
 import { ScreenTitle } from "./titlebar";
+import { Icon } from "@/components/icon";
+import { glyph } from "@/styles/glyphs";
 
 const bar = "h-cozy rounded-chip bg-surface-raised";
 
@@ -32,7 +33,8 @@ function StatusPill() {
       className="flex h-chip shrink-0 items-center gap-space-2 rounded-pill bg-surface px-cozy text-xs text-secondary shadow-ring"
       role="status"
     >
-      <LoaderCircle
+      <Icon
+        glyph={glyph.loader}
         className="motion-safe:animate-spin"
         size={12}
         strokeWidth={3}

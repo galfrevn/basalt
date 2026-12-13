@@ -1,8 +1,9 @@
-import { LockKeyhole } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { motionTokens } from "@/components/arc/lib/motion-tokens";
 import { useHost } from "@/host/context";
 import { TrafficLights } from "./titlebar";
+import { Icon } from "@/components/icon";
+import { glyph } from "@/styles/glyphs";
 
 const hexagons = [
   { d: "M32 4 41 9.2v10.4L32 24.8l-9-5.2V9.2z", fill: "rgba(231,233,234,.9)" },
@@ -72,7 +73,8 @@ export function Signin() {
           Sign in
         </button>
         <p className="m-0 flex items-start gap-space-2 text-[13px] leading-[19px] text-muted">
-          <LockKeyhole
+          <Icon
+            glyph={glyph.lock}
             className="mt-[2px] shrink-0"
             size={14}
             strokeWidth={1.75}

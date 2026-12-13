@@ -1,5 +1,4 @@
 import { useMemo } from "react";
-import { BookOpenText } from "lucide-react";
 import type { Split as SplitView, PostSurface } from "@/host/arrangement";
 import { useHost, usePane, useRouteValue } from "@/host/context";
 import { Empty } from "@/screens/empty";
@@ -7,6 +6,7 @@ import { BesidePaneContext } from "@/timeline/pane";
 import { useRegionFocus } from "./regions";
 import { Screens, SurfaceView } from "./screens";
 import { TitleBarActive, TitleBarAside } from "./titlebar";
+import { glyph } from "@/styles/glyphs";
 
 export function Split({ split }: { split: SplitView }) {
   const host = useHost();
@@ -46,7 +46,7 @@ export function Split({ split }: { split: SplitView }) {
       >
         {reading === null ? (
           <Empty
-            icon={BookOpenText}
+            icon={glyph.book}
             heading="Pick a post to read it here"
             description="Move with j and k. Enter opens the replies, Escape comes back."
           />

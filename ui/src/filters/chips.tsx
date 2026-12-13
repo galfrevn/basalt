@@ -1,6 +1,7 @@
-import { Plus, X } from "lucide-react";
 import { useState } from "react";
 import { iconSize, stroke } from "@/styles/icons";
+import { Icon } from "@/components/icon";
+import { glyph } from "@/styles/glyphs";
 
 export interface ChipEditorProps {
   label: string;
@@ -44,7 +45,12 @@ export function ChipEditor({ label, words, onChange }: ChipEditorProps) {
             className="flex cursor-pointer text-secondary transition-colors ease-standard hover:text-foreground motion-reduce:transition-none"
             onClick={() => remove(word)}
           >
-            <X size={iconSize.tiny} strokeWidth={stroke.strong} aria-hidden="true" />
+            <Icon
+              glyph={glyph.close}
+              size={iconSize.tiny}
+              strokeWidth={stroke.strong}
+              aria-hidden="true"
+            />
           </button>
         </span>
       ))}
@@ -83,7 +89,12 @@ export function ChipEditor({ label, words, onChange }: ChipEditorProps) {
           className="inline-flex h-chip cursor-pointer items-center gap-chip-gap rounded-pill border border-dashed border-border px-space-3 text-xs text-secondary transition-colors ease-standard hover:text-foreground motion-reduce:transition-none"
           onClick={() => setWriting(true)}
         >
-          <Plus size={iconSize.tiny} strokeWidth={stroke.strong} aria-hidden="true" />
+          <Icon
+            glyph={glyph.plus}
+            size={iconSize.tiny}
+            strokeWidth={stroke.strong}
+            aria-hidden="true"
+          />
           Add a word
         </button>
       )}

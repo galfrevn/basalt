@@ -1,5 +1,4 @@
 import type { CaughtUp as CaughtUpBoundary } from "@basalt/sdk";
-import { Check } from "lucide-react";
 import { memo, useId } from "react";
 import { Button } from "@/components/arc/button/button";
 import { useHost } from "@/host/context";
@@ -7,6 +6,8 @@ import { iconSize, stroke } from "@/styles/icons";
 import { compactNumber } from "@/timeline/number";
 import { dismissCaughtUp, useIsCaughtUpDismissed } from "./dismissed";
 import { caughtUpSentence, readingTime, tabName } from "./labels";
+import { Icon } from "@/components/icon";
+import { glyph } from "@/styles/glyphs";
 
 const action = "h-action! min-h-action! rounded-pill! px-caught-inset! text-sm! font-semibold!";
 
@@ -32,7 +33,8 @@ export const CaughtUp = memo(function CaughtUp({ caughtUp }: { caughtUp: CaughtU
         className="flex flex-col items-center gap-caught-inset px-space-10 py-space-12 text-center"
       >
         <span className="grid size-caught-mark place-items-center rounded-pill bg-tone-green-faint">
-          <Check
+          <Icon
+            glyph={glyph.check}
             className="text-tone-green"
             size={iconSize.regular}
             strokeWidth={stroke.mark}

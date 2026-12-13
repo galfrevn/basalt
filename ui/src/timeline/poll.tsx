@@ -1,10 +1,11 @@
 import type { Poll, PostIdentifier } from "@basalt/sdk";
-import { Check } from "lucide-react";
 import { useHost } from "@/host/context";
 import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
 import { wholeNumber } from "./number";
 import { remainingTime } from "./time";
+import { Icon } from "@/components/icon";
+import { glyph } from "@/styles/glyphs";
 
 function votes(count: number): string {
   return `${wholeNumber(count)} ${count === 1 ? "vote" : "votes"}`;
@@ -51,7 +52,8 @@ export function PostPoll({ poll, post }: { poll: Poll; post: PostIdentifier }) {
               </span>
               <span className="relative flex shrink-0 items-center gap-snug">
                 {choice.isChosen && (
-                  <Check
+                  <Icon
+                    glyph={glyph.check}
                     size={iconSize.status}
                     strokeWidth={stroke.strong}
                     className="text-accent"

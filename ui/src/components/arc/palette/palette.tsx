@@ -4,14 +4,13 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "re
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from "motion/react";
 import type { Transition, ValueAnimationTransition, Variants } from "motion/react";
-import { Check, Command as CommandIcon, Search } from "lucide-react";
 import { Kbd } from "../kbd/kbd";
 import { motionTokens } from "../lib/motion-tokens";
 import styles from "./palette.module.css";
 
-export interface CommandItem { id: string; label: string; group?: string; icon?: ReactNode; shortcut?: string; trailing?: "check"; /** A second line under the label, for a result that stands for a person. */ sublabel?: string; /** A short state word at the right edge, before the shortcut. */ badge?: string; /** How tall the row stands: a plain row by default, taller for two lines, shorter for a follow-up action. */ height?: "person" | "compact"; }
+export interface CommandItem { id: string; label: string; group?: string; icon?: ReactNode; shortcut?: string; /** Drawn at the right edge, as the mark of the current choice. */ trailing?: ReactNode; /** A second line under the label, for a result that stands for a person. */ sublabel?: string; /** A short state word at the right edge, before the shortcut. */ badge?: string; /** How tall the row stands: a plain row by default, taller for two lines, shorter for a follow-up action. */ height?: "person" | "compact"; }
 export interface CommandPaletteProps { items: CommandItem[]; placeholder?: string; query: string; onQueryChange: (query: string) => void; /** hasModifier is true when the reader held the platform modifier, for a caller that offers a second way to run the item. */
-  onSelect?: (item: CommandItem, hasModifier: boolean) => void; onActiveChange?: (item: CommandItem | undefined) => void; onClose?: () => void; label?: string; footer?: ReactNode; /** Drawn at the right edge of the field, in place of the close key. */ field?: ReactNode; /** The icon at the left of the field. */ fieldIcon?: ReactNode; }
+  onSelect?: (item: CommandItem, hasModifier: boolean) => void; onActiveChange?: (item: CommandItem | undefined) => void; onClose?: () => void; label?: string; footer?: ReactNode; /** Drawn at the right edge of the field, in place of the close key. */ field?: ReactNode; /** The icon at the left of the field. */ fieldIcon: ReactNode; /** The icon over the message when nothing matches. */ emptyIcon: ReactNode; }
 
 const enter: Transition = { duration: motionTokens.duration.standard, ease: [...motionTokens.ease.enter] };
 const leave: Transition = { duration: motionTokens.duration.instant, ease: [...motionTokens.ease.standard] };
@@ -22,7 +21,7 @@ const FIRST_SCREEN_ROWS = 16;
 const rowExit: Variants = { exit: (glide: boolean) => ({ opacity: 0, transition: glide ? leave : { duration: 0 } }) };
 
 /** The caller filters, scores and orders the items; this draws them, keeps the groups it is given and runs the one the reader picks. */
-export function CommandPalette({ items, placeholder = "Search commands", query, onQueryChange, onSelect, onActiveChange, onClose, label = "Command palette", footer, field, fieldIcon }: CommandPaletteProps) {
+export function CommandPalette({ items, placeholder = "Search commands", query, onQueryChange, onSelect, onActiveChange, onClose, label = "Command palette", footer, field, fieldIcon, emptyIcon }: CommandPaletteProps) {
   const inputId = useId();
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [listHeight, setListHeight] = useState<number | "auto">("auto");
@@ -118,7 +117,7 @@ export function CommandPalette({ items, placeholder = "Search commands", query, 
 
   return <motion.div className={styles.palette} initial={reduced ? false : { opacity: 0, y: 6, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={reduced ? { duration: 0 } : { default: motionTokens.spring.smooth, opacity: { duration: motionTokens.duration.fast, ease: [...motionTokens.ease.enter] } }}>
     <div className={styles.searchRow}>
-      <span className={styles.searchIcon}>{fieldIcon ?? <Search width={16} height={16} strokeWidth={1.75} aria-hidden="true"/>}</span>
+      <span className={styles.searchIcon}>{fieldIcon}</span>
       <label className={styles.visuallyHidden} htmlFor={inputId}>{label}</label>
       <input id={inputId} role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls={`${inputId}-results`} aria-activedescendant={activeId ? `${inputId}-${activeId}` : undefined} value={query} onChange={event => { onQueryChange(event.target.value); setActiveIndex(null); }} onKeyDown={handleKeyDown} placeholder={placeholder} autoComplete="off"/>
       {field ?? (onClose ? <button className={styles.closeButton} type="button" aria-label="Close command palette" onClick={onClose}>Esc</button> : null)}
@@ -139,10 +138,10 @@ export function CommandPalette({ items, placeholder = "Search commands", query, 
                   lastPointer.current = { x: event.clientX, y: event.clientY };
                   keyboardMove.current = false;
                   if (index !== safeActiveIndex) setActiveIndex(index);
-                }} variants={rowExit} initial={reduced ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit="exit" transition={reduced ? { duration: 0 } : { default: enter, layout: motionTokens.spring.smooth }}><span className={styles.itemIcon} aria-hidden="true">{item.icon ?? <CommandIcon width={15} height={15}/>}</span>{item.sublabel ? <span className={styles.labels}><span className={styles.resultLabel}>{item.label}</span><span className={styles.sublabel}>{item.sublabel}</span></span> : <span className={styles.resultLabel}>{item.label}</span>}{item.badge && <span className={styles.badge}>{item.badge}</span>}{item.trailing === "check" && <span className={styles.check}><Check width={14} height={14} strokeWidth={2.25} aria-label="Current"/></span>}{item.shortcut && <Kbd className={styles.shortcut} keys={item.shortcut} size="sm"/>}</motion.button>)}</AnimatePresence>
+                }} variants={rowExit} initial={reduced ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit="exit" transition={reduced ? { duration: 0 } : { default: enter, layout: motionTokens.spring.smooth }}><span className={styles.itemIcon} aria-hidden="true">{item.icon}</span>{item.sublabel ? <span className={styles.labels}><span className={styles.resultLabel}>{item.label}</span><span className={styles.sublabel}>{item.sublabel}</span></span> : <span className={styles.resultLabel}>{item.label}</span>}{item.badge && <span className={styles.badge}>{item.badge}</span>}{item.trailing && <span className={styles.check}>{item.trailing}</span>}{item.shortcut && <Kbd className={styles.shortcut} keys={item.shortcut} size="sm"/>}</motion.button>)}</AnimatePresence>
               </motion.div>)}
             </AnimatePresence>
-          </motion.div> : <motion.div key="empty" className={styles.empty} initial={reduced ? false : { opacity: 0, y: 6, filter: `blur(${motionTokens.blur.subtle}px)` }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} exit={reduced ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: -4, transition: leave }} transition={enter}><span><Search width={20} height={20} aria-hidden="true"/></span><strong>No results for “{query.trim()}”</strong><small>Try a different word or clear the search.</small></motion.div>}
+          </motion.div> : <motion.div key="empty" className={styles.empty} initial={reduced ? false : { opacity: 0, y: 6, filter: `blur(${motionTokens.blur.subtle}px)` }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} exit={reduced ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: -4, transition: leave }} transition={enter}><span>{emptyIcon}</span><strong>No results for “{query.trim()}”</strong><small>Try a different word or clear the search.</small></motion.div>}
         </AnimatePresence>
       </motion.div>
     </motion.div>

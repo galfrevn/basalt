@@ -1,10 +1,11 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { LockKeyhole } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/arc/button/button";
 import { useHost } from "@/host/context";
 import { iconSize, stroke } from "@/styles/icons";
 import { useReturnFocus } from "./focus";
+import { Icon } from "@/components/icon";
+import { glyph } from "@/styles/glyphs";
 
 const TITLE = "expired-title";
 const DETAIL = "expired-detail";
@@ -14,7 +15,8 @@ export function ExpiredPanel({ keepReading }: { keepReading(): void }) {
   return (
     <>
       <span className="grid size-icon-control place-items-center rounded-media bg-surface shadow-ring">
-        <LockKeyhole
+        <Icon
+          glyph={glyph.lock}
           className="text-foreground"
           size={iconSize.regular}
           strokeWidth={stroke.regular}

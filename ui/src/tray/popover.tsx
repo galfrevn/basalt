@@ -1,16 +1,4 @@
 import type { NotificationKind, Snapshot, TrayNotification } from "@basalt/sdk";
-import {
-  Bell,
-  Clock,
-  Heart,
-  House,
-  MessageCircle,
-  Pause,
-  Play,
-  Repeat,
-  UserRound,
-  type LucideIcon,
-} from "lucide-react";
 import type { ReactNode } from "react";
 import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
@@ -18,14 +6,16 @@ import { markedNames, plainText } from "@/timeline/text";
 import { relativeTime } from "@/timeline/time";
 import { Mark } from "./mark";
 import type { Source } from "./source";
+import { Icon } from "@/components/icon";
+import { glyph, type Glyph } from "@/styles/glyphs";
 
-const kinds: Readonly<Record<NotificationKind, { icon: LucideIcon; tone: string; fill?: true }>> = {
-  liked: { icon: Heart, tone: "text-tone-pink", fill: true },
-  reposted: { icon: Repeat, tone: "text-tone-green" },
-  followed: { icon: UserRound, tone: "text-tone-sky" },
-  mentioned: { icon: MessageCircle, tone: "text-accent" },
-  quoted: { icon: MessageCircle, tone: "text-accent" },
-  other: { icon: Bell, tone: "text-secondary" },
+const kinds: Readonly<Record<NotificationKind, { icon: Glyph; tone: string; fill?: true }>> = {
+  liked: { icon: glyph.like, tone: "text-tone-pink", fill: true },
+  reposted: { icon: glyph.repost, tone: "text-tone-green" },
+  followed: { icon: glyph.person, tone: "text-tone-sky" },
+  mentioned: { icon: glyph.reply, tone: "text-accent" },
+  quoted: { icon: glyph.reply, tone: "text-accent" },
+  other: { icon: glyph.bell, tone: "text-secondary" },
 };
 
 function Separator() {
@@ -39,7 +29,7 @@ function Notification({
   notification: TrayNotification;
   onOpen: () => void;
 }) {
-  const { icon: Icon, tone, fill } = kinds[notification.kind];
+  const { icon, tone, fill } = kinds[notification.kind];
   const message = plainText(notification.message).trim();
   const created = relativeTime(notification.createdAt);
   return (
@@ -55,6 +45,7 @@ function Notification({
       onClick={onOpen}
     >
       <Icon
+        glyph={icon}
         className={classes("shrink-0", tone)}
         size={iconSize.action}
         strokeWidth={stroke.strong}
@@ -71,9 +62,10 @@ function Notification({
   );
 }
 
-function glyphOf(Icon: LucideIcon) {
+function glyphOf(shape: Glyph) {
   return (
     <Icon
+      glyph={shape}
       className="shrink-0 text-secondary"
       size={iconSize.action}
       strokeWidth={stroke.regular}
@@ -83,13 +75,13 @@ function glyphOf(Icon: LucideIcon) {
 }
 
 function Item({
-  glyph,
+  leading,
   label,
   trailing,
   isMuted,
   onSelect,
 }: {
-  glyph: ReactNode;
+  leading: ReactNode;
   label: string;
   trailing?: ReactNode;
   isMuted?: true;
@@ -104,7 +96,7 @@ function Item({
       )}
       onClick={onSelect}
     >
-      <span className="flex w-count shrink-0 justify-center">{glyph}</span>
+      <span className="flex w-count shrink-0 justify-center">{leading}</span>
       <span className="flex-1 truncate">{label}</span>
       {trailing}
     </button>
@@ -144,7 +136,7 @@ export function Popover({ snapshot, source }: { snapshot: Snapshot; source: Sour
         </>
       )}
       <Item
-        glyph={glyphOf(House)}
+        leading={glyphOf(glyph.house)}
         label="Home"
         onSelect={() => void source.show({ kind: "home" } as const)}
         {...(tray.newPosts > 0
@@ -159,7 +151,7 @@ export function Popover({ snapshot, source }: { snapshot: Snapshot; source: Sour
       />
       {tray.missed !== null && (
         <Item
-          glyph={glyphOf(Clock)}
+          leading={glyphOf(glyph.clock)}
           label="What I missed"
           trailing={
             <span className="shrink-0 text-caption text-secondary tabular-nums">{tray.missed}</span>
@@ -169,18 +161,18 @@ export function Popover({ snapshot, source }: { snapshot: Snapshot; source: Sour
       )}
       <Separator />
       <Item
-        glyph={<Mark size={iconSize.action} />}
+        leading={<Mark size={iconSize.action} />}
         label="Open Basalt"
         trailing={<Key keys="⌥Space" />}
         onSelect={() => void source.show({ kind: "window" } as const)}
       />
       <Item
-        glyph={glyphOf(isPaused ? Play : Pause)}
+        leading={glyphOf(isPaused ? glyph.play : glyph.pause)}
         label={isPaused ? "Resume updates" : "Pause for an hour"}
         onSelect={() => void (isPaused ? source.resume() : source.pause())}
       />
       <Item
-        glyph={null}
+        leading={null}
         label="Quit Basalt"
         isMuted
         trailing={<Key keys="⌘Q" />}

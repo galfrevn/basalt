@@ -1,5 +1,4 @@
 import type { Entry, List, Surface } from "@basalt/sdk";
-import { ChevronRight, List as ListIcon, Lock } from "lucide-react";
 import { memo, useCallback } from "react";
 import { Avatar } from "@/components/arc/avatar/avatar";
 import type { FeedRow } from "@/components/feed/feed";
@@ -9,6 +8,8 @@ import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
 import { Timeline } from "@/timeline/timeline";
 import { Empty } from "./empty";
+import { Icon } from "@/components/icon";
+import { glyph } from "@/styles/glyphs";
 
 const emptyEntries: readonly Entry[] = [];
 const iconThumbnail = 44;
@@ -25,7 +26,8 @@ function ListThumbnail({ list }: { list: List }) {
           alt=""
         />
       ) : (
-        <ListIcon
+        <Icon
+          glyph={glyph.list}
           className="text-foreground opacity-55"
           size={iconSize.rail}
           strokeWidth={stroke.regular}
@@ -97,7 +99,8 @@ const ListRow = memo(function ListRow({
               {list.name}
             </span>
             {list.isPrivate && (
-              <Lock
+              <Icon
+                glyph={glyph.lock}
                 className="shrink-0 text-muted"
                 size={iconSize.glyph}
                 strokeWidth={stroke.strong}
@@ -122,7 +125,8 @@ const ListRow = memo(function ListRow({
             </div>
           )}
         </div>
-        <ChevronRight
+        <Icon
+          glyph={glyph.chevronRight}
           className="shrink-0 text-muted"
           size={iconSize.action}
           strokeWidth={stroke.strong}
@@ -165,7 +169,7 @@ export function ListsScreen({ surface }: { surface: Extract<Surface, { kind: "li
       title="Lists"
       empty={
         <Empty
-          icon={ListIcon}
+          icon={glyph.list}
           heading="No lists to show"
           description="Lists you make or follow will show up here."
         />

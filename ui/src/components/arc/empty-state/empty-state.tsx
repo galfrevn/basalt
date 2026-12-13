@@ -2,7 +2,6 @@
 
 import { isValidElement, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { AnimatePresence, animate, motion, useIsPresent, useMotionValue, useReducedMotion, type AnimationPlaybackControls, type HTMLMotionProps, type MotionProps, type TargetAndTransition, type Transition } from "motion/react";
-import { Folder } from "lucide-react";
 import { motionTokens } from "../lib/motion-tokens";
 import styles from "./empty-state.module.css";
 
@@ -10,7 +9,7 @@ export interface EmptyStateProps {
   title: string;
   description: string;
   action?: ReactNode;
-  icon?: ReactNode;
+  icon: ReactNode;
   className?: string;
   /** Optional accessible label for the state region. */
   label?: string;
@@ -29,9 +28,11 @@ function Swap(props: HTMLMotionProps<"span">) {
   return <motion.span {...props} aria-hidden={present ? props["aria-hidden"] : true} />;
 }
 
-/** A new icon component crossfades in; re-rendering the same icon stays still. */
+/** A new icon crossfades in; re-rendering the same icon stays still. Icons drawn by one component tell themselves apart by the glyph they draw. */
 function iconKey(icon: ReactNode) {
   if (!isValidElement(icon)) return "icon";
+  const { glyph } = icon.props as { glyph?: unknown };
+  if (typeof glyph === "string") return glyph;
   const type = icon.type as string | { displayName?: string; name?: string };
   return typeof type === "string" ? type : type.displayName ?? type.name ?? "icon";
 }
@@ -71,12 +72,11 @@ function HeightFrame({ reduce, morphKey, children }: { reduce: boolean | null; m
 
 export function EmptyState({ title, description, action, icon, className, label }: EmptyStateProps) {
   const reduce = useReducedMotion();
-  const glyph = icon ?? <Folder width={24} height={24} strokeWidth={1.5} />;
   const enter: Transition = reduce ? { duration: motionTokens.duration.instant } : { duration: motionTokens.duration.standard, ease: [...motionTokens.ease.enter] };
   const swap: MotionProps = { initial: reduce ? { opacity: 0 } : textIn, animate: shown, exit: reduce ? fadeOut : textOut, transition: enter };
   // The result of an action morphs in place: the icon crossfades and the copy rises in while the old copy leaves.
   return <section className={[styles.root, className].filter(Boolean).join(" ")} aria-label={label}>
-    <div className={styles.icon} aria-hidden="true"><AnimatePresence mode="popLayout" initial={false}><Swap key={iconKey(glyph)} className={styles.glyph} initial={reduce ? { opacity: 0 } : iconIn} animate={shown} exit={reduce ? fadeOut : { ...iconIn, transition: exitFast }} transition={reduce ? enter : motionTokens.spring.snappy}>{glyph}</Swap></AnimatePresence></div>
+    <div className={styles.icon} aria-hidden="true"><AnimatePresence mode="popLayout" initial={false}><Swap key={iconKey(icon)} className={styles.glyph} initial={reduce ? { opacity: 0 } : iconIn} animate={shown} exit={reduce ? fadeOut : { ...iconIn, transition: exitFast }} transition={reduce ? enter : motionTokens.spring.snappy}>{icon}</Swap></AnimatePresence></div>
     <HeightFrame reduce={reduce} morphKey={`${title}\n${description}`}>
       <h3><AnimatePresence mode="popLayout" initial={false}><Swap key={title} className={styles.line} {...swap}>{title}</Swap></AnimatePresence></h3>
       <p><AnimatePresence mode="popLayout" initial={false}><Swap key={description} className={styles.line} {...swap}>{description}</Swap></AnimatePresence></p>

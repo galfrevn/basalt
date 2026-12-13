@@ -1,11 +1,13 @@
-import { Globe } from "lucide-react";
 import { iconSize, stroke } from "@/styles/icons";
+import { Icon } from "@/components/icon";
+import { glyph } from "@/styles/glyphs";
 
 export function Site() {
   return (
     <div className="m-inset-gap mt-0 flex min-h-0 flex-1 items-center justify-center rounded-panel bg-surface p-space-8 shadow-ring">
       <div className="flex size-full flex-col items-center justify-center gap-cozy rounded-control border border-border border-dashed text-center">
-        <Globe
+        <Icon
+          glyph={glyph.globe}
           className="text-foreground"
           size={iconSize.placeholder}
           strokeWidth={stroke.light}

@@ -1,15 +1,4 @@
 import type { Digest, DigestRules, DigestSectionKind, PostEntry } from "@basalt/sdk";
-import {
-  CheckCheck,
-  Hash,
-  ImageIcon,
-  LinkIcon,
-  MessagesSquare,
-  Rows3,
-  UserRoundCheck,
-  UserRoundPlus,
-  type LucideIcon,
-} from "lucide-react";
 import { memo, useCallback, useMemo } from "react";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
 import { Feed, type FeedRow } from "@/components/feed/feed";
@@ -22,17 +11,19 @@ import { Post } from "@/timeline/post";
 import { estimatePost } from "@/timeline/timeline";
 import { Interests } from "./interests";
 import { Summary } from "./summary";
+import { Icon } from "@/components/icon";
+import { glyph, type Glyph } from "@/styles/glyphs";
 
 const title = "What I missed";
 const headingHeight = 40;
 
-const sections: Record<DigestSectionKind, { title: string; icon: LucideIcon }> = {
-  closely: { title: "From people you never want to miss", icon: UserRoundCheck },
-  topics: { title: "Topics you follow", icon: Hash },
-  discussed: { title: "Most discussed", icon: MessagesSquare },
-  links: { title: "Links", icon: LinkIcon },
-  media: { title: "Media", icon: ImageIcon },
-  rest: { title: "Everything else", icon: Rows3 },
+const sections: Record<DigestSectionKind, { title: string; icon: Glyph }> = {
+  closely: { title: "From people you never want to miss", icon: glyph.personTrusted },
+  topics: { title: "Topics you follow", icon: glyph.hash },
+  discussed: { title: "Most discussed", icon: glyph.discussion },
+  links: { title: "Links", icon: glyph.link },
+  media: { title: "Media", icon: glyph.picture },
+  rest: { title: "Everything else", icon: glyph.rows },
 };
 
 type Row =
@@ -83,10 +74,11 @@ const Heading = memo(function Heading({
   section: DigestSectionKind;
   count: number;
 }) {
-  const { title: heading, icon: Icon } = sections[section];
+  const { title: heading, icon } = sections[section];
   return (
     <h2 className="flex h-row items-center gap-space-2 border-b border-border-subtle bg-surface-muted px-space-6 text-xs font-semibold text-secondary">
       <Icon
+        glyph={icon}
         className="text-secondary"
         size={iconSize.action}
         strokeWidth={stroke.regular}
@@ -134,7 +126,8 @@ const DigestPost = memo(function DigestPost({
               })
             }
           >
-            <UserRoundPlus
+            <Icon
+              glyph={glyph.personAdded}
               size={iconSize.regular}
               strokeWidth={stroke.regular}
               aria-hidden="true"
@@ -196,7 +189,12 @@ export function DigestScreen() {
           type="button"
           onClick={() => void host.digest.markSeen()}
         >
-          <CheckCheck size={iconSize.action} strokeWidth={stroke.strong} aria-hidden="true" />
+          <Icon
+            glyph={glyph.checkAll}
+            size={iconSize.action}
+            strokeWidth={stroke.strong}
+            aria-hidden="true"
+          />
           Mark all as seen
         </button>
       }
@@ -222,7 +220,7 @@ export function DigestScreen() {
         >
           {digest.sections.length === 0 && (
             <Empty
-              icon={CheckCheck}
+              icon={glyph.checkAll}
               heading="You are all caught up"
               description="Nothing new arrived on Home since your last visit."
             />
