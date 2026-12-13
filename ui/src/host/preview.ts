@@ -567,6 +567,7 @@ export function createPreview(
             : null,
         header: sampleHeader(surface),
         feed: cached ?? { status: "loading", entries: [], filtered: [] },
+        unreadNotifications: surface.kind === "notifications" ? 0 : current.unreadNotifications,
       });
       if (cached) {
         if (!isReturn || surface.kind !== "home") return;

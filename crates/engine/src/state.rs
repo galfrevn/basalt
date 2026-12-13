@@ -2618,6 +2618,7 @@ mod tests {
                     created_at: String::new(),
                     post: Some(entry.post),
                     target: None,
+                    is_unread: false,
                 },
             })
         };
