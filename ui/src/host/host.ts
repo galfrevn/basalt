@@ -149,6 +149,7 @@ export interface ApplicationHost {
 
 const initial: Snapshot = {
   session: "starting",
+  connection: "online",
   surface: { kind: "home", tab: "forYou" },
   header: null,
   viewer: null,
@@ -162,6 +163,8 @@ const initial: Snapshot = {
   pending: [],
   notice: null,
   outgoing: [],
+  savedAt: null,
+  unreadNotifications: 0,
   preferences: {
     theme: "dark",
     accent: "blue",

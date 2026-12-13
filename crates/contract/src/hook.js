@@ -11,9 +11,12 @@
     }
   };
 
+  const badges = /^(?:\/i\/api)?\/2\/badge_count\/badge_count\.json$/;
+
   const unread = new Set();
 
   const isWatched = (address) => {
+    if (badges.test(address?.pathname ?? "")) return true;
     const name = address?.pathname.match(operation)?.[1];
     if (name === undefined) return false;
     if (operations.includes(name)) return true;
@@ -69,6 +72,14 @@
     return true;
   };
 
+  const reportConnection = (state) =>
+    deliver(new URL("/i/basalt/connection", location.href), state);
+
+  const reportReachability = () => reportConnection(navigator.onLine ? "online" : "offline");
+  window.addEventListener("online", reportReachability);
+  window.addEventListener("offline", reportReachability);
+  reportReachability();
+
   let viewerWaits = 0;
   const waitForViewer = () => {
     if (deliverViewer() || viewerWaits >= 60) return;
@@ -86,6 +97,7 @@
       Promise.all([sent, pending.then((response) => response.clone().text())])
         .then(([request, body]) => deliver(withVariables(address, request), body))
         .catch(() => {});
+      pending.catch(() => reportConnection("offline"));
     }
     return pending;
   };
