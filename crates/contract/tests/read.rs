@@ -4,7 +4,7 @@ use std::path::Path;
 use basalt_contract::Contract;
 use basalt_model::{
     Cursor, Entry, Fragment, Header, HomeTab, Location, Media, NotificationsTab, Page, Photo,
-    PostEntry, PostIdentifier, ProfileTab, SearchTab, Site, Surface, Video,
+    PostEntry, PostIdentifier, ProfileTab, SearchTab, Signal, Site, Surface, Video,
 };
 
 mod support;
@@ -1105,17 +1105,30 @@ fn a_trend_operation_carries_its_trends_and_no_page() {
 #[test]
 fn the_viewer_hand_over_is_read_only_from_its_own_address() {
     assert_eq!(
-        Contract.viewer("https://x.com/i/basalt/viewer", "juniperhale"),
-        Some(String::from("juniperhale"))
+        Contract.signal("https://x.com/i/basalt/viewer", "juniperhale\n"),
+        Some(Signal::Viewer {
+            handle: String::from("juniperhale")
+        })
     );
     assert_eq!(
-        Contract.viewer("https://x.com/i/basalt/viewer", "juniperhale\n"),
-        Some(String::from("juniperhale"))
-    );
-    assert_eq!(
-        Contract.viewer("https://x.com/i/basalt/viewer", "not a handle"),
+        Contract.signal("https://x.com/i/basalt/viewer", "not a handle"),
         None
     );
-    assert_eq!(Contract.viewer("https://x.com/i/basalt/viewer", ""), None);
-    assert_eq!(Contract.viewer("https://x.com/home", "juniperhale"), None);
+    assert_eq!(Contract.signal("https://x.com/i/basalt/viewer", ""), None);
+    assert_eq!(Contract.signal("https://x.com/home", "juniperhale"), None);
+}
+
+#[test]
+fn the_page_hands_over_what_it_knows_about_the_network_and_the_unread_count() {
+    assert_eq!(
+        Contract.signal("https://x.com/i/basalt/connection", "offline"),
+        Some(Signal::Connection { is_online: false })
+    );
+    assert_eq!(
+        Contract.signal(
+            "https://x.com/i/api/2/badge_count/badge_count.json",
+            r#"{"ntab_unread_count":7}"#
+        ),
+        Some(Signal::Unread { count: 7 })
+    );
 }

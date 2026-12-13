@@ -127,6 +127,7 @@ fn apply(snapshot: &mut Snapshot, changes: Vec<Change>) {
     for change in changes {
         match change {
             Change::Session(value) => snapshot.session = value,
+            Change::Connection(value) => snapshot.connection = value,
             Change::Surface(value) => snapshot.surface = value,
             Change::Header(value) => snapshot.header = value.map(|header| *header),
             Change::Viewer(value) => snapshot.viewer = value,
@@ -153,6 +154,8 @@ fn apply(snapshot: &mut Snapshot, changes: Vec<Change>) {
             }
             Change::Missed(value) => snapshot.missed = value,
             Change::Digest(value) => snapshot.digest = value,
+            Change::SavedAt(value) => snapshot.saved_at = value,
+            Change::UnreadNotifications(value) => snapshot.unread_notifications = value,
             Change::FilteredThisWeek(value) => snapshot.filtered_this_week = value,
         }
     }
@@ -356,7 +359,7 @@ fn every_update_rebuilds_the_snapshot_a_full_fetch_returns() {
     let mut state = State::new(folder.path().to_path_buf());
     let mut reader = Reader::new(&state);
 
-    state.resume(HomeTab::ForYou, home_page(24));
+    state.resume(HomeTab::ForYou, home_page(24), None);
     reader.follow(&state);
     assert_eq!(state.snapshot().feed.status, FeedStatus::Cached);
     assert!(state.snapshot().missed.is_some());
@@ -409,6 +412,12 @@ fn every_update_rebuilds_the_snapshot_a_full_fetch_returns() {
     });
     reader.follow(&state);
     state.set_hidden(String::from("home-2"), true).unwrap();
+    reader.follow(&state);
+    state.set_unread_notifications(3);
+    reader.follow(&state);
+    state.set_connection(basalt_model::Connection::Offline);
+    reader.follow(&state);
+    state.set_connection(basalt_model::Connection::Online);
     reader.follow(&state);
 
     state.open(Surface::Bookmarks);
