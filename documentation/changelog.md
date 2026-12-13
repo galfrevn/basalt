@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- the command palette opens in a single frame however many commands it holds
 - closing the command palette puts the keyboard back where it was before you opened it
 - the hint bar and the focus notice float on the shadow the design draws, and the token that
   carried it twice carries it once

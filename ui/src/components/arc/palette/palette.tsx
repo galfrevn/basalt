@@ -15,6 +15,8 @@ export interface CommandPaletteProps { items: CommandItem[]; placeholder?: strin
 const enter: Transition = { duration: motionTokens.duration.standard, ease: [...motionTokens.ease.enter] };
 const leave: Transition = { duration: motionTokens.duration.instant, ease: [...motionTokens.ease.standard] };
 const GLIDE_ROWS = 6;
+/** The list scrolls past about ten rows, so an open builds a few more than that and leaves the rest to the frame after it paints. */
+const FIRST_SCREEN_ROWS = 16;
 /** Rows fade out while the rest glide into their place; when the list snaps they leave at once so nothing overlaps the new rows. */
 const rowExit: Variants = { exit: (glide: boolean) => ({ opacity: 0, transition: glide ? leave : { duration: 0 } }) };
 
@@ -43,6 +45,9 @@ export function CommandPalette({ items, placeholder = "Search commands", query, 
     const groups = [...grouped.entries()].map(([group, entries]) => [group, entries.map(item => ({ item, index: flat.push(item) - 1 }))] as const);
     return { groupedItems: groups, filtered: flat };
   }, [items]);
+  // The rows below the fold are built one frame later, so opening costs a screen of rows rather than the whole list.
+  const [builtRows, setBuiltRows] = useState(FIRST_SCREEN_ROWS);
+  const shownGroups = useMemo(() => builtRows >= filtered.length ? groupedItems : groupedItems.map(([group, entries]) => [group, entries.filter(({ index }) => index < builtRows)] as const).filter(([, entries]) => entries.length > 0), [groupedItems, filtered.length, builtRows]);
   const [shift, setShift] = useState({ list: filtered, glide: true });
   if (shift.list !== filtered) {
     const before = new Map(shift.list.map((item, index) => [item.id, index]));
@@ -52,6 +57,12 @@ export function CommandPalette({ items, placeholder = "Search commands", query, 
   // The first result is active until the pointer or the arrow keys pick another, so Enter always has a target.
   const safeActiveIndex = filtered.length ? Math.min(activeIndex ?? 0, filtered.length - 1) : -1;
   const activeId = filtered[safeActiveIndex]?.id;
+
+  useEffect(() => {
+    if (builtRows >= filtered.length) return;
+    const handle = requestAnimationFrame(() => setBuiltRows(filtered.length));
+    return () => cancelAnimationFrame(handle);
+  }, [builtRows, filtered.length]);
 
   // The results frame follows the list height, so filtering closes or opens the gap instead of snapping.
   useLayoutEffect(() => {
@@ -119,7 +130,7 @@ export function CommandPalette({ items, placeholder = "Search commands", query, 
           {filtered.length ? <motion.div key="results" initial={reduced ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={reduced ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, transition: leave }} transition={enter}>
             {/* Filtered-out rows pop out of the flow as they fade, so the rest glide up and the frame starts closing on the same keystroke. */}
             <AnimatePresence mode="popLayout" initial={false} custom={glide}>
-              {groupedItems.map(([group, entries]) => <motion.div layout={glide ? "position" : false} className={styles.group} role="group" aria-label={group} key={group} variants={rowExit} initial={reduced ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit="exit" transition={reduced ? { duration: 0 } : { default: enter, layout: motionTokens.spring.smooth }}>
+              {shownGroups.map(([group, entries]) => <motion.div layout={glide ? "position" : false} className={styles.group} role="group" aria-label={group} key={group} variants={rowExit} initial={reduced ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit="exit" transition={reduced ? { duration: 0 } : { default: enter, layout: motionTokens.spring.smooth }}>
                 <span className={styles.groupHeading} aria-hidden="true">{group}</span>
                 <AnimatePresence mode="popLayout" initial={false} custom={glide}>{entries.map(({ item, index }) => <motion.button layout={glide ? "position" : false} key={item.id} id={`${inputId}-${item.id}`} className={`${styles.result} ${item.height === "person" ? styles.personResult : item.height === "compact" ? styles.compactResult : ""} ${index === safeActiveIndex ? styles.activeResult : ""}`} type="button" role="option" aria-selected={index === safeActiveIndex} onClick={() => choose(item)} onPointerMove={event => {
                   // Ignore the synthetic moves browsers send while the list scrolls under a still pointer.
