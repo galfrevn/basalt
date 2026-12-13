@@ -133,7 +133,7 @@ pub fn in_entry(entry: &Entry) -> Vec<Person> {
                     .map(|post| of_author(&post.author)),
             )
             .collect(),
-        Entry::List(_) | Entry::Visit(_) => Vec::new(),
+        Entry::List(_) | Entry::Visit(_) | Entry::Hidden(_) => Vec::new(),
     }
 }
 

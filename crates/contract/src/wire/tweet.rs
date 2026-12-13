@@ -31,6 +31,12 @@ impl TweetResult {
     }
 }
 
+impl TweetResults {
+    pub(crate) fn tweet(&self) -> Option<&WireTweet> {
+        self.result.as_ref()?.tweet()
+    }
+}
+
 #[derive(serde::Deserialize)]
 pub(crate) struct WireTweet {
     #[serde(rename = "rest_id")]
@@ -105,6 +111,10 @@ pub(crate) struct WireLegacy {
     pub retweeted_status_results: Option<TweetResults>,
     #[serde(rename = "in_reply_to_status_id_str", default)]
     pub reply_to: Option<String>,
+    #[serde(rename = "lang", default)]
+    pub language: Option<String>,
+    #[serde(rename = "possibly_sensitive", default)]
+    pub is_sensitive: bool,
     #[serde(flatten)]
     pub perspective: WirePerspective,
 }

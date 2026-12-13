@@ -18,7 +18,7 @@ pub(crate) fn build_preview<'a>(
     card: &WireLegacyCard,
     links: impl IntoIterator<Item = &'a WireUrl>,
 ) -> Option<Preview> {
-    let short = text(card, "card_url").or(card.url.as_deref())?;
+    let short = card.text("card_url").or(card.url.as_deref())?;
     let target = links
         .into_iter()
         .find(|link| link.url.as_deref() == Some(short))?
@@ -27,30 +27,19 @@ pub(crate) fn build_preview<'a>(
     let address = Url::parse(&target)
         .ok()
         .filter(|address| WEB_SCHEMES.contains(&address.scheme()))?;
-    let domain = text(card, "domain")
-        .or_else(|| text(card, "vanity_url"))
+    let domain = card
+        .text("domain")
+        .or_else(|| card.text("vanity_url"))
         .or_else(|| address.host_str())?
         .trim_start_matches(WORLD_WIDE_WEB)
         .to_owned();
     Some(Preview {
-        title: text(card, "title")?.to_owned(),
-        description: text(card, "description").map(String::from),
+        title: card.text("title")?.to_owned(),
+        description: card.text("description").map(String::from),
         image: image_of(card),
         domain,
         target,
     })
-}
-
-fn text<'a>(card: &'a WireLegacyCard, key: &str) -> Option<&'a str> {
-    card.binding_values
-        .iter()
-        .find(|binding| binding.key == key)?
-        .value
-        .as_ref()?
-        .string_value
-        .as_deref()
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
 }
 
 fn image_of(card: &WireLegacyCard) -> Option<PreviewImage> {

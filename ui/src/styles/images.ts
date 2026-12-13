@@ -33,6 +33,4 @@ export const mediaTallHeight = 510;
 
 export const mediaRatio = 16 / 9;
 
-export const bannerRatio = 3;
-
 export const previewRatio = 1.91;

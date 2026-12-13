@@ -917,9 +917,44 @@
                                 }
                               },
                               {
+                                "key": "choice1_count",
+                                "value": {
+                                  "string_value": "698",
+                                  "type": "STRING"
+                                }
+                              },
+                              {
                                 "key": "choice2_label",
                                 "value": {
                                   "string_value": "Coffee",
+                                  "type": "STRING"
+                                }
+                              },
+                              {
+                                "key": "choice2_count",
+                                "value": {
+                                  "string_value": "506",
+                                  "type": "STRING"
+                                }
+                              },
+                              {
+                                "key": "selected_choice",
+                                "value": {
+                                  "string_value": "2",
+                                  "type": "STRING"
+                                }
+                              },
+                              {
+                                "key": "counts_are_final",
+                                "value": {
+                                  "boolean_value": true,
+                                  "type": "BOOLEAN"
+                                }
+                              },
+                              {
+                                "key": "end_datetime_utc",
+                                "value": {
+                                  "string_value": "2025-12-11T18:00:00Z",
                                   "type": "STRING"
                                 }
                               },

@@ -141,6 +141,7 @@ export const tauri: Transport = {
   filterHistory: (query) => invoke("filter_history", { query }),
   clearHistory: () => invoke("clear_history"),
   setHistoryPaused: (isPaused) => invoke("set_history_paused", { isPaused }),
+  finishOnboarding: () => invoke("finish_onboarding"),
   setCollapsed: (post, isCollapsed) => invoke("set_collapsed", { post, isCollapsed }),
   setAssistant: (settings) => invoke("set_assistant", { settings }),
   consentAssistant: () => invoke("consent_assistant"),
@@ -149,6 +150,7 @@ export const tauri: Transport = {
   deleteAssistantKey: () => invoke("delete_assistant_key"),
   runAssistant: (task, listener) =>
     invoke("run_assistant", { task, events: new Channel<AssistantEvent>(listener) }),
+  translatePost: (post) => invoke("translate_post", { post }),
   cancelAssistant: () => invoke("cancel_assistant"),
   closeApp: () => invoke("close_app"),
   painted: () => invoke("painted"),

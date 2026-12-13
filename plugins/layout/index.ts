@@ -32,9 +32,12 @@ async function addColumn(context: Context) {
   const shown = shownSurface(context.navigation.current);
   if (!isBrowsable(shown)) return;
   const { columns } = context.snapshot.preferences.layout;
-  const others = columns.filter((column) => !isSameSurface(column, shown));
-  const kept = others.length < mostColumns ? others : others.slice(0, mostColumns - 1);
-  await context.layout.update({ arrangement: "columns", columns: [...kept, shown] });
+  const isColumn = columns.some((column) => isSameSurface(column, shown));
+  const kept = columns.length < mostColumns ? columns : columns.slice(0, mostColumns - 1);
+  await context.layout.update({
+    arrangement: "columns",
+    columns: isColumn ? columns : [...kept, shown],
+  });
   focus(context, shown);
 }
 

@@ -312,6 +312,7 @@ mod tests {
         FilterSettings {
             enabled: enabled.to_vec(),
             words: words.iter().map(|word| String::from(*word)).collect(),
+            is_shown_inline: false,
         }
     }
 
@@ -353,6 +354,10 @@ mod tests {
                 preview: None,
                 counts: Counts::default(),
                 quote: None,
+                is_quote_unavailable: false,
+                poll: None,
+                language: None,
+                is_sensitive: false,
                 permalink: String::from("https://example.com/post"),
                 is_liked: false,
                 is_reposted: false,

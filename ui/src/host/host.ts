@@ -40,6 +40,11 @@ import { createStore, type Store } from "./store";
 import { createThemes } from "./themes";
 import type { Transport } from "./transport";
 
+interface HintMode {
+  readonly isActive: boolean;
+  readonly prefix: string;
+}
+
 export interface ApplicationHost {
   readonly snapshot: Snapshot;
   subscribe(listener: Listener<Snapshot>): Disposable;
@@ -82,6 +87,7 @@ export interface ApplicationHost {
     forSurface(surface: Surface): EntryIdentifier | null;
   };
   readonly expanded: Store<ReadonlySet<EntryIdentifier>>;
+  readonly revealed: Store<ReadonlySet<EntryIdentifier>>;
   readonly pane: Store<PostIdentifier | null>;
   readonly panels: Context["panels"] & {
     readonly open: Panel | null;
@@ -146,6 +152,12 @@ export interface ApplicationHost {
   readonly transport: Transport;
   readonly failure: Store<string | null>;
   readonly pendingKeys: Store<string | null>;
+  readonly hints: {
+    readonly state: Store<HintMode>;
+    toggle(): void;
+    dismiss(): void;
+    setPrefix(prefix: string): void;
+  };
   start(): Promise<void>;
   activate(plugins: readonly Plugin[]): Disposable;
 }
@@ -178,7 +190,12 @@ const initial: Snapshot = {
     disabledPlugins: ["bridge", "inspector", "assistant"],
     hiddenPosts: [],
     muted: [],
-    filters: { enabled: ["ads", "bait", "words"], words: ["giveaway", "airdrop"] },
+    filters: {
+      enabled: ["ads", "bait", "words"],
+      words: ["giveaway", "airdrop"],
+      isShownInline: false,
+    },
+    isOnboarded: true,
     isHistoryPaused: false,
     forYouReading: { positions: [], seen: null },
     followingReading: { positions: [], seen: null },
@@ -216,6 +233,7 @@ const initial: Snapshot = {
   },
   kept: [],
   filteredThisWeek: { total: 0, counts: [] },
+  translations: [],
 };
 
 type Toggle = { flag: (post: Post) => boolean; on: Action["kind"]; off: Action["kind"] };
@@ -234,6 +252,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
   const snapshot = createStore<Snapshot>(initial);
   const selections = createStore<ReadonlyMap<string, EntryIdentifier | null>>(new Map());
   const expanded = createStore<ReadonlySet<EntryIdentifier>>(new Set());
+  const revealed = createStore<ReadonlySet<EntryIdentifier>>(new Set());
   const latest = createStore(0);
   const reading = new Set<Listener<"up" | "down" | "bottom">>();
   const panel = createStore<Panel | null>(null);
@@ -244,6 +263,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
   const assistant = createAssistant(transport);
   const failure = createStore<string | null>(null);
   const pendingKeys = createStore<string | null>(null);
+  const hintsStore = createStore<HintMode>({ isActive: false, prefix: "" });
   const media = createStore<{ items: Media[]; position: number; revision: number } | null>(null);
   let mediaRevision = 0;
   const copied = createStore(false);
@@ -478,6 +498,18 @@ export function createHost(transport: Transport, report: Report = () => {}): App
     },
     failure,
     pendingKeys,
+    hints: {
+      state: hintsStore,
+      toggle() {
+        hintsStore.set({ isActive: !hintsStore.value.isActive, prefix: "" });
+      },
+      dismiss() {
+        if (hintsStore.value.isActive) hintsStore.set({ isActive: false, prefix: "" });
+      },
+      setPrefix(prefix) {
+        hintsStore.set({ isActive: true, prefix });
+      },
+    },
     copied,
     assistant,
     inspector: {
@@ -761,6 +793,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       subscribe: panel.subscribe,
     },
     expanded,
+    revealed,
     pane: live.pane,
     navigation: {
       get current() {

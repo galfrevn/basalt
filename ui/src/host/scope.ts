@@ -198,6 +198,15 @@ export function createScope(plugin: Plugin, services: Services): Scope {
         if (!isStopped && !host.snapshot.preferences.disabledPlugins.includes("assistant"))
           void host.assistant.run(task);
       },
+      translate: async (post) => {
+        if (!isStopped && !host.snapshot.preferences.disabledPlugins.includes("assistant"))
+          await host.assistant.translate(post);
+      },
+    },
+    hints: {
+      toggle: () => {
+        if (!isStopped) host.hints.toggle();
+      },
     },
     hover: {
       start: () => (isStopped ? inactive() : track(host.hover.start())),

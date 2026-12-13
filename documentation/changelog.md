@@ -8,6 +8,46 @@
 - typing @ in the command palette lists the people the app has already seen, with their picture,
   name, handle and whether they follow you or you follow them, and offers to search their posts
   or open their mentions; > keeps the palette to commands and / searches posts
+- compact density reads as one line again: a 28px picture, the repost mark in green, the name, the
+  text cut to one line and the time, all on the same 16px margin as the rest of the column
+- the reading pane and the columns are separate cards with the window showing between them, each
+  column with its own header, its key, how fresh it is and a button to close it
+- a column nobody has opened yet shows nothing until it loads, instead of placeholders that never
+  resolve, and adding a screen that is already a column just moves to it
+- focus mode leaves the window bare: no rail, no title, a thin strip with the traffic lights, the
+  reading column filling the panel and a hint at the foot saying Escape leaves
+- a poll shows its choices with the share of every vote, the one you chose, how many voted and
+  whether it is over; a tap opens the post in the browser, where voting happens
+- media an author marked as sensitive arrives blurred, with the reason and a way to show it
+- a quote the site withheld says so where the quote would be, instead of leaving a gap
+- a filtered post can be kept in its place in the column, with the rule that hid it and a way to
+  show it, from a new switch in settings
+- a like, repost or bookmark that did not go through says so on the post, with one gesture to try
+  again, instead of only a notice that scrolls away
+- a reply on its way says so beside its name and dims its actions, so the row no longer changes
+  shape while it sends
+- a post written in another language offers a translation from your own model, which replaces the
+  text in the card with the language it came from and one gesture back to the original
+
+- every post carries a menu, opened from the dots beside its byline or by a right click anywhere on
+  it: reply, repost, bookmark, copy the link or the Markdown, open it in the browser, explain,
+  translate, inspect, hide it, mute its author, or pick one of its words to filter from now on, each
+  with the key that runs it and reachable with the arrow keys
+- the semicolon key labels every action button and link in view with two letters: type them and that
+  button is pressed, with a pill at the foot of the panel and escape to leave
+- the first run welcomes a new reader in three steps before the feed: pick a theme and an accent
+  and watch them apply, choose what should never reach you and see how much of your last posts
+  that would have hidden, and practice the keys on a sample post; it is shown once, and a reader
+  who already had the app never sees it
+- the lists, list, history and digest screens match the design: list rows with rounded thumbnails,
+  the owner's photo and a chevron, a list header as a horizontal block, history rows with circular
+  icon badges and its search, pause and clear controls in the title bar, and a digest with a bold
+  overview headline over a bordered summary card
+- a day heading in history is no longer part of the row below it, so clicking a heading opens
+  nothing and the keyboard lands on the row itself
+- a history row says what it was: a search shows its words and the part of search it opened, a
+  profile shows the handle, an article shows how many posts it holds
+- the digest interests field adds what you type only when you press Enter, never when you leave it
 - home marks the end of what arrived while you were away: a card there says you are caught up,
   with how long you read today, how many posts went by, how many the filters took out and how
   many you saved, and offers to close the app for now or to keep reading
@@ -23,6 +63,7 @@
   reading panel, and opening a session fills that panel with placeholder rows under a status pill
 - the reply dialog quotes the post you answer with its author, relative time and text, and the
   media viewer carries its controls in one pill with the count, the size and the alternative text
+
 - losing the network no longer stalls the app: the title bar says you are offline, the feed you
   already have stays readable with the time it was saved, and one gesture tries the site again
 - a like, repost or bookmark made while offline is kept, shown on the post as waiting, and sent

@@ -53,6 +53,7 @@
     "allow-save-assistant-key",
     "allow-delete-assistant-key",
     "allow-run-assistant",
+    "allow-translate-post",
     "allow-cancel-assistant",
     "allow-set-filters",
     "allow-filter-preview",

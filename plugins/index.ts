@@ -10,6 +10,7 @@ import { digest } from "./digest";
 import { find } from "./find";
 import { focus } from "./focus";
 import { history } from "./history";
+import { hints } from "./hints";
 import { hover } from "./hover";
 import { inspector } from "./inspector";
 import { layout } from "./layout";
@@ -31,6 +32,7 @@ export const plugins: readonly Plugin[] = [
   actions,
   destinations,
   history,
+  hints,
   focus,
   find,
   inspector,

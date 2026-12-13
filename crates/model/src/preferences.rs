@@ -26,6 +26,8 @@ pub struct Preferences {
     pub muted: Vec<MutedAccount>,
     #[serde(default)]
     pub filters: FilterSettings,
+    #[serde(default = "default_is_onboarded")]
+    pub is_onboarded: bool,
     #[serde(default)]
     pub is_history_paused: bool,
     #[serde(default)]
@@ -56,6 +58,7 @@ impl Default for Preferences {
             hidden_posts: Vec::new(),
             muted: Vec::new(),
             filters: FilterSettings::default(),
+            is_onboarded: false,
             is_history_paused: false,
             layout: Layout::default(),
             for_you_reading: Reading::default(),
@@ -108,9 +111,18 @@ fn default_text_size() -> String {
     String::from("medium")
 }
 
+fn default_is_onboarded() -> bool {
+    true
+}
+
 #[cfg(test)]
 mod tests {
     use super::Preferences;
+
+    #[test]
+    fn a_fresh_install_has_not_been_onboarded_yet() {
+        assert!(!Preferences::default().is_onboarded);
+    }
 
     #[test]
     fn new_preferences_use_the_standard_appearance_and_disable_optional_plugins() {

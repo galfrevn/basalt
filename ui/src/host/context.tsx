@@ -12,7 +12,14 @@ import type {
   Surface,
 } from "@basalt/sdk";
 import { feedOf, isSameSurface } from "@basalt/sdk";
-import { createContext, useContext, useState, useSyncExternalStore, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 
 import type { FindView } from "@/find/state";
 import type { AssistantView } from "./assistant";
@@ -105,6 +112,17 @@ export function useSelection(surface: Surface): EntryIdentifier | null {
 export function useIsExpanded(entry: EntryIdentifier): boolean {
   const { expanded } = useHost();
   return useObserved(expanded.subscribe, () => expanded.value.has(entry));
+}
+
+export function useReveal(entry: EntryIdentifier): [boolean, () => void] {
+  const { revealed } = useHost();
+  const isRevealed = useObserved(revealed.subscribe, () => revealed.value.has(entry));
+  return [
+    isRevealed,
+    useCallback(() => {
+      revealed.set(new Set(revealed.value).add(entry));
+    }, [revealed, entry]),
+  ];
 }
 
 export function usePane(): PostIdentifier | null {

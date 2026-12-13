@@ -185,6 +185,10 @@ impl<S: Site, R: Runtime> Engine<S, R> {
             .update(|state| state.set_history_paused(is_paused))?)
     }
 
+    pub fn finish_onboarding(&self) -> Result<(), EngineError> {
+        Ok(self.shared.update(State::finish_onboarding)?)
+    }
+
     fn flush_history(&self) -> Result<(), EngineError> {
         let mut deadline = self
             .shared
@@ -373,6 +377,19 @@ impl<S: Site, R: Runtime> Engine<S, R> {
     pub fn post(&self, identifier: &PostIdentifier) -> Result<Option<Post>, EngineError> {
         let state = self.shared.signed_in()?;
         Ok(state.post(identifier))
+    }
+
+    pub fn translate(&self, post: PostIdentifier) -> bool {
+        self.shared.update(|state| state.translate(post))
+    }
+
+    pub fn finish_translation(&self, post: &PostIdentifier, text: String) {
+        self.shared
+            .update(|state| state.finish_translation(post, text));
+    }
+
+    pub fn fail_translation(&self, post: &PostIdentifier) {
+        self.shared.update(|state| state.fail_translation(post));
     }
 
     pub fn parent(&self, identifier: &PostIdentifier) -> Result<Option<Post>, EngineError> {

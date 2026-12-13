@@ -36,7 +36,7 @@ fn searched(entry: &Entry) -> Option<&Post> {
     match entry {
         Entry::Post(entry) => Some(&entry.post),
         Entry::Notification(entry) => entry.notification.post.as_ref(),
-        Entry::Person(_) | Entry::List(_) | Entry::Visit(_) => None,
+        Entry::Person(_) | Entry::List(_) | Entry::Visit(_) | Entry::Hidden(_) => None,
     }
 }
 
@@ -118,6 +118,10 @@ mod tests {
             preview: None,
             counts: Counts::default(),
             quote: None,
+            is_quote_unavailable: false,
+            poll: None,
+            language: None,
+            is_sensitive: false,
             permalink: String::new(),
             is_liked: false,
             is_reposted: false,

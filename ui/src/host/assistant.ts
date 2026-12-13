@@ -4,6 +4,7 @@ import type {
   AssistantTask,
   Disposable,
   Listener,
+  PostIdentifier,
 } from "@basalt/sdk";
 
 import { createStore } from "./store";
@@ -28,6 +29,7 @@ export interface Assistant {
   readonly current: AssistantView;
   subscribe(listener: Listener<AssistantView>): Disposable;
   run(task: AssistantTask): Promise<void>;
+  translate(post: PostIdentifier): Promise<void>;
   consent(): Promise<void>;
   cancel(): Promise<void>;
   dismiss(): Promise<void>;
@@ -121,6 +123,7 @@ export function createAssistant(transport: Transport, schedule: Schedule = nextF
     },
     subscribe: view.subscribe,
     run: start,
+    translate: (post) => transport.translatePost(post),
     async consent() {
       const current = view.value;
       if (current.phase !== "consent") return;
