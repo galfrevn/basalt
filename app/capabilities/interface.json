@@ -54,6 +54,7 @@
     "allow-delete-assistant-key",
     "allow-run-assistant",
     "allow-cancel-assistant",
+    "allow-close-app",
     "allow-painted"
   ]
 }
