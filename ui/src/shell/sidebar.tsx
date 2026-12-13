@@ -36,6 +36,29 @@ function filteredLabel(count: number): string {
   return `Filtered, ${count} ${count === 1 ? "post" : "posts"} hidden`;
 }
 
+function unreadLabel(count: number): string {
+  if (count === 0) return "Notifications";
+  return `Notifications, ${count} unread`;
+}
+
+function Unread({ count }: { count: number }) {
+  if (count === 0) return null;
+  return (
+    <>
+      <span
+        className="grid h-badge min-w-badge place-items-center rounded-pill bg-accent px-space-1 text-status font-semibold text-accent-foreground tabular-nums group-data-collapsed/sidebar:hidden"
+        aria-hidden="true"
+      >
+        {count}
+      </span>
+      <span
+        className="absolute top-badge-gap right-badge-gap hidden size-space-2 rounded-pill bg-accent shadow-unread-ring group-data-collapsed/sidebar:block"
+        aria-hidden="true"
+      />
+    </>
+  );
+}
+
 function Palette() {
   const host = useHost();
   return (
@@ -72,6 +95,9 @@ function Place({
 }) {
   const host = useHost();
   const isCurrent = useRouteValue((route) => route.destination === destination);
+  const unread = useSnapshotValue((snapshot) =>
+    destination === "notifications" ? snapshot.unreadNotifications : 0,
+  );
   return (
     <li>
       <Tooltip content={title} side="right">
@@ -80,7 +106,9 @@ function Place({
           label={title}
           isCurrent={isCurrent}
           aria-current={isCurrent ? "page" : undefined}
+          aria-label={destination === "notifications" ? unreadLabel(unread) : undefined}
           onClick={() => host.navigation.go(destination)}
+          accessory={<Unread count={unread} />}
         />
       </Tooltip>
     </li>

@@ -14,9 +14,11 @@ import { BesidePaneContext } from "./pane";
 import { Quote } from "./quote";
 import { PostText } from "./text";
 import { ThreadAvatar } from "./thread";
+import { WaitingWish } from "./waiting";
 import { relativeTime } from "./time";
 
 const deliveryLabel: Record<Delivery, string> = {
+  waiting: "Waiting for the connection",
   sending: "Sending…",
   failed: "Not sent",
 };
@@ -79,7 +81,9 @@ const PostBody = memo(function PostBody({
             delivery === "sending" && "opacity-pending",
           )}
         >
-          <Byline author={post.author} createdAt={post.createdAt} />
+          <Byline author={post.author} createdAt={post.createdAt}>
+            <WaitingWish post={post.identifier} />
+          </Byline>
           <PostText identifier={post.identifier} fragments={post.text} />
           <PostLink post={post} />
           <PostMedia media={post.media} />
@@ -169,7 +173,9 @@ export const Post = memo(function Post({
   );
   const delivery = useSnapshotValue(
     (snapshot) =>
-      snapshot.outgoing.find((outgoing) => outgoing.entry === entry.identifier)?.delivery ?? null,
+      snapshot.outgoing.find(
+        (outgoing) => outgoing.target === "reply" && outgoing.entry === entry.identifier,
+      )?.delivery ?? null,
   );
   const isExpanded = useIsExpanded(entry.identifier);
   const isBesidePane = useContext(BesidePaneContext);

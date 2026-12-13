@@ -14,9 +14,11 @@ impl Placement {
     pub fn for_session(session: Session) -> Self {
         match session {
             Session::SigningIn => Self::Covering,
-            Session::Starting | Session::Resuming | Session::SignedOut | Session::SignedIn => {
-                Self::Hidden
-            }
+            Session::Starting
+            | Session::Resuming
+            | Session::SignedOut
+            | Session::SignedIn
+            | Session::Expired => Self::Hidden,
         }
     }
 
@@ -62,6 +64,7 @@ mod tests {
             Session::Resuming,
             Session::SignedOut,
             Session::SignedIn,
+            Session::Expired,
         ] {
             assert_eq!(Placement::for_session(session), Placement::Hidden);
         }

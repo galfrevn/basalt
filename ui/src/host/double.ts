@@ -16,6 +16,7 @@ import type { Transport } from "./transport";
 
 export const snapshot: Snapshot = {
   session: "signedIn",
+  connection: "online",
   surface: { kind: "home", tab: "forYou" },
   header: null,
   viewer: null,
@@ -99,6 +100,8 @@ export const snapshot: Snapshot = {
   pending: [],
   notice: null,
   outgoing: [],
+  savedAt: null,
+  unreadNotifications: 0,
   kept: [],
   filteredThisWeek: { total: 0, counts: [] },
 };
@@ -194,6 +197,7 @@ export function createTransport(): TransportDouble {
     },
     signIn: async () => {},
     cancelSignIn: async () => {},
+    retryConnection: async () => {},
     loadMore: async () => {},
     open: async (surface) => {
       opened.push(surface);

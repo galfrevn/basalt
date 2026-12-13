@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- losing the network no longer stalls the app: the title bar says you are offline, the feed you
+  already have stays readable with the time it was saved, and one gesture tries the site again
+- a like, repost or bookmark made while offline is kept, shown on the post as waiting, and sent
+  when the connection returns
+- a session the site ends keeps every feed you had loaded: a dialog offers signing in again on the
+  site's own page, or reading what was saved
+- the sidebar carries the number of unread notifications, which clears when you open them
 - a new look: Plus Jakarta Sans and JetBrains Mono come with the app, every theme takes its
   colors, type and motion from the design, each screen puts its title, tabs and actions in the
   window's own title bar, the sidebar is a narrow rail of icons that opens into labels, and the
