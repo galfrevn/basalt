@@ -145,7 +145,7 @@ export function Toast() {
         <AnimatePresence>
           {isCopied && (
             <Floater key="copied" tone="done">
-              <Check size={iconSize.action} strokeWidth={stroke.check} aria-hidden="true" />
+              <Check size={iconSize.action} strokeWidth={stroke.mark} aria-hidden="true" />
               Copied
             </Floater>
           )}

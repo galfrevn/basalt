@@ -28,6 +28,12 @@ export const navigation = definePlugin({
       run: () => context.panels.toggle("settings"),
     });
     context.commands.register({
+      identifier: "app.close",
+      title: "Close Basalt for now",
+      group: "View",
+      run: () => context.app.close(),
+    });
+    context.commands.register({
       identifier: "selection.next",
       title: "Next post",
       keys: ["j"],

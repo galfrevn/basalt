@@ -1,4 +1,5 @@
 import { useState, useSyncExternalStore } from "react";
+import { Kbd } from "@/components/arc/kbd/kbd";
 import { useHost, useLayoutValue, useSnapshotValue } from "@/host/context";
 import { Dialogs } from "./dialogs";
 import { Expired } from "./expired";
@@ -23,9 +24,7 @@ export function PendingKeys() {
     <div className="pointer-events-none absolute right-space-6 bottom-space-6 z-50" role="status">
       {pending !== null && (
         <Chip tone="quiet">
-          <kbd className="inline-flex h-key-cap min-w-key-cap items-center justify-center rounded-chip px-space-1 font-mono text-chip text-foreground shadow-ring">
-            {pending.toUpperCase()}
-          </kbd>
+          <Kbd keys={pending} size="sm" />
           Waiting for the next key
         </Chip>
       )}

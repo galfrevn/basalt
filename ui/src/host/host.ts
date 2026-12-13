@@ -95,6 +95,7 @@ export interface ApplicationHost {
     subscribe(listener: Listener<Route>): Disposable;
   };
   readonly layout: Context["layout"];
+  readonly app: Context["app"];
   readonly digest: Context["digest"] & {
     readonly summarizer: Summarizer | null;
     subscribe(listener: Listener<Summarizer | null>): Disposable;
@@ -161,6 +162,7 @@ const initial: Snapshot = {
   viewer: null,
   restorePosition: null,
   leftOff: null,
+  caughtUp: null,
   missed: null,
   digest: null,
   feed: { status: "loading", entries: [], filtered: [] },
@@ -797,6 +799,9 @@ export function createHost(transport: Transport, report: Report = () => {}): App
         snapshot.set({ ...snapshot.value, preferences: { ...preferences, layout } });
         await attempt(() => transport.setLayout(layout), "The layout could not be saved.");
       },
+    },
+    app: {
+      close: () => attempt(() => transport.closeApp(), "Basalt could not be closed just now."),
     },
     digest: {
       get summarizer() {
