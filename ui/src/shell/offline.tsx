@@ -4,12 +4,12 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/arc/button/button";
 import { useHost, useSnapshotValue } from "@/host/context";
 import { iconSize, stroke } from "@/styles/icons";
+import { clockTime } from "@/timeline/time";
 
 export function savedTime(savedAt: number | null): string | null {
   if (savedAt === null) return null;
-  const saved = new Date(savedAt * 1000);
-  if (Number.isNaN(saved.getTime())) return null;
-  return saved.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  const saved = clockTime(new Date(savedAt * 1000).toISOString());
+  return saved === "" ? null : saved;
 }
 
 export function offlineDetail(savedAt: number | null): string {
@@ -42,7 +42,7 @@ function Notice({
 }) {
   return (
     <div
-      className="flex shrink-0 items-center gap-space-3 border-b border-border bg-surface-raised px-space-4 py-space-3 text-sm"
+      className="mt-titlebar -mb-titlebar flex shrink-0 items-center gap-space-3 border-b border-border bg-surface-raised px-space-4 py-space-3 text-sm"
       role="status"
     >
       {icon}
@@ -92,8 +92,8 @@ export function ConnectionNotice() {
         detail={expiredDetail(savedAt)}
         action={
           <Button
-            className="h-control! min-h-control! shrink-0 rounded-pill! px-space-4! font-bold!"
-            variant="secondary"
+            className="h-control! min-h-control! shrink-0 rounded-pill! border-border! px-space-4! font-bold! text-foreground!"
+            variant="ghost"
             size="sm"
             onClick={() =>
               void host.transport
@@ -121,8 +121,8 @@ export function ConnectionNotice() {
       detail={offlineDetail(savedAt)}
       action={
         <Button
-          className="h-control! min-h-control! shrink-0 rounded-pill! px-space-4! font-bold!"
-          variant="secondary"
+          className="h-control! min-h-control! shrink-0 rounded-pill! border-border! px-space-4! font-bold! text-foreground!"
+          variant="ghost"
           size="sm"
           loading={connection === "reconnecting"}
           onClick={() =>

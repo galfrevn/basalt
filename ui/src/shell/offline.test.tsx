@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { HostProvider } from "../host/context";
 import { createTransport, snapshot } from "../host/double";
 import { createHost } from "../host/host";
+import { clockTime } from "../timeline/time";
 import {
   ConnectionNotice,
   ConnectionPill,
@@ -48,9 +49,7 @@ test("a feed with no saved time only promises that actions wait", async () => {
   expect(offlineDetail(savedAt)).toContain("Showing what was saved at ");
   expect(expiredDetail(null)).toBe("You are reading what was saved.");
   expect(savedTime(null)).toBeNull();
-  expect(savedTime(savedAt)).toBe(
-    new Date(savedAt * 1000).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }),
-  );
+  expect(savedTime(savedAt)).toBe(clockTime(new Date(savedAt * 1000).toISOString()));
 });
 
 test("reconnecting says what the app is doing and still offers the gesture", async () => {
