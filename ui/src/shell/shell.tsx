@@ -7,6 +7,7 @@ import { Dialogs } from "./dialogs";
 import { Expired } from "./expired";
 import { Frame } from "./frame";
 import { Hover } from "./hover";
+import { HintsOverlay } from "@/hints/overlay";
 import { Signin } from "./signin";
 import { Site } from "./site";
 import { TitleBar, TitleBarRegion } from "./titlebar";
@@ -90,6 +91,7 @@ export function Shell() {
       <Dialogs />
       {session === "expired" && <Expired />}
       <Hover />
+      <HintsOverlay />
       <PendingKeys />
     </div>
   );

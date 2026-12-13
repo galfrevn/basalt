@@ -32,6 +32,22 @@ export function relativeTime(value: string, now: Date = new Date()): string {
   return (date.getFullYear() === now.getFullYear() ? dayOfYear : dayWithYear).format(date);
 }
 
+const spans = [
+  { size: 86400, singular: "day", plural: "days" },
+  { size: 3600, singular: "hour", plural: "hours" },
+  { size: 60, singular: "minute", plural: "minutes" },
+] as const;
+
+export function remainingTime(value: string, now: Date = new Date()): string {
+  const date = new Date(value);
+  if (!isValidDate(date)) return "";
+  const seconds = Math.floor((date.getTime() - now.getTime()) / 1000);
+  if (seconds < 60) return "";
+  const span = spans.find((candidate) => seconds >= candidate.size) ?? spans[2];
+  const count = Math.floor(seconds / span.size);
+  return `${count} ${count === 1 ? span.singular : span.plural} left`;
+}
+
 export function fullTime(value: string): string {
   const date = new Date(value);
   if (!isValidDate(date)) return "";

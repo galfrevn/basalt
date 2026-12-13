@@ -47,8 +47,12 @@ const COMMANDS: &[&str] = &[
     "save_assistant_key",
     "delete_assistant_key",
     "run_assistant",
+    "translate_post",
     "cancel_assistant",
     "capture",
+    "show_window",
+    "pause_updates",
+    "resume_updates",
     "close_app",
     "painted",
 ];

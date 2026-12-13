@@ -6,6 +6,7 @@ import { motionTokens } from "@/components/arc/lib/motion-tokens";
 import { iconSize, stroke } from "@/styles/icons";
 import { useInspector, useIsAssisting, useLayoutValue } from "@/host/context";
 import { Inspector } from "@/inspector/inspector";
+import { classes } from "@/styles/classes";
 
 const AssistantPanel = lazy(() =>
   import("@/assistant/panel").then((panel) => ({ default: panel.AssistantPanel })),
@@ -29,7 +30,10 @@ export function Aside() {
     <AnimatePresence initial={false}>
       {isOpen && (
         <motion.aside
-          className="absolute inset-y-0 right-inset-gap bottom-inset-gap z-10 flex w-aside flex-col overflow-hidden rounded-panel border-t border-border bg-surface"
+          className={classes(
+            "absolute inset-y-0 right-inset-gap bottom-inset-gap z-10 flex flex-col overflow-hidden rounded-panel bg-background shadow-aside",
+            isInspecting && !isAssisting ? "w-aside-wide" : "w-aside",
+          )}
           id="context"
           aria-label="Context panel"
           initial={hidden}

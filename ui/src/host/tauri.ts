@@ -1,86 +1,12 @@
 import { Channel, convertFileSrc, invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import type {
-  Article,
-  AssistantEvent,
-  FilterPreview,
-  FontCatalog,
-  Portrait,
-  Published,
-  Snapshot,
-  Update,
-} from "@basalt/sdk";
+import type { Article, AssistantEvent, FilterPreview, FontCatalog, Portrait } from "@basalt/sdk";
+import { live } from "./published";
 import type { BridgeStatus, Transport } from "./transport";
-import { applyUpdate } from "./update";
-
-let published: Published | null = null;
-let early: Update[] = [];
-let resyncing: Promise<void> | null = null;
-const listeners = new Set<(snapshot: Snapshot) => void>();
-
-function notify(snapshot: Snapshot) {
-  listeners.forEach((listener) => listener(snapshot));
-}
-
-function catchUp(current: Published, updates: readonly Update[]): Published | null {
-  let caughtUp = current;
-  for (const update of updates) {
-    const applied = applyUpdate(caughtUp, update);
-    if (applied === "gap") return null;
-    if (applied !== "stale") caughtUp = applied;
-  }
-  return caughtUp;
-}
-
-async function fetchPublished(): Promise<Published> {
-  for (;;) {
-    const fetched = await invoke<Published>("snapshot");
-    const base = published !== null && published.revision >= fetched.revision ? published : fetched;
-    const caughtUp = catchUp(base, early);
-    if (caughtUp !== null) {
-      early = [];
-      published = caughtUp;
-      return caughtUp;
-    }
-  }
-}
-
-function resync() {
-  resyncing ??= fetchPublished()
-    .then((fetched) => notify(fetched.snapshot))
-    .catch(() => undefined)
-    .finally(() => {
-      resyncing = null;
-    });
-}
-
-function receive(update: Update) {
-  if (published === null || resyncing !== null) {
-    early.push(update);
-    return;
-  }
-  const applied = applyUpdate(published, update);
-  if (applied === "stale") return;
-  if (applied === "gap") {
-    early.push(update);
-    resync();
-    return;
-  }
-  published = applied;
-  notify(applied.snapshot);
-}
 
 export const tauri: Transport = {
-  snapshot: async () => (await fetchPublished()).snapshot,
-  listen: async (listener) => {
-    listeners.add(listener);
-    const unlisten = await listen<Update>("update", (event) => receive(event.payload));
-    return () => {
-      listeners.delete(listener);
-      unlisten();
-    };
-  },
+  snapshot: live.snapshot,
+  listen: live.listen,
   signIn: () => invoke("sign_in"),
   cancelSignIn: () => invoke("cancel_sign_in"),
   retryConnection: () => invoke("retry_connection"),
@@ -146,6 +72,7 @@ export const tauri: Transport = {
   deleteAssistantKey: () => invoke("delete_assistant_key"),
   runAssistant: (task, listener) =>
     invoke("run_assistant", { task, events: new Channel<AssistantEvent>(listener) }),
+  translatePost: (post) => invoke("translate_post", { post }),
   cancelAssistant: () => invoke("cancel_assistant"),
   closeApp: () => invoke("close_app"),
   painted: () => invoke("painted"),

@@ -1,9 +1,21 @@
 import { useEffect, useState } from "react";
 import { isSameSurface, shownSurface, type Post } from "@basalt/sdk";
-import { Button } from "@/components/arc/button/button";
 import { useFeed, useHost, useRoute, useSelection, useSnapshotValue } from "@/host/context";
+import { PanelHeader } from "@/shell/panel";
 import { Facts } from "./facts";
 import { Tree } from "./tree";
+
+function Copy({ label, onCopy }: { label: string; onCopy: () => void }) {
+  return (
+    <button
+      className="pressable h-chip cursor-pointer rounded-control bg-surface px-cozy text-caption font-medium text-foreground shadow-ring"
+      type="button"
+      onClick={onCopy}
+    >
+      {label}
+    </button>
+  );
+}
 
 export function Inspector() {
   const host = useHost();
@@ -46,39 +58,31 @@ export function Inspector() {
   };
 
   return (
-    <section
-      className="min-h-0 flex-1 overflow-y-auto px-space-4 pb-space-8"
-      aria-label="Post inspector"
-    >
-      <h2 className="mb-space-2 text-lg font-semibold text-foreground">Post inspector</h2>
+    <section className="flex min-h-0 flex-1 flex-col" aria-label="Post inspector">
+      <PanelHeader
+        title="Post inspector"
+        closeLabel="Close inspector"
+        onClose={() => host.inspector.close()}
+      />
       {!post ? (
-        <p className="text-sm text-secondary">Select a post to inspect it.</p>
+        <p className="p-context text-sm text-secondary">Select a post to inspect it.</p>
       ) : (
         <>
           <div
-            className="mb-space-4 flex flex-wrap gap-space-2"
+            className="flex shrink-0 flex-wrap gap-snug border-b border-border px-context py-space-3"
             role="group"
             aria-label="Copy post data"
           >
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => copy(host.share.export([post.identifier], "json"))}
-            >
-              Copy JSON
-            </Button>
-            <Button size="sm" variant="secondary" onClick={() => copy(post.identifier)}>
-              Copy identifier
-            </Button>
-            <Button size="sm" variant="secondary" onClick={() => copy(post.author.identifier)}>
-              Copy author identifier
-            </Button>
-            <Button size="sm" variant="secondary" onClick={() => copy(post.permalink)}>
-              Copy URL
-            </Button>
+            <Copy
+              label="Copy JSON"
+              onCopy={() => copy(host.share.export([post.identifier], "json"))}
+            />
+            <Copy label="Copy identifier" onCopy={() => copy(post.identifier)} />
+            <Copy label="Copy author identifier" onCopy={() => copy(post.author.identifier)} />
+            <Copy label="Copy URL" onCopy={() => copy(post.permalink)} />
           </div>
-          <h3 className="mb-space-2 text-sm font-semibold text-foreground">Export JSON</h3>
-          <div className="mb-space-4 overflow-x-auto rounded-control bg-surface-muted p-space-3 font-mono text-xs">
+          <Facts post={post} reason={reason} />
+          <div className="min-h-0 flex-1 overflow-auto bg-surface px-context py-space-3 font-mono text-key leading-code text-secondary">
             {output?.post === post && output.isFailed ? (
               <p role="status">Export unavailable.</p>
             ) : output?.post === post ? (
@@ -87,8 +91,6 @@ export function Inspector() {
               <p role="status">Loading export…</p>
             )}
           </div>
-          <h3 className="mb-space-2 text-sm font-semibold text-foreground">Facts</h3>
-          <Facts post={post} reason={reason} />
         </>
       )}
     </section>

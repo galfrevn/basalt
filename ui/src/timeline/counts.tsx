@@ -13,7 +13,7 @@ import { LazyTooltip } from "@/components/tooltip";
 import { useHost, useSnapshotValue } from "@/host/context";
 import { classes } from "@/styles/classes";
 import { stroke } from "@/styles/icons";
-import { compactNumber } from "./number";
+import { compactNumber, wholeNumber } from "./number";
 
 type Control = {
   key: string;
@@ -34,7 +34,6 @@ type Control = {
 const focalIconClass = "size-icon-focal";
 
 const iconClass = "size-icon-action";
-const wholeNumber = new Intl.NumberFormat("en-US");
 const transition = "transition-colors ease-standard motion-reduce:transition-none";
 
 function usePop(isActive: boolean): boolean {
@@ -44,7 +43,7 @@ function usePop(isActive: boolean): boolean {
 }
 
 function spoken(value: number, singular: string, plural: string): string {
-  return `${wholeNumber.format(value)} ${value === 1 ? singular : plural}`;
+  return `${wholeNumber(value)} ${value === 1 ? singular : plural}`;
 }
 
 function ActionButton({
@@ -112,10 +111,12 @@ export function PostActions({
   post,
   hasCounts = true,
   isFocal = false,
+  isDimmed = false,
 }: {
   post: Post;
   hasCounts?: boolean;
   isFocal?: boolean;
+  isDimmed?: boolean;
 }) {
   const host = useHost();
   const { identifier, counts } = post;
@@ -193,7 +194,12 @@ export function PostActions({
     );
   }
   return (
-    <div className="post-actions -ml-space-2 mt-snug flex h-action max-w-actions items-center justfy-between text-xs text-muted tabular-nums">
+    <div
+      className={classes(
+        "post-actions -ml-space-2 mt-snug flex h-action max-w-actions items-center justify-between text-xs text-muted tabular-nums",
+        isDimmed && "pointer-events-none opacity-dimmed",
+      )}
+    >
       {controls.map((control) => (
         <ActionButton key={control.key} control={control} isPending={isPending} isFocal={false} />
       ))}

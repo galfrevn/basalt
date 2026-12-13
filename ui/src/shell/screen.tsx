@@ -14,7 +14,6 @@ import {
   StickyHeaderContext,
 } from "@/components/feed/scroller";
 import { useHost, useLayoutValue } from "@/host/context";
-import { classes } from "@/styles/classes";
 import { ScreenTitle, type Crumb } from "./titlebar";
 
 export const DepthContext = createContext(0);
@@ -76,12 +75,7 @@ export function Screen({
         fade={0}
         {...(onScroll ? { onScroll } : {})}
       >
-        <div
-          className={classes(
-            "@container flex min-h-full w-full flex-col",
-            isFocusMode && "mx-auto max-w-reading",
-          )}
-        >
+        <div className="@container flex min-h-full w-full flex-col">
           <div className="pointer-events-none sticky top-0 z-30 flex h-0 items-start justify-center px-space-4">
             {notice}
           </div>

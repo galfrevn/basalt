@@ -25,6 +25,8 @@ mod pursuit;
 mod refresh;
 mod session;
 mod state;
+mod translation;
+mod tray;
 mod video;
 
 pub use engine::{Engine, USER_AGENT};
@@ -33,4 +35,5 @@ pub use export::{ExportFormat, export_post};
 pub use font::{FontLibrary, InstalledFonts, font_catalog};
 pub use image::{Fetch, IMAGE_BUDGET, ImageCache, ImageError, ImageRequest};
 pub use metadata::FeedMetadata;
+pub use tray::{MenuBarItem, Popover, ScreenBounds, badge};
 pub use video::{FetchRange, Fetched, VideoStream};

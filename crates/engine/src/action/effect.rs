@@ -40,7 +40,7 @@ pub fn each_post(entry: &mut Entry, visit: &mut impl FnMut(&mut Post)) {
             Visit::Post { post } | Visit::Article { post, .. } => Some(post),
             Visit::Profile { .. } | Visit::Search { .. } => None,
         },
-        Entry::Person(_) | Entry::List(_) => None,
+        Entry::Person(_) | Entry::List(_) | Entry::Hidden(_) => None,
     };
     let Some(post) = post else {
         return;
@@ -59,7 +59,7 @@ pub fn posts_in(entry: &Entry) -> impl Iterator<Item = &Post> {
             Visit::Post { post } | Visit::Article { post, .. } => Some(post),
             Visit::Profile { .. } | Visit::Search { .. } => None,
         },
-        Entry::Person(_) | Entry::List(_) => None,
+        Entry::Person(_) | Entry::List(_) | Entry::Hidden(_) => None,
     };
     post.into_iter()
         .chain(post.and_then(|post| post.quote.as_deref()))

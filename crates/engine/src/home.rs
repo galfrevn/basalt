@@ -173,6 +173,10 @@ mod tests {
                 views: Some(1200),
             },
             quote: None,
+            is_quote_unavailable: false,
+            poll: None,
+            language: None,
+            is_sensitive: false,
             permalink: format!("https://example.com/post/{identifier}"),
             is_liked: true,
             is_reposted: false,
@@ -183,6 +187,10 @@ mod tests {
             identifier: EntryIdentifier(identifier.to_string()),
             post: Post {
                 quote: Some(Box::new(post.clone())),
+                is_quote_unavailable: false,
+                poll: None,
+                language: None,
+                is_sensitive: false,
                 ..post
             },
             reposted_by: Some(author),

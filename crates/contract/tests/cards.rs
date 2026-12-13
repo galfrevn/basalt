@@ -94,6 +94,33 @@ fn a_card_without_a_title_has_no_preview() {
 }
 
 #[test]
+fn a_poll_card_becomes_the_choices_with_their_share_of_every_vote() {
+    let capture = capture();
+    let poll = post_entry(&capture.page.entries[3])
+        .post
+        .poll
+        .as_ref()
+        .expect("the poll card has a poll");
+    assert_eq!(
+        poll.choices
+            .iter()
+            .map(|choice| (choice.label.as_str(), choice.votes, choice.share))
+            .collect::<Vec<_>>(),
+        vec![("Tea", 698, 58), ("Coffee", 506, 42)]
+    );
+    assert_eq!(poll.votes, 1204);
+    assert!(poll.choices[0].is_leading);
+    assert!(poll.choices[1].is_chosen);
+    assert!(poll.is_final);
+    assert_eq!(poll.ends_at.as_deref(), Some("2025-12-11T18:00:00Z"));
+}
+
+#[test]
+fn a_link_card_is_not_a_poll() {
+    assert_eq!(post_entry(&capture().page.entries[0]).post.poll, None);
+}
+
+#[test]
 fn an_author_card_carries_the_bio_counts_location_and_whether_they_follow_you() {
     assert_eq!(
         portrait(CARDS, "adaquill"),

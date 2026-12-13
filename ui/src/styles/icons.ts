@@ -1,4 +1,5 @@
 export const stroke = {
+  fine: 1.2,
   light: 1.5,
   regular: 1.75,
   strong: 2,
@@ -16,6 +17,7 @@ export const iconSize = {
   focal: 18,
   small: 16,
   rail: 18,
+  cover: 18,
   regular: 20,
   large: 24,
   play: 26,

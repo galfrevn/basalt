@@ -1,7 +1,9 @@
 import type { ActionKind, PostIdentifier } from "@basalt/sdk";
 import { Clock } from "lucide-react";
 import { useSnapshotValue } from "@/host/context";
+import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
+import { chipShape } from "./status";
 
 const waitingLabel: Record<ActionKind, string> = {
   like: "Like waiting",
@@ -22,10 +24,7 @@ export function WaitingWish({ post }: { post: PostIdentifier }) {
   });
   if (kind === null) return null;
   return (
-    <span
-      className="ml-space-2 flex h-status shrink-0 items-center gap-snug rounded-pill bg-surface-raised px-space-2 text-status font-semibold whitespace-nowrap text-secondary shadow-ring"
-      role="status"
-    >
+    <span className={classes(chipShape, "text-secondary")} role="status">
       <Clock size={iconSize.status} strokeWidth={stroke.strong} aria-hidden="true" />
       {waitingLabel[kind]}
     </span>

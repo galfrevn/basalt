@@ -158,6 +158,8 @@ fn apply(snapshot: &mut Snapshot, changes: Vec<Change>) {
             Change::SavedAt(value) => snapshot.saved_at = value,
             Change::UnreadNotifications(value) => snapshot.unread_notifications = value,
             Change::FilteredThisWeek(value) => snapshot.filtered_this_week = value,
+            Change::Translations(value) => snapshot.translations = value,
+            Change::Tray(value) => snapshot.tray = value,
         }
     }
 }
@@ -286,6 +288,14 @@ fn capture(surface: Surface, entries: Vec<Entry>) -> Capture {
         },
         trends: Vec::new(),
     }
+}
+
+fn spoken(identifier: &PostIdentifier) -> Entry {
+    let mut entry = make_entry(&identifier.0);
+    if let Entry::Post(post) = &mut entry {
+        post.post.language = Some(String::from("Japanese"));
+    }
+    entry
 }
 
 fn conversation() -> (Surface, Capture) {
@@ -479,6 +489,18 @@ fn every_update_rebuilds_the_snapshot_a_full_fetch_returns() {
             ..AssistantSettings::default()
         })
         .unwrap();
+    reader.follow(&state);
+
+    let translated = PostIdentifier(String::from("first"));
+    state.receive(&capture(
+        Surface::Post {
+            identifier: translated.clone(),
+        },
+        vec![spoken(&translated)],
+    ));
+    assert!(state.translate(translated.clone()));
+    reader.follow(&state);
+    state.finish_translation(&translated, String::from("good morning"));
     reader.follow(&state);
 
     assert_eq!(reader.changed, every_field(&state.snapshot()));

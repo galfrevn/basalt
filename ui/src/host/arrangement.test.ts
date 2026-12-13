@@ -100,6 +100,14 @@ describe("arrangement", () => {
     expect(host.navigation.current.surface).toEqual({ kind: "bookmarks" });
   });
 
+  test("adding a screen that is already a column only focuses it", async () => {
+    const { connection, host } = await columns();
+    host.navigation.go("notifications");
+    await host.commands.run("column.add");
+    expect(connection.layouts.at(-1)?.columns).toEqual([home, notifications]);
+    expect(host.navigation.current.surface).toEqual(notifications);
+  });
+
   test("a column added to a full set replaces the last column", async () => {
     const { connection, host } = await columns([home, notifications, { kind: "bookmarks" }]);
     host.navigation.go("lists", { kind: "list", identifier: "42" });

@@ -1,10 +1,11 @@
 import { PanelRight } from "lucide-react";
 import { lazy, Suspense, useState, type ReactNode } from "react";
+import { Kbd } from "@/components/arc/kbd/kbd";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
-import { shownSurface } from "@basalt/sdk";
+import { shownSurface, type Surface } from "@basalt/sdk";
 import { CoveredContext } from "@/components/feed/scroller";
 import { Spinner } from "@/components/spinner";
-import { columnOf, splitOf } from "@/host/arrangement";
+import { columnOf, splitOf, type Split as SplitView } from "@/host/arrangement";
 import {
   useHost,
   useIsLinkShown,
@@ -61,25 +62,57 @@ function FocusHint({ isFocusMode }: { isFocusMode: boolean }) {
   return (
     <div role="status">
       {isFocusMode && !hasFaded && (
-        <div className="focus-hint" onAnimationEnd={() => setFaded(true)}>
-          Focus · Esc to leave
+        <div className="focus-hint gap-space-2" onAnimationEnd={() => setFaded(true)}>
+          Focus
+          <span className="text-muted">·</span>
+          <Kbd size="sm">Esc</Kbd>
+          <span className="text-secondary">to leave</span>
         </div>
       )}
     </div>
   );
 }
 
-function Arranged() {
+type Panes =
+  | {
+      readonly kind: "deck";
+      readonly columns: readonly Surface[];
+      readonly focused: number;
+      readonly shown: Surface;
+      readonly depth: number;
+    }
+  | { readonly kind: "split"; readonly split: SplitView }
+  | { readonly kind: "single"; readonly shown: Surface | null; readonly depth: number };
+
+function usePanes(): Panes {
   const route = useRoute();
   const arrangement = useLayoutValue((layout) => layout.arrangement);
   const columns = useLayoutValue((layout) => layout.columns);
   const shown = shownSurface(route);
+  const depth = route.stack.length;
   const focused = arrangement === "columns" ? columnOf(route, columns) : -1;
-  if (focused >= 0 && shown !== null)
-    return <Deck columns={columns} focused={focused} shown={shown} depth={route.stack.length} />;
+  if (focused >= 0 && shown !== null) return { kind: "deck", columns, focused, shown, depth };
   const split = arrangement === "split" ? splitOf(route) : null;
-  if (split !== null) return <Split split={split} />;
-  return <Screens surface={shown} depth={route.stack.length} />;
+  if (split !== null) return { kind: "split", split };
+  return { kind: "single", shown, depth };
+}
+
+function Arranged({ panes }: { panes: Panes }) {
+  switch (panes.kind) {
+    case "deck":
+      return (
+        <Deck
+          columns={panes.columns}
+          focused={panes.focused}
+          shown={panes.shown}
+          depth={panes.depth}
+        />
+      );
+    case "split":
+      return <Split split={panes.split} />;
+    case "single":
+      return <Screens surface={panes.shown} depth={panes.depth} />;
+  }
 }
 
 const LinkedScreen = lazy(() =>
@@ -119,8 +152,16 @@ export function Frame() {
   const isFocusMode = useLayoutValue((layout) => layout.isFocusMode);
   const isSidebarCollapsed = useLayoutValue((layout) => layout.isSidebarCollapsed);
   const session = useSnapshotValue((snapshot) => snapshot.session);
+  const panes = usePanes();
+  const isOnePanel = panes.kind === "single";
   return (
-    <div className="relative flex h-full min-h-0 pr-inset-gap pb-inset-gap">
+    <div
+      className={classes(
+        "relative flex h-full min-h-0 pr-inset-gap pb-inset-gap",
+        isFocusMode && "pl-inset-gap",
+        !isOnePanel && "gap-inset-gap",
+      )}
+    >
       <div
         className="focus-sidebar group/sidebar"
         inert={isFocusMode}
@@ -129,9 +170,10 @@ export function Frame() {
         <Sidebar />
       </div>
       <div
+        data-panel
         className={classes(
-          "relative isolate flex min-w-0 flex-1 flex-col overflow-hidden rounded-panel bg-surface",
-          !isFocusMode && "shadow-ring",
+          "relative isolate flex min-w-0 flex-1 flex-col overflow-hidden rounded-panel",
+          isOnePanel && "bg-surface shadow-ring",
         )}
       >
         <ConnectionNotice />
@@ -141,7 +183,7 @@ export function Frame() {
           ) : (
             <Covered>
               <ScreensProvider>
-                <Arranged />
+                <Arranged panes={panes} />
               </ScreensProvider>
             </Covered>
           )}

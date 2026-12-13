@@ -12,6 +12,42 @@
 - the article reader and a linked page fill the reading panel with page margins, 17px reading text
   and an outlined Copy as Markdown button, and the screen under a linked page no longer leaves its
   own title in the title bar
+- the context panel floats over the reading panel as the design draws it, and the assistant fills
+  it with the post you asked about, the answer as it arrives behind a caret, the provider and
+  model it runs on, and Stop with its Esc key beside Copy
+- the post inspector reads as the design draws it: four copy buttons, the facts as a monospaced
+  grid of times, counts and flags, and the exported data in colour under them
+- a hover card over a name opens the profile without leaving the keyboard behind: the card carries
+  an Open profile button, and drops the banner and the place for the counts in full
+- filtered posts open as a floating panel with a chip per reason and its count: one chip shows
+  what that rule hid, and every row carries a badge with the rule and the words that matched
+- compact density reads as one line again: a 28px picture, the repost mark in green, the name, the
+  text cut to one line and the time, all on the same 16px margin as the rest of the column
+- the reading pane and the columns are separate cards with the window showing between them, each
+  column with its own header, its key, how fresh it is and a button to close it
+- a column nobody has opened yet shows nothing until it loads, instead of placeholders that never
+  resolve, and adding a screen that is already a column just moves to it
+- focus mode leaves the window bare: no rail, no title, a thin strip with the traffic lights, the
+  reading column filling the panel and a hint at the foot saying Escape leaves
+- a poll shows its choices with the share of every vote, the one you chose, how many voted and
+  whether it is over; a tap opens the post in the browser, where voting happens
+- media an author marked as sensitive arrives blurred, with the reason and a way to show it
+- a quote the site withheld says so where the quote would be, instead of leaving a gap
+- a filtered post can be kept in its place in the column, with the rule that hid it and a way to
+  show it, from a new switch in settings
+- a like, repost or bookmark that did not go through says so on the post, with one gesture to try
+  again, instead of only a notice that scrolls away
+- a reply on its way says so beside its name and dims its actions, so the row no longer changes
+  shape while it sends
+- a post written in another language offers a translation from your own model, which replaces the
+  text in the card with the language it came from and one gesture back to the original
+
+- every post carries a menu, opened from the dots beside its byline or by a right click anywhere on
+  it: reply, repost, bookmark, copy the link or the Markdown, open it in the browser, explain,
+  translate, inspect, hide it, mute its author, or pick one of its words to filter from now on, each
+  with the key that runs it and reachable with the arrow keys
+- the semicolon key labels every action button and link in view with two letters: type them and that
+  button is pressed, with a pill at the foot of the panel and escape to leave
 - the first run welcomes a new reader in three steps before the feed: pick a theme and an accent
   and watch them apply, choose what should never reach you and see how much of your last posts
   that would have hidden, and practice the keys on a sample post; it is shown once, and a reader
@@ -25,6 +61,12 @@
 - a history row says what it was: a search shows its words and the part of search it opened, a
   profile shows the handle, an article shows how many posts it holds
 - the digest interests field adds what you type only when you press Enter, never when you leave it
+- the app lives in the menu bar: a status item carries how many notifications you have not read,
+  and the popover it opens lists the three newest, the posts waiting at home and how much you
+  missed, with rows that open the right screen, pause the updates for an hour or quit
+- closing the window no longer quits: the feed keeps arriving in the background, every five
+  minutes instead of every twenty seconds, and option and space brings the window back from
+  wherever you are
 - home marks the end of what arrived while you were away: a card there says you are caught up,
   with how long you read today, how many posts went by, how many the filters took out and how
   many you saved, and offers to close the app for now or to keep reading
@@ -40,6 +82,7 @@
   reading panel, and opening a session fills that panel with placeholder rows under a status pill
 - the reply dialog quotes the post you answer with its author, relative time and text, and the
   media viewer carries its controls in one pill with the count, the size and the alternative text
+
 - losing the network no longer stalls the app: the title bar says you are offline, the feed you
   already have stays readable with the time it was saved, and one gesture tries the site again
 - a like, repost or bookmark made while offline is kept, shown on the post as waiting, and sent

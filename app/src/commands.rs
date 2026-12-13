@@ -1,9 +1,9 @@
 use basalt_article::Articles;
-use basalt_assistant::{Keychain, Request, Secret, SystemKeychain, Target};
+use basalt_assistant::{Abort, Keychain, Request, Secret, SystemKeychain, Target};
 use basalt_engine::{ExportFormat, ImageRequest, InstalledFonts, font_catalog};
 use basalt_model::{
     Action, Article, AssistantEvent, AssistantFailure, AssistantSettings, AssistantTask,
-    DigestRules, FilterPreview, FilterSettings, FontCatalog, Layout, Portrait, Position,
+    DigestRules, FilterPreview, FilterSettings, FontCatalog, Landing, Layout, Portrait, Position,
     PostIdentifier, Published, Surface,
 };
 use std::sync::{Arc, Mutex};
@@ -354,6 +354,58 @@ pub fn run_assistant(
     Ok(())
 }
 
+#[tauri::command(async)]
+pub fn translate_post(
+    post: PostIdentifier,
+    engine: State<'_, Arc<Core>>,
+    assistant: State<'_, Arc<Helper>>,
+) -> Result<(), AssistantFailure> {
+    if !engine.translate(post.clone()) {
+        return Ok(());
+    }
+    let preferences = engine.preferences();
+    let started = (|| {
+        let target = Target::choose(
+            &preferences.assistant,
+            preferences.assistant_consent.as_deref(),
+            &SystemKeychain,
+        )?;
+        let request = Request::resolve(
+            &AssistantTask::Translate { post: post.clone() },
+            &Cached(Arc::clone(&engine)),
+        )?;
+        Ok::<_, AssistantFailure>((target, request))
+    })();
+    let (target, request) = match started {
+        Ok(started) => started,
+        Err(failure) => {
+            engine.fail_translation(&post);
+            return Err(failure);
+        }
+    };
+    let assistant = Arc::clone(&assistant);
+    let engine = Arc::clone(&engine);
+    let language = preferences.assistant.language;
+    thread::spawn(move || {
+        let abort = Abort::default();
+        let mut translated = String::new();
+        let mut failure = None;
+        assistant.run(&target, &request, &language, &abort, &mut |event| {
+            match event {
+                AssistantEvent::Text { text } => translated.push_str(&text),
+                AssistantEvent::Failed { failure: reported } => failure = Some(reported),
+                AssistantEvent::Finished => {}
+            };
+        });
+        if failure.is_some() || translated.trim().is_empty() {
+            engine.fail_translation(&post);
+        } else {
+            engine.finish_translation(&post, translated.trim().to_owned());
+        }
+    });
+    Ok(())
+}
+
 #[tauri::command]
 pub fn cancel_assistant(assistant: State<'_, Arc<Helper>>) {
     assistant.cancel();
@@ -362,6 +414,24 @@ pub fn cancel_assistant(assistant: State<'_, Arc<Helper>>) {
 #[tauri::command(async)]
 pub fn capture(address: String, body: String, engine: State<'_, Arc<Core>>) {
     engine.capture(&address, &body);
+}
+
+#[tauri::command]
+pub fn show_window(landing: Landing, engine: State<'_, Arc<Core>>, handle: AppHandle) -> Outcome {
+    crate::tray::close(&handle);
+    engine.show(landing).map_err(describe)
+}
+
+#[tauri::command]
+pub fn pause_updates(engine: State<'_, Arc<Core>>, handle: AppHandle) {
+    crate::tray::close(&handle);
+    engine.pause_updates();
+}
+
+#[tauri::command]
+pub fn resume_updates(engine: State<'_, Arc<Core>>, handle: AppHandle) {
+    crate::tray::close(&handle);
+    engine.resume_updates();
 }
 
 #[tauri::command]
@@ -380,6 +450,11 @@ mod tests {
 
     type ExportCommand =
         fn(Vec<PostIdentifier>, ExportFormat, State<'_, Arc<Core>>) -> Result<String, String>;
+    type TranslateCommand = fn(
+        PostIdentifier,
+        State<'_, Arc<Core>>,
+        State<'_, Arc<Helper>>,
+    ) -> Result<(), AssistantFailure>;
     type RunCommand = fn(
         AssistantTask,
         Channel<AssistantEvent>,
@@ -433,10 +508,50 @@ mod tests {
         let _: fn(String) -> Result<(), AssistantFailure> = save_assistant_key;
         let _: fn() -> Result<(), AssistantFailure> = delete_assistant_key;
         let _: RunCommand = run_assistant;
+        let _: TranslateCommand = translate_post;
         let _: fn(State<'_, Arc<Helper>>) = cancel_assistant;
         let _: fn(String, String, State<'_, Arc<Core>>) = capture;
+        let _: fn(Landing, State<'_, Arc<Core>>, AppHandle) -> Outcome = show_window;
+        let _: fn(State<'_, Arc<Core>>, AppHandle) = pause_updates;
+        let _: fn(State<'_, Arc<Core>>, AppHandle) = resume_updates;
         let _: fn(AppHandle) = close_app;
         let _: fn(State<'_, Startup>) = painted;
+    }
+
+    #[test]
+    fn the_menu_bar_popover_may_only_do_what_its_rows_offer() {
+        let tray = include_str!("../capabilities/tray.json");
+        for permission in [
+            "allow-snapshot",
+            "allow-show-window",
+            "allow-pause-updates",
+            "allow-resume-updates",
+            "allow-close-app",
+        ] {
+            assert!(tray.contains(permission));
+        }
+        for permission in [
+            "allow-act",
+            "allow-sign-in",
+            "allow-browse",
+            "allow-open",
+            "allow-set-filters",
+            "allow-run-assistant",
+        ] {
+            assert!(!tray.contains(permission));
+        }
+    }
+
+    #[test]
+    fn opening_a_screen_from_the_menu_bar_is_not_offered_to_the_site() {
+        let site = include_str!("../capabilities/site.json");
+        for permission in [
+            "allow-show-window",
+            "allow-pause-updates",
+            "allow-resume-updates",
+        ] {
+            assert!(!site.contains(permission));
+        }
     }
 
     #[test]

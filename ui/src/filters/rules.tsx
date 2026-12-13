@@ -151,6 +151,19 @@ export function FilterChoices() {
           />
         );
       })}
+      <div className="flex min-h-filter-row items-center gap-space-3 border-border-subtle border-b">
+        <span className="flex min-w-0 flex-1 flex-col gap-px">
+          <span className="font-medium text-foreground text-sm">Show filtered inline</span>
+          <span className="text-muted text-xs">
+            Keep a hidden post in its place in the column, with its reason and a way to show it.
+          </span>
+        </span>
+        <Switch
+          aria-label="Show filtered inline"
+          checked={filters.isShownInline}
+          onCheckedChange={(isShownInline) => save({ isShownInline })}
+        />
+      </div>
       <div className="flex flex-col gap-space-2 border-border-subtle border-b py-settings-note">
         <span className="font-medium text-foreground text-sm">Word list</span>
         <ChipEditor

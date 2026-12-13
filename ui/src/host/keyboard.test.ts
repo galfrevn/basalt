@@ -480,6 +480,32 @@ describe("keyboard", () => {
     }
   });
 
+  test("shortcuts are ignored while a menu holds the focus", () => {
+    const previous = globalThis.HTMLElement;
+    class Item {
+      isContentEditable = false;
+      closest(selector: string) {
+        return selector === '[role="menu"]' ? this : null;
+      }
+    }
+    Object.defineProperty(globalThis, "HTMLElement", { configurable: true, value: Item });
+    try {
+      const { runs, target, keyboard } = recording();
+      const event = Object.assign(new Event("keydown"), {
+        key: "j",
+        metaKey: false,
+        ctrlKey: false,
+        altKey: false,
+      });
+      Object.defineProperty(event, "target", { value: new Item() });
+      target.dispatchEvent(event);
+      expect(runs).toEqual([]);
+      keyboard.dispose();
+    } finally {
+      Object.defineProperty(globalThis, "HTMLElement", { configurable: true, value: previous });
+    }
+  });
+
   test("the palette shortcut works while typing in an input", () => {
     const previous = globalThis.HTMLElement;
     class Input {
@@ -521,6 +547,22 @@ describe("keyboard", () => {
     } finally {
       Object.defineProperty(globalThis, "HTMLElement", { configurable: true, value: previous });
     }
+  });
+
+  test("while hints are shown letters build the prefix instead of running shortcuts", () => {
+    const { host, runs, target, keyboard } = recording();
+    host.hints.toggle();
+    press(target, { key: "j" });
+    press(target, { key: "k" });
+    expect(host.hints.state.value).toEqual({ isActive: true, prefix: "jk" });
+    expect(runs).toEqual([]);
+    press(target, { key: "Backspace" });
+    expect(host.hints.state.value.prefix).toBe("j");
+    press(target, { key: "Escape" });
+    expect(host.hints.state.value).toEqual({ isActive: false, prefix: "" });
+    press(target, { key: "j" });
+    expect(runs).toEqual(["next"]);
+    keyboard.dispose();
   });
 
   test("a key that something else already handled is not a shortcut", () => {
