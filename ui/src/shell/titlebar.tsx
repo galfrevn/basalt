@@ -3,7 +3,8 @@ import { createContext, useContext, type ReactNode, type Ref } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "@/components/arc/button/button";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
-import { useHost, useSnapshotValue } from "@/host/context";
+import { Kbd, useKbdPlatform } from "@/components/arc/kbd/kbd";
+import { useFind, useHost, useSnapshotValue } from "@/host/context";
 import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
 import { ConnectionPill } from "./offline";
@@ -155,6 +156,17 @@ export function ScreenTitle({
   );
 }
 
+function FindKey() {
+  const isOpen = useFind().isOpen;
+  const platform = useKbdPlatform();
+  if (!isOpen) return null;
+  return (
+    <Kbd className="shrink-0" size="sm">
+      {platform === "mac" ? "⌘F" : "Ctrl+F"}
+    </Kbd>
+  );
+}
+
 function SigningIn() {
   const host = useHost();
   return (
@@ -208,6 +220,7 @@ export function TitleBar({ ref }: { ref: Ref<HTMLDivElement> }) {
             className="@container/titlebar flex min-w-0 flex-1 items-center gap-cozy"
             ref={ref}
           />
+          <FindKey />
           <ConnectionPill />
         </>
       )}

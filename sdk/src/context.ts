@@ -65,6 +65,9 @@ export interface Context {
   readonly inspector: {
     toggle(): void;
   };
+  readonly find: {
+    open(): void;
+  };
   readonly history: {
     readonly isPaused: boolean;
     setPaused(isPaused: boolean): Promise<void>;

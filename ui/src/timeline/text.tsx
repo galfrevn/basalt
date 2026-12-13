@@ -1,7 +1,8 @@
-import type { Fragment } from "@basalt/sdk";
+import type { EntryIdentifier, Fragment } from "@basalt/sdk";
 import { useId, useLayoutEffect, useRef, useState } from "react";
-import { useHost } from "@/host/context";
+import { useFind, useHost } from "@/host/context";
 import { linkAnchor, personAnchor } from "@/host/hover";
+import { marksOf, pieces, unmarked, type Marks } from "@/find/marks";
 import { classes } from "@/styles/classes";
 
 const measurements = new Map<string, boolean>();
@@ -54,20 +55,55 @@ export function hasText(fragments: Fragment[]): boolean {
   return fragments.some((fragment) => fragment.kind !== "text" || fragment.text.trim() !== "");
 }
 
+function placed(fragments: Fragment[]): { fragment: Fragment; label: string; start: number }[] {
+  const shown: { fragment: Fragment; label: string; start: number }[] = [];
+  for (const fragment of fragments) {
+    const label = "text" in fragment ? fragment.text : fragmentLabel(fragment);
+    const last = shown[shown.length - 1];
+    shown.push({ fragment, label, start: last ? last.start + last.label.length : 0 });
+  }
+  return shown;
+}
+
+function Marked({ text, start, marks }: { text: string; start: number; marks: Marks }) {
+  if (marks.ranges.length === 0) return text;
+  return pieces(text, marks.ranges, start).map((piece, position) =>
+    piece.isMarked ? (
+      <mark
+        key={position}
+        className={classes(
+          "rounded-mark px-px",
+          marks.isCurrent
+            ? "bg-find-current text-find-current-foreground"
+            : "bg-find-mark text-inherit",
+        )}
+      >
+        {piece.text}
+      </mark>
+    ) : (
+      <span key={position}>{piece.text}</span>
+    ),
+  );
+}
+
 export function Fragments({
   fragments,
   isLinkExpanded = false,
+  marks = unmarked,
 }: {
   fragments: Fragment[];
   isLinkExpanded?: boolean;
+  marks?: Marks;
 }) {
   const host = useHost();
-  return fragments.map((fragment, position) =>
+  return placed(fragments).map(({ fragment, label, start }, position) =>
     fragment.kind === "text" ? (
-      <span key={position}>{fragment.text}</span>
+      <span key={position}>
+        <Marked text={label} start={start} marks={marks} />
+      </span>
     ) : fragment.kind === "code" ? (
       <code key={position} className="rounded-control bg-surface-muted px-space-1 font-mono">
-        {fragment.text}
+        <Marked text={label} start={start} marks={marks} />
       </code>
     ) : fragment.kind === "codeBlock" ? (
       <span
@@ -114,7 +150,11 @@ export function Fragments({
           else void host.links.open(fragment.target);
         }}
       >
-        {isLinkExpanded && fragment.kind === "link" ? fragment.target : fragmentLabel(fragment)}
+        {isLinkExpanded && fragment.kind === "link" ? (
+          fragment.target
+        ) : (
+          <Marked text={label} start={start} marks={marks} />
+        )}
       </a>
     ),
   );
@@ -122,14 +162,18 @@ export function Fragments({
 
 export function PostText({
   identifier,
+  entry,
   fragments,
   className,
 }: {
   identifier: string;
+  entry?: EntryIdentifier;
   fragments: Fragment[];
   className?: string;
 }) {
+  const marks = marksOf(useFind(), entry).text;
   const [isExpanded, setExpanded] = useState(false);
+  if (!isExpanded && marks.isCurrent && marks.ranges.length > 0) setExpanded(true);
   const [isLong, setLong] = useState(false);
   const content = useRef<HTMLDivElement>(null);
   const shouldRestore = useRef(false);
@@ -182,7 +226,7 @@ export function PostText({
             setExpanded(true);
         }}
       >
-        <Fragments fragments={fragments} />
+        <Fragments fragments={fragments} marks={marks} />
       </div>
       {isLong && (
         <button

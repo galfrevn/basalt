@@ -85,10 +85,10 @@ const PostBody = memo(function PostBody({
           <Byline author={post.author} createdAt={post.createdAt}>
             <WaitingWish post={post.identifier} />
           </Byline>
-          <PostText identifier={post.identifier} fragments={post.text} />
+          <PostText entry={entry.identifier} identifier={post.identifier} fragments={post.text} />
           <PostLink post={post} />
           <PostMedia media={post.media} />
-          {post.quote && <Quote post={post.quote} />}
+          {post.quote && <Quote entry={entry.identifier} post={post.quote} />}
           {delivery === null ? <PostActions post={post} /> : <DeliveryStatus delivery={delivery} />}
           {line && <Continuation line={line} post={post.identifier} />}
         </div>

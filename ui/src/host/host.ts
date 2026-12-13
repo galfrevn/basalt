@@ -25,6 +25,7 @@ import { columnOf } from "./arrangement";
 import { createAssistant, type Assistant } from "./assistant";
 import { createCommands, type ListedCommand } from "./commands";
 import { applyFonts, applyTheme } from "./document";
+import { createFind, type Find } from "@/find/state";
 import { createHover, type Hover } from "./hover";
 import { createLinked, readableLink, type LinkedArticle } from "./linked";
 import { createLive } from "./live";
@@ -120,6 +121,7 @@ export interface ApplicationHost {
   readonly bridge: NonNullable<Context["bridge"]> & { settled(): Promise<void> };
   readonly assistant: Assistant;
   readonly hover: Hover;
+  readonly find: Find;
   readonly prefetch: Prefetch;
   readonly copied: Store<boolean>;
   readonly appearance: {
@@ -416,6 +418,12 @@ export function createHost(transport: Transport, report: Report = () => {}): App
       : attempt(() => transport.closeDigest(), "What you missed could not be closed."));
   });
   navigation.route.subscribe(() => linked.close());
+  const find = createFind({
+    find: (query) => transport.find(query),
+    select: (entry) => chooseSelection(entry),
+  });
+  snapshot.subscribe(() => find.refresh());
+  navigation.route.subscribe(() => find.close());
   const hover = createHover((handle) => transport.portrait(handle));
   const prefetch = createPrefetch((sources) => transport.prefetchImages(sources));
   navigation.route.subscribe(() => hover.dismiss());
@@ -450,6 +458,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
 
   const host: ApplicationHost = {
     transport,
+    find,
     hover,
     prefetch,
     filter: {

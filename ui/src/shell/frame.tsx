@@ -4,6 +4,7 @@ import { Tooltip } from "@/components/arc/tooltip/tooltip";
 import { shownSurface } from "@basalt/sdk";
 import { CoveredContext } from "@/components/feed/scroller";
 import { Spinner } from "@/components/spinner";
+import { FindBar } from "@/find/bar";
 import { columnOf, splitOf } from "@/host/arrangement";
 import {
   useHost,
@@ -132,6 +133,7 @@ export function Frame() {
         )}
       >
         <ConnectionNotice />
+        <FindBar />
         <div className="relative isolate min-h-0 flex-1">
           {session === "starting" ? (
             <StartingView />

@@ -8,8 +8,10 @@ import {
   type Entry,
   type Feed,
   type FilterRule,
+  type FindRange,
   type FontCatalog,
   type FontChoice,
+  type Person,
   type Post,
   type PostEntry,
   type PostIdentifier,
@@ -33,16 +35,30 @@ import {
   sampleNextMentions,
   sampleNextNotifications,
   sampleNextPage,
+  sampleKnownPeople,
   samplePortrait,
   sampleReply,
   sampleSnapshot,
   sampleVisits,
   placeVisit,
 } from "../preview/snapshot";
+import { plainText } from "@/timeline/text";
 import { isUnreadable, sampleArticle } from "../preview/article";
 import { createPreviewAssistant } from "../preview/assistant";
 import { createWarmer } from "../preview/warm";
 import type { Transport } from "./transport";
+
+function foundRanges(text: string, needle: string): FindRange[] {
+  const haystack = text.toLowerCase();
+  const found: FindRange[] = [];
+  for (
+    let at = haystack.indexOf(needle);
+    at >= 0;
+    at = haystack.indexOf(needle, at + needle.length)
+  )
+    found.push({ start: at, end: at + needle.length });
+  return found;
+}
 
 function boundary(surface: Surface, feed: Feed, since: string | null): CaughtUp | null {
   if (surface.kind !== "home" || since === null) return null;
@@ -755,6 +771,48 @@ export function createPreview(
         window.open(entry.post.permalink, "_blank", "noopener,noreferrer");
     },
     portrait: async (handle) => samplePortrait(handle),
+    find: async (query) => {
+      const posts = current.feed.entries.filter((entry) => entry.kind === "post");
+      const needle = query.trim().toLowerCase();
+      if (needle === "") return { loaded: posts.length, matches: [] };
+      const matches = posts.flatMap((entry) => {
+        if (entry.kind !== "post") return [];
+        const ranges = foundRanges(plainText(entry.post.text), needle);
+        const quoted = entry.post.quote
+          ? foundRanges(plainText(entry.post.quote.text), needle)
+          : [];
+        return ranges.length === 0 && quoted.length === 0
+          ? []
+          : [{ entry: entry.identifier, ranges, quoted }];
+      });
+      return { loaded: posts.length, matches };
+    },
+    people: async (prefix, limit) => {
+      const wanted = prefix.trim().replace(/^@/, "").toLowerCase();
+      if (wanted === "") return [];
+      const seen = new Map<string, Person>();
+      for (const person of sampleKnownPeople()) seen.set(person.handle.toLowerCase(), person);
+      for (const entry of current.feed.entries) {
+        if (entry.kind !== "post") continue;
+        const author = entry.post.author;
+        if (seen.has(author.handle.toLowerCase())) continue;
+        seen.set(author.handle.toLowerCase(), {
+          ...author,
+          bio: [],
+          followers: null,
+          isFollowed: false,
+          followsReader: null,
+        });
+      }
+      return [...seen.values()]
+        .filter(
+          (person) =>
+            person.handle.toLowerCase().includes(wanted) ||
+            person.name.toLowerCase().includes(wanted),
+        )
+        .toSorted((first, second) => Number(second.isFollowed) - Number(first.isFollowed))
+        .slice(0, limit);
+    },
     export: async (identifiers, format) => {
       if (format !== "json") return "Preview output";
       const posts = identifiers.map((identifier) => {

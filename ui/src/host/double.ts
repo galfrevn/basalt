@@ -211,6 +211,8 @@ export function createTransport(): TransportDouble {
     },
     browse: async () => {},
     portrait: async () => null,
+    find: async () => ({ loaded: 0, matches: [] }),
+    people: async () => [],
     export: async () => "",
     exportThread: async () => "",
     openLink: async () => {},
