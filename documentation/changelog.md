@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- the avatar at the foot of the rail opens the account list: read as any account signed in on this
+  Mac, see how many notifications the others have, add another one on the site's own page, or sign
+  out of this one, with control shift and a digit to switch
+- each account keeps its own session, cache, history, reading position and filters, while the theme,
+  the layout and the plugins stay the reader's; whatever one account had before this change moves
+  into its own folder untouched
 - compact density reads as one line again: a 28px picture, the repost mark in green, the name, the
   text cut to one line and the time, all on the same 16px margin as the rest of the column
 - the reading pane and the columns are separate cards with the window showing between them, each
