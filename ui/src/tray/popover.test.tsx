@@ -12,6 +12,7 @@ const source: Source = {
   pause: () => Promise.resolve(),
   resume: () => Promise.resolve(),
   quit: () => Promise.resolve(),
+  dismiss: () => Promise.resolve(),
 };
 
 function shown(tray: Partial<Tray>, unread = 0): Snapshot {
