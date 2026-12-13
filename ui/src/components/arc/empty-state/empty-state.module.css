@@ -3,7 +3,7 @@
 .glyph { display: grid; place-items: center; }
 .frame { width: 100%; max-width: 100%; }
 .copy { display: flow-root; }
-.root h3 { position: relative; margin: 0; color: var(--foreground); font-size: var(--text-base); font-weight: 600; line-height: var(--leading-heading); }
+.root h3 { position: relative; margin: 0; color: var(--foreground); font-size: var(--text-base); font-weight: 600; line-height: normal; }
 .root p { position: relative; max-width: var(--spacing-empty-copy); margin: var(--spacing-cozy) auto 0; color: var(--text-secondary); font-size: var(--text-sm); line-height: var(--leading-body); }
 .line { display: block; }
 .action { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); margin-top: var(--space-1); }

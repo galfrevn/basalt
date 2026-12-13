@@ -808,11 +808,7 @@ html[data-native] img[data-loading] {
 }
 
 :root:is([data-theme="dark"], [data-theme="dim"], [data-theme="midnight"])[data-accent] {
-  --accent: var(--chosen-accent);
   --accent-strong: var(--chosen-accent);
-  --accent-subtle: color-mix(in srgb, var(--chosen-accent) 15%, transparent);
-  --control-on: var(--chosen-accent);
-  --control-fill: var(--chosen-accent);
   --link: var(--chosen-accent);
 }
 
