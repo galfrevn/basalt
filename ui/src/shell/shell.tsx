@@ -62,6 +62,8 @@ export function Shell() {
           <main className="min-h-0 flex-1">
             <Frame />
           </main>
+        ) : session === "signingIn" ? (
+          <main className="min-h-0 flex-1" />
         ) : (
           <Signin />
         )}

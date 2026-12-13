@@ -40,7 +40,7 @@ export function Signin() {
     >
       <div className="traffic-lights z-40" aria-hidden="true" />
       <motion.div
-        className="flex flex-1 flex-col justify-center px-space-16 gap-space-8"
+        className="flex flex-1 flex-col justify-center px-space-16 gap-[28px]"
         style={{ maxWidth: 520 }}
         initial={reduced ? false : { opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
@@ -51,7 +51,7 @@ export function Signin() {
         }
       >
         <Mark />
-        <div className="flex flex-col gap-space-4">
+        <div className="flex flex-col gap-[14px]">
           <h1 className="m-0 text-[38px] leading-[42px] font-extrabold -tracking-[0.03em] text-foreground">
             Your timeline, without the noise.
           </h1>
