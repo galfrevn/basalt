@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- finishing onboarding reaches the core again: the command it calls was registered without the
+  permission the interface needs to call it
 - what I missed opens with a summary the assistant writes, whenever the assistant runs on a model
   of your own on this mac
 - the settings and shortcuts panels cast the drop shadow the design draws, and the plugin list
