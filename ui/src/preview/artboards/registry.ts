@@ -9,6 +9,12 @@ import { postPiece } from "./post";
 import { postMenu } from "./postmenu";
 import { sidebarPiece } from "./sidebar";
 import { themed } from "./theme";
+import { signin } from "./signin";
+import { signingin } from "./signingin";
+import { starting } from "./starting";
+import { welcome } from "./welcome";
+import { welcomefilters } from "./welcomefilters";
+import { welcomekeys } from "./welcomekeys";
 
 export const artboards: Readonly<Record<string, Artboard>> = {
   Home: home,
@@ -28,4 +34,10 @@ export const artboards: Readonly<Record<string, Artboard>> = {
   SidebarDim: themed(sidebarPiece, "dim", "blue"),
   SidebarPaper: themed(sidebarPiece, "paper", "orange"),
   SidebarViolet: themed(sidebarPiece, "dark", "violet"),
+  SignIn: signin,
+  SigningIn: signingin,
+  Starting: starting,
+  Welcome: welcome,
+  WelcomeFilters: welcomefilters,
+  WelcomeKeys: welcomekeys,
 };

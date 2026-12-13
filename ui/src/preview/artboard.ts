@@ -1,6 +1,7 @@
 import type {
   Destination,
   Entry,
+  FilterPreview,
   FindMatch,
   FindRange,
   EntryIdentifier,
@@ -43,6 +44,8 @@ export interface Artboard {
   readonly gesture?: Gesture;
   readonly portraits?: readonly Portrait[];
   readonly piece?: Piece;
+  readonly welcomeStep?: number;
+  readonly filterPreview?: FilterPreview;
 }
 
 export function flatImage(tone: string, width: number, height: number): string {
@@ -161,7 +164,7 @@ export function createArtboardPreview(artboard: Artboard): ArtboardPreview {
     setDigestRules: nothing,
     markDigestSeen: nothing,
     setFilters: nothing,
-    filterPreview: async () => ({ examined: 0, total: 0, counts: [] }),
+    filterPreview: async () => artboard.filterPreview ?? { examined: 0, total: 0, counts: [] },
     setWords: nothing,
     setHidden: nothing,
     setMuted: nothing,
@@ -273,6 +276,32 @@ function openOverlay(host: ApplicationHost, overlay: Overlay): void {
   }
 }
 
+function welcomeForward(): HTMLButtonElement | null {
+  const section = document.querySelector('section[aria-label="First run"]');
+  if (section === null) return null;
+  const buttons = section.querySelectorAll("footer button");
+  const forward = buttons[buttons.length - 1];
+  return forward instanceof HTMLButtonElement ? forward : null;
+}
+
+function welcomePosition(): number {
+  const label = document
+    .querySelector('section[aria-label="First run"] [role="group"]')
+    ?.getAttribute("aria-label");
+  return Number.parseInt(label?.replace(/\D+/, "") ?? "", 10);
+}
+
+function advanceWelcome(step: number): void {
+  whenPossible(() => {
+    const forward = welcomeForward();
+    if (forward === null) return false;
+    const position = welcomePosition();
+    if (Number.isNaN(position) || position - 1 >= step) return true;
+    forward.click();
+    return false;
+  });
+}
+
 export function applyArtboard(
   host: ApplicationHost,
   artboard: Artboard,
@@ -290,6 +319,7 @@ export function applyArtboard(
   const settle = () => {
     if (gesture !== undefined) whenSettled(() => perform(host, gesture));
   };
+  if (artboard.welcomeStep !== undefined) advanceWelcome(artboard.welcomeStep);
   const arrivals = artboard.arrivals ?? 0;
   if (arrivals === 0) {
     settle();
