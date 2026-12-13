@@ -130,6 +130,7 @@ mod tests {
             handle: String::from("author"),
             avatar: Some(String::from("https://example.com/avatar.jpg")),
             is_verified: true,
+            joined_at: None,
         };
         let post = Post {
             identifier: PostIdentifier(identifier.to_string()),

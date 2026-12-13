@@ -4,6 +4,7 @@ import type {
   Counts,
   Entry,
   Filtered,
+  FilterTally,
   Fragment,
   Header,
   Line,
@@ -853,6 +854,15 @@ function timeline(now: number): Entry[] {
     ),
   ];
 }
+
+const sampleFilterTally: FilterTally = {
+  total: 546,
+  counts: [
+    { rule: "ads", count: 412 },
+    { rule: "bait", count: 96 },
+    { rule: "words", count: 38 },
+  ],
+};
 
 function filtered(now: number): Filtered[] {
   const at = (draft: Draft) => compose(draft, now);
@@ -1746,7 +1756,8 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
       textSize: "medium",
       disabledPlugins: ["bridge", "inspector", "assistant"],
       hiddenPosts: [],
-      mutedHandles: [],
+      muted: [],
+      filters: { enabled: ["ads", "bait", "words"], words: ["giveaway", "airdrop"] },
       isHistoryPaused: false,
       forYouReading: { positions: [], seen: null },
       followingReading: { positions: [], seen: null },
@@ -1789,5 +1800,6 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
     notice: null,
     outgoing: [],
     kept: [],
+    filteredThisWeek: sampleFilterTally,
   };
 }

@@ -6,6 +6,7 @@ import type {
   AssistantSettings,
   AssistantTask,
   DigestRules,
+  FilterSettings,
   Layout,
   Snapshot,
   Surface,
@@ -31,7 +32,8 @@ export const snapshot: Snapshot = {
     textSize: "medium",
     disabledPlugins: [],
     hiddenPosts: [],
-    mutedHandles: [],
+    muted: [],
+    filters: { enabled: ["ads", "bait", "words"], words: ["giveaway", "airdrop"] },
     isHistoryPaused: false,
     forYouReading: { positions: [], seen: null },
     followingReading: { positions: [], seen: null },
@@ -98,6 +100,7 @@ export const snapshot: Snapshot = {
   notice: null,
   outgoing: [],
   kept: [],
+  filteredThisWeek: { total: 0, counts: [] },
 };
 
 export function linkedArticle(address: string): Article {
@@ -120,6 +123,7 @@ export interface TransportDouble extends Transport {
   readonly readArticles: string[];
   readonly exportedArticles: string[];
   readonly words: Map<string, readonly string[]>;
+  readonly filters: FilterSettings[];
   readonly layouts: Layout[];
   readonly acted: Action[];
   readonly hidden: [string, boolean][];
@@ -141,6 +145,7 @@ export interface TransportDouble extends Transport {
 
 export function createTransport(): TransportDouble {
   const words = new Map<string, readonly string[]>();
+  const filters: FilterSettings[] = [];
   const layouts: Layout[] = [];
   const opened: Surface[] = [];
   const kept: (readonly Surface[])[] = [];
@@ -166,6 +171,7 @@ export function createTransport(): TransportDouble {
   };
   return {
     words,
+    filters,
     assistant,
     layouts,
     opened,
@@ -247,6 +253,10 @@ export function createTransport(): TransportDouble {
     markDigestSeen: async () => {
       digestRequests.push("seen");
     },
+    setFilters: async (settings) => {
+      filters.push(settings);
+    },
+    filterPreview: async () => ({ examined: 0, total: 0, counts: [] }),
     setWords: async (source, list) => {
       if (list.length === 0) words.delete(source);
       else words.set(source, list);

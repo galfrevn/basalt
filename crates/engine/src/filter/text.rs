@@ -1,3 +1,6 @@
+use std::collections::hash_map::DefaultHasher;
+use std::hash::{Hash, Hasher};
+
 use basalt_model::{Fragment, PostEntry};
 
 pub struct Words(String);
@@ -35,5 +38,15 @@ impl Words {
 
     pub fn contains(&self, phrase: &Words) -> bool {
         !phrase.0.trim().is_empty() && self.0.contains(&phrase.0)
+    }
+
+    pub fn key(&self) -> Option<u64> {
+        let trimmed = self.0.trim();
+        if trimmed.is_empty() {
+            return None;
+        }
+        let mut hasher = DefaultHasher::new();
+        trimmed.hash(&mut hasher);
+        Some(hasher.finish())
     }
 }

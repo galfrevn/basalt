@@ -6,6 +6,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/arc/popove
 import SegmentedControl from "@/components/arc/segmented-control/segmented-control";
 import { Switch } from "@/components/arc/switch/switch";
 import { Interests } from "@/digest/interests";
+import { FilterChoices } from "@/filters/rules";
 import { useHost, useLayout, usePanel, useSnapshotValue } from "@/host/context";
 import { classes } from "@/styles/classes";
 import type { FontPurpose } from "@/styles/fonts";
@@ -398,6 +399,7 @@ export function Choices() {
           onChange={(isReadingPositionRemembered) => update({ isReadingPositionRemembered })}
         />
       </section>
+      <FilterChoices />
       <section aria-labelledby="settings-plugins" className="flex flex-col gap-space-2">
         <h3 id="settings-plugins" className="text-base font-bold text-foreground">
           Plugins

@@ -1,7 +1,9 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::{AssistantSettings, DigestRules, HomeTab, Layout, Reading};
+use crate::{
+    AssistantSettings, DigestRules, FilterSettings, HomeTab, Layout, MutedAccount, Reading,
+};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -21,7 +23,9 @@ pub struct Preferences {
     #[serde(default)]
     pub hidden_posts: Vec<String>,
     #[serde(default)]
-    pub muted_handles: Vec<String>,
+    pub muted: Vec<MutedAccount>,
+    #[serde(default)]
+    pub filters: FilterSettings,
     #[serde(default)]
     pub is_history_paused: bool,
     #[serde(default)]
@@ -50,7 +54,8 @@ impl Default for Preferences {
             text_size: default_text_size(),
             disabled_plugins: default_disabled_plugins(),
             hidden_posts: Vec::new(),
-            muted_handles: Vec::new(),
+            muted: Vec::new(),
+            filters: FilterSettings::default(),
             is_history_paused: false,
             layout: Layout::default(),
             for_you_reading: Reading::default(),

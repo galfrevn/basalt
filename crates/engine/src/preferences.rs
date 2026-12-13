@@ -3,8 +3,8 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use basalt_model::{
-    AssistantSettings, DigestRules, EntryIdentifier, FontCatalog, HomeTab, Layout, Position,
-    Preferences,
+    AssistantSettings, DigestRules, EntryIdentifier, FilterSettings, FontCatalog, HomeTab, Layout,
+    MutedAccount, Position, Preferences,
 };
 
 use crate::columns;
@@ -132,14 +132,22 @@ impl PreferencesFile {
         self.update(|preferences| change(&mut preferences.hidden_posts, identifier, is_hidden))
     }
 
-    pub fn set_muted(&mut self, handle: String, is_muted: bool) -> io::Result<()> {
+    pub fn mute(&mut self, account: MutedAccount) -> io::Result<()> {
         self.update(|preferences| {
-            change(
-                &mut preferences.muted_handles,
-                handle.to_lowercase(),
-                is_muted,
-            )
+            preferences
+                .muted
+                .retain(|muted| muted.handle != account.handle);
+            preferences.muted.push(account);
         })
+    }
+
+    pub fn unmute(&mut self, handle: &str) -> io::Result<()> {
+        let handle = handle.to_lowercase();
+        self.update(|preferences| preferences.muted.retain(|muted| muted.handle != handle))
+    }
+
+    pub fn set_filters(&mut self, filters: FilterSettings) -> io::Result<()> {
+        self.update(|preferences| preferences.filters = filters)
     }
 
     fn update(&mut self, change: impl FnOnce(&mut Preferences)) -> io::Result<()> {
@@ -168,6 +176,14 @@ fn read(path: &Path) -> Option<Preferences> {
     let stored: StoredPreferences = serde_json::from_str(&content).ok()?;
     let mut preferences = stored.preferences;
     preferences.layout.columns = columns::choose(preferences.layout.columns);
+    if preferences.muted.is_empty()
+        && let Some(handles) = stored.muted_handles
+    {
+        preferences.muted = handles
+            .into_iter()
+            .map(|handle| MutedAccount::new(handle, None))
+            .collect();
+    }
     if stored.bridge_plugin_version.is_none() {
         preferences
             .disabled_plugins
@@ -208,6 +224,8 @@ struct StoredPreferences {
     inspector_plugin_version: Option<u8>,
     #[serde(default)]
     assistant_plugin_version: Option<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    muted_handles: Option<Vec<String>>,
 }
 
 fn write(path: &Path, preferences: &Preferences) -> io::Result<()> {
@@ -217,6 +235,7 @@ fn write(path: &Path, preferences: &Preferences) -> io::Result<()> {
     let content = serde_json::to_string_pretty(&StoredPreferences {
         preferences: preferences.clone(),
         is_bridge_enabled: None,
+        muted_handles: None,
         bridge_plugin_version: Some(1),
         inspector_plugin_version: Some(1),
         assistant_plugin_version: Some(1),
@@ -674,19 +693,42 @@ mod tests {
         let location = folder("quiet");
         let mut file = PreferencesFile::open(location.clone());
         file.set_hidden("post".into(), true).expect("hidden");
-        file.set_muted("Reader".into(), true).expect("muted");
+        file.mute(MutedAccount::new(
+            String::from("Reader"),
+            Some(String::from("2026-01-01T00:00:00Z")),
+        ))
+        .expect("muted");
         let mut reopened = PreferencesFile::open(location.clone());
         assert_eq!(reopened.current().hidden_posts, vec!["post"]);
-        assert_eq!(reopened.current().muted_handles, vec!["reader"]);
+        assert_eq!(reopened.current().muted[0].handle, "reader");
+        assert_eq!(
+            reopened.current().muted[0].muted_at.as_deref(),
+            Some("2026-01-01T00:00:00Z")
+        );
         reopened.set_hidden("post".into(), false).expect("restored");
-        reopened.set_muted("READER".into(), false).expect("unmuted");
+        reopened.unmute("READER").expect("unmuted");
         let reopened = PreferencesFile::open(location);
         assert!(reopened.current().hidden_posts.is_empty());
-        assert!(reopened.current().muted_handles.is_empty());
+        assert!(reopened.current().muted.is_empty());
     }
 
     #[test]
-    fn older_preferences_have_no_hidden_posts_or_muted_handles() {
+    fn muted_handles_from_an_older_file_become_accounts_without_a_date() {
+        let location = tempfile::tempdir().unwrap();
+        fs::write(
+            location.path().join("preferences.json"),
+            r#"{"theme":"dark","mutedHandles":["growthhacks","dailyalpha"]}"#,
+        )
+        .expect("the file is written");
+        let file = PreferencesFile::open(location.path().to_path_buf());
+        let muted = &file.current().muted;
+        assert_eq!(muted.len(), 2);
+        assert_eq!(muted[0].handle, "growthhacks");
+        assert_eq!(muted[0].muted_at, None);
+    }
+
+    #[test]
+    fn older_preferences_have_no_hidden_posts_or_muted_accounts() {
         let location = folder("older-quiet");
         fs::create_dir_all(&location).expect("the folder is created");
         fs::write(location.join("preferences.json"), r#"{ "theme": "light" }"#)
@@ -694,7 +736,7 @@ mod tests {
         let file = PreferencesFile::open(location);
         assert_eq!(file.current().theme, "light");
         assert!(file.current().hidden_posts.is_empty());
-        assert!(file.current().muted_handles.is_empty());
+        assert!(file.current().muted.is_empty());
     }
 
     #[test]

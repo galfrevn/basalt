@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::{
-    Digest, EntryIdentifier, Feed, Header, KeptFeed, Notice, Outgoing, Position, Post,
+    Digest, EntryIdentifier, Feed, FilterTally, Header, KeptFeed, Notice, Outgoing, Position, Post,
     PostIdentifier, Preferences, Session, Surface, Trend,
 };
 
@@ -32,4 +32,6 @@ pub struct Snapshot {
     pub missed: Option<u32>,
     #[serde(default)]
     pub digest: Option<Digest>,
+    #[serde(default)]
+    pub filtered_this_week: FilterTally,
 }

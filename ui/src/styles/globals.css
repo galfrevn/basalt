@@ -158,6 +158,12 @@
   --spacing-profile-placeholder-handle: 25%;
   --spacing-profile-placeholder-bio: 91.666667%;
   --spacing-avatar-small: 20px;
+  --spacing-avatar-muted: 24px;
+  --spacing-filter-row: 52px;
+  --spacing-chip: 26px;
+  --spacing-chip-gap: 6px;
+  --spacing-chip-field: 120px;
+  --spacing-proposal: 22px;
   --spacing-avatar-compact: 28px;
   --spacing-compact-row: var(--compact-row);
   --spacing-compact-name: 40%;
