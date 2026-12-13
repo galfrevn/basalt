@@ -1,3 +1,4 @@
+import type { Person } from "@basalt/sdk";
 import type { ApplicationHost } from "../host/host";
 import { scoreMatch } from "./match";
 
@@ -101,6 +102,28 @@ function commandGlyph(identifier: string, group: string): string {
 const lightThemes = new Set(["light", "paper", "slate"]);
 const paletteCommand = "palette.toggle";
 
+export type PaletteMode = "all" | "people" | "commands" | "posts";
+
+export const paletteModes: readonly { readonly prefix: string; readonly title: string }[] = [
+  { prefix: "@", title: "people" },
+  { prefix: ">", title: "commands" },
+  { prefix: "/", title: "posts" },
+];
+
+const modeTitles: Readonly<Record<string, PaletteMode>> = {
+  "@": "people",
+  ">": "commands",
+  "/": "posts",
+};
+
+export function paletteMode(query: string): PaletteMode {
+  return modeTitles[query.slice(0, 1)] ?? "all";
+}
+
+export function paletteTerm(query: string): string {
+  return (paletteMode(query) === "all" ? query : query.slice(1)).trim();
+}
+
 export interface PaletteResult {
   identifier: string;
   title: string;
@@ -108,6 +131,68 @@ export interface PaletteResult {
   keys: readonly string[];
   icon: string;
   isCurrent?: boolean;
+  person?: Person;
+  isAction?: boolean;
+}
+
+function isHandle(text: string): boolean {
+  return /^[a-z0-9_]+$/i.test(text);
+}
+
+function personResults(people: readonly Person[], chosen: string, term: string): PaletteResult[] {
+  const results: PaletteResult[] = people.map((person) => ({
+    identifier: `person:${person.handle}`,
+    title: person.name,
+    group: "People",
+    keys: [],
+    icon: glyph.person,
+    person,
+  }));
+  const handle = people.some((person) => person.handle === chosen)
+    ? chosen
+    : (people[0]?.handle ?? "");
+  if (handle === "") {
+    if (term === "") return results;
+    const unseen: PaletteResult[] = [
+      {
+        identifier: "search.people",
+        title: `Search people for “${term}”`,
+        group: "Actions",
+        keys: [],
+        icon: glyph.search,
+        isAction: true,
+      },
+    ];
+    if (isHandle(term))
+      unseen.unshift({
+        identifier: "search.profile",
+        title: `Open profile @${term}`,
+        group: "Actions",
+        keys: [],
+        icon: glyph.person,
+        isAction: true,
+      });
+    return [...results, ...unseen];
+  }
+  return [
+    ...results,
+    {
+      identifier: `person.posts:${handle}`,
+      title: `Search posts from @${handle}`,
+      group: "Actions",
+      keys: [],
+      icon: glyph.search,
+      isAction: true,
+    },
+    {
+      identifier: `person.mentions:${handle}`,
+      title: `Notifications that mention @${handle}`,
+      group: "Actions",
+      keys: [],
+      icon: glyph.bell,
+      isAction: true,
+    },
+  ];
 }
 
 export function paletteCommandCount(host: ApplicationHost): number {
@@ -118,8 +203,12 @@ export function paletteResults(
   host: ApplicationHost,
   query: string,
   recent: readonly string[],
+  people: readonly Person[] = [],
+  chosen = "",
 ): PaletteResult[] {
-  const text = query.trim();
+  const mode = paletteMode(query);
+  const text = paletteTerm(query);
+  if (mode === "people") return personResults(people, chosen, text);
   const currentTheme = host.themes.current;
   interface ScoredResult extends PaletteResult {
     score: number;
@@ -147,7 +236,7 @@ export function paletteResults(
     score: scoreMatch(theme.title, "Theme", text),
     recent: -1,
   }));
-  const matched: ScoredResult[] = [...commands, ...themes]
+  const matched: ScoredResult[] = [...commands, ...(mode === "commands" ? [] : themes)]
     .filter((item) => item.score > 0)
     .toSorted((first, second) => {
       if (first.recent >= 0 || second.recent >= 0)
@@ -157,6 +246,7 @@ export function paletteResults(
         );
       return second.score - first.score;
     });
+  if (mode === "commands") return matched;
   if (text) {
     matched.push({
       identifier: "search.query",
@@ -167,7 +257,7 @@ export function paletteResults(
       score: 1,
       recent: -1,
     });
-    if (/^@[a-z0-9_]+$/i.test(text)) {
+    if (text.startsWith("@") && isHandle(text.slice(1))) {
       matched.push({
         identifier: "search.profile",
         title: `Open profile @${text.replace(/^@/, "")}`,
@@ -183,8 +273,21 @@ export function paletteResults(
 }
 
 export function runPaletteResult(host: ApplicationHost, identifier: string, query: string): void {
-  const text = query.trim();
-  if (identifier === "search.query" && text) {
+  const text = paletteTerm(query);
+  if (identifier.startsWith("person:")) {
+    host.navigation.open({
+      kind: "profile",
+      handle: identifier.slice("person:".length),
+      tab: "posts",
+    });
+  } else if (identifier.startsWith("person.posts:")) {
+    const handle = identifier.slice("person.posts:".length);
+    host.navigation.go("search", { kind: "search", query: `from:${handle}`, tab: "latest" });
+  } else if (identifier.startsWith("person.mentions:")) {
+    host.navigation.go("notifications", { kind: "notifications", tab: "mentions" });
+  } else if (identifier === "search.people" && text) {
+    host.navigation.go("search", { kind: "search", query: text, tab: "people" });
+  } else if (identifier === "search.query" && text) {
     host.navigation.go("search", { kind: "search", query: text, tab: "top" });
   } else if (identifier === "search.profile") {
     host.navigation.open({ kind: "profile", handle: text.replace(/^@/, ""), tab: "posts" });

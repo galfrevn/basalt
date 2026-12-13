@@ -44,7 +44,7 @@ export function FindBar() {
       />
       <input
         ref={field}
-        className="min-w-0 flex-1 bg-transparent text-label text-foreground outline-none placeholder:text-muted"
+        className="min-w-0 flex-1 bg-transparent text-label text-foreground caret-accent outline-none placeholder:text-muted"
         type="text"
         aria-label="Find in the loaded posts"
         placeholder="Find in the loaded posts"

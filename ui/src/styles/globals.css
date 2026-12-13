@@ -151,6 +151,8 @@
   --spacing-rail-item: 36px;
   --spacing-inset-gap: 6px;
   --spacing-row: 36px;
+  --spacing-row-person: 48px;
+  --spacing-row-action: 32px;
   --spacing-row-inset: 10px;
   --spacing-aside: 300px;
   --spacing-settings: 560px;
@@ -254,6 +256,7 @@
   --spacing-quote-rule: 2px;
   --spacing-divider: 1px;
   --spacing-avatar-preview: 32px;
+  --spacing-avatar-person: 30px;
   --spacing-thumbnail: 48px;
   --spacing-thumbnail-small: 36px;
   --spacing-preview-thumbnail: 112px;

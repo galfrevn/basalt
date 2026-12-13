@@ -9,6 +9,7 @@ export const avatarSize = {
   small: 20,
   compact: 28,
   preview: 32,
+  person: 30,
   profile: 88,
   hovercard: 56,
 };

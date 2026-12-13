@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- command f finds words in the posts already loaded: the bar says which match you are on, how
+  many there are and in how many posts, enter and shift enter walk them, every match is
+  highlighted and the one you are on is marked brighter and selected, and escape closes the bar
+- typing @ in the command palette lists the people the app has already seen, with their picture,
+  name, handle and whether they follow you or you follow them, and offers to search their posts
+  or open their mentions; > keeps the palette to commands and / searches posts
 - home marks the end of what arrived while you were away: a card there says you are caught up,
   with how long you read today, how many posts went by, how many the filters took out and how
   many you saved, and offers to close the app for now or to keep reading
