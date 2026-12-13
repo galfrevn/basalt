@@ -51,6 +51,7 @@ export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(function S
   const tracks = useRef<Record<Axis, HTMLDivElement | null>>({ x: null, y: null });
   const thumbs = useRef<Record<Axis, HTMLDivElement | null>>({ x: null, y: null });
   const hideTimer = useRef<number | undefined>(undefined);
+  const syncFrame = useRef<number | undefined>(undefined);
   const lastEdges = useRef("");
   const onEdgeRef = useRef(onEdgeChange);
   useImperativeHandle(forwardedRef, () => rootRef.current as HTMLDivElement);
@@ -64,6 +65,7 @@ export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(function S
     const node = viewport.current, root = rootRef.current;
     if (!node || !root) return;
     const { scrollTop, scrollLeft, scrollHeight, scrollWidth, clientHeight, clientWidth } = node;
+    const trackLength = { y: tracks.current.y?.clientHeight ?? 0, x: tracks.current.x?.clientWidth ?? 0 };
     const maxY = Math.max(0, scrollHeight - clientHeight), maxX = Math.max(0, scrollWidth - clientWidth);
     // RTL layouts report negative scrollLeft; distance from the start edge is its magnitude.
     const left = Math.abs(scrollLeft);
@@ -82,7 +84,7 @@ export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(function S
       const overflowing = max > .5;
       track.toggleAttribute("data-hidden", !overflowing);
       if (!overflowing) return;
-      const length = axis === "y" ? track.clientHeight : track.clientWidth;
+      const length = trackLength[axis];
       const size = Math.max(MIN_THUMB, length * client / total);
       const offset = (length - size) * (scroll / max);
       thumb.style[axis === "y" ? "height" : "width"] = `${size}px`;
@@ -109,7 +111,19 @@ export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(function S
     return () => { observer.disconnect(); mutations.disconnect(); };
   }, [sync]);
 
-  useEffect(() => () => window.clearTimeout(hideTimer.current), []);
+  /* Scrolling only asks for a frame: the reads and writes below happen there, never inside the scroll event. */
+  const scheduleSync = useCallback(() => {
+    if (syncFrame.current !== undefined) return;
+    syncFrame.current = requestAnimationFrame(() => {
+      syncFrame.current = undefined;
+      sync();
+    });
+  }, [sync]);
+
+  useEffect(() => () => {
+    window.clearTimeout(hideTimer.current);
+    if (syncFrame.current !== undefined) cancelAnimationFrame(syncFrame.current);
+  }, []);
 
   const wake = () => {
     const root = rootRef.current;
@@ -120,7 +134,7 @@ export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(function S
   };
 
   const handleScroll = (event: UIEvent<HTMLDivElement>) => {
-    sync();
+    scheduleSync();
     wake();
     onScroll?.(event);
   };
