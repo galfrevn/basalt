@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- in the plugin list each name, note and required badge sits on the line the design draws,
+  and the badge is the height it is drawn at
 - every line in settings sits where the design draws it: the panel title, the section list
   and each row label and note keep the type's own line height instead of a looser one
 - the words on a light filled button read in the dark ink the design draws instead of pure
