@@ -52,8 +52,10 @@ function Row({ summary, position }: { summary: AccountSummary; position: number 
         {...(avatar ? { src: host.transport.image(avatar, avatarSize.switcher) } : {})}
       />
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-sm leading-tight font-semibold text-foreground">{name}</span>
-        <span className="truncate text-xs leading-tight text-muted">{caption(summary)}</span>
+        <span className="truncate text-sm leading-metric font-semibold text-foreground">
+          {name}
+        </span>
+        <span className="truncate text-xs leading-metric text-muted">{caption(summary)}</span>
       </span>
       {summary.isActive ? (
         <Check
