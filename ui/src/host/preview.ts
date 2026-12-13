@@ -56,6 +56,7 @@ function boundary(surface: Surface, feed: Feed, since: string | null): CaughtUp 
 
 const arrival = 400;
 const suggestedBody: readonly FontChoice[] = [
+  { identifier: "jakarta", title: "Plus Jakarta Sans" },
   { identifier: "system", title: "System" },
   { identifier: "serif", title: "New York" },
   { identifier: "rounded", title: "SF Pro Rounded" },
@@ -65,6 +66,7 @@ const suggestedBody: readonly FontChoice[] = [
   { identifier: "mono", title: "SF Mono" },
 ];
 const suggestedCode: readonly FontChoice[] = [
+  { identifier: "jetbrains", title: "JetBrains Mono" },
   { identifier: "mono", title: "SF Mono" },
   ...["Menlo", "Monaco", "Courier New"].map((family) => ({ identifier: family, title: family })),
 ];
@@ -586,6 +588,7 @@ export function createPreview(
             : null,
         header: sampleHeader(surface),
         feed: cached ?? { status: "loading", entries: [], filtered: [] },
+        unreadNotifications: surface.kind === "notifications" ? 0 : current.unreadNotifications,
       });
       if (cached) {
         if (!isReturn || surface.kind !== "home") return;

@@ -23,6 +23,8 @@ pub(crate) struct WireOriginalInfo {
 #[derive(serde::Deserialize)]
 pub(crate) struct WireVideoInfo {
     #[serde(default)]
+    pub duration_millis: Option<u64>,
+    #[serde(default)]
     pub variants: Vec<WireVariant>,
 }
 

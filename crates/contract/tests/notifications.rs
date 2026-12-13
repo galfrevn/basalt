@@ -196,6 +196,26 @@ fn a_response_without_the_notifications_timeline_is_not_a_page() {
 }
 
 #[test]
+fn a_notification_sorted_above_the_last_read_mark_is_unread() {
+    let marks: Vec<bool> = page("unread")
+        .notifications
+        .iter()
+        .map(|notification| notification.is_unread)
+        .collect();
+    assert_eq!(marks, vec![true, true, false]);
+}
+
+#[test]
+fn no_notification_is_unread_when_the_page_carries_no_last_read_mark() {
+    assert!(
+        page("all")
+            .notifications
+            .iter()
+            .all(|notification| !notification.is_unread)
+    );
+}
+
+#[test]
 fn a_body_that_is_not_json_is_an_error() {
     assert!(read_notifications("not json").is_err());
 }

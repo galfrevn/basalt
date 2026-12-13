@@ -280,6 +280,7 @@ fn a_video_plays_its_best_mp4_variant_with_its_poster() {
             poster: String::from("https://media.example.com/thumb/storm.jpg?name=large"),
             width: 1280,
             height: 720,
+            duration_seconds: Some(14),
             is_looping: false,
         }
     );
@@ -298,6 +299,7 @@ fn a_gif_becomes_a_looping_video() {
             poster: String::from("https://media.example.com/thumb/celebration.jpg?name=large"),
             width: 498,
             height: 280,
+            duration_seconds: None,
             is_looping: true,
         }
     );
