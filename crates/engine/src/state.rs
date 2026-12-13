@@ -1056,6 +1056,12 @@ impl State {
         }
     }
 
+    pub fn home_surface(&self) -> Surface {
+        self.feeds
+            .home()
+            .map_or_else(Surface::default, |slot| slot.surface.clone())
+    }
+
     fn notified(&self) -> &[Entry] {
         self.feeds
             .get(&Surface::Notifications {

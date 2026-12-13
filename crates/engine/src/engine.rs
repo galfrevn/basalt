@@ -4,9 +4,9 @@ use std::thread;
 use std::time::{Duration, Instant, SystemTime};
 
 use basalt_model::{
-    Action, AssistantSettings, Connection, Destination, DigestRules, FilterPreview, FilterSettings,
-    HomeTab, Layout, Location, Portrait, Position, Post, PostIdentifier, Preferences, Published,
-    Session, Signal, Site, Surface,
+    Action, AssistantSettings, Connection, DigestRules, FilterPreview, FilterSettings, HomeTab,
+    Landing, Layout, Location, NotificationsTab, Portrait, Position, Post, PostIdentifier,
+    Preferences, Published, Session, Signal, Site, Surface,
 };
 use tauri::utils::config::BackgroundThrottlingPolicy;
 use tauri::webview::WebviewBuilder;
@@ -166,12 +166,18 @@ impl<S: Site, R: Runtime> Engine<S, R> {
         self.shared.update(|state| state.keep(surfaces));
     }
 
-    pub fn show(&self, destination: Destination) -> Result<(), EngineError> {
+    pub fn show(&self, landing: Landing) -> Result<(), EngineError> {
         self.shared.reveal()?;
-        match destination {
-            Destination::Window => Ok(()),
-            Destination::Screen { surface } => self.open(surface),
-            Destination::Digest => {
+        match landing {
+            Landing::Window => Ok(()),
+            Landing::Home => {
+                let surface = self.shared.state().home_surface();
+                self.open(surface)
+            }
+            Landing::Notifications => self.open(Surface::Notifications {
+                tab: NotificationsTab::All,
+            }),
+            Landing::Digest => {
                 self.open_digest();
                 Ok(())
             }

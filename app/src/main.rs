@@ -15,7 +15,7 @@ use basalt_article::Articles;
 use basalt_assistant::{Assistant, Network};
 use basalt_contract::Contract;
 use basalt_engine::{Engine, IMAGE_BUDGET, ImageCache, InstalledFonts, USER_AGENT, VideoStream};
-use basalt_model::{Destination, Site};
+use basalt_model::{Landing, Site};
 use startup::Startup;
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -190,7 +190,7 @@ fn main() {
         app.run(|handle, event| {
             if let RunEvent::Reopen { .. } = event
                 && let Some(engine) = handle.try_state::<Arc<Core>>()
-                && engine.show(Destination::Window).is_err()
+                && engine.show(Landing::Window).is_err()
             {
                 log::warn!("the window did not open again");
             }

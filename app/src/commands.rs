@@ -3,8 +3,8 @@ use basalt_assistant::{Keychain, Request, Secret, SystemKeychain, Target};
 use basalt_engine::{ExportFormat, ImageRequest, InstalledFonts, font_catalog};
 use basalt_model::{
     Action, Article, AssistantEvent, AssistantFailure, AssistantSettings, AssistantTask,
-    Destination, DigestRules, FilterPreview, FilterSettings, FontCatalog, Layout, Portrait,
-    Position, PostIdentifier, Published, Surface,
+    DigestRules, FilterPreview, FilterSettings, FontCatalog, Landing, Layout, Portrait, Position,
+    PostIdentifier, Published, Surface,
 };
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -360,13 +360,9 @@ pub fn capture(address: String, body: String, engine: State<'_, Arc<Core>>) {
 }
 
 #[tauri::command]
-pub fn show_window(
-    destination: Destination,
-    engine: State<'_, Arc<Core>>,
-    handle: AppHandle,
-) -> Outcome {
+pub fn show_window(landing: Landing, engine: State<'_, Arc<Core>>, handle: AppHandle) -> Outcome {
     crate::tray::close(&handle);
-    engine.show(destination).map_err(describe)
+    engine.show(landing).map_err(describe)
 }
 
 #[tauri::command]
@@ -451,7 +447,7 @@ mod tests {
         let _: RunCommand = run_assistant;
         let _: fn(State<'_, Arc<Helper>>) = cancel_assistant;
         let _: fn(String, String, State<'_, Arc<Core>>) = capture;
-        let _: fn(Destination, State<'_, Arc<Core>>, AppHandle) -> Outcome = show_window;
+        let _: fn(Landing, State<'_, Arc<Core>>, AppHandle) -> Outcome = show_window;
         let _: fn(State<'_, Arc<Core>>, AppHandle) = pause_updates;
         let _: fn(State<'_, Arc<Core>>, AppHandle) = resume_updates;
         let _: fn(AppHandle) = close_app;

@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use basalt_engine::{MenuBarItem, ScreenBounds};
-use basalt_model::Destination;
+use basalt_model::Landing;
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{
     App, AppHandle, LogicalPosition, LogicalSize, Manager, WebviewUrl, WebviewWindowBuilder,
@@ -79,11 +79,7 @@ pub fn install(app: &App) -> Result<(), Box<dyn std::error::Error>> {
             if event.state != ShortcutState::Pressed {
                 return;
             }
-            if handle
-                .state::<Arc<Core>>()
-                .show(Destination::Window)
-                .is_err()
-            {
+            if handle.state::<Arc<Core>>().show(Landing::Window).is_err() {
                 log::warn!("the window did not open from the shortcut");
             }
         })?;
