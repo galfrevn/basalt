@@ -1,12 +1,4 @@
-import {
-  BadgeCheck,
-  BarChart3,
-  Bookmark,
-  Heart,
-  MessageCircle,
-  Repeat2,
-  Share,
-} from "lucide-react";
+import { BadgeCheck, BarChart3, Bookmark, Heart, MessageCircle, Repeat, Share } from "lucide-react";
 import type { ReactNode } from "react";
 import { Avatar } from "@/components/arc/avatar/avatar";
 import { compactNumber } from "@/timeline/number";
@@ -91,7 +83,7 @@ export function Sample({
                 />
               </Count>
               <Count label="reposts" value={counts.reposts}>
-                <Repeat2
+                <Repeat
                   className="size-icon-action"
                   strokeWidth={stroke.regular}
                   aria-hidden="true"

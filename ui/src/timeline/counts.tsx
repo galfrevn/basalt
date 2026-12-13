@@ -4,7 +4,7 @@ import {
   Bookmark,
   Heart,
   MessageCircle,
-  Repeat2,
+  Repeat,
   Share,
   type LucideIcon,
 } from "lucide-react";
@@ -145,7 +145,7 @@ export function PostActions({
       singular: "repost",
       plural: "reposts",
       value: shown(counts.reposts),
-      Icon: Repeat2,
+      Icon: Repeat,
       tone: "hover:text-tone-green",
       activeTone: "text-tone-green",
       halo: "group-hover:bg-tone-green-subtle",

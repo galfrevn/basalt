@@ -1,5 +1,5 @@
 import type { Counts, PostEntry } from "@basalt/sdk";
-import { BadgeCheck, Repeat2 } from "lucide-react";
+import { BadgeCheck, Repeat } from "lucide-react";
 import { memo } from "react";
 import { useHost } from "@/host/context";
 import { classes } from "@/styles/classes";
@@ -108,7 +108,7 @@ export const FocalPost = memo(function FocalPost({
       {repostedBy && (
         <div className="flex items-center gap-space-2 pt-post-focal-top text-xs font-semibold text-muted">
           <div className="flex w-avatar-focal shrink-0 justify-end">
-            <Repeat2 className="size-repost-icon" strokeWidth={stroke.strong} aria-hidden="true" />
+            <Repeat className="size-repost-icon" strokeWidth={stroke.strong} aria-hidden="true" />
           </div>
           <span className="flex min-w-0 gap-space-1">
             <span className="min-w-0 truncate">{repostedBy.name}</span>
