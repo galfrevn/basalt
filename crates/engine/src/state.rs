@@ -3351,6 +3351,33 @@ mod tests {
     }
 
     #[test]
+    fn a_failed_wish_stays_on_its_post_so_the_reader_can_try_again() {
+        let mut state = ready();
+        state.act(like("1"));
+        running(&mut state);
+        state.confirm(&failed(ActionKind::Like, "1"));
+        assert_eq!(liked(&state, "1"), (false, 0));
+        assert_eq!(
+            state.snapshot().outgoing,
+            vec![Outgoing::Action {
+                post: PostIdentifier(String::from("1")),
+                kind: ActionKind::Like,
+                delivery: Delivery::Failed
+            }]
+        );
+        assert_eq!(state.act(like("1")), Begun::Queued);
+        assert_eq!(liked(&state, "1"), (true, 1));
+        assert_eq!(
+            state.snapshot().outgoing,
+            vec![Outgoing::Action {
+                post: PostIdentifier(String::from("1")),
+                kind: ActionKind::Like,
+                delivery: Delivery::Sending
+            }]
+        );
+    }
+
+    #[test]
     fn an_action_with_no_confirmation_in_time_is_reverted_once() {
         let mut state = ready();
         state.act(Action::Bookmark {
