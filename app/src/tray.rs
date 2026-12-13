@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use basalt_engine::{MenuBarItem, ScreenBounds};
 use basalt_model::Landing;
+use tauri::image::Image;
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{
     App, AppHandle, LogicalPosition, LogicalSize, Manager, WebviewUrl, WebviewWindowBuilder,
@@ -14,6 +15,8 @@ use crate::accounts::Accounts;
 pub const POPOVER: &str = "tray";
 
 const PAGE: &str = "tray.html";
+
+const MARK: &[u8] = include_bytes!("../icons/tray.png");
 
 fn shortcut() -> Shortcut {
     Shortcut::new(Some(Modifiers::ALT), Code::Space)
@@ -38,12 +41,8 @@ pub fn install(app: &App) -> Result<(), Box<dyn std::error::Error>> {
             }
         }
     });
-    let icon = app
-        .default_window_icon()
-        .cloned()
-        .ok_or("the application icon is missing")?;
     let item = TrayIconBuilder::with_id(POPOVER)
-        .icon_templated(icon)
+        .icon_templated(Image::from_bytes(MARK)?)
         .tooltip("Basalt")
         .show_menu_on_left_click(false)
         .on_tray_icon_event(|item, event| {
