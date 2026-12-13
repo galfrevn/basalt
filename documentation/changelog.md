@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- the menu bar draws the app's own mark beside the unread count, as a template the system tints
+  with the bar, instead of the full-colour application icon shown as a solid light square
+- while the "new posts" pill is up it keeps a band of the reading column to itself, so the line
+  that marks where you left off reads under it instead of crossing the top of the feed as a bare
+  accent rule
 - bookmarks says how many posts you have saved, beside the title, and only once every saved post
   has been read: an exact count or none, never a guess. Removing a bookmark lowers it by one
 - every post bookmarks sends you is drawn as saved, so its mark is filled before you touch it

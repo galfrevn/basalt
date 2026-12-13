@@ -14,6 +14,7 @@ import {
   StickyHeaderContext,
 } from "@/components/feed/scroller";
 import { useHost, useLayoutValue } from "@/host/context";
+import { classes } from "@/styles/classes";
 import { ScreenTitle, type Crumb } from "./titlebar";
 
 export const DepthContext = createContext(0);
@@ -49,7 +50,7 @@ export function Screen({
   const hasBack = useContext(DepthContext) > 0;
   const isFocusMode = useLayoutValue((layout) => layout.isFocusMode);
   const viewport = useRef<HTMLDivElement>(null);
-  const stickyHeader = useRef<HTMLElement>(null);
+  const stickyHeader = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (isFocusMode) stickyHeader.current?.removeAttribute("data-hidden");
   }, [isFocusMode]);
@@ -82,7 +83,13 @@ export function Screen({
         {...(onScroll ? { onScroll } : {})}
       >
         <div className="screen-content @container flex min-h-full w-full flex-col">
-          <div className="pointer-events-none sticky top-0 z-30 flex h-0 items-start justify-center px-space-4">
+          <div
+            ref={stickyHeader}
+            className={classes(
+              "pointer-events-none sticky top-0 z-30 flex items-start justify-center px-space-4",
+              notice ? "h-notice-band" : "h-0",
+            )}
+          >
             {notice}
           </div>
           <ScrollerContext value={viewport}>
