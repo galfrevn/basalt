@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- the navigation rail sits where the design draws it: two pixels in at the top, two between
+  rows, with the unread dot and the filtered count pinned to the same corner, and the row
+  that widens it keeps one glyph in both states
+- every row of the collapsed rail tells voiceover its name, which the hidden labels used to
+  leave it without
 - links inside a post read in the accent colour in every theme: the light and paper themes
   no longer darken them away from the colour the design draws
 - "Notifications that mention @handle" in the palette now opens the mentions that person wrote:
