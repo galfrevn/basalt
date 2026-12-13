@@ -27,6 +27,7 @@ const session: Session =
   requested === "expired"
     ? requested
     : "signedIn";
+const requestedLength = Math.min(Math.max(Number(asked.get("posts")) || 0, 0), 2000);
 const connection: Connection =
   asked.get("connection") === "offline"
     ? "offline"
@@ -53,5 +54,5 @@ function start(transport: Transport) {
 if ("__TAURI_INTERNALS__" in window) start(tauri);
 else
   void import("@/host/preview").then((preview) =>
-    start(preview.createPreview(session, connection)),
+    start(preview.createPreview(session, connection, undefined, requestedLength)),
   );

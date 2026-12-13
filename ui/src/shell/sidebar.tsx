@@ -7,8 +7,7 @@ import {
   House,
   List,
   ListFilter,
-  PanelLeftClose,
-  PanelLeftOpen,
+  PanelLeft,
   Search,
   Settings2,
   UserRound,
@@ -52,7 +51,7 @@ function Unread({ count }: { count: number }) {
         {count}
       </span>
       <span
-        className="absolute top-badge-gap right-badge-gap hidden size-space-2 rounded-pill bg-accent shadow-unread-ring group-data-collapsed/sidebar:block"
+        className="absolute top-badge-inset right-badge-gap hidden size-space-2 rounded-pill bg-accent shadow-unread-ring group-data-collapsed/sidebar:block"
         aria-hidden="true"
       />
     </>
@@ -154,7 +153,7 @@ function FilteredRow() {
                 {count}
               </span>
               <span
-                className="absolute top-space-1 right-space-1 hidden h-count min-w-count place-items-center rounded-pill bg-border px-space-1 text-2xs font-bold text-foreground tabular-nums group-data-collapsed/sidebar:grid"
+                className="absolute top-badge-inset right-badge-gap hidden h-count min-w-count place-items-center rounded-pill bg-border px-badge-inset text-2xs font-bold text-foreground tabular-nums group-data-collapsed/sidebar:grid"
                 aria-hidden="true"
               >
                 {count}
@@ -174,7 +173,7 @@ function Collapse() {
   return (
     <Tooltip content={label} side="right">
       <Row
-        icon={isCollapsed ? PanelLeftOpen : PanelLeftClose}
+        icon={PanelLeft}
         label={label}
         aria-label={label}
         aria-expanded={!isCollapsed}
@@ -191,13 +190,13 @@ export const Sidebar = memo(function Sidebar() {
   );
   return (
     <aside
-      className="flex h-full w-sidebar shrink-0 flex-col items-stretch overflow-x-clip bg-background px-space-2 pt-space-1 pb-space-2 group-data-collapsed/sidebar:w-rail group-data-collapsed/sidebar:items-center"
+      className="flex h-full w-sidebar shrink-0 flex-col items-stretch overflow-x-clip bg-background px-space-2 pt-rail-gap pb-space-2 group-data-collapsed/sidebar:w-rail group-data-collapsed/sidebar:items-center"
       id="sidebar"
       aria-label="Sidebar"
     >
       <Palette />
       <nav className="mt-cozy" aria-label="Destinations">
-        <ul className="flex flex-col gap-space-1">
+        <ul className="flex flex-col gap-rail-gap">
           {places
             .filter((place) => place.destination !== "history" || isHistoryEnabled)
             .map((place) => (
@@ -206,7 +205,7 @@ export const Sidebar = memo(function Sidebar() {
         </ul>
       </nav>
       <div className="min-h-space-4 flex-1" data-tauri-drag-region />
-      <div className="flex flex-col gap-space-1">
+      <div className="flex flex-col gap-rail-gap">
         <FilteredRow />
         <SettingsRow />
         <Collapse />

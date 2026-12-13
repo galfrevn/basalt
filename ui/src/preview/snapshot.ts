@@ -1920,7 +1920,29 @@ function sampleTray(now = Date.now()): Tray {
   };
 }
 
-export function sampleSnapshot(now = Date.now()): Snapshot {
+function sampleLongTimeline(length: number, now = Date.now()): Entry[] {
+  const seed = timeline(now);
+  const entries: Entry[] = [];
+  for (let position = 0; entries.length < length; position += 1) {
+    const original = seed[position % seed.length];
+    if (original === undefined) break;
+    const round = Math.floor(position / seed.length);
+    entries.push(
+      round === 0
+        ? original
+        : original.kind === "post"
+          ? {
+              ...original,
+              identifier: `${original.identifier}-round-${round}`,
+              post: { ...original.post, identifier: `${original.post.identifier}-round-${round}` },
+            }
+          : { ...original, identifier: `${original.identifier}-round-${round}` },
+    );
+  }
+  return entries;
+}
+
+export function sampleSnapshot(now = Date.now(), length = 0): Snapshot {
   return {
     session: "signedIn",
     connection: "online",
@@ -1982,7 +2004,11 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
       },
       assistantConsent: null,
     },
-    feed: { status: "ready", entries: timeline(now), filtered: filtered(now) },
+    feed: {
+      status: "ready",
+      entries: length > 0 ? sampleLongTimeline(length, now) : timeline(now),
+      filtered: filtered(now),
+    },
     thread: null,
     trends: sampleTrends,
     trendsUpdatedAt: Math.floor(Date.now() / 1000),

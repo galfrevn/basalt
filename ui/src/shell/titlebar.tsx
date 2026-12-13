@@ -119,7 +119,11 @@ export function ScreenTitle({
   const isAside = useContext(AsideContext);
   const isFocusMode = useLayoutValue((layout) => layout.isFocusMode);
   if ((!isActive && !isAside) || isFocusMode) return null;
-  const groups = (
+  const groups = !isActive ? (
+    <div className="flex shrink items-center gap-snug" data-tauri-drag-region>
+      {actions}
+    </div>
+  ) : (
     <>
       <div
         className={classes(
@@ -128,8 +132,8 @@ export function ScreenTitle({
         )}
         data-tauri-drag-region
       >
-        {isActive && onBack && <Back onBack={onBack} />}
-        {!isActive ? null : leading !== undefined ? (
+        {onBack && <Back onBack={onBack} />}
+        {leading !== undefined ? (
           leading
         ) : crumbs && crumbs.length > 0 ? (
           <Breadcrumb crumbs={crumbs} title={title} />
@@ -154,7 +158,7 @@ export function ScreenTitle({
         )}
       </div>
       <div className="flex min-w-0 flex-1 items-center justify-center" data-tauri-drag-region>
-        {isActive && center}
+        {center}
       </div>
       <div
         className="flex min-w-title-side shrink items-center justify-end gap-snug @max-title/titlebar:min-w-0"
