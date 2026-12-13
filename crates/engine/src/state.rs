@@ -908,14 +908,21 @@ impl State {
         let reasons =
             self.verdicts
                 .judge(&self.rules, Place::of(&slot.surface), slot.store.entries());
+        let is_shown_inline = self.preferences.current().filters.is_shown_inline
+            && !matches!(slot.surface, Surface::Post { .. });
         let mut entries = Vec::new();
         let mut filtered = Vec::new();
         for (entry, reason) in slot.store.entries().iter().zip(&reasons) {
             match reason {
-                Some(reason) => filtered.push(Filtered {
-                    entry: entry.clone(),
-                    reason: reason.clone(),
-                }),
+                Some(reason) => {
+                    filtered.push(Filtered {
+                        entry: entry.clone(),
+                        reason: reason.clone(),
+                    });
+                    if is_shown_inline {
+                        entries.push(entry.clone().hide(reason.clone()));
+                    }
+                }
                 None => entries.push(entry.clone()),
             }
         }
@@ -3667,6 +3674,26 @@ mod tests {
         let (_folder, mut state) = recording();
         state.open(Surface::History);
         assert_eq!(state.begin_load_more(), None);
+    }
+
+    #[test]
+    fn a_filtered_post_keeps_its_place_when_the_reader_reads_them_inline() {
+        let (_folder, mut state) = saved(r#"{"theme":"dark"}"#);
+        state.receive(&page(&["1", "2", "3"], None));
+        state.rules.set_hidden(vec![String::from("2")]);
+        assert_eq!(identifiers(&state), ["1", "3"]);
+        let mut filters = state.preferences.current().filters.clone();
+        filters.is_shown_inline = true;
+        state.set_filters(filters).expect("the filters are kept");
+        assert_eq!(identifiers(&state), ["1", "2", "3"]);
+        let snapshot = state.snapshot();
+        assert!(matches!(
+            &snapshot.feed.entries[1],
+            Entry::Hidden(hidden)
+                if hidden.reason == basalt_model::Reason::Hidden
+                    && matches!(&*hidden.entry, Entry::Post(post) if post.identifier.0 == "2")
+        ));
+        assert_eq!(snapshot.feed.filtered.len(), 1);
     }
 
     #[test]

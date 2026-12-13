@@ -81,7 +81,8 @@ pub use delivery::Delivery;
 pub use density::Density;
 pub use digest::{Digest, DigestRules, DigestSection, DigestSectionKind};
 pub use entry::{
-    Entry, EntryIdentifier, ListEntry, NotificationEntry, PersonEntry, PostEntry, VisitEntry,
+    Entry, EntryIdentifier, HiddenEntry, ListEntry, NotificationEntry, PersonEntry, PostEntry,
+    VisitEntry,
 };
 pub use feed::{Feed, FeedStatus};
 pub use figure::Figure;

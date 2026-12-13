@@ -312,6 +312,7 @@ mod tests {
         FilterSettings {
             enabled: enabled.to_vec(),
             words: words.iter().map(|word| String::from(*word)).collect(),
+            is_shown_inline: false,
         }
     }
 

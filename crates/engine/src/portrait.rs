@@ -59,7 +59,7 @@ fn authors(entry: &Entry) -> Vec<&Author> {
             .iter()
             .chain(entry.notification.post.iter().flat_map(written))
             .collect(),
-        Entry::Person(_) | Entry::List(_) | Entry::Visit(_) => Vec::new(),
+        Entry::Person(_) | Entry::List(_) | Entry::Visit(_) | Entry::Hidden(_) => Vec::new(),
     }
 }
 
