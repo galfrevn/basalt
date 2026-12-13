@@ -44,6 +44,7 @@ impl Outbox {
 fn changes(previous: &Snapshot, next: &Snapshot) -> Vec<Change> {
     let Snapshot {
         session,
+        connection,
         surface,
         header,
         viewer,
@@ -59,10 +60,15 @@ fn changes(previous: &Snapshot, next: &Snapshot) -> Vec<Change> {
         kept,
         missed,
         digest,
+        saved_at,
+        unread_notifications,
     } = previous;
     let mut changes = Vec::new();
     if session != &next.session {
         changes.push(Change::Session(next.session));
+    }
+    if connection != &next.connection {
+        changes.push(Change::Connection(next.connection));
     }
     if surface != &next.surface {
         changes.push(Change::Surface(next.surface.clone()));
@@ -116,6 +122,12 @@ fn changes(previous: &Snapshot, next: &Snapshot) -> Vec<Change> {
     }
     if digest != &next.digest {
         changes.push(Change::Digest(next.digest.clone()));
+    }
+    if saved_at != &next.saved_at {
+        changes.push(Change::SavedAt(next.saved_at));
+    }
+    if unread_notifications != &next.unread_notifications {
+        changes.push(Change::UnreadNotifications(next.unread_notifications));
     }
     changes
 }

@@ -4,10 +4,10 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant, SystemTime};
 
 use basalt_model::{
-    Action, ActionKind, Author, AuthorIdentifier, Capture, Confirmation, Counts, DigestRules,
-    Entry, EntryIdentifier, Feed, FeedStatus, Filtered, Fragment, Header, HomeTab, KeptFeed,
-    Location, Outgoing, Page, Portrait, Position, Post, PostEntry, PostIdentifier, Session,
-    Snapshot, Surface, Trend, Visit,
+    Action, ActionKind, Author, AuthorIdentifier, Capture, Confirmation, Connection, Counts,
+    Delivery, DigestRules, Entry, EntryIdentifier, Feed, FeedStatus, Filtered, Fragment, Header,
+    HomeTab, KeptFeed, Location, Page, Portrait, Position, Post, PostEntry, PostIdentifier,
+    Session, Snapshot, Surface, Trend, Visit,
 };
 
 use crate::action::{Begun, Failure, Ledger, Step, Wish, apply, inverse, is_sendable, posts_in};
@@ -43,6 +43,13 @@ fn first_visible(rules: &Rules, entries: &[Entry], positions: &[Position]) -> Op
             })
         })
         .cloned()
+}
+
+fn epoch_seconds(instant: SystemTime) -> Option<u64> {
+    instant
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .ok()
+        .map(|elapsed| elapsed.as_secs())
 }
 
 fn published_now() -> String {
@@ -83,6 +90,7 @@ fn draft(
 
 pub struct State {
     session: Session,
+    connection: Connection,
     session_generation: u64,
     feeds: Cache,
     portraits: Portraits,
@@ -100,6 +108,7 @@ pub struct State {
     pub history: History,
     visit_baseline: Option<String>,
     digest: Option<Selection>,
+    unread_notifications: u32,
     verdicts: Verdicts,
     pub rules: Rules,
     pub preferences: PreferencesFile,
@@ -116,6 +125,7 @@ impl State {
         rules.set_muted(preferences.current().muted_handles.clone());
         Self {
             session: Session::Starting,
+            connection: Connection::default(),
             session_generation: 0,
             feeds: Cache::new(Surface::default()),
             portraits: Portraits::default(),
@@ -133,17 +143,18 @@ impl State {
             history,
             visit_baseline: preferences.current().caught_up_at.clone(),
             digest: None,
+            unread_notifications: 0,
             verdicts: Verdicts::default(),
             rules,
             preferences,
         }
     }
 
-    pub fn resume(&mut self, tab: HomeTab, entries: Vec<Entry>) {
+    pub fn resume(&mut self, tab: HomeTab, entries: Vec<Entry>, saved_at: Option<SystemTime>) {
         if entries.is_empty() {
             return;
         }
-        self.feeds.restore(Surface::Home { tab }, entries);
+        self.feeds.restore(Surface::Home { tab }, entries, saved_at);
         self.request_restore(tab);
         self.session = Session::Resuming;
     }
@@ -233,8 +244,49 @@ impl State {
         self.session
     }
 
-    pub fn set_viewer(&mut self, viewer: String) {
+    pub fn set_viewer(&mut self, viewer: String) -> bool {
+        let is_another_reader = self
+            .viewer
+            .as_deref()
+            .is_some_and(|known| !known.eq_ignore_ascii_case(&viewer));
+        if is_another_reader {
+            self.session_generation = self.session_generation.wrapping_add(1);
+            self.forget();
+        }
         self.viewer = Some(viewer);
+        is_another_reader
+    }
+
+    pub fn connection(&self) -> Connection {
+        self.connection
+    }
+
+    pub fn set_connection(&mut self, connection: Connection) -> bool {
+        if self.connection == connection {
+            return false;
+        }
+        self.connection = connection;
+        true
+    }
+
+    pub fn try_again(&mut self) -> bool {
+        self.connection == Connection::Offline && self.set_connection(Connection::Reconnecting)
+    }
+
+    pub fn give_up_reconnecting(&mut self) -> bool {
+        self.connection == Connection::Reconnecting && self.set_connection(Connection::Offline)
+    }
+
+    pub fn can_send(&self) -> bool {
+        self.session == Session::SignedIn && self.connection == Connection::Online
+    }
+
+    pub fn set_unread_notifications(&mut self, count: u32) -> bool {
+        if self.unread_notifications == count {
+            return false;
+        }
+        self.unread_notifications = count;
+        true
     }
 
     pub fn surface(&self) -> &Surface {
@@ -269,6 +321,7 @@ impl State {
         self.feeds = self.feeds.emptied();
         self.portraits = Portraits::default();
         self.ledger = Ledger::default();
+        self.unread_notifications = 0;
     }
 
     pub fn open(&mut self, surface: Surface) {
@@ -282,6 +335,9 @@ impl State {
             Surface::Search { query, .. } => !query.trim().is_empty(),
             _ => false,
         };
+        if matches!(surface, Surface::Notifications { .. }) {
+            self.unread_notifications = 0;
+        }
         self.pending_visit = (is_visit && self.is_recording()).then(|| surface.clone());
         if self.pending_visit.is_some() || surface == Surface::History {
             self.history.load();
@@ -404,6 +460,7 @@ impl State {
     }
 
     pub fn receive(&mut self, capture: &Capture) -> Arrival {
+        self.connection = Connection::Online;
         if let Some(Header::Profile(profile)) = &capture.header {
             self.portraits.remember([Portrait::from(profile)]);
         }
@@ -535,6 +592,9 @@ impl State {
     }
 
     pub fn next_action(&mut self) -> Step {
+        if !self.can_send() {
+            return Step::Busy;
+        }
         self.ledger.step()
     }
 
@@ -565,6 +625,9 @@ impl State {
     }
 
     pub fn abandon(&mut self, token: u64) -> bool {
+        if !self.can_send() {
+            return self.ledger.requeue(token);
+        }
         let Some(failure) = self.ledger.fail(token) else {
             return false;
         };
@@ -608,6 +671,9 @@ impl State {
     }
 
     pub fn begin_load_more(&mut self) -> Option<u64> {
+        if self.connection != Connection::Online {
+            return None;
+        }
         let current = self.feeds.current_mut();
         if current.status != FeedStatus::Ready || current.surface == Surface::History {
             return None;
@@ -624,7 +690,7 @@ impl State {
 
     pub fn can_refresh(&self, generation: u64, now: Instant) -> bool {
         self.refresh_generation == generation
-            && self.session == Session::SignedIn
+            && self.can_send()
             && matches!(self.surface(), Surface::Home { .. })
             && self.pursuits.is_empty()
             && self.ledger.is_idle()
@@ -784,7 +850,7 @@ impl State {
         }
         if let Surface::Post { identifier } = &slot.surface {
             let mut store = slot.store.entries().to_vec();
-            for (draft, _) in self.ledger.drafts() {
+            for draft in self.ledger.drafts() {
                 let Some(parent) = &draft.reply_to else {
                     continue;
                 };
@@ -839,6 +905,7 @@ impl State {
         });
         Snapshot {
             session: self.session,
+            connection: self.connection,
             surface: current.surface.clone(),
             header: self.feeds.header().cloned(),
             viewer: self.viewer.clone(),
@@ -847,14 +914,7 @@ impl State {
             preferences: self.preferences.current().clone(),
             trends: self.trends.clone(),
             pending: self.ledger.pending(),
-            outgoing: self
-                .ledger
-                .drafts()
-                .map(|(draft, delivery)| Outgoing {
-                    entry: draft.identifier.clone(),
-                    delivery,
-                })
-                .collect(),
+            outgoing: self.ledger.outgoing(self.queued_delivery()).collect(),
             notice: self.ledger.notice().cloned(),
             restore_position: current.restore.clone(),
             left_off,
@@ -865,11 +925,7 @@ impl State {
                     Some(KeptFeed {
                         surface: slot.surface.clone(),
                         feed: self.feed(slot),
-                        updated_at: slot
-                            .updated_at?
-                            .duration_since(std::time::UNIX_EPOCH)
-                            .ok()?
-                            .as_secs(),
+                        updated_at: epoch_seconds(slot.updated_at?)?,
                     })
                 })
                 .collect(),
@@ -882,6 +938,16 @@ impl State {
                 .as_ref()
                 .filter(|_| self.is_digest_enabled())
                 .map(|selection| selection.materialize(self.home_entries().flatten(), &self.rules)),
+            saved_at: current.updated_at.and_then(epoch_seconds),
+            unread_notifications: self.unread_notifications,
+        }
+    }
+
+    fn queued_delivery(&self) -> Delivery {
+        if self.can_send() {
+            Delivery::Sending
+        } else {
+            Delivery::Waiting
         }
     }
 
@@ -1078,10 +1144,7 @@ impl State {
         let count = self.cached_posts(surface)?.len();
         Some(crate::FeedMetadata {
             count,
-            updated_at: updated_at
-                .duration_since(std::time::UNIX_EPOCH)
-                .ok()?
-                .as_secs(),
+            updated_at: epoch_seconds(updated_at)?,
         })
     }
 
@@ -1217,7 +1280,7 @@ mod tests {
     use crate::session::{ABANDONED, STEADY};
     use basalt_model::{
         Author, AuthorIdentifier, Counts, Cursor, Delivery, Entry, EntryIdentifier, Fragment,
-        Header, HomeTab, Page, Post, PostEntry, Profile, ProfileTab,
+        Header, HomeTab, Outgoing, Page, Post, PostEntry, Profile, ProfileTab,
     };
 
     fn state() -> State {
@@ -1816,6 +1879,7 @@ mod tests {
         state.resume(
             HomeTab::ForYou,
             identifiers.iter().map(|value| entry(value)).collect(),
+            None,
         );
         (folder, state)
     }
@@ -1832,7 +1896,7 @@ mod tests {
     #[test]
     fn nothing_saved_keeps_the_session_starting() {
         let (_folder, mut state) = saved(r#"{"theme":"dark"}"#);
-        state.resume(HomeTab::ForYou, Vec::new());
+        state.resume(HomeTab::ForYou, Vec::new(), None);
         assert_eq!(state.session(), Session::Starting);
         assert_eq!(status(&state), FeedStatus::Loading);
     }
@@ -1888,18 +1952,23 @@ mod tests {
     }
 
     #[test]
-    fn actions_on_a_resumed_home_wait_for_the_session_and_vanish_on_sign_out() {
+    fn actions_on_a_resumed_home_wait_for_the_session_and_outlive_its_end() {
         let (_folder, mut state) = resumed(r#"{"theme":"dark"}"#, &["first"]);
         assert_eq!(state.act(like("first")), Begun::Queued);
         assert!(shown_post(&state, "first").is_liked);
         assert_eq!(state.snapshot().pending, [PostIdentifier("first".into())]);
+        assert_eq!(state.next_action(), Step::Busy);
         for _ in 0..STEADY {
             state.observe(Location::SignIn);
         }
-        assert_eq!(state.session(), Session::SignedOut);
-        assert!(state.snapshot().feed.entries.is_empty());
-        assert!(state.snapshot().pending.is_empty());
-        assert_eq!(state.next_action(), Step::Idle);
+        assert_eq!(state.session(), Session::Expired);
+        assert_eq!(identifiers(&state), ["first"]);
+        assert!(shown_post(&state, "first").is_liked);
+        assert_eq!(
+            outgoing(&state),
+            [(String::from("first"), Delivery::Waiting)]
+        );
+        assert_eq!(state.next_action(), Step::Busy);
     }
 
     #[test]
@@ -2785,15 +2854,27 @@ mod tests {
     }
 
     #[test]
-    fn the_sign_in_page_signing_out_forgets_the_feed() {
+    fn the_sign_in_page_expires_the_session_and_keeps_what_was_saved() {
         let mut state = ready();
         for _ in 0..STEADY {
             state.observe(Location::SignIn);
         }
         let snapshot = state.snapshot();
-        assert_eq!(snapshot.session, Session::SignedOut);
-        assert_eq!(snapshot.feed.status, FeedStatus::Loading);
-        assert!(snapshot.feed.entries.is_empty());
+        assert_eq!(snapshot.session, Session::Expired);
+        assert_eq!(identifiers(&state), ["1"]);
+        assert!(!state.can_send());
+        assert_eq!(state.act(like("1")), Begun::Ignored);
+    }
+
+    #[test]
+    fn another_reader_signing_in_forgets_the_feed_of_the_one_before() {
+        let mut state = ready();
+        assert!(!state.set_viewer(String::from("reader")));
+        assert!(!state.set_viewer(String::from("Reader")));
+        assert_eq!(identifiers(&state), ["1"]);
+        assert!(state.set_viewer(String::from("another")));
+        assert!(state.snapshot().feed.entries.is_empty());
+        assert_eq!(state.snapshot().viewer.as_deref(), Some("another"));
     }
 
     #[test]
@@ -2874,9 +2955,7 @@ mod tests {
         let mut state = ready();
         state.receive(&captured(following(), &["9"], None));
         state.open(following());
-        for _ in 0..STEADY {
-            state.observe(Location::SignIn);
-        }
+        state.choose(Session::SignedOut);
         assert_eq!(state.snapshot().surface, following());
         assert!(state.snapshot().feed.entries.is_empty());
         state.open(Surface::default());
@@ -3216,7 +3295,14 @@ mod tests {
             .snapshot()
             .outgoing
             .into_iter()
-            .map(|outgoing| (outgoing.entry.0, outgoing.delivery))
+            .map(|outgoing| match outgoing {
+                Outgoing::Reply { entry, delivery } => (entry.0, delivery),
+                Outgoing::Action {
+                    post,
+                    kind: _,
+                    delivery,
+                } => (post.0, delivery),
+            })
             .collect()
     }
 
@@ -3691,5 +3777,90 @@ mod tests {
             Some("https://example.org/mara-banner.jpg")
         );
         assert_eq!(portrait.followers, Some(50));
+    }
+
+    #[test]
+    fn an_unreachable_site_pauses_refreshing_and_loading_more() {
+        let mut state = ready();
+        assert!(state.set_connection(Connection::Offline));
+        assert!(!state.set_connection(Connection::Offline));
+        assert_eq!(state.snapshot().connection, Connection::Offline);
+        assert_eq!(state.begin_load_more(), None);
+        assert!(!state.can_refresh(state.refresh_generation(), Instant::now()));
+    }
+
+    #[test]
+    fn a_page_from_the_site_proves_the_network_came_back() {
+        let mut state = ready();
+        state.set_connection(Connection::Offline);
+        state.receive(&page(&["2"], Some("bottom-after-1")));
+        assert_eq!(state.connection(), Connection::Online);
+        assert!(state.begin_load_more().is_some());
+    }
+
+    #[test]
+    fn trying_again_reconnects_once_and_gives_up_back_to_offline() {
+        let mut state = ready();
+        assert!(!state.try_again());
+        state.set_connection(Connection::Offline);
+        assert!(state.try_again());
+        assert_eq!(state.connection(), Connection::Reconnecting);
+        assert!(!state.try_again());
+        assert!(state.give_up_reconnecting());
+        assert_eq!(state.connection(), Connection::Offline);
+        assert!(!state.give_up_reconnecting());
+    }
+
+    #[test]
+    fn a_wish_that_waits_out_an_outage_is_kept_and_sent_when_the_site_returns() {
+        let mut state = ready();
+        assert_eq!(state.act(like("1")), Begun::Queued);
+        let token = running(&mut state);
+        state.set_connection(Connection::Offline);
+        assert!(state.abandon(token));
+        assert_eq!(liked(&state, "1"), (true, 1));
+        assert_eq!(outgoing(&state), [(String::from("1"), Delivery::Waiting)]);
+        assert_eq!(state.snapshot().notice, None);
+        state.set_connection(Connection::Online);
+        assert_eq!(
+            state.next_action(),
+            Step::Run {
+                token,
+                action: like("1")
+            }
+        );
+        assert_eq!(outgoing(&state), [(String::from("1"), Delivery::Sending)]);
+    }
+
+    #[test]
+    fn a_resumed_feed_says_when_it_was_saved_until_a_live_page_arrives() {
+        let (_folder, mut state) = saved(r#"{"theme":"dark"}"#);
+        let saved_at = SystemTime::UNIX_EPOCH + Duration::from_secs(1_700_000_000);
+        state.resume(HomeTab::ForYou, vec![entry("first")], Some(saved_at));
+        assert_eq!(state.snapshot().saved_at, Some(1_700_000_000));
+        for _ in 0..STEADY {
+            state.observe(Location::Timeline);
+        }
+        state.receive(&page(&["first"], None));
+        assert!(state.snapshot().saved_at.unwrap() > 1_700_000_000);
+    }
+
+    #[test]
+    fn a_feed_that_was_never_loaded_says_nothing_about_when_it_was_saved() {
+        let mut state = ready();
+        state.open(Surface::Bookmarks);
+        assert_eq!(state.snapshot().saved_at, None);
+    }
+
+    #[test]
+    fn the_unread_notification_count_clears_when_the_reader_opens_notifications() {
+        let mut state = ready();
+        assert!(state.set_unread_notifications(3));
+        assert!(!state.set_unread_notifications(3));
+        assert_eq!(state.snapshot().unread_notifications, 3);
+        state.open(Surface::Notifications {
+            tab: basalt_model::NotificationsTab::All,
+        });
+        assert_eq!(state.snapshot().unread_notifications, 0);
     }
 }

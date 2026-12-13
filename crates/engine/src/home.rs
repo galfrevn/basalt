@@ -1,6 +1,7 @@
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::time::{Duration, SystemTime};
 
 use basalt_model::{Entry, EntryIdentifier, HomeTab};
 use serde::{Deserialize, Serialize};
@@ -15,6 +16,8 @@ struct Saved {
     version: u32,
     for_you: Vec<Entry>,
     following: Vec<Entry>,
+    #[serde(default)]
+    saved_at: Option<u64>,
 }
 
 impl Saved {
@@ -43,6 +46,12 @@ impl HomeFile {
         }
     }
 
+    pub fn saved_at(&self) -> Option<SystemTime> {
+        self.persisted
+            .saved_at
+            .map(|seconds| SystemTime::UNIX_EPOCH + Duration::from_secs(seconds))
+    }
+
     pub fn entries(&self, tab: HomeTab) -> &[Entry] {
         match tab {
             HomeTab::ForYou => &self.persisted.for_you,
@@ -53,6 +62,7 @@ impl HomeFile {
     pub fn save(
         &mut self,
         generation: u64,
+        saved_at: Option<u64>,
         windows: Vec<(HomeTab, Vec<Entry>)>,
     ) -> io::Result<bool> {
         if generation < self.generation {
@@ -67,6 +77,7 @@ impl HomeFile {
         if next == self.persisted {
             return Ok(false);
         }
+        next.saved_at = saved_at;
         write(&self.path, &next)?;
         self.persisted = next;
         Ok(true)
@@ -224,6 +235,7 @@ mod tests {
         assert!(
             file.save(
                 0,
+                None,
                 vec![
                     (HomeTab::ForYou, entries(&["1", "2"])),
                     (HomeTab::Following, entries(&["3"])),
@@ -240,9 +252,9 @@ mod tests {
     fn a_tab_without_a_window_keeps_what_was_saved_for_it() {
         let folder = tempfile::tempdir().unwrap();
         let mut file = HomeFile::open(folder.path());
-        file.save(0, vec![(HomeTab::Following, entries(&["3"]))])
+        file.save(0, None, vec![(HomeTab::Following, entries(&["3"]))])
             .unwrap();
-        file.save(0, vec![(HomeTab::ForYou, entries(&["1"]))])
+        file.save(0, None, vec![(HomeTab::ForYou, entries(&["1"]))])
             .unwrap();
         let reopened = HomeFile::open(folder.path());
         assert_eq!(reopened.entries(HomeTab::ForYou), entries(&["1"]));
@@ -250,16 +262,34 @@ mod tests {
     }
 
     #[test]
+    fn a_saved_home_remembers_when_it_was_saved() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut file = HomeFile::open(folder.path());
+        assert!(file.saved_at().is_none());
+        file.save(
+            0,
+            Some(1_700_000_000),
+            vec![(HomeTab::ForYou, entries(&["1"]))],
+        )
+        .unwrap();
+        let reopened = HomeFile::open(folder.path());
+        assert_eq!(
+            reopened.saved_at(),
+            Some(SystemTime::UNIX_EPOCH + Duration::from_secs(1_700_000_000))
+        );
+    }
+
+    #[test]
     fn an_unchanged_home_is_not_written_again() {
         let folder = tempfile::tempdir().unwrap();
         let mut file = HomeFile::open(folder.path());
         assert!(
-            file.save(0, vec![(HomeTab::ForYou, entries(&["1"]))])
+            file.save(0, None, vec![(HomeTab::ForYou, entries(&["1"]))])
                 .unwrap()
         );
         assert!(
             !file
-                .save(0, vec![(HomeTab::ForYou, entries(&["1"]))])
+                .save(0, None, vec![(HomeTab::ForYou, entries(&["1"]))])
                 .unwrap()
         );
     }
@@ -283,14 +313,14 @@ mod tests {
     fn a_partial_write_left_behind_does_not_replace_the_saved_home() {
         let folder = tempfile::tempdir().unwrap();
         let mut file = HomeFile::open(folder.path());
-        file.save(0, vec![(HomeTab::ForYou, entries(&["1"]))])
+        file.save(0, None, vec![(HomeTab::ForYou, entries(&["1"]))])
             .unwrap();
         fs::write(folder.path().join("home.partial"), "{").unwrap();
         assert_eq!(
             HomeFile::open(folder.path()).entries(HomeTab::ForYou),
             entries(&["1"])
         );
-        file.save(0, vec![(HomeTab::ForYou, entries(&["2"]))])
+        file.save(0, None, vec![(HomeTab::ForYou, entries(&["2"]))])
             .unwrap();
         assert_eq!(
             HomeFile::open(folder.path()).entries(HomeTab::ForYou),
@@ -302,18 +332,18 @@ mod tests {
     fn forgetting_deletes_the_file_and_refuses_saves_from_before() {
         let folder = tempfile::tempdir().unwrap();
         let mut file = HomeFile::open(folder.path());
-        file.save(0, vec![(HomeTab::ForYou, entries(&["1"]))])
+        file.save(0, None, vec![(HomeTab::ForYou, entries(&["1"]))])
             .unwrap();
         file.forget(1).unwrap();
         assert!(!folder.path().join("home.json").exists());
         assert!(
             !file
-                .save(0, vec![(HomeTab::ForYou, entries(&["1"]))])
+                .save(0, None, vec![(HomeTab::ForYou, entries(&["1"]))])
                 .unwrap()
         );
         assert!(!folder.path().join("home.json").exists());
         assert!(
-            file.save(1, vec![(HomeTab::ForYou, entries(&["2"]))])
+            file.save(1, None, vec![(HomeTab::ForYou, entries(&["2"]))])
                 .unwrap()
         );
         assert_eq!(
@@ -327,12 +357,12 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         let mut file = HomeFile::open(folder.path());
         assert!(
-            file.save(2, vec![(HomeTab::ForYou, entries(&["1"]))])
+            file.save(2, None, vec![(HomeTab::ForYou, entries(&["1"]))])
                 .unwrap()
         );
         assert!(
             !file
-                .save(1, vec![(HomeTab::ForYou, entries(&["0"]))])
+                .save(1, None, vec![(HomeTab::ForYou, entries(&["0"]))])
                 .unwrap()
         );
         assert_eq!(

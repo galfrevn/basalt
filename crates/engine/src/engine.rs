@@ -1,11 +1,11 @@
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
 use std::thread;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use basalt_model::{
-    Action, AssistantSettings, DigestRules, HomeTab, Layout, Location, Portrait, Position, Post,
-    PostIdentifier, Preferences, Published, Session, Site, Surface,
+    Action, AssistantSettings, Connection, DigestRules, HomeTab, Layout, Location, Portrait,
+    Position, Post, PostIdentifier, Preferences, Published, Session, Signal, Site, Surface,
 };
 use tauri::utils::config::BackgroundThrottlingPolicy;
 use tauri::webview::WebviewBuilder;
@@ -47,6 +47,7 @@ const OPEN_PATIENCE: Duration = Duration::from_secs(8);
 const REFRESH_INTERVAL: Duration = Duration::from_secs(20);
 const ACTION_PATIENCE: Duration = Duration::from_secs(20);
 const ACTION_HOLD: Duration = Duration::from_secs(120);
+const RECONNECT_PATIENCE: Duration = Duration::from_secs(8);
 const DELIVERY_PATIENCE: Duration = Duration::from_secs(1);
 
 struct Shared<S: Site, R: Runtime> {
@@ -73,9 +74,10 @@ impl<S: Site, R: Runtime> Engine<S, R> {
         let home = HomeFile::open(&storage);
         let mut state = State::new(storage);
         let mut resumed = 0;
+        let saved_at = home.saved_at();
         for tab in [HomeTab::ForYou, HomeTab::Following] {
             resumed += home.entries(tab).len();
-            state.resume(tab, home.entries(tab).to_vec());
+            state.resume(tab, home.entries(tab).to_vec(), saved_at);
         }
         log::info!(
             "home resumed entries={resumed} elapsed_ms={}",
@@ -133,6 +135,15 @@ impl<S: Site, R: Runtime> Engine<S, R> {
 
     pub fn cancel_sign_in(&self) -> Result<(), EngineError> {
         self.shared.choose(Session::SignedOut)
+    }
+
+    pub fn retry_connection(&self) -> Result<(), EngineError> {
+        if !self.shared.update(State::try_again) {
+            return Ok(());
+        }
+        log::info!("connection retry started");
+        self.shared.give_up_reconnecting_later();
+        self.shared.navigate()
     }
 
     pub fn open(&self, surface: Surface) -> Result<(), EngineError> {
@@ -196,7 +207,7 @@ impl<S: Site, R: Runtime> Engine<S, R> {
             }
             Begun::Queued => {}
         }
-        if self.shared.state().session() == Session::SignedIn {
+        if self.shared.state().can_send() {
             self.shared.advance();
         } else {
             log::info!("action waits for the session");
@@ -204,20 +215,15 @@ impl<S: Site, R: Runtime> Engine<S, R> {
     }
 
     pub fn capture(&self, address: &str, body: &str) {
+        if let Some(signal) = self.shared.site.signal(address, body) {
+            self.shared.receive_signal(signal);
+            return;
+        }
         let Some(generation) = self.shared.state().capture_generation() else {
             return;
         };
         if let Some(diagnosis) = self.shared.site.diagnosis(address) {
             log::info!("site diagnosis {diagnosis}");
-            return;
-        }
-        if let Some(viewer) = self.shared.site.viewer(address, body) {
-            self.shared.update(|state| {
-                if state.capture_generation() == Some(generation) {
-                    state.set_viewer(viewer);
-                }
-            });
-            log::info!("viewer captured");
             return;
         }
         if let Some(confirmation) = self.shared.site.confirm(address, body) {
@@ -649,7 +655,11 @@ impl<S: Site, R: Runtime> Shared<S, R> {
             (state.session_generation(), state.home_windows())
         };
         let entries: usize = windows.iter().map(|(_, entries)| entries.len()).sum();
-        if self.home().save(generation, windows)? {
+        let saved_at = SystemTime::now()
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .ok()
+            .map(|elapsed| elapsed.as_secs());
+        if self.home().save(generation, saved_at, windows)? {
             log::info!(
                 "home saved entries={entries} elapsed_ms={}",
                 started.elapsed().as_millis()
@@ -743,10 +753,54 @@ impl<S: Site, R: Runtime> Shared<S, R> {
     fn choose(&self, session: Session) -> Result<(), EngineError> {
         self.update(|state| state.choose(session));
         log::info!("session chosen session={session:?}");
-        if session == Session::SigningIn {
-            self.forget_home();
-        }
         self.place()
+    }
+
+    fn receive_signal(self: &Arc<Self>, signal: Signal) {
+        match signal {
+            Signal::Viewer { handle } => {
+                let is_another_reader = self.update(|state| {
+                    state.capture_generation().is_some() && state.set_viewer(handle)
+                });
+                log::info!("viewer captured is_another_reader={is_another_reader}");
+                if is_another_reader {
+                    self.forget_home();
+                }
+            }
+            Signal::Connection { is_online } => {
+                let connection = if is_online {
+                    Connection::Online
+                } else {
+                    Connection::Offline
+                };
+                if !self.update(|state| state.set_connection(connection)) {
+                    return;
+                }
+                log::info!("connection reported connection={connection:?}");
+                if is_online {
+                    self.advance();
+                }
+            }
+            Signal::Unread { count } => {
+                if self.update(|state| {
+                    state.capture_generation().is_some() && state.set_unread_notifications(count)
+                }) {
+                    log::info!("unread notifications reported count={count}");
+                }
+            }
+        }
+    }
+
+    fn give_up_reconnecting_later(self: &Arc<Self>) {
+        let shared = Arc::downgrade(self);
+        thread::spawn(move || {
+            thread::sleep(RECONNECT_PATIENCE);
+            if let Some(shared) = shared.upgrade()
+                && shared.update(State::give_up_reconnecting)
+            {
+                log::info!("connection retry ended without a page");
+            }
+        });
     }
 
     fn observe(self: &Arc<Self>, location: Location) {
@@ -784,6 +838,11 @@ impl<S: Site, R: Runtime> Shared<S, R> {
         if session != Session::SignedIn || surface == Surface::History {
             return Ok(());
         }
+        if self.state().connection() == Connection::Offline {
+            log::info!("navigation paused while offline");
+            self.update(|state| state.give_up_opening(&surface));
+            return Ok(());
+        }
         let Ok(navigation) = self.site.navigation(&surface) else {
             self.update(|state| state.give_up_opening(&surface));
             return Err(EngineError::Unreachable);
@@ -808,6 +867,9 @@ impl<S: Site, R: Runtime> Shared<S, R> {
     }
 
     fn advance(self: &Arc<Self>) {
+        if !self.state().can_send() {
+            return;
+        }
         let step = self.state().next_action();
         match step {
             Step::Busy => {}
@@ -891,7 +953,7 @@ struct Tick<'a, S: Site, R: Runtime> {
 
 impl<S: Site, R: Runtime> Refresh for Tick<'_, S, R> {
     fn is_signed_in(&self) -> bool {
-        self.shared.state().session() == Session::SignedIn
+        self.shared.state().can_send()
     }
 
     fn is_home(&self) -> bool {
