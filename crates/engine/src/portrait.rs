@@ -195,6 +195,7 @@ mod tests {
                 created_at: String::new(),
                 post: None,
                 target: None,
+                is_unread: false,
             },
         });
         let notifications = Surface::Notifications {

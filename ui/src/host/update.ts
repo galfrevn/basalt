@@ -89,6 +89,9 @@ function applyChanges(snapshot: Snapshot, update: Update): Snapshot | null {
       case "leftOff":
         next.leftOff = change.value;
         break;
+      case "caughtUp":
+        next.caughtUp = change.value;
+        break;
       case "kept": {
         const kept = [];
         for (const { surface, feed, updatedAt } of change.value) {

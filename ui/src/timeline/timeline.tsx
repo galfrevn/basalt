@@ -13,6 +13,7 @@ import {
 import { createPager } from "@/host/pager";
 import { isFirstPostReported, reportFirstPost } from "@/host/startup";
 import { Screen } from "@/shell/screen";
+import type { Crumb } from "@/shell/titlebar";
 import { columnWidth } from "@/styles/images";
 import { isActiveSurface } from "./activity";
 import { CatchingUp, Notice } from "./notice";
@@ -89,6 +90,8 @@ function renderCompactPost(entry: Entry, row: FeedRow): ReactNode {
 export const Timeline = memo(function Timeline({
   surface,
   title,
+  crumbs,
+  subtitle,
   tabs,
   empty,
   header = null,
@@ -100,6 +103,8 @@ export const Timeline = memo(function Timeline({
 }: {
   surface: Surface;
   title: string;
+  crumbs?: readonly Crumb[];
+  subtitle?: string;
   tabs?: ReactNode;
   empty: ReactNode;
   header?: ReactNode;
@@ -170,6 +175,8 @@ export const Timeline = memo(function Timeline({
     <Screen
       title={title}
       label={title}
+      {...(crumbs ? { crumbs } : {})}
+      {...(subtitle ? { subtitle } : {})}
       tabs={tabs}
       actions={actions}
       notice={hasNotice ? <Notice unseen={unseen} /> : isCatchingUp ? <CatchingUp /> : null}

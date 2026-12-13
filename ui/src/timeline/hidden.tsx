@@ -45,7 +45,7 @@ export function HiddenRow({ hidden, children }: { hidden: HiddenEntry; children:
   if (isShown) return children;
   return (
     <div className="flex items-center gap-cozy px-space-4 py-space-3 text-muted text-sm">
-      <EyeOff size={iconSize.reason} strokeWidth={stroke.regular} aria-hidden="true" />
+      <EyeOff size={iconSize.item} strokeWidth={stroke.regular} aria-hidden="true" />
       <span className="min-w-0 flex-1 truncate">{lines[hidden.reason.kind]}</span>
       {chip !== "" && (
         <span className="flex h-status shrink-0 items-center rounded-pill bg-surface-raised px-space-2 font-semibold text-secondary text-status whitespace-nowrap shadow-ring">

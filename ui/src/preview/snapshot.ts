@@ -2,6 +2,7 @@ import { surfaceKey } from "@basalt/sdk";
 import type {
   Author,
   Counts,
+  DayCounters,
   Entry,
   Filtered,
   FilterTally,
@@ -98,7 +99,13 @@ function photo(
   };
 }
 
-function video(seed: string, width: number, height: number, isLooping: boolean): Media {
+function video(
+  seed: string,
+  width: number,
+  height: number,
+  isLooping: boolean,
+  durationSeconds: number | null = null,
+): Media {
   return {
     kind: "video",
     source: "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
@@ -106,6 +113,7 @@ function video(seed: string, width: number, height: number, isLooping: boolean):
     poster: `https://picsum.photos/seed/${seed}/${width}/${height}`,
     width,
     height,
+    durationSeconds,
     isLooping,
   };
 }
@@ -187,6 +195,7 @@ type NotificationDraft = {
   age: number;
   post?: Post | null;
   target?: string | null;
+  isUnread?: boolean;
 };
 
 function notification(draft: NotificationDraft, now: number): Entry {
@@ -202,6 +211,7 @@ function notification(draft: NotificationDraft, now: number): Entry {
       createdAt: new Date(now - draft.age).toISOString(),
       post: draft.post ?? null,
       target: draft.target ?? null,
+      isUnread: draft.isUnread ?? false,
     },
   };
 }
@@ -256,6 +266,7 @@ function sampleNotifications(now: number): Entry[] {
         peopleCount: 24,
         message: "Mara Vale and 23 others liked your post",
         age: 4 * minute,
+        isUnread: true,
         post: liked,
         target: liked.permalink,
       },
@@ -269,6 +280,7 @@ function sampleNotifications(now: number): Entry[] {
         peopleCount: 2,
         message: "Ari Lane and Zoë Ångström followed you",
         age: 22 * minute,
+        isUnread: true,
       },
       now,
     ),
@@ -280,6 +292,7 @@ function sampleNotifications(now: number): Entry[] {
         peopleCount: 1,
         message: "Jules Hart reposted your post",
         age: 51 * minute,
+        isUnread: true,
         post: reposted,
         target: reposted.permalink,
       },
@@ -663,7 +676,7 @@ function timeline(now: number): Entry[] {
         author: people.ledger,
         age: 3 * hour,
         text: [text("Spring in the old town. Look up once in a while.")],
-        media: [video("bloom", 1280, 720, false)],
+        media: [video("bloom", 1280, 720, false, 42)],
         counts: counts(1200, 15400, 120000, 2100000, 640, 5300),
       }),
     ),
@@ -821,7 +834,7 @@ function timeline(now: number): Entry[] {
         author: people.mara,
         age: 9 * day,
         text: [text("Ten seconds of pure joy at the park this morning.")],
-        media: [video("vasethrow", 720, 1280, false)],
+        media: [video("vasethrow", 720, 1280, false, 130)],
         counts: counts(44, 380, 9100, 260000, 11),
       }),
     ),
@@ -1433,14 +1446,34 @@ export function samplePortrait(handle: string): Portrait | null {
 }
 
 const sampleTrends: Trend[] = [
-  { name: "#slowweb", context: "Trending in Example", query: "#slowweb" },
-  { name: "Paper Lanterns", context: "Arts · Trending", query: '"Paper Lanterns"' },
-  { name: "$TEA", context: "Business · Trending", query: "$TEA" },
-  { name: "Morning Fog", context: null, query: "Morning Fog" },
-  { name: "Quiet Software", context: "Technology · Trending", query: "Quiet Software" },
-  { name: "#FieldNotes", context: "Trending in Example", query: "#FieldNotes" },
-  { name: "Old Town", context: "Travel · Trending", query: "Old Town" },
-  { name: "Second Breakfast", context: "Food · Trending", query: "Second Breakfast" },
+  { name: "#slowweb", context: "Trending in Example", postCount: "18.2K posts", query: "#slowweb" },
+  {
+    name: "Paper Lanterns",
+    context: "Arts · Trending",
+    postCount: "94K posts",
+    query: '"Paper Lanterns"',
+  },
+  { name: "$TEA", context: "Business · Trending", postCount: "6,104 posts", query: "$TEA" },
+  { name: "Morning Fog", context: null, postCount: "41K posts", query: "Morning Fog" },
+  {
+    name: "Quiet Software",
+    context: "Technology · Trending",
+    postCount: "2,880 posts",
+    query: "Quiet Software",
+  },
+  {
+    name: "#FieldNotes",
+    context: "Trending in Example",
+    postCount: "120K posts",
+    query: "#FieldNotes",
+  },
+  { name: "Old Town", context: "Travel · Trending", postCount: null, query: "Old Town" },
+  {
+    name: "Second Breakfast",
+    context: "Food · Trending",
+    postCount: "12.6K posts",
+    query: "Second Breakfast",
+  },
 ];
 function ownerOf(handle: string): Author {
   return Object.values(people).find((candidate) => candidate.handle === handle) ?? people.mara;
@@ -1452,6 +1485,7 @@ function sampleProfile(handle: string): Profile {
     identifier: owner.identifier,
     name: owner.name,
     handle: owner.handle,
+    permalink: `${site}/${owner.handle}`,
     avatar: owner.avatar,
     banner: `https://picsum.photos/seed/${owner.handle}-banner/1500/500`,
     bio: [
@@ -1467,6 +1501,7 @@ function sampleProfile(handle: string): Profile {
     followers: 2604,
     following: 422,
     posts: 4044,
+    mediaPosts: 218,
     isVerified: owner.isVerified,
     isProtected: false,
     isFollowedByReader: true,
@@ -1507,6 +1542,10 @@ export function sampleEntries(surface: Surface, now = Date.now()): Entry[] {
     );
     return [pinned, ...rotated];
   }
+  if (surface.kind === "bookmarks")
+    return rotated.map((item) =>
+      item.kind === "post" ? { ...item, post: { ...item.post, isBookmarked: true } } : item,
+    );
   return rotated;
 }
 
@@ -1674,7 +1713,7 @@ export function sampleMissed(now = Date.now()): PostEntry[] {
       author: people.kit,
       age: 80 * minute,
       text: [text("Fog rolling into the harbor, sped up a little.")],
-      media: [video("harbor", 1280, 720, true)],
+      media: [video("harbor", 1280, 720, true, 9)],
       counts: counts(14, 60, 820, 24000),
     },
     {
@@ -1806,6 +1845,13 @@ export function sampleMissed(now = Date.now()): PostEntry[] {
   return drafts.map((draft) => missedEntry(draft, now));
 }
 
+export const sampleCounters: DayCounters = {
+  readingMinutes: 134,
+  postsRead: 186,
+  filtered: 67,
+  saved: 9,
+};
+
 export function sampleSnapshot(now = Date.now()): Snapshot {
   return {
     session: "signedIn",
@@ -1815,6 +1861,7 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
     viewer: "maravale",
     restorePosition: null,
     leftOff: null,
+    caughtUp: null,
     missed: null,
     digest: null,
     preferences: {
@@ -1831,6 +1878,7 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
         words: ["giveaway", "airdrop"],
         isShownInline: false,
       },
+      isOnboarded: true,
       isHistoryPaused: false,
       forYouReading: { positions: [], seen: null },
       followingReading: { positions: [], seen: null },
@@ -1842,7 +1890,7 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
         areRepliesDemoted: false,
         authorLimit: 3,
       },
-      caughtUpAt: null,
+      caughtUpAt: new Date(now - 3 * hour).toISOString(),
       layout: {
         isSidebarCollapsed: true,
         width: "comfortable",

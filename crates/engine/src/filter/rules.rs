@@ -667,6 +667,7 @@ mod tests {
                 created_at: String::new(),
                 post: Some(outer.post.clone()),
                 target: None,
+                is_unread: false,
             },
         });
         let quoted_entry = Entry::Post(outer);

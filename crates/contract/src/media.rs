@@ -66,11 +66,21 @@ fn parse_one_media(entity: &WireMedia) -> Option<Media> {
                 poster: picture,
                 width,
                 height,
+                duration_seconds: entity
+                    .video_info
+                    .as_ref()
+                    .and_then(|video_info| video_info.duration_millis)
+                    .map(whole_seconds)
+                    .filter(|seconds| *seconds > 0),
                 is_looping: entity.kind == "animated_gif",
             }))
         }
         _ => None,
     }
+}
+
+fn whole_seconds(milliseconds: u64) -> u32 {
+    u32::try_from(milliseconds / 1000).unwrap_or(u32::MAX)
 }
 
 fn original_photo_address(address: &str) -> String {
@@ -127,6 +137,41 @@ mod tests {
             photo.source,
             "https://media.example.org/photo.jpg?format=jpg&name=large"
         );
+    }
+
+    fn clip(duration: Option<u64>) -> WireMedia {
+        let mut video_info = serde_json::json!({
+            "variants": [{ "url": "https://video.example.com/clip.mp4", "content_type": MP4 }]
+        });
+        if let Some(milliseconds) = duration {
+            video_info["duration_millis"] = serde_json::json!(milliseconds);
+        }
+        serde_json::from_value(serde_json::json!({
+            "type": "video",
+            "media_url_https": "https://media.example.org/poster.jpg",
+            "video_info": video_info
+        }))
+        .unwrap()
+    }
+
+    #[test]
+    fn a_video_lasts_the_whole_seconds_of_its_duration() {
+        let media = parse_media(&[clip(Some(129_600))]);
+        let Media::Video(video) = &media[0] else {
+            panic!("expected a video")
+        };
+        assert_eq!(video.duration_seconds, Some(129));
+    }
+
+    #[test]
+    fn a_video_without_a_duration_or_shorter_than_a_second_carries_none() {
+        for duration in [None, Some(0), Some(400)] {
+            let media = parse_media(&[clip(duration)]);
+            let Media::Video(video) = &media[0] else {
+                panic!("expected a video")
+            };
+            assert_eq!(video.duration_seconds, None);
+        }
     }
 
     #[test]

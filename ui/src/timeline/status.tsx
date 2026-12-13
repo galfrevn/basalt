@@ -63,7 +63,7 @@ export function FailedWish({ post }: { post: PostIdentifier }) {
   const again = retried[kind];
   return (
     <p className="mt-space-2 flex items-center gap-snug text-danger text-xs" role="status">
-      <TriangleAlert size={iconSize.caption} strokeWidth={stroke.strong} aria-hidden="true" />
+      <TriangleAlert size={iconSize.glyph} strokeWidth={stroke.strong} aria-hidden="true" />
       <span className="min-w-0">{failureLabel[kind]}</span>
       {again && (
         <button

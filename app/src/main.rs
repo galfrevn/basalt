@@ -145,6 +145,7 @@ fn main() {
             commands::filter_history,
             commands::clear_history,
             commands::set_history_paused,
+            commands::finish_onboarding,
             commands::set_collapsed,
             commands::set_assistant,
             commands::consent_assistant,
@@ -155,6 +156,7 @@ fn main() {
             commands::translate_post,
             commands::cancel_assistant,
             commands::capture,
+            commands::close_app,
             commands::painted,
         ])
         .on_window_event(|window, event| {

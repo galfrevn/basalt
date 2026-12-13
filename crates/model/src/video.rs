@@ -11,5 +11,6 @@ pub struct Video {
     pub poster: String,
     pub width: u32,
     pub height: u32,
+    pub duration_seconds: Option<u32>,
     pub is_looping: bool,
 }

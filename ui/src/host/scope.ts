@@ -246,6 +246,11 @@ export function createScope(plugin: Plugin, services: Services): Scope {
         if (!isStopped) await host.layout.update(change);
       },
     },
+    app: {
+      close: async () => {
+        if (!isStopped) await host.app.close();
+      },
+    },
     digest: {
       markSeen: async () => {
         if (!isStopped && !host.snapshot.preferences.disabledPlugins.includes("digest"))

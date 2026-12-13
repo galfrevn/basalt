@@ -107,6 +107,9 @@ export interface Context {
   readonly layout: {
     update(change: Partial<Layout>): Promise<void>;
   };
+  readonly app: {
+    close(): Promise<void>;
+  };
   readonly digest: {
     markSeen(): Promise<void>;
     summarize(summarizer: Summarizer): Disposable;

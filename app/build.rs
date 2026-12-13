@@ -34,6 +34,8 @@ const COMMANDS: &[&str] = &[
     "set_words",
     "set_hidden",
     "set_muted",
+    "set_filters",
+    "filter_preview",
     "record_article",
     "filter_history",
     "clear_history",
@@ -48,6 +50,7 @@ const COMMANDS: &[&str] = &[
     "translate_post",
     "cancel_assistant",
     "capture",
+    "close_app",
     "painted",
 ];
 

@@ -129,7 +129,7 @@ fn apply(snapshot: &mut Snapshot, changes: Vec<Change>) {
             Change::Session(value) => snapshot.session = value,
             Change::Connection(value) => snapshot.connection = value,
             Change::Surface(value) => snapshot.surface = value,
-            Change::Header(value) => snapshot.header = value,
+            Change::Header(value) => snapshot.header = value.map(|header| *header),
             Change::Viewer(value) => snapshot.viewer = value,
             Change::Feed(value) => {
                 snapshot.feed = apply_feed(base(&previous, &shown_surface), value);
@@ -142,6 +142,7 @@ fn apply(snapshot: &mut Snapshot, changes: Vec<Change>) {
             Change::Notice(value) => snapshot.notice = value,
             Change::RestorePosition(value) => snapshot.restore_position = value,
             Change::LeftOff(value) => snapshot.left_off = value,
+            Change::CaughtUp(value) => snapshot.caught_up = value,
             Change::Kept(value) => {
                 snapshot.kept = value
                     .into_iter()
@@ -362,7 +363,7 @@ fn every_update_rebuilds_the_snapshot_a_full_fetch_returns() {
     let folder = tempfile::tempdir().unwrap();
     std::fs::write(
         folder.path().join("preferences.json"),
-        r#"{"theme":"dark","caughtUpAt":"2026-03-01T00:00:00Z","forYouReading":{"seen":"home-5"}}"#,
+        r#"{"theme":"dark","caughtUpAt":"2026-03-01T01:30:00Z","forYouReading":{"seen":"home-5"}}"#,
     )
     .unwrap();
     let mut state = State::new(folder.path().to_path_buf());
@@ -395,6 +396,7 @@ fn every_update_rebuilds_the_snapshot_a_full_fetch_returns() {
     live.trends = vec![Trend {
         name: String::from("trend"),
         context: None,
+        post_count: None,
         query: String::from("trend"),
     }];
     state.receive(&live);

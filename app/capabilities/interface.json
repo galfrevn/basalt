@@ -55,6 +55,9 @@
     "allow-run-assistant",
     "allow-translate-post",
     "allow-cancel-assistant",
+    "allow-set-filters",
+    "allow-filter-preview",
+    "allow-close-app",
     "allow-painted"
   ]
 }

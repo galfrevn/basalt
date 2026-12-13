@@ -3,6 +3,7 @@
 mod action;
 mod columns;
 mod conversation;
+mod day;
 mod delivery;
 mod digest;
 mod engine;

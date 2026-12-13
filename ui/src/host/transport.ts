@@ -70,6 +70,7 @@ export interface Transport {
   filterHistory(query: string): Promise<void>;
   clearHistory(): Promise<void>;
   setHistoryPaused(isPaused: boolean): Promise<void>;
+  finishOnboarding(): Promise<void>;
   setCollapsed(post: PostIdentifier, isCollapsed: boolean): Promise<void>;
   setAssistant(settings: AssistantSettings): Promise<void>;
   consentAssistant(): Promise<void>;
@@ -79,5 +80,6 @@ export interface Transport {
   runAssistant(task: AssistantTask, listener: (event: AssistantEvent) => void): Promise<void>;
   translatePost(post: PostIdentifier): Promise<void>;
   cancelAssistant(): Promise<void>;
+  closeApp(): Promise<void>;
   painted(): Promise<void>;
 }

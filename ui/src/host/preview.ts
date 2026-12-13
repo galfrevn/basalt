@@ -3,6 +3,7 @@ import {
   isSameSurface,
   surfaceKey,
   type Action,
+  type CaughtUp,
   type Digest,
   type Entry,
   type Feed,
@@ -24,6 +25,7 @@ import {
 import { normalizedRules, sampleDigest } from "../preview/digest";
 import {
   sampleArrivals,
+  sampleCounters,
   sampleEntries,
   sampleHeader,
   sampleMissed,
@@ -43,8 +45,19 @@ import { createPreviewAssistant } from "../preview/assistant";
 import { createWarmer } from "../preview/warm";
 import type { Transport } from "./transport";
 
+function boundary(surface: Surface, feed: Feed, since: string | null): CaughtUp | null {
+  if (surface.kind !== "home" || since === null) return null;
+  const index = feed.entries.findIndex(
+    (entry) => entry.kind === "post" && entry.post.createdAt <= since,
+  );
+  const edge = index < 0 ? undefined : feed.entries[index];
+  if (!edge || !feed.entries.slice(0, index).some((entry) => entry.kind === "post")) return null;
+  return { tab: surface.tab, entry: edge.identifier, since, counters: sampleCounters };
+}
+
 const arrival = 400;
 const suggestedBody: readonly FontChoice[] = [
+  { identifier: "jakarta", title: "Plus Jakarta Sans" },
   { identifier: "system", title: "System" },
   { identifier: "serif", title: "New York" },
   { identifier: "rounded", title: "SF Pro Rounded" },
@@ -54,6 +67,7 @@ const suggestedBody: readonly FontChoice[] = [
   { identifier: "mono", title: "SF Mono" },
 ];
 const suggestedCode: readonly FontChoice[] = [
+  { identifier: "jetbrains", title: "JetBrains Mono" },
   { identifier: "mono", title: "SF Mono" },
   ...["Menlo", "Monaco", "Courier New"].map((family) => ({ identifier: family, title: family })),
 ];
@@ -62,6 +76,11 @@ const previewedRules: readonly FilterRule[] = ["ads", "bait", "words"];
 function reasonOf(rule: FilterRule): string {
   if (rule === "ads") return "promoted";
   return rule === "bait" ? "bait" : "word";
+}
+
+function isFirstRunRequested(): boolean {
+  if (typeof window === "undefined") return false;
+  return new URLSearchParams(window.location.search).has("welcome");
 }
 
 const refresh = 20_000;
@@ -301,7 +320,14 @@ export function createPreview(
       ? (feed.entries[index]?.identifier ?? null)
       : null;
   };
+  const unseen = (surface: Surface, feed: Feed, caughtUp: CaughtUp | null) => {
+    const found = marker(surface, feed);
+    return found !== null && found !== caughtUp?.entry ? found : null;
+  };
   let current = { ...sampleSnapshot(), session, connection };
+  if (isFirstRunRequested()) {
+    current.preferences = { ...current.preferences, isOnboarded: false };
+  }
   try {
     if (storage?.getItem("basalt-remember-position") === "false") {
       current.preferences.layout.isReadingPositionRemembered = false;
@@ -324,7 +350,8 @@ export function createPreview(
     return found ?? restore(surface, feed);
   };
   current.restorePosition = restore(current.surface, current.feed);
-  current.leftOff = marker(current.surface, current.feed);
+  current.caughtUp = boundary(current.surface, current.feed, current.preferences.caughtUpAt);
+  current.leftOff = unseen(current.surface, current.feed, current.caughtUp);
   const feeds = new Map<string, Feed>([[surfaceKey(current.surface), current.feed]]);
   const updatedAt = new Map<string, number>([
     [surfaceKey(current.surface), Math.floor(Date.now() / 1000)],
@@ -454,12 +481,14 @@ export function createPreview(
     if (next.feed !== feeds.get(surfaceKey(next.surface)))
       updatedAt.set(surfaceKey(next.surface), Math.floor(Date.now() / 1000));
     feeds.set(surfaceKey(next.surface), next.feed);
+    const caughtUp = boundary(next.surface, next.feed, next.preferences.caughtUpAt);
     current = {
       ...next,
       kept: keptFeeds(next.surface),
       missed: missedCount(next),
       digest: materializedDigest(next.preferences),
-      leftOff: marker(next.surface, next.feed),
+      caughtUp,
+      leftOff: unseen(next.surface, next.feed, caughtUp),
       thread:
         thread.length === identifiers.length &&
         thread.every((post, position) => post.identifier === identifiers[position])
@@ -586,6 +615,7 @@ export function createPreview(
             : null,
         header: sampleHeader(surface),
         feed: cached ?? { status: "loading", entries: [], filtered: [] },
+        unreadNotifications: surface.kind === "notifications" ? 0 : current.unreadNotifications,
       });
       if (cached) {
         if (!isReturn || surface.kind !== "home") return;
@@ -1046,6 +1076,9 @@ export function createPreview(
     },
     setHistoryPaused: async (isHistoryPaused) =>
       update({ ...current, preferences: { ...current.preferences, isHistoryPaused } }),
+    closeApp: async () => {},
+    finishOnboarding: async () =>
+      update({ ...current, preferences: { ...current.preferences, isOnboarded: true } }),
     painted: async () => {},
   };
 }

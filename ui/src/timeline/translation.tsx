@@ -37,7 +37,7 @@ function Caption({
   const host = useHost();
   return (
     <div className="mt-space-1 flex items-center gap-space-2 text-muted text-xs">
-      <Languages size={iconSize.caption} strokeWidth={stroke.regular} aria-hidden="true" />
+      <Languages size={iconSize.glyph} strokeWidth={stroke.regular} aria-hidden="true" />
       <span className="min-w-0 truncate">
         {source === null ? "Translated by your model" : `Translated from ${source} by your model`}
       </span>
@@ -83,7 +83,7 @@ export function Translate({ post, translation }: { post: Post; translation: Tran
         void host.assistant.translate(post.identifier);
       }}
     >
-      <Languages size={iconSize.caption} strokeWidth={stroke.regular} aria-hidden="true" />
+      <Languages size={iconSize.glyph} strokeWidth={stroke.regular} aria-hidden="true" />
       {translation?.phase === "failed" ? "Translate post again" : "Translate post"}
     </button>
   );

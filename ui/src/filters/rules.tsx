@@ -84,13 +84,13 @@ function Muted() {
   const muted = useSnapshotValue((snapshot) => snapshot.preferences.muted);
   if (muted.length === 0) return null;
   return (
-    <section aria-labelledby="settings-filters-muted" className="flex flex-col pt-space-3">
+    <section aria-labelledby="settings-filters-muted" className="flex flex-col pt-settings-note">
       <h4 id="settings-filters-muted" className="mb-space-1 font-medium text-foreground text-sm">
         Muted accounts
       </h4>
       <ul>
         {muted.map((account) => (
-          <li key={account.handle} className="flex h-row items-center gap-space-2">
+          <li key={account.handle} className="flex h-muted-row items-center gap-space-2">
             <span
               aria-hidden="true"
               className="grid size-avatar-muted shrink-0 place-items-center rounded-pill bg-placeholder font-bold text-2xs text-foreground"
@@ -103,7 +103,7 @@ function Muted() {
             <span className="text-muted text-xs">{mutedSince(account.mutedAt)}</span>
             <button
               type="button"
-              className="h-chip cursor-pointer rounded-pill px-space-3 font-bold text-secondary text-sm transition-colors ease-standard hover:text-foreground motion-reduce:transition-none"
+              className="h-chip cursor-pointer rounded-pill px-settings-note font-semibold text-secondary text-sm transition-colors ease-standard hover:text-foreground motion-reduce:transition-none"
               aria-label={`Unmute ${account.handle}`}
               onClick={() => void host.filter.setMuted(account.handle, false)}
             >
@@ -131,10 +131,12 @@ export function FilterChoices() {
   return (
     <section aria-labelledby="settings-filters" className="flex flex-col">
       <div className="mb-space-1 flex items-baseline justify-between gap-space-3">
-        <h3 id="settings-filters" className="font-bold text-base text-foreground">
+        <h3 id="settings-filters" className="font-semibold text-foreground text-sm leading-heading">
           Filters
         </h3>
-        <span className="text-muted text-xs tabular-nums">{week.total} hidden this week</span>
+        <span className="text-muted text-xs leading-caption tabular-nums">
+          {week.total} hidden this week
+        </span>
       </div>
       {order.map((rule) => {
         const isOn = filters.enabled.includes(rule);
@@ -162,7 +164,7 @@ export function FilterChoices() {
           onCheckedChange={(isShownInline) => save({ isShownInline })}
         />
       </div>
-      <div className="flex flex-col gap-space-2 border-border-subtle border-b py-space-3">
+      <div className="flex flex-col gap-space-2 border-border-subtle border-b py-settings-note">
         <span className="font-medium text-foreground text-sm">Word list</span>
         <ChipEditor
           label="Word list"

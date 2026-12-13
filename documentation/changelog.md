@@ -15,6 +15,34 @@
 - a post written in another language offers a translation from your own model, which replaces the
   text in the card with the language it came from and one gesture back to the original
 
+- the first run welcomes a new reader in three steps before the feed: pick a theme and an accent
+  and watch them apply, choose what should never reach you and see how much of your last posts
+  that would have hidden, and practice the keys on a sample post; it is shown once, and a reader
+  who already had the app never sees it
+- the lists, list, history and digest screens match the design: list rows with rounded thumbnails,
+  the owner's photo and a chevron, a list header as a horizontal block, history rows with circular
+  icon badges and its search, pause and clear controls in the title bar, and a digest with a bold
+  overview headline over a bordered summary card
+- a day heading in history is no longer part of the row below it, so clicking a heading opens
+  nothing and the keyboard lands on the row itself
+- a history row says what it was: a search shows its words and the part of search it opened, a
+  profile shows the handle, an article shows how many posts it holds
+- the digest interests field adds what you type only when you press Enter, never when you leave it
+- home marks the end of what arrived while you were away: a card there says you are caught up,
+  with how long you read today, how many posts went by, how many the filters took out and how
+  many you saved, and offers to close the app for now or to keep reading
+- the command palette keeps its result groups under their headings, draws an icon for every
+  command, shows its shortcut beside the title, marks the theme already in use with a check, and
+  ends in a footer with the arrow hints and how many commands there are
+- the shortcuts sheet fills the window: a filter field in its header, the six groups in two
+  columns, and no command with a key left out of them
+- key caps everywhere are a flat hairline ring in the monospaced face, the way the design draws
+  them
+- the way in matches the new look: the sign in screen reads as one left-aligned column with the
+  mark, the promise and what the app costs you, signing in frames the site's own page inside the
+  reading panel, and opening a session fills that panel with placeholder rows under a status pill
+- the reply dialog quotes the post you answer with its author, relative time and text, and the
+  media viewer carries its controls in one pill with the count, the size and the alternative text
 - losing the network no longer stalls the app: the title bar says you are offline, the feed you
   already have stays readable with the time it was saved, and one gesture tries the site again
 - a like, repost or bookmark made while offline is kept, shown on the post as waiting, and sent
@@ -22,10 +50,29 @@
 - a session the site ends keeps every feed you had loaded: a dialog offers signing in again on the
   site's own page, or reading what was saved
 - the sidebar carries the number of unread notifications, which clears when you open them
+- a notification that arrived since you last read them is tinted in the accent colour and says
+  "unread" aloud, and every row now reads as one line: who acted, what they did and the post
+- a profile reads as the design draws it: the name, post count and tabs sit in the title bar, the
+  banner is an inset rounded card with the picture straddling its edge, and a button opens the
+  profile in the browser
+- the media tab of a profile and of search show three columns of square tiles, each video with
+  how long it lasts, and the profile says how many photos and videos it holds
+- search puts its field in the reading column with the `/` hint, and the trends below it carry
+  their rank, how many posts they hold and when they were last updated; `j` and `k` walk them and
+  enter opens one
+- search results move the field and the tabs into the title bar, and a person in the results reads
+  as name, handle, bio and followers
+
 - a new look: Plus Jakarta Sans and JetBrains Mono come with the app, every theme takes its
   colors, type and motion from the design, each screen puts its title, tabs and actions in the
   window's own title bar, the sidebar is a narrow rail of icons that opens into labels, and the
   posts sit in a rounded panel inset from the window edge
+- settings opens as a two-pane dialog: a column on the left for Appearance, Layout, Filters and
+  Plugins, one section at a time on the right, and the keyboard shortcuts at the foot of the
+  column. Appearance shows the six themes as previews in their own colors, the accent as a row of
+  dots, the two font pickers and a text size slider with a sample sentence that follows it
+- the plugins section counts how many of them are on, marks the ones the app needs as Required,
+  and keeps each plugin's own settings behind a chevron on its row
 - settings has a filters section: every rule has a switch and a count of what it hid this week,
   the word list is yours to edit word by word, and muted accounts are listed with the day you
   muted them and a way to undo it
