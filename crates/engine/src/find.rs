@@ -2,7 +2,7 @@ use std::borrow::Cow;
 
 use basalt_model::{Entry, FindMatch, FindRange, Found, Fragment, Post};
 
-pub fn find(entries: &[Entry], query: &str) -> Found {
+pub fn find<'a>(entries: impl IntoIterator<Item = &'a Entry>, query: &str) -> Found {
     let needle: Vec<char> = query.trim().chars().map(folded).collect();
     let mut loaded = 0u32;
     let mut matches: Vec<FindMatch> = Vec::new();

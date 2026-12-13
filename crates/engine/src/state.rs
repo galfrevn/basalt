@@ -1230,7 +1230,16 @@ impl State {
     }
 
     pub fn find(&self, query: &str) -> Found {
-        find::find(self.feeds.current().store.entries(), query)
+        let slot = self.feeds.current();
+        let entries = slot.store.entries();
+        let reasons = self
+            .verdicts
+            .judge(&self.rules, Place::of(&slot.surface), entries);
+        let shown = entries
+            .iter()
+            .zip(&reasons)
+            .filter_map(|(entry, reason)| reason.is_none().then_some(entry));
+        find::find(shown, query)
     }
 
     pub fn people(&self, prefix: &str, limit: usize) -> Vec<Person> {
@@ -1525,6 +1534,45 @@ mod tests {
             },
             trends: Vec::new(),
         }
+    }
+
+    fn written(identifier: &str, text: &str) -> Entry {
+        let mut written = entry(identifier);
+        if let Entry::Post(ref mut post) = written {
+            post.post.text = vec![Fragment::Text {
+                text: String::from(text),
+            }];
+        }
+        written
+    }
+
+    #[test]
+    fn find_counts_and_matches_only_the_posts_the_reader_can_see() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut state = State::new(folder.path().to_path_buf());
+        let mut capture = page(&["1", "2"], None);
+        capture.page.entries = vec![
+            written("1", "a cold start"),
+            written("2", "another cold start"),
+        ];
+        state.receive(&capture);
+        let found = state.find("cold");
+        assert_eq!(found.loaded, 2);
+        assert_eq!(found.matches.len(), 2);
+        state.set_hidden(String::from("1"), true).expect("hidden");
+        let found = state.find("cold");
+        assert_eq!(found.loaded, 1);
+        assert_eq!(found.matches[0].entry, EntryIdentifier(String::from("2")));
+    }
+
+    #[test]
+    fn the_people_of_the_palette_are_the_ones_the_engine_has_already_seen() {
+        let mut state = state();
+        state.receive(&page(&["1"], None));
+        let found = state.people("auth", 5);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].handle, "author");
+        assert!(state.people("nobody", 5).is_empty());
     }
 
     fn following() -> Surface {
