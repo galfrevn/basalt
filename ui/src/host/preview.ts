@@ -36,6 +36,7 @@ import {
   samplePortrait,
   sampleReply,
   sampleSnapshot,
+  sampleTranslation,
   sampleVisits,
   placeVisit,
 } from "../preview/snapshot";
@@ -77,7 +78,25 @@ function reasonOf(rule: FilterRule): string {
   return rule === "bait" ? "bait" : "word";
 }
 
+function isFirstRunRequested(): boolean {
+  if (typeof window === "undefined") return false;
+  return new URLSearchParams(window.location.search).has("welcome");
+}
+
 const refresh = 20_000;
+const translating = 1200;
+
+function inlined(feed: Feed, isShownInline: boolean): Feed {
+  const entries = feed.entries.filter((entry) => entry.kind !== "hidden");
+  if (!isShownInline) return { ...feed, entries };
+  const hidden: Entry[] = feed.filtered.map(({ entry, reason }) => ({
+    kind: "hidden",
+    identifier: entry.identifier,
+    entry,
+    reason,
+  }));
+  return { ...feed, entries: [...entries.slice(0, 1), ...hidden, ...entries.slice(1)] };
+}
 export const resumeDelay = 1500;
 const failingEvery = 7;
 const offerThreshold = 20;
@@ -306,6 +325,9 @@ export function createPreview(
     return found !== null && found !== caughtUp?.entry ? found : null;
   };
   let current = { ...sampleSnapshot(), session, connection };
+  if (isFirstRunRequested()) {
+    current.preferences = { ...current.preferences, isOnboarded: false };
+  }
   try {
     if (storage?.getItem("basalt-remember-position") === "false") {
       current.preferences.layout.isReadingPositionRemembered = false;
@@ -492,6 +514,11 @@ export function createPreview(
     current.outgoing.filter(
       (outgoing) => outgoing.target !== "action" || outgoing.post !== identifier,
     );
+  const postOf = (identifier: PostIdentifier): Post | null => {
+    for (const entry of current.feed.entries)
+      if (entry.kind === "post" && entry.post.identifier === identifier) return entry.post;
+    return null;
+  };
   const changeEverywhere = (identifier: PostIdentifier, change: (post: Post) => Post): Feed => {
     const touch = (post: Post) => (post.identifier === identifier ? change(post) : post);
     history.push(touch);
@@ -732,6 +759,7 @@ export function createPreview(
         ...current,
         pending: stillPending(),
         feed: changeEverywhere(identifier, (post) => applied(post, action.kind)),
+        outgoing: withoutWish(identifier),
       });
       await wait(arrival);
       if (acting.get(key) !== wish) return;
@@ -742,6 +770,10 @@ export function createPreview(
           pending: stillPending(),
           notice: fail(action.kind),
           feed: changeEverywhere(identifier, (post) => applied(post, inverses[action.kind])),
+          outgoing: [
+            ...withoutWish(identifier),
+            { target: "action", post: identifier, kind: action.kind, delivery: "failed" },
+          ],
         });
         return;
       }
@@ -969,6 +1001,39 @@ export function createPreview(
       }
       update({ ...current, preferences, feed });
     },
+    translatePost: async (post) => {
+      const kept = current.translations.find((translation) => translation.post === post);
+      if (kept?.phase === "translating") return;
+      if (kept?.phase === "shown" || kept?.phase === "original") {
+        update({
+          ...current,
+          translations: current.translations.map((translation) =>
+            translation.post === post
+              ? { ...translation, phase: translation.phase === "shown" ? "original" : "shown" }
+              : translation,
+          ),
+        });
+        return;
+      }
+      const spoken = postOf(post)?.language ?? null;
+      update({
+        ...current,
+        translations: [
+          ...current.translations.filter((translation) => translation.post !== post),
+          { post, source: spoken, text: "", phase: "translating" },
+        ],
+      });
+      setTimeout(() => {
+        update({
+          ...current,
+          translations: current.translations.map((translation) =>
+            translation.post === post
+              ? { ...translation, text: sampleTranslation, phase: "shown" }
+              : translation,
+          ),
+        });
+      }, translating);
+    },
     setMuted: async (handle, isMuted) => {
       const lowercased = handle.toLowerCase();
       const muted = current.preferences.muted.filter((item) => item.handle !== lowercased);
@@ -976,7 +1041,11 @@ export function createPreview(
       update({ ...current, preferences: { ...current.preferences, muted } });
     },
     setFilters: async (filters) => {
-      update({ ...current, preferences: { ...current.preferences, filters } });
+      update({
+        ...current,
+        preferences: { ...current.preferences, filters },
+        feed: inlined(current.feed, filters.isShownInline),
+      });
     },
     filterPreview: async () => {
       const counts = previewedRules.map((rule) => ({
@@ -1008,6 +1077,8 @@ export function createPreview(
     setHistoryPaused: async (isHistoryPaused) =>
       update({ ...current, preferences: { ...current.preferences, isHistoryPaused } }),
     closeApp: async () => {},
+    finishOnboarding: async () =>
+      update({ ...current, preferences: { ...current.preferences, isOnboarded: true } }),
     painted: async () => {},
   };
 }

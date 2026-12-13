@@ -25,6 +25,7 @@ mod pursuit;
 mod refresh;
 mod session;
 mod state;
+mod translation;
 mod tray;
 mod video;
 

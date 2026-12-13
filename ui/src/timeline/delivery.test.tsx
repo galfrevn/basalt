@@ -24,18 +24,20 @@ async function renderDraft(delivery: Delivery | null) {
   );
 }
 
-test("a reply still sending says so in place of its actions", async () => {
+test("a reply still sending says so beside its byline and dims its actions", async () => {
   const markup = await renderDraft("sending");
-  expect(markup).toContain("Sending…");
-  expect(markup).not.toContain('aria-label="Reply,');
+  expect(markup).toContain("Sending");
+  expect(markup).toContain("opacity-dimmed");
 });
 
-test("a reply that was not sent says so and keeps no actions", async () => {
+test("a reply that was not sent says so beside its byline", async () => {
   const markup = await renderDraft("failed");
   expect(markup).toContain("Not sent");
-  expect(markup).not.toContain('aria-label="Reply,');
+  expect(markup).toContain("text-danger");
 });
 
-test("a post that is not an outgoing reply keeps its actions", async () => {
-  expect(await renderDraft(null)).toContain('aria-label="Reply,');
+test("a post that is not an outgoing reply keeps its actions at full strength", async () => {
+  const markup = await renderDraft(null);
+  expect(markup).toContain('aria-label="Reply,');
+  expect(markup).not.toContain("opacity-dimmed");
 });

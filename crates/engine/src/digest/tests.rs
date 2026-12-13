@@ -141,6 +141,10 @@ impl Draft {
                     ..Counts::default()
                 },
                 quote: None,
+                is_quote_unavailable: false,
+                poll: None,
+                language: None,
+                is_sensitive: false,
                 permalink: String::new(),
                 is_liked: false,
                 is_reposted: false,

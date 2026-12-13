@@ -3,6 +3,7 @@ import { Pin, Repeat2 } from "lucide-react";
 import { memo, useContext } from "react";
 import { CaughtUp } from "@/caught/caught";
 import { useHost, useIsExpanded, useSnapshotValue } from "@/host/context";
+import { PostMenu } from "@/menu/post";
 import { classes } from "@/styles/classes";
 import { stroke } from "@/styles/icons";
 import { avatarSize } from "@/styles/images";
@@ -13,30 +14,14 @@ import { PostLink } from "./link";
 import { PostMedia } from "./media";
 import { BesidePaneContext } from "./pane";
 import { Quote } from "./quote";
+import { PostPoll } from "./poll";
+import { DeliveryChip, deliveryLabel, FailedWish } from "./status";
 import { PostText } from "./text";
+import { Translate, Translating, translatedText, useTranslation } from "./translation";
+import { UnavailableQuote } from "./unavailable";
 import { ThreadAvatar } from "./thread";
-import { WaitingWish } from "./waiting";
 import { relativeTime } from "./time";
-
-const deliveryLabel: Record<Delivery, string> = {
-  waiting: "Waiting for the connection",
-  sending: "Sending…",
-  failed: "Not sent",
-};
-
-function DeliveryStatus({ delivery }: { delivery: Delivery }) {
-  return (
-    <p
-      className={classes(
-        "mt-space-1 flex h-action items-center text-sm",
-        delivery === "failed" ? "font-bold text-danger" : "text-secondary",
-      )}
-      role="status"
-    >
-      {deliveryLabel[delivery]}
-    </p>
-  );
-}
+import { WaitingWish } from "./waiting";
 
 const PostBody = memo(function PostBody({
   entry,
@@ -46,6 +31,7 @@ const PostBody = memo(function PostBody({
   delivery: Delivery | null;
 }) {
   const { post, repostedBy, isPinned, line } = entry;
+  const translation = useTranslation(post.identifier);
   const hasContextAbove = isPinned || repostedBy !== null;
   return (
     <>
@@ -76,20 +62,26 @@ const PostBody = memo(function PostBody({
       <div className="flex items-stretch gap-space-3">
         <ThreadAvatar author={post.author} line={entry.line} hasSpaceAbove={!hasContextAbove} />
         <div
-          className={classes(
-            "min-w-0 flex-1 pb-post-bottom transition-opacity ease-standard motion-reduce:transition-none",
-            !hasContextAbove && "pt-post-top",
-            delivery === "sending" && "opacity-pending",
-          )}
+          className={classes("min-w-0 flex-1 pb-post-bottom", !hasContextAbove && "pt-post-top")}
         >
           <Byline author={post.author} createdAt={post.createdAt}>
             <WaitingWish post={post.identifier} />
+            {delivery !== null && <DeliveryChip delivery={delivery} />}
+            <PostMenu entry={entry.identifier} post={post} />
           </Byline>
-          <PostText identifier={post.identifier} fragments={post.text} />
+          {translation?.phase === "translating" ? (
+            <Translating />
+          ) : (
+            <PostText identifier={post.identifier} fragments={translatedText(post, translation)} />
+          )}
+          <Translate post={post} translation={translation} />
           <PostLink post={post} />
-          <PostMedia media={post.media} />
+          <PostMedia media={post.media} {...(post.isSensitive ? { cover: post.identifier } : {})} />
           {post.quote && <Quote post={post.quote} />}
-          {delivery === null ? <PostActions post={post} /> : <DeliveryStatus delivery={delivery} />}
+          {post.isQuoteUnavailable && <UnavailableQuote />}
+          {post.poll && <PostPoll poll={post.poll} post={post.identifier} />}
+          <FailedWish post={post.identifier} />
+          <PostActions post={post} isDimmed={delivery !== null} />
           {line && <Continuation line={line} post={post.identifier} />}
         </div>
       </div>
@@ -123,28 +115,28 @@ const CompactLine = memo(function CompactLine({ entry }: { entry: PostEntry }) {
   const { post, repostedBy } = entry;
   const created = relativeTime(post.createdAt);
   return (
-    <div className="flex h-full min-w-0 items-center gap-space-3">
+    <div className="flex h-full min-w-0 items-center gap-cozy">
       <AuthorAvatar
         author={post.author}
         size={avatarSize.compact}
         className="size-avatar-compact! text-xs!"
         isBesideName
       />
-      <span className="flex min-w-0 shrink-0 items-center gap-space-1 max-w-compact-name">
-        {repostedBy && (
-          <Repeat2
-            className="size-repost-icon shrink-0 text-secondary"
-            strokeWidth={stroke.strong}
-            aria-label={`Reposted by ${repostedBy.name}`}
-          />
-        )}
-        <span className="min-w-0 truncate font-bold text-foreground">{post.author.name}</span>
+      {repostedBy && (
+        <Repeat2
+          className="size-repost-icon shrink-0 text-tone-green"
+          strokeWidth={stroke.strong}
+          aria-label={`Reposted by ${repostedBy.name}`}
+        />
+      )}
+      <span className="min-w-0 truncate text-sm font-semibold text-foreground max-w-compact-name">
+        {post.author.name}
       </span>
-      <span className="min-w-0 flex-1 truncate text-secondary">
+      <span className="min-w-0 flex-1 truncate text-sm text-secondary">
         {plainText(post.text) || (post.media.length > 0 ? "Media" : "")}
       </span>
       {created !== "" && (
-        <time className="shrink-0 text-sm text-secondary tabular-nums" dateTime={post.createdAt}>
+        <time className="shrink-0 text-xs text-muted tabular-nums" dateTime={post.createdAt}>
           {created}
         </time>
       )}

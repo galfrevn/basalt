@@ -39,6 +39,8 @@ pub struct FilterSettings {
     pub enabled: Vec<FilterRule>,
     #[serde(default = "default_words")]
     pub words: Vec<String>,
+    #[serde(default)]
+    pub is_shown_inline: bool,
 }
 
 impl Default for FilterSettings {
@@ -46,6 +48,7 @@ impl Default for FilterSettings {
         Self {
             enabled: default_enabled(),
             words: default_words(),
+            is_shown_inline: false,
         }
     }
 }
@@ -120,6 +123,11 @@ mod tests {
             assert!(!settings.is_enabled(rule));
             assert!(rule.is_proposal());
         }
+    }
+
+    #[test]
+    fn a_hidden_post_is_drawn_nowhere_until_the_reader_asks_for_it() {
+        assert!(!FilterSettings::default().is_shown_inline);
     }
 
     #[test]

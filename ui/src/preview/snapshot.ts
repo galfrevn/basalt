@@ -12,6 +12,7 @@ import type {
   List,
   Media,
   NotificationKind,
+  Poll,
   Portrait,
   Post,
   PostEntry,
@@ -136,8 +137,12 @@ type Draft = {
   text?: Fragment[];
   media?: Media[];
   preview?: Preview;
+  poll?: Poll;
   counts?: Counts;
   quote?: Post;
+  isQuoteUnavailable?: boolean;
+  language?: string;
+  isSensitive?: boolean;
   isLiked?: boolean;
   isReposted?: boolean;
   isBookmarked?: boolean;
@@ -151,9 +156,13 @@ function compose(draft: Draft, now: number): Post {
     text: draft.text ?? [],
     media: draft.media ?? [],
     preview: draft.preview ?? null,
+    poll: draft.poll ?? null,
     counts: draft.counts ?? counts(0, 0, 0, 0),
     quote: draft.quote ?? null,
+    isQuoteUnavailable: draft.isQuoteUnavailable ?? false,
     permalink: `${site}/${draft.author.handle}/status/${draft.identifier}`,
+    language: draft.language ?? null,
+    isSensitive: draft.isSensitive ?? false,
     isLiked: draft.isLiked ?? false,
     isReposted: draft.isReposted ?? false,
     isBookmarked: draft.isBookmarked ?? false,
@@ -504,6 +513,20 @@ function quotedPosts(now: number): Record<"plain" | "picture" | "release", Post>
   };
 }
 
+export const sampleTranslation =
+  "I shipped a tiny map app that works fully offline. The tiles live on disk, search runs locally, and the battery barely notices.";
+
+const samplePoll: Poll = {
+  choices: [
+    { label: "Fix the slow path", votes: 698, share: 58, isLeading: true, isChosen: false },
+    { label: "Add the feature", votes: 325, share: 27, isLeading: false, isChosen: false },
+    { label: "Both, badly", votes: 181, share: 15, isLeading: false, isChosen: false },
+  ],
+  votes: 1204,
+  isFinal: true,
+  endsAt: null,
+};
+
 function timeline(now: number): Entry[] {
   const at = (draft: Draft) => compose(draft, now);
   const quoted = quotedPosts(now);
@@ -846,6 +869,51 @@ function timeline(now: number): Entry[] {
         text: [text("Studio is closed for the summer. Gone looking at the sky for a while.")],
         media: [photo("studiodoor", 1200, 900, "A person looking up at a pale sky")],
         counts: counts(2, 1, 98, 2600),
+      }),
+    ),
+    entry(
+      at({
+        identifier: "poll-sprint",
+        author: people.noa,
+        age: 26 * hour,
+        text: [text("One sprint left. What do we do with it?")],
+        poll: samplePoll,
+        counts: counts(88, 20, 310, 41000),
+      }),
+    ),
+    entry(
+      at({
+        identifier: "sensitive-ridge",
+        author: people.odile,
+        age: 61 * minute,
+        text: [text("Night shoot from the north ridge.")],
+        media: [photo("nightridge", 1600, 900, "A dark ridge under a clouded moon")],
+        isSensitive: true,
+        counts: counts(5, 18, 230, 7000),
+      }),
+    ),
+    entry(
+      at({
+        identifier: "lost-quote",
+        author: people.ines,
+        age: 6 * hour,
+        text: [text("This aged well.")],
+        isQuoteUnavailable: true,
+        counts: counts(2, 1, 40, 1000),
+      }),
+    ),
+    entry(
+      at({
+        identifier: "another-language",
+        author: people.zoe,
+        age: 2 * hour,
+        text: [
+          text(
+            "Hoy aprendí que la mitad de los bugs de rendimiento son trabajo que nadie pidió. La otra mitad también.",
+          ),
+        ],
+        language: "Spanish",
+        counts: counts(31, 120, 2200, 44000),
       }),
     ),
     entry(
@@ -1825,7 +1893,12 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
       disabledPlugins: ["bridge", "inspector", "assistant"],
       hiddenPosts: [],
       muted: [],
-      filters: { enabled: ["ads", "bait", "words"], words: ["giveaway", "airdrop"] },
+      filters: {
+        enabled: ["ads", "bait", "words"],
+        words: ["giveaway", "airdrop"],
+        isShownInline: false,
+      },
+      isOnboarded: true,
       isHistoryPaused: false,
       forYouReading: { positions: [], seen: null },
       followingReading: { positions: [], seen: null },
@@ -1871,6 +1944,7 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
     savedAt: Math.floor(now / 1000),
     unreadNotifications: 3,
     filteredThisWeek: sampleFilterTally,
+    translations: [],
     tray: sampleTray(now),
   };
 }

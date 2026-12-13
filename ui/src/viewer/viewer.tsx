@@ -3,17 +3,17 @@ import type { Media } from "@basalt/sdk";
 import {
   ChevronLeft,
   ChevronRight,
+  ArrowUpRight,
   Clipboard,
-  Copy,
-  ExternalLink,
-  Maximize,
-  Minimize,
+  Link2,
+  Maximize2,
+  Minimize2,
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Dialog } from "@/components/arc/dialog/dialog";
-import { Tooltip } from "@/components/arc/tooltip/tooltip";
 import { useHost, useMedia } from "@/host/context";
+import { TrafficLights } from "@/shell/titlebar";
 import { prefersReducedMotion } from "@/host/document";
 import { iconSize, stroke } from "@/styles/icons";
 import { copyImage, imageBlob, loadCopyImage, writeLink } from "./copy";
@@ -22,8 +22,10 @@ import { Picture } from "./picture";
 import { mediaPosition } from "./position";
 import { fullSize } from "./size";
 
-const control =
-  "grid size-icon-control shrink-0 cursor-pointer place-items-center rounded-pill text-foreground hover:bg-control-hover focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-default disabled:opacity-pending";
+const circleButton =
+  "grid size-[40px] shrink-0 cursor-pointer place-items-center rounded-pill bg-viewer-control text-foreground transition-colors ease-standard hover:bg-control-hover motion-reduce:transition-none";
+const iconButton =
+  "grid size-action shrink-0 cursor-pointer place-items-center rounded-pill bg-transparent text-soft transition-colors ease-standard hover:text-foreground motion-reduce:transition-none";
 
 export function MediaViewer() {
   const host = useHost();
@@ -47,6 +49,7 @@ function Viewer({ items, initialPosition }: { items: Media[]; initialPosition: n
   const [position, setPosition] = useState(initialPosition);
   const [isZoomed, setZoomed] = useState(false);
   const [message, setMessage] = useState("");
+  const [isAltDescriptionShown, setAltDescriptionShown] = useState(false);
   const image = useRef<HTMLImageElement>(null);
   const dialog = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -161,10 +164,10 @@ function Viewer({ items, initialPosition }: { items: Media[]; initialPosition: n
   };
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-viewer-backdrop backdrop-blur-glass" />
+      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-viewer-backdrop backdrop-blur-[20px]" />
       <DialogPrimitive.Content
         ref={dialog}
-        className="fixed inset-0 z-50 flex flex-col overflow-hidden text-foreground outline-none"
+        className="fixed inset-0 z-50 flex flex-col overflow-hidden text-foreground outline-hidden"
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           dialog.current?.focus();
@@ -213,35 +216,29 @@ function Viewer({ items, initialPosition }: { items: Media[]; initialPosition: n
         <DialogPrimitive.Description className="sr-only">
           View media from the selected post
         </DialogPrimitive.Description>
-        <header className="flex justify-end p-space-3">
-          <Tooltip content="Close" side="bottom">
-            <DialogPrimitive.Close className={control} aria-label="Close media viewer">
-              <X size={iconSize.regular} strokeWidth={stroke.regular} aria-hidden="true" />
-            </DialogPrimitive.Close>
-          </Tooltip>
-        </header>
+        <TrafficLights />
+        <DialogPrimitive.Close
+          className="absolute top-space-3 right-space-3 z-10 grid size-notice cursor-pointer place-items-center rounded-pill bg-viewer-control text-foreground transition-colors ease-standard hover:bg-control-hover motion-reduce:transition-none"
+          aria-label="Close"
+        >
+          <X size={iconSize.small} strokeWidth={stroke.strong} aria-hidden="true" />
+        </DialogPrimitive.Close>
         <div
-          className="flex min-h-0 flex-1 items-center justify-center gap-space-3 overflow-hidden px-space-3"
+          className="flex min-h-0 flex-1 items-center justify-center gap-space-3 overflow-hidden px-[72px] pt-[64px] pb-[96px]"
           onClick={(event) => {
             if (event.target === event.currentTarget) host.media.close();
           }}
         >
           {items.length > 1 && (
-            <Tooltip content="Previous" side="right">
-              <button
-                className={`${control} bg-surface-muted`}
-                type="button"
-                disabled={position === 0}
-                aria-label="Previous media"
-                onClick={() => move(-1)}
-              >
-                <ChevronLeft
-                  size={iconSize.regular}
-                  strokeWidth={stroke.regular}
-                  aria-hidden="true"
-                />
-              </button>
-            </Tooltip>
+            <button
+              className={`${circleButton} absolute left-space-4 top-1/2 z-10 -mt-[20px]`}
+              type="button"
+              disabled={position === 0}
+              aria-label="Previous"
+              onClick={() => move(-1)}
+            >
+              <ChevronLeft size={iconSize.rail} strokeWidth={stroke.strong} aria-hidden="true" />
+            </button>
           )}
           <div
             ref={stage}
@@ -295,105 +292,88 @@ function Viewer({ items, initialPosition }: { items: Media[]; initialPosition: n
             )}
           </div>
           {items.length > 1 && (
-            <Tooltip content="Next" side="left">
-              <button
-                className={`${control} bg-surface-muted`}
-                type="button"
-                disabled={position === items.length - 1}
-                aria-label="Next media"
-                onClick={() => move(1)}
-              >
-                <ChevronRight
-                  size={iconSize.regular}
-                  strokeWidth={stroke.regular}
-                  aria-hidden="true"
-                />
-              </button>
-            </Tooltip>
+            <button
+              className={`${circleButton} absolute right-space-4 top-1/2 z-10 -mt-[20px]`}
+              type="button"
+              disabled={position === items.length - 1}
+              aria-label="Next"
+              onClick={() => move(1)}
+            >
+              <ChevronRight size={iconSize.rail} strokeWidth={stroke.strong} aria-hidden="true" />
+            </button>
           )}
         </div>
-        <footer className="flex max-h-viewer-bar justify-center overflow-auto p-space-3">
-          <div className="flex flex-wrap items-center justify-center gap-space-2 rounded-surface bg-surface-raised px-space-3 py-space-1 text-sm shadow-raised">
-            <span>
-              {position + 1} of {items.length}
-            </span>
-            <span>
-              {item.width} × {item.height}
-            </span>
-            {item.kind === "photo" && item.description && (
-              <details>
-                <summary>ALT</summary>
-                <p>{item.description}</p>
-              </details>
-            )}
-            {item.kind === "photo" && (
-              <Tooltip content={isZoomed ? "Fit image" : "Actual size"}>
-                <button
-                  className={control}
-                  type="button"
-                  aria-label={isZoomed ? "Fit image" : "Actual size"}
-                  onClick={toggleZoom}
-                >
-                  {isZoomed ? (
-                    <Minimize
-                      size={iconSize.regular}
-                      strokeWidth={stroke.regular}
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <Maximize
-                      size={iconSize.regular}
-                      strokeWidth={stroke.regular}
-                      aria-hidden="true"
-                    />
-                  )}
-                </button>
-              </Tooltip>
-            )}
-            {item.kind === "photo" && (
-              <Tooltip content="Copy image">
-                <button
-                  className={control}
-                  type="button"
-                  aria-label="Copy image"
-                  onClick={() => void copy()}
-                >
-                  <Clipboard
-                    size={iconSize.regular}
-                    strokeWidth={stroke.regular}
-                    aria-hidden="true"
-                  />
-                </button>
-              </Tooltip>
-            )}
-            <Tooltip content="Copy link">
-              <button
-                className={control}
-                type="button"
-                aria-label="Copy link"
-                onClick={() => void copyLink()}
-              >
-                <Copy size={iconSize.regular} strokeWidth={stroke.regular} aria-hidden="true" />
-              </button>
-            </Tooltip>
-            <Tooltip content="Open original">
-              <button
-                className={control}
-                type="button"
-                aria-label="Open original"
-                onClick={() => void host.links.open(address)}
-              >
-                <ExternalLink
-                  size={iconSize.regular}
-                  strokeWidth={stroke.regular}
-                  aria-hidden="true"
-                />
-              </button>
-            </Tooltip>
-          </div>
-        </footer>
         <div
-          className="pointer-events-none absolute inset-x-0 bottom-notice-offset flex justify-center px-space-4"
+          role="toolbar"
+          aria-label="Image"
+          className="absolute bottom-[28px] left-1/2 z-10 flex h-[40px] -translate-x-1/2 items-center gap-space-1 rounded-pill bg-surface-raised pr-snug pl-context text-xs text-foreground shadow-ring whitespace-nowrap"
+        >
+          <span className="font-semibold tabular-nums">
+            {position + 1} of {items.length}
+          </span>
+          <span className="mx-space-2 text-muted tabular-nums">
+            {item.width} × {item.height}
+          </span>
+          {item.kind === "photo" && item.description && (
+            <button
+              className="pressable h-[24px] cursor-pointer rounded-item bg-surface px-space-2 text-key font-bold text-foreground shadow-ring transition-colors ease-standard hover:bg-row-selected motion-reduce:transition-none"
+              type="button"
+              aria-expanded={isAltDescriptionShown}
+              aria-label={isAltDescriptionShown ? "Hide description" : "Show description"}
+              onClick={() => setAltDescriptionShown(!isAltDescriptionShown)}
+            >
+              ALT
+            </button>
+          )}
+          {item.kind === "photo" && isAltDescriptionShown && item.description && (
+            <span className="absolute bottom-full mb-space-2 max-w-[240px] rounded-control bg-surface-raised p-space-2 text-xs text-foreground shadow-floating">
+              {item.description}
+            </span>
+          )}
+          {item.kind === "photo" && (
+            <>
+              <span className="mx-snug h-hint w-px bg-border" />
+              <button
+                className={iconButton}
+                type="button"
+                aria-label={isZoomed ? "Fit image" : "Actual size"}
+                onClick={toggleZoom}
+              >
+                {isZoomed ? (
+                  <Minimize2 size={15} strokeWidth={stroke.regular} aria-hidden="true" />
+                ) : (
+                  <Maximize2 size={15} strokeWidth={stroke.regular} aria-hidden="true" />
+                )}
+              </button>
+            </>
+          )}
+          <button
+            className={iconButton}
+            type="button"
+            aria-label="Copy image"
+            onClick={() => void copy()}
+          >
+            <Clipboard size={15} strokeWidth={stroke.regular} aria-hidden="true" />
+          </button>
+          <button
+            className={iconButton}
+            type="button"
+            aria-label="Copy link"
+            onClick={() => void copyLink()}
+          >
+            <Link2 size={15} strokeWidth={stroke.regular} aria-hidden="true" />
+          </button>
+          <button
+            className={iconButton}
+            type="button"
+            aria-label="Open original"
+            onClick={() => void host.links.open(address)}
+          >
+            <ArrowUpRight size={15} strokeWidth={stroke.regular} aria-hidden="true" />
+          </button>
+        </div>
+        <div
+          className="pointer-events-none absolute inset-x-0 bottom-[80px] z-50 flex justify-center px-space-4"
           role="status"
           aria-live="polite"
         >
