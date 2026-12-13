@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- the command palette, the settings panel, the shortcuts panel, the composer, the filtered
+  list and the image viewer appear the moment you ask for them the first time, instead of a
+  third of a second later
 - a filled button is the width the design draws and its words read in the ink the design draws:
   no button carries a layout border any more, which used to make each of them two pixels wider
 - press Command and Return on a person in the command palette to open their profile in your
