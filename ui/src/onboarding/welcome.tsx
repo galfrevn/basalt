@@ -39,7 +39,7 @@ const steps: readonly Step[] = [
 const passedThrough = "theme.toggle";
 
 const control =
-  "h-action! min-h-action! rounded-pill! border-0! px-control-inset! leading-natural! font-semibold!";
+  "h-action! min-h-action! rounded-pill! border-0! px-control-inset! leading-metric! font-semibold!";
 
 function answersItself(target: EventTarget | null): boolean {
   return (
@@ -101,12 +101,10 @@ export function Welcome() {
     >
       <header className="flex flex-col gap-cozy">
         <Dots position={position} />
-        <h1 className="m-0 mt-space-2 text-welcome leading-natural font-semibold tracking-display text-foreground">
+        <h1 className="m-0 mt-space-2 text-welcome leading-metric font-semibold tracking-display text-foreground">
           {step.title}
         </h1>
-        <p className="m-0 max-w-welcome-text text-label leading-prose text-secondary">
-          {step.invitation}
-        </p>
+        <p className="m-0 max-w-welcome-text text-prose text-secondary">{step.invitation}</p>
       </header>
       <step.Body />
       <div className="flex-1" />

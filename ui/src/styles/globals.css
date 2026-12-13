@@ -27,6 +27,7 @@
   --color-tone-sky-subtle: var(--tone-sky-subtle);
   --color-tone-green: var(--tone-green);
   --color-tone-green-subtle: var(--tone-green-subtle);
+  --color-tone-green-faint: color-mix(in srgb, var(--tone-green) 12%, transparent);
   --color-tone-pink: var(--tone-pink);
   --color-tone-pink-subtle: var(--tone-pink-subtle);
   --color-unread: var(--unread-tint);
@@ -36,6 +37,7 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-placeholder: var(--placeholder);
   --color-spinner-track: var(--spinner-track);
+  --color-item: var(--text-item);
   --font-display: var(--font-display);
   --font-body: var(--font-body);
   --font-mono: var(--font-code);
@@ -48,7 +50,11 @@
   --text-xs: var(--text-xs);
   --text-sm: var(--text-sm);
   --text-label: var(--text-label);
+  --text-prose: var(--text-prose);
+  --text-stat: var(--text-stat);
+  --text-caption: var(--text-caption);
   --text-base: var(--text-base);
+  --text-heading: var(--text-heading);
   --text-lg: var(--text-lg);
   --text-bookend: var(--text-bookend);
   --text-xl: var(--text-xl);
@@ -56,22 +62,25 @@
   --text-3xl: var(--text-3xl);
   --text-4xl: var(--text-4xl);
   --leading-body: var(--leading-body);
-  --leading-natural: var(--leading-natural);
-  --leading-prose: var(--leading-prose);
   --text-chip--line-height: var(--leading-key);
-  --text-keycap--line-height: var(--leading-natural);
+  --text-keycap--line-height: var(--leading-metric);
   --text-key--line-height: var(--leading-key);
   --text-status--line-height: var(--leading-tight);
   --text-xs--line-height: var(--leading-tight);
   --text-sm--line-height: var(--leading-tight);
   --text-label--line-height: var(--leading-label);
+  --text-prose--line-height: var(--leading-prose);
+  --text-stat--line-height: var(--leading-stat);
+  --text-caption--line-height: var(--leading-caption);
   --text-base--line-height: var(--leading-body);
+  --text-heading--line-height: var(--leading-focal);
   --text-lg--line-height: var(--leading-body);
   --text-bookend--line-height: var(--leading-caption);
   --text-xl--line-height: var(--leading-focal);
   --text-2xl--line-height: var(--leading-focal);
   --text-3xl--line-height: var(--leading-display);
   --text-4xl--line-height: var(--leading-display);
+  --leading-metric: var(--leading-metric);
   --tracking-display: var(--tracking-display);
   --tracking-focal: var(--tracking-focal);
   --tracking-title: var(--tracking-title);
@@ -82,6 +91,7 @@
   --radius-theme-preview: 7px;
   --radius-dialog: 16px;
   --radius-item: var(--radius-item);
+  --radius-key: var(--radius-key);
   --radius-control: var(--radius-control);
   --radius-surface: var(--radius-surface);
   --radius-panel: var(--radius-panel);
@@ -141,9 +151,13 @@
   --spacing-row-inset: 10px;
   --spacing-aside: 300px;
   --spacing-settings: 560px;
-  --spacing-shortcuts: 760px;
   --spacing-palette: 600px;
-  --spacing-palette-offset: 18vh;
+  --spacing-palette-top: 120px;
+  --spacing-palette-field: 52px;
+  --spacing-palette-list: 351px;
+  --spacing-icon-item: 15px;
+  --spacing-shortcuts-top: 56px;
+  --spacing-field-compact: 30px;
   --spacing-expired: 380px;
   --spacing-expired-offset: 200px;
   --spacing-status: 22px;
@@ -220,6 +234,10 @@
   --spacing-profile-placeholder-bio: 91.666667%;
   --spacing-avatar-small: 20px;
   --spacing-avatar-muted: 24px;
+  --spacing-caught-mark: 44px;
+  --spacing-caught-inset: 14px;
+  --container-caught-text: 380px;
+  --container-caught-stats: 520px;
   --spacing-filter-row: 53px;
   --spacing-muted-row: 40px;
   --spacing-chip: 26px;
@@ -249,7 +267,7 @@
   --spacing-thumbnail: 48px;
   --spacing-thumbnail-small: 36px;
   --spacing-preview-thumbnail: 112px;
-  --spacing-shortcut-row: 36px;
+  --spacing-shortcut-row: 30px;
   --spacing-mark: 56px;
   --spacing-icon-control: 44px;
   --spacing-control: 32px;
@@ -373,12 +391,6 @@ html[data-native] .traffic-lights {
   }
 }
 
-.palette-shortcuts [role="option"] > span:first-child:has(> kbd) {
-  order: 1;
-  width: auto;
-  height: auto;
-}
-
 .thread-indent {
   padding-left: calc(var(--space-4) + var(--thread-level) * var(--thread-indent));
 }
@@ -421,19 +433,6 @@ html[data-native] .traffic-lights {
   --focus-outline-width: 0px;
 }
 
-.palette-shortcuts [role="option"]:has(> span:first-child > kbd) > span:last-child {
-  @apply sr-only;
-}
-
-.palette-shortcuts[data-query] [role="option"] > span:nth-child(2) > span:first-child {
-  display: none;
-}
-
-.palette-shortcuts[data-query] [role="option"] > span:nth-child(2) > span:nth-child(2) {
-  color: var(--foreground);
-  font-size: var(--text-sm);
-}
-
 html[data-native] img[data-loading] {
   opacity: 1;
   filter: none;
@@ -469,14 +468,17 @@ html[data-native] img[data-loading] {
   --tracking-title: -0.01em;
   --tracking-focal: -0.015em;
   --tracking-display: -0.02em;
-  --leading-natural: normal;
-  --leading-prose: 1.5;
+  --leading-metric: normal;
   --leading-key: 1.4545;
   --leading-tight: 1.3846;
   --leading-label: 1.4286;
+  --leading-prose: 1.5;
+  --leading-stat: 1.28;
+  --leading-caption: 1.18;
   --leading-body: 1.4667;
   --leading-focal: 1.3;
   --leading-display: 1.2143;
+  --radius-key: 4px;
   --radius-item: 6px;
   --radius-control: 8px;
   --radius-panel: 10px;
@@ -494,6 +496,7 @@ html[data-native] img[data-loading] {
   --surface-raised: #f7f9f9;
   --surface-muted: #f5f8fa;
   --foreground: var(--palette-light-foreground);
+  --text-item: color-mix(in oklab, var(--foreground) 63%, var(--text-secondary));
   --text-secondary: #536471;
   --text-muted: #536471;
   --border: #e1e8ed;
@@ -706,6 +709,8 @@ html[data-native] img[data-loading] {
   --accent-foreground: #ffffff;
   --control-on: #1d9bf0;
   --link: #1d9bf0;
+  --tone-sky: #1d9bf0;
+  --tone-green: #00ba7c;
   --sheet-shadow: -12px 0 32px rgb(0 0 0 / 0.5);
   --hover: rgb(231 233 234 / 0.03);
   --selection: #0b0c0e;
@@ -791,7 +796,11 @@ html[data-native] img[data-loading] {
   --text-xs: calc(0.75rem * var(--text-scale, 1));
   --text-sm: calc(0.8125rem * var(--text-scale, 1));
   --text-label: calc(0.875rem * var(--text-scale, 1));
+  --text-prose: calc(0.875rem * var(--text-scale, 1));
+  --text-stat: calc(1.125rem * var(--text-scale, 1));
+  --text-caption: calc(0.6875rem * var(--text-scale, 1));
   --text-base: calc(0.9375rem * var(--text-scale, 1));
+  --text-heading: calc(1rem * var(--text-scale, 1));
   --text-lg: calc(1.0625rem * var(--text-scale, 1));
   --text-bookend: calc(1.125rem * var(--text-scale, 1));
   --text-xl: calc(1.25rem * var(--text-scale, 1));

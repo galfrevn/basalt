@@ -147,5 +147,6 @@ export const tauri: Transport = {
   runAssistant: (task, listener) =>
     invoke("run_assistant", { task, events: new Channel<AssistantEvent>(listener) }),
   cancelAssistant: () => invoke("cancel_assistant"),
+  closeApp: () => invoke("close_app"),
   painted: () => invoke("painted"),
 };

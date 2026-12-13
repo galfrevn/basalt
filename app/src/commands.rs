@@ -365,6 +365,11 @@ pub fn capture(address: String, body: String, engine: State<'_, Arc<Core>>) {
 }
 
 #[tauri::command]
+pub fn close_app(handle: AppHandle) {
+    handle.exit(0);
+}
+
+#[tauri::command]
 pub fn painted(startup: State<'_, Startup>) {
     startup.painted();
 }
@@ -430,6 +435,7 @@ mod tests {
         let _: RunCommand = run_assistant;
         let _: fn(State<'_, Arc<Helper>>) = cancel_assistant;
         let _: fn(String, String, State<'_, Arc<Core>>) = capture;
+        let _: fn(AppHandle) = close_app;
         let _: fn(State<'_, Startup>) = painted;
     }
 
@@ -476,6 +482,7 @@ mod tests {
             "allow-delete-assistant-key",
             "allow-run-assistant",
             "allow-cancel-assistant",
+            "allow-close-app",
             "allow-painted",
         ] {
             assert!(interface.contains(permission));

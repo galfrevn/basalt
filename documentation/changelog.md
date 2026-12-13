@@ -6,6 +6,16 @@
   and watch them apply, choose what should never reach you and see how much of your last posts
   that would have hidden, and practice the keys on a sample post; it is shown once, and a reader
   who already had the app never sees it
+- home marks the end of what arrived while you were away: a card there says you are caught up,
+  with how long you read today, how many posts went by, how many the filters took out and how
+  many you saved, and offers to close the app for now or to keep reading
+- the command palette keeps its result groups under their headings, draws an icon for every
+  command, shows its shortcut beside the title, marks the theme already in use with a check, and
+  ends in a footer with the arrow hints and how many commands there are
+- the shortcuts sheet fills the window: a filter field in its header, the six groups in two
+  columns, and no command with a key left out of them
+- key caps everywhere are a flat hairline ring in the monospaced face, the way the design draws
+  them
 - losing the network no longer stalls the app: the title bar says you are offline, the feed you
   already have stays readable with the time it was saved, and one gesture tries the site again
 - a like, repost or bookmark made while offline is kept, shown on the post as waiting, and sent

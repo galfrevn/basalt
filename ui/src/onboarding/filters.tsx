@@ -56,12 +56,12 @@ export function FiltersStep() {
             className="flex items-center gap-control-inset border-b border-border-subtle px-space-4 py-control-inset"
           >
             <span className="flex flex-1 flex-col gap-label-gap">
-              <span className="text-label leading-natural font-semibold text-foreground">
+              <span className="text-label leading-metric font-semibold text-foreground">
                 {choice.title}
               </span>
-              <span className="text-xs leading-natural text-muted">{choice.what}</span>
+              <span className="text-xs leading-metric text-muted">{choice.what}</span>
             </span>
-            <span className="text-xs leading-natural text-secondary tabular-nums">
+            <span className="text-xs leading-metric text-secondary tabular-nums">
               {examined === null ? "Counting…" : `${countOf(choice.rule)} in your last ${examined}`}
             </span>
             <Switch
@@ -86,7 +86,7 @@ export function FiltersStep() {
           />
         </div>
       </div>
-      <p className="m-0 flex items-center gap-cozy rounded-panel bg-accent/8 px-control-inset py-space-3 text-sm leading-natural text-secondary">
+      <p className="m-0 flex items-center gap-cozy rounded-panel bg-accent/8 px-control-inset py-space-3 text-sm leading-metric text-secondary">
         <Shield
           className="shrink-0 text-accent"
           size={iconSize.small}

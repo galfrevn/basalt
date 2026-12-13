@@ -53,7 +53,7 @@ export function ThemeStep() {
               onClick={() => void host.themes.apply(offer.identifier)}
             >
               <Preview identifier={offer.identifier} />
-              <span className="flex w-full items-center justify-between text-sm leading-natural font-semibold text-foreground">
+              <span className="flex w-full items-center justify-between text-sm leading-metric font-semibold text-foreground">
                 {offer.title}
                 {isChosen && (
                   <Check
@@ -68,7 +68,7 @@ export function ThemeStep() {
           );
         })}
       </div>
-      <div className="flex items-center gap-space-3 text-sm leading-natural text-secondary">
+      <div className="flex items-center gap-space-3 text-sm leading-metric text-secondary">
         Accent
         <span role="radiogroup" aria-label="Accent" className="flex gap-space-2">
           {accents.map((offer) => (

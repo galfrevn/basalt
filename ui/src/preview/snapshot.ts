@@ -2,6 +2,7 @@ import { surfaceKey } from "@basalt/sdk";
 import type {
   Author,
   Counts,
+  DayCounters,
   Entry,
   Filtered,
   FilterTally,
@@ -1776,6 +1777,13 @@ export function sampleMissed(now = Date.now()): PostEntry[] {
   return drafts.map((draft) => missedEntry(draft, now));
 }
 
+export const sampleCounters: DayCounters = {
+  readingMinutes: 134,
+  postsRead: 186,
+  filtered: 67,
+  saved: 9,
+};
+
 export function sampleSnapshot(now = Date.now()): Snapshot {
   return {
     session: "signedIn",
@@ -1785,6 +1793,7 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
     viewer: "maravale",
     restorePosition: null,
     leftOff: null,
+    caughtUp: null,
     missed: null,
     digest: null,
     preferences: {
@@ -1809,7 +1818,7 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
         areRepliesDemoted: false,
         authorLimit: 3,
       },
-      caughtUpAt: null,
+      caughtUpAt: new Date(now - 3 * hour).toISOString(),
       layout: {
         isSidebarCollapsed: true,
         width: "comfortable",
