@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- the words on a light filled button read in the dark ink the design draws instead of pure
+  black, and the sentence under the sign in heading is the size the design draws
 - the four counters on the caught up card centre their number and label inside their cell,
   the way the design draws them
 - the command palette and the session ended dialog cast the same drop shadow and hairline as
