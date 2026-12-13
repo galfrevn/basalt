@@ -109,7 +109,10 @@ export function ScreenTitle({
   if (!isActive) return null;
   const groups = (
     <>
-      <div className="flex min-w-title-side shrink items-center gap-cozy" data-tauri-drag-region>
+      <div
+        className="flex min-w-title-side shrink items-center gap-cozy @max-title/titlebar:min-w-0"
+        data-tauri-drag-region
+      >
         {onBack && <Back onBack={onBack} />}
         {crumbs && crumbs.length > 0 ? (
           <Breadcrumb crumbs={crumbs} title={title} />
@@ -137,7 +140,7 @@ export function ScreenTitle({
         {center}
       </div>
       <div
-        className="flex min-w-title-side shrink items-center justify-end gap-snug"
+        className="flex min-w-title-side shrink items-center justify-end gap-snug @max-title/titlebar:min-w-0"
         data-tauri-drag-region
       >
         {actions}
@@ -199,7 +202,7 @@ export function TitleBar({ ref }: { ref: Ref<HTMLDivElement> }) {
       {isSigningIn ? (
         <SigningIn />
       ) : (
-        <div className="flex min-w-0 flex-1 items-center gap-cozy" ref={ref} />
+        <div className="@container/titlebar flex min-w-0 flex-1 items-center gap-cozy" ref={ref} />
       )}
     </header>
   );

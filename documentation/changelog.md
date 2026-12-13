@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- a new look: Plus Jakarta Sans and JetBrains Mono come with the app, every theme takes its
+  colors, type and motion from the design, each screen puts its title, tabs and actions in the
+  window's own title bar, the sidebar is a narrow rail of icons that opens into labels, and the
+  posts sit in a rounded panel inset from the window edge
 - videos play inline and in the viewer again: the core fetches them in ranges, at the size the
   player needs inline and the largest in the viewer, and keeps only a little in memory
 - like, repost and bookmark fill and count at once and stay that way through the round trip; they

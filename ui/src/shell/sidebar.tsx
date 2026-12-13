@@ -15,7 +15,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { memo } from "react";
-import { SlotText } from "@/components/arc/slot-text/slot-text";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
 import { useHost, useLayoutValue, usePanel, useRouteValue, useSnapshotValue } from "@/host/context";
 import { iconSize, stroke } from "@/styles/icons";
@@ -120,11 +119,12 @@ function FilteredRow() {
         accessory={
           count > 0 && (
             <>
-              <SlotText
-                className="inline-flex! shrink-0 items-center text-xs text-muted tabular-nums group-data-collapsed/sidebar:hidden!"
-                value={count}
-                announce={false}
-              />
+              <span
+                className="shrink-0 text-xs text-muted tabular-nums group-data-collapsed/sidebar:hidden"
+                aria-hidden="true"
+              >
+                {count}
+              </span>
               <span
                 className="absolute top-space-1 right-space-1 hidden h-count min-w-count place-items-center rounded-pill bg-border px-space-1 text-2xs font-bold text-foreground tabular-nums group-data-collapsed/sidebar:grid"
                 aria-hidden="true"

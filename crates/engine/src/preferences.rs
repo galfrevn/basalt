@@ -498,7 +498,7 @@ mod tests {
         fs::create_dir_all(&location).expect("the folder is created");
         fs::write(location.join("preferences.json"), r#"{ "theme": "light" }"#)
             .expect("the file is written");
-        assert_eq!(PreferencesFile::open(location).current().font, "system");
+        assert_eq!(PreferencesFile::open(location).current().font, "jakarta");
     }
 
     #[test]
@@ -521,19 +521,19 @@ mod tests {
         .expect("the file is written");
         let file = PreferencesFile::open(location.path().to_path_buf());
         assert_eq!(file.current().font, "serif");
-        assert_eq!(file.current().code_font, "mono");
+        assert_eq!(file.current().code_font, "jetbrains");
     }
 
     fn catalog(body: &[&str], code: &[&str]) -> FontCatalog {
         let group = |installed: &[&str]| basalt_model::FontGroup {
             curated: vec![
                 basalt_model::FontChoice {
-                    identifier: String::from("system"),
-                    title: String::from("System"),
+                    identifier: String::from("jakarta"),
+                    title: String::from("Plus Jakarta Sans"),
                 },
                 basalt_model::FontChoice {
-                    identifier: String::from("mono"),
-                    title: String::from("SF Mono"),
+                    identifier: String::from("jetbrains"),
+                    title: String::from("JetBrains Mono"),
                 },
             ],
             installed: installed.iter().copied().map(String::from).collect(),
@@ -557,8 +557,8 @@ mod tests {
             .expect("the fallback is saved");
         assert!(is_changed);
         let reopened = PreferencesFile::open(location.path().to_path_buf());
-        assert_eq!(reopened.current().font, "system");
-        assert_eq!(reopened.current().code_font, "mono");
+        assert_eq!(reopened.current().font, "jakarta");
+        assert_eq!(reopened.current().code_font, "jetbrains");
     }
 
     #[test]
@@ -572,7 +572,7 @@ mod tests {
             .expect("nothing needs saving");
         assert!(!is_changed);
         assert_eq!(file.current().font, "Fira Sans");
-        assert_eq!(file.current().code_font, "mono");
+        assert_eq!(file.current().code_font, "jetbrains");
     }
 
     #[test]
@@ -826,7 +826,7 @@ mod tests {
         assert_eq!(file.current().layout.density, Density::Compact);
         assert!(file.current().layout.is_context_open);
         assert_eq!(file.current().accent, "blue");
-        assert_eq!(file.current().font, "system");
+        assert_eq!(file.current().font, "jakarta");
         assert_eq!(file.current().text_size, "medium");
         assert_eq!(
             file.current().disabled_plugins,
