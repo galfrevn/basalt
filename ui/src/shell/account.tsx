@@ -41,7 +41,7 @@ export function Account() {
     <Popover.Root open={isOpen} onOpenChange={setOpen}>
       <Tooltip content="Accounts" side="right">
         <Popover.Trigger
-          className="pressable mt-space-2 flex h-rail-item shrink-0 cursor-pointer items-center gap-cozy rounded-control px-space-2 group-data-collapsed/sidebar:w-rail-item group-data-collapsed/sidebar:justify-center group-data-collapsed/sidebar:px-0"
+          className="pressable mt-space-2 flex shrink-0 cursor-pointer items-center gap-cozy rounded-control px-space-2 py-snug group-data-collapsed/sidebar:h-rail-item group-data-collapsed/sidebar:w-rail-item group-data-collapsed/sidebar:justify-center group-data-collapsed/sidebar:px-0 group-data-collapsed/sidebar:py-0"
           type="button"
           aria-haspopup="menu"
           aria-expanded={isOpen}

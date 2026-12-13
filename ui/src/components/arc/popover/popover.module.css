@@ -5,9 +5,9 @@
   z-index: 80;
   min-width: 12rem;
   max-width: min(22rem, calc(100vw - 20px));
-  padding: 1rem;
+  padding: var(--spacing-section);
   border: 1px solid var(--border);
-  border-radius: var(--radius-panel);
+  border-radius: var(--radius-media);
   background: var(--surface-raised);
   color: var(--foreground);
   box-shadow: var(--shadow-floating);

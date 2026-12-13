@@ -363,3 +363,8 @@
   their people and the post they touched, mentions open as full posts, and the mentions tab keeps
   its own empty state
 - notifications keep quoted mentions as full posts, and missing dates no longer interrupt reading
+- the rail, the account row, the digest and a confirmation panel sit on the measurements the
+  design draws: the rail steps every 38px, twelve point metadata keeps a fifteen point line, the
+  expanded account row grows to its two lines, the digest keeps its twenty point gutter and the
+  confirmation panel its rounder corners and tighter padding
+- a column holding a list is headed List, instead of the word the code uses for it

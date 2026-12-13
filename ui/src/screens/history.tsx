@@ -71,10 +71,7 @@ function Controls() {
         <PopoverTrigger className={classes(control, "data-[state=open]:bg-surface-raised")}>
           Clear
         </PopoverTrigger>
-        <PopoverContent
-          align="end"
-          className="flex w-confirm flex-col gap-space-3 rounded-media p-section shadow-floating"
-        >
+        <PopoverContent align="end" className="flex w-confirm flex-col gap-space-3 shadow-floating">
           <p className="text-sm leading-detail text-foreground">
             Remove every post, profile, search and article from history? This cannot be undone.
           </p>
