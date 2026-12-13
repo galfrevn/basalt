@@ -1806,6 +1806,7 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
       hiddenPosts: [],
       muted: [],
       filters: { enabled: ["ads", "bait", "words"], words: ["giveaway", "airdrop"] },
+      isOnboarded: true,
       isHistoryPaused: false,
       forYouReading: { positions: [], seen: null },
       followingReading: { positions: [], seen: null },

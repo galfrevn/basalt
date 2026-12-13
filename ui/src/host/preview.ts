@@ -77,6 +77,11 @@ function reasonOf(rule: FilterRule): string {
   return rule === "bait" ? "bait" : "word";
 }
 
+function isFirstRunRequested(): boolean {
+  if (typeof window === "undefined") return false;
+  return new URLSearchParams(window.location.search).has("welcome");
+}
+
 const refresh = 20_000;
 export const resumeDelay = 1500;
 const failingEvery = 7;
@@ -306,6 +311,9 @@ export function createPreview(
     return found !== null && found !== caughtUp?.entry ? found : null;
   };
   let current = { ...sampleSnapshot(), session, connection };
+  if (isFirstRunRequested()) {
+    current.preferences = { ...current.preferences, isOnboarded: false };
+  }
   try {
     if (storage?.getItem("basalt-remember-position") === "false") {
       current.preferences.layout.isReadingPositionRemembered = false;
@@ -1008,6 +1016,8 @@ export function createPreview(
     setHistoryPaused: async (isHistoryPaused) =>
       update({ ...current, preferences: { ...current.preferences, isHistoryPaused } }),
     closeApp: async () => {},
+    finishOnboarding: async () =>
+      update({ ...current, preferences: { ...current.preferences, isOnboarded: true } }),
     painted: async () => {},
   };
 }

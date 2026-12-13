@@ -47,6 +47,8 @@
   --text-chip: var(--text-chip);
   --text-key: var(--text-key);
   --text-status: var(--text-status);
+  --text-keycap: var(--text-keycap);
+  --text-welcome: var(--text-welcome);
   --text-xs: var(--text-xs);
   --text-sm: var(--text-sm);
   --text-label: var(--text-label);
@@ -63,6 +65,7 @@
   --text-4xl: var(--text-4xl);
   --leading-body: var(--leading-body);
   --text-chip--line-height: var(--leading-key);
+  --text-keycap--line-height: var(--leading-metric);
   --text-key--line-height: var(--leading-key);
   --text-status--line-height: var(--leading-tight);
   --text-xs--line-height: var(--leading-tight);
@@ -169,8 +172,21 @@
   --spacing-theme-preview: 54px;
   --spacing-theme-preview-line: 5px;
   --spacing-theme-preview-dot: 10px;
+  --spacing-step: 18px;
+  --spacing-label-gap: 2px;
+  --spacing-control-inset: 14px;
+  --spacing-accent-dot: 20px;
+  --spacing-theme-card: 120px;
+  --radius-theme-card: 9px;
+  --spacing-keycap: 44px;
+  --spacing-keycap-wide: 88px;
+  --spacing-keys: 96px;
+  --spacing-welcome-bottom: 28px;
+  --spacing-welcome-text: 460px;
   --shadow-swatch-selected: 0 0 0 2px var(--background), 0 0 0 4px var(--chosen-accent);
   --shadow-theme-selected: inset 0 0 0 2px var(--accent);
+  --shadow-keycap: inset 0 -2px 0 var(--surface-muted), inset 0 0 0 1px var(--border);
+  --shadow-keycap-next: inset 0 -2px 0 var(--accent-edge), inset 0 0 0 1px var(--accent);
   --preview-border-width: 1px;
   --preview-line-long: 70%;
   --preview-line-short: 45%;
@@ -526,11 +542,13 @@ html[data-native] img[data-loading] {
   --thread-fold: 18px;
   --thread-elbow: 12px;
   --unread-tint: color-mix(in srgb, var(--accent) 5%, transparent);
+  --accent-edge: color-mix(in srgb, var(--accent) 85%, #000000);
   --palette-light-background: #ffffff;
   --palette-light-foreground: #0f1419;
   --palette-light-border: #eff3f4;
   --palette-dark-background: #000000;
-  --palette-dark-foreground: #ffffff;
+  --palette-dark-foreground: #e7e9ea;
+  --palette-midnight-foreground: #ffffff;
   --palette-dark-border: #2f3336;
   --palette-dim-background: #15202b;
   --palette-dim-foreground: #edf3f8;
@@ -732,7 +750,7 @@ html[data-native] img[data-loading] {
   --border-subtle: #18191b;
   --row-hover: #141416;
   --row-selected: #1b1d20;
-  --foreground: var(--palette-dark-foreground);
+  --foreground: var(--palette-midnight-foreground);
   --text-secondary: #b6c0c7;
   --text-muted: #94a3ae;
   --border-strong: #606a72;
@@ -775,6 +793,8 @@ html[data-native] img[data-loading] {
   --text-chip: calc(0.625rem * var(--text-scale, 1));
   --text-key: calc(0.6875rem * var(--text-scale, 1));
   --text-status: calc(0.6875rem * var(--text-scale, 1));
+  --text-keycap: calc(1rem * var(--text-scale, 1));
+  --text-welcome: calc(1.625rem * var(--text-scale, 1));
   --text-xs: calc(0.75rem * var(--text-scale, 1));
   --text-sm: calc(0.8125rem * var(--text-scale, 1));
   --text-label: calc(0.875rem * var(--text-scale, 1));
@@ -803,7 +823,7 @@ html[data-native] img[data-loading] {
   --text-scale: 1.3;
 }
 
-:root[data-accent] {
+:root[data-theme][data-accent] {
   --accent: var(--chosen-accent);
   --accent-strong: var(--chosen-accent-text);
   --accent-subtle: color-mix(in srgb, var(--chosen-accent) 15%, transparent);
@@ -870,6 +890,10 @@ html[data-native] img[data-loading] {
   --preview-background: var(--palette-dark-background);
   --preview-foreground: var(--palette-dark-foreground);
   --preview-border: var(--palette-dark-border);
+}
+
+.theme-preview[data-preview="midnight"] {
+  --preview-foreground: var(--palette-midnight-foreground);
 }
 
 .theme-preview[data-preview="dim"] {

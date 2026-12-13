@@ -434,6 +434,10 @@ impl State {
         Ok(())
     }
 
+    pub fn finish_onboarding(&mut self) -> std::io::Result<()> {
+        self.preferences.finish_onboarding()
+    }
+
     fn is_recording(&self) -> bool {
         let preferences = self.preferences.current();
         !preferences.is_history_paused
