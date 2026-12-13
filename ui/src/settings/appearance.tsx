@@ -5,7 +5,7 @@ import { classes } from "@/styles/classes";
 import type { FontPurpose } from "@/styles/fonts";
 import { FontSetting } from "./fonts";
 
-const accents: readonly { identifier: string; title: string }[] = [
+export const accents: readonly { identifier: string; title: string }[] = [
   { identifier: "blue", title: "Blue" },
   { identifier: "violet", title: "Violet" },
   { identifier: "pink", title: "Pink" },

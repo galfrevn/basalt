@@ -2,6 +2,7 @@ import { useState, useSyncExternalStore } from "react";
 import { Alert } from "@/components/arc/alert/alert";
 import { Kbd } from "@/components/arc/kbd/kbd";
 import { useCopied, useFailure, useHost, useLayoutValue, useSnapshotValue } from "@/host/context";
+import { Welcome } from "@/onboarding/welcome";
 import { Dialogs } from "./dialogs";
 import { Expired } from "./expired";
 import { Frame } from "./frame";
@@ -35,6 +36,7 @@ export function PendingKeys() {
 export function Shell() {
   const host = useHost();
   const session = useSnapshotValue((snapshot) => snapshot.session);
+  const isOnboarded = useSnapshotValue((snapshot) => snapshot.preferences.isOnboarded);
   const connection = useSnapshotValue((snapshot) => snapshot.connection);
   const width = useLayoutValue((layout) => layout.width);
   const density = useLayoutValue((layout) => layout.density);
@@ -59,7 +61,7 @@ export function Shell() {
           <Signin />
         ) : (
           <main className="flex min-h-0 flex-1 flex-col">
-            {session === "signingIn" ? <Site /> : <Frame />}
+            {session === "signingIn" ? <Site /> : isOnboarded ? <Frame /> : <Welcome />}
           </main>
         )}
       </TitleBarRegion>
