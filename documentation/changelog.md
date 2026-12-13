@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- the four counters on the caught up card centre their number and label inside their cell,
+  the way the design draws them
 - the command palette and the session ended dialog cast the same drop shadow and hairline as
   the settings and shortcuts panels, and the dialog keeps the corner the design draws
 - what the assistant writes in the context panel reads at the line spacing the design draws,
