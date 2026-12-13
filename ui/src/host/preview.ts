@@ -507,6 +507,14 @@ export function createPreview(
     return count >= offerThreshold ? count : null;
   };
   current.missed = missedCount(current);
+  const wholeFeeds = new Set<string>();
+  const savedPosts = (next: Snapshot): number | null => {
+    const key = surfaceKey({ kind: "bookmarks" });
+    if (!wholeFeeds.has(key)) return null;
+    const feed = next.surface.kind === "bookmarks" ? next.feed : feeds.get(key);
+    if (!feed) return null;
+    return feed.entries.filter((entry) => entry.kind === "post" && entry.post.isBookmarked).length;
+  };
   const update = (next: Snapshot) => {
     const identifiers = ["just-now", "article-2", "article-3", "article-4", "article-5"];
     const thread =
@@ -526,6 +534,7 @@ export function createPreview(
       ...next,
       kept: keptFeeds(next.surface),
       missed: missedCount(next),
+      savedPosts: savedPosts(next),
       digest: materializedDigest(next.preferences),
       caughtUp,
       leftOff: unseen(next.surface, next.feed, caughtUp),
@@ -705,6 +714,7 @@ export function createPreview(
               : sampleNextPage(surface, request),
         surface,
       );
+      if (more.length === 0) wholeFeeds.add(key);
       const entries =
         surface.kind === "post"
           ? withReplies(feed.entries, replay(more))

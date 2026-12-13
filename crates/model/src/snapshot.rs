@@ -44,6 +44,8 @@ pub struct Snapshot {
     #[ts(type = "number | null")]
     pub saved_at: Option<u64>,
     #[serde(default)]
+    pub saved_posts: Option<u32>,
+    #[serde(default)]
     pub unread_notifications: u32,
     #[serde(default)]
     pub filtered_this_week: FilterTally,

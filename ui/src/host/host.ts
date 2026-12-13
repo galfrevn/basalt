@@ -188,6 +188,7 @@ const initial: Snapshot = {
   notice: null,
   outgoing: [],
   savedAt: null,
+  savedPosts: null,
   unreadNotifications: 0,
   preferences: {
     theme: "dark",

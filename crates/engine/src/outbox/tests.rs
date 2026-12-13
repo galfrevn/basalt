@@ -159,6 +159,7 @@ fn apply(snapshot: &mut Snapshot, changes: Vec<Change>) {
             Change::Missed(value) => snapshot.missed = value,
             Change::Digest(value) => snapshot.digest = value,
             Change::SavedAt(value) => snapshot.saved_at = value,
+            Change::SavedPosts(value) => snapshot.saved_posts = value,
             Change::UnreadNotifications(value) => snapshot.unread_notifications = value,
             Change::FilteredThisWeek(value) => snapshot.filtered_this_week = value,
             Change::Translations(value) => snapshot.translations = value,
@@ -459,6 +460,11 @@ fn every_update_rebuilds_the_snapshot_a_full_fetch_returns() {
             offset: -40,
         }],
     );
+    let mut last = capture(Surface::Bookmarks, vec![make_entry("last-mark")]);
+    last.page.requested = Some(Cursor(String::from("bottom")));
+    last.page.bottom = None;
+    state.receive(&last);
+    reader.follow(&state);
     state.keep(vec![Surface::default(), Surface::Bookmarks]);
     reader.follow(&state);
     assert_eq!(state.snapshot().kept.len(), 1);

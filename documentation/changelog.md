@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- bookmarks says how many posts you have saved, beside the title, and only once every saved post
+  has been read: an exact count or none, never a guess. Removing a bookmark lowers it by one
+- every post bookmarks sends you is drawn as saved, so its mark is filled before you touch it
+- the title bar keeps the layout the design draws for 75 more pixels of window: the page title
+  holds its own side of the bar and "What I missed" keeps its words until the bar really runs
+  out of room, instead of giving both up at once well before it has to
+- the "What I missed" chip is the width the design draws, and so is the line that marks where
+  you left off
 - a filled button is the width the design draws and its words read in the ink the design draws:
   no button carries a layout border any more, which used to make each of them two pixels wider
 - press Command and Return on a person in the command palette to open their profile in your

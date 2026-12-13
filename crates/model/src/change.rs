@@ -31,6 +31,7 @@ pub enum Change {
     Missed(Option<u32>),
     Digest(Option<Digest>),
     SavedAt(#[ts(type = "number | null")] Option<u64>),
+    SavedPosts(Option<u32>),
     UnreadNotifications(u32),
     FilteredThisWeek(FilterTally),
     Translations(Vec<Translation>),

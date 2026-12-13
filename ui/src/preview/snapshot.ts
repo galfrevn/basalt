@@ -1248,7 +1248,14 @@ export function sampleArrivals(sequence: number, now = Date.now()): Entry[] {
   );
 }
 
+const savedPages = 2;
+
+function asSaved(item: Entry): Entry {
+  return item.kind === "post" ? { ...item, post: { ...item.post, isBookmarked: true } } : item;
+}
+
 export function sampleNextPage(surface: Surface, page: number, now = Date.now()): Entry[] {
+  if (surface.kind === "bookmarks" && page > savedPages) return [];
   if (surface.kind === "search" && surface.tab === "people")
     return samplePeople.map((draft) => {
       const suffix = `_page${page}`;
@@ -1276,6 +1283,7 @@ export function sampleNextPage(surface: Surface, page: number, now = Date.now())
       ),
     ),
   );
+  if (surface.kind === "bookmarks") return entries.map(asSaved);
   return surface.kind === "search" && surface.tab === "media"
     ? entries.filter((item) => item.kind === "post" && item.post.media.length > 0)
     : entries;
@@ -1570,10 +1578,7 @@ export function sampleEntries(surface: Surface, now = Date.now()): Entry[] {
     );
     return [pinned, ...rotated];
   }
-  if (surface.kind === "bookmarks")
-    return rotated.map((item) =>
-      item.kind === "post" ? { ...item, post: { ...item.post, isBookmarked: true } } : item,
-    );
+  if (surface.kind === "bookmarks") return rotated.map(asSaved);
   return rotated;
 }
 
@@ -2022,6 +2027,7 @@ export function sampleSnapshot(now = Date.now(), length = 0): Snapshot {
     outgoing: [],
     kept: [],
     savedAt: Math.floor(now / 1000),
+    savedPosts: null,
     unreadNotifications: 3,
     filteredThisWeek: sampleFilterTally,
     translations: [],

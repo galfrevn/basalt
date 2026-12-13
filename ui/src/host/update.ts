@@ -114,6 +114,9 @@ function applyChanges(snapshot: Snapshot, update: Update): Snapshot | null {
       case "savedAt":
         next.savedAt = change.value;
         break;
+      case "savedPosts":
+        next.savedPosts = change.value;
+        break;
       case "unreadNotifications":
         next.unreadNotifications = change.value;
         break;
