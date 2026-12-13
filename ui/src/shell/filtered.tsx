@@ -1,88 +1,149 @@
-import type { PostEntry, Filtered as FilteredPost, Fragment, Reason } from "@basalt/sdk";
+import type { Filtered as FilteredPost, Reason } from "@basalt/sdk";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
 import {
-  ArrowUpRight,
+  Copy as CopyIcon,
+  EyeOff,
   Megaphone,
   MessageCircleWarning,
-  Play,
   ShieldCheck,
-  UserRoundX,
-  EyeOff,
-  WholeWord,
   Smile,
   UserRoundPlus,
-  Copy as CopyIcon,
+  UserRoundX,
+  WholeWord,
+  X,
   type LucideIcon,
 } from "lucide-react";
-import { useId } from "react";
+import { createElement, useRef, useState, type ReactNode } from "react";
 import { Avatar } from "@/components/arc/avatar/avatar";
-import { Badge } from "@/components/arc/badge/badge";
-import { Button } from "@/components/arc/button/button";
-import { Drawer, DrawerContent } from "@/components/arc/drawer/drawer";
 import { EmptyState } from "@/components/arc/empty-state/empty-state";
-import { SizedImage } from "@/components/image";
 import { useHost, usePanel, useSnapshotValue } from "@/host/context";
+import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
-import { avatarSize, thumbnailSize } from "@/styles/images";
-import { coverLength } from "@/timeline/slot";
+import { avatarSize } from "@/styles/images";
+import { plainText } from "@/timeline/text";
 import { relativeTime } from "@/timeline/time";
 import { useReturnFocus } from "./focus";
 
-const sections: readonly { kind: Reason["kind"]; title: string; icon: LucideIcon }[] = [
-  { kind: "hidden", title: "Hidden by you", icon: EyeOff },
-  { kind: "muted", title: "Muted author", icon: UserRoundX },
+type Kind = Reason["kind"];
+
+const reasons: readonly { kind: Kind; title: string; icon: LucideIcon }[] = [
   { kind: "promoted", title: "Ads", icon: Megaphone },
   { kind: "bait", title: "Engagement bait", icon: MessageCircleWarning },
   { kind: "word", title: "Words", icon: WholeWord },
+  { kind: "muted", title: "Muted", icon: UserRoundX },
+  { kind: "hidden", title: "Hidden by you", icon: EyeOff },
   { kind: "emojiReply", title: "Replies with only emoji", icon: Smile },
-  { kind: "youngAccount", title: "Accounts younger than 30 days", icon: UserRoundPlus },
-  { kind: "repeatedPost", title: "Same post, many accounts", icon: CopyIcon },
+  { kind: "youngAccount", title: "New accounts", icon: UserRoundPlus },
+  { kind: "repeatedPost", title: "Repeated posts", icon: CopyIcon },
 ];
 
-function fragmentText(fragment: Fragment): string {
-  if (fragment.kind === "text" || fragment.kind === "code" || fragment.kind === "codeBlock")
-    return fragment.text;
-  const raw = fragment.kind === "mention" ? fragment.handle : fragment.label;
-  const prefix = fragment.kind === "mention" ? "@" : fragment.kind === "tag" ? "#" : "";
-  return prefix && !raw.startsWith(prefix) ? `${prefix}${raw}` : raw;
+function titleOf(kind: Kind): string {
+  return reasons.find((reason) => reason.kind === kind)?.title ?? kind;
+}
+
+function reasonIcon(kind: Kind): ReactNode {
+  return createElement(reasons.find((reason) => reason.kind === kind)?.icon ?? EyeOff, {
+    className: "shrink-0",
+    size: iconSize.status,
+    strokeWidth: stroke.strong,
+    "aria-hidden": "true",
+  });
+}
+
+function reasonLabel(reason: Reason): string {
+  switch (reason.kind) {
+    case "promoted":
+      return "Ad";
+    case "bait":
+      return `“${reason.phrase}” from the engagement bait list`;
+    case "word":
+      return `“${reason.word}” from the ${reason.source} list`;
+    default:
+      return titleOf(reason.kind);
+  }
 }
 
 function postCount(count: number): string {
   return `${count} ${count === 1 ? "post" : "posts"}`;
 }
 
-function ReasonDetail({ reason }: { reason: Reason }) {
-  if (reason.kind !== "bait" && reason.kind !== "word") return null;
+function Chip({
+  title,
+  count,
+  isCurrent,
+  onChoose,
+}: {
+  title: string;
+  count: number;
+  isCurrent: boolean;
+  onChoose: () => void;
+}) {
   return (
-    <div className="mt-space-2 flex min-w-0 items-center gap-space-2 text-secondary">
-      <Badge size="sm" outline>{`“${reason.kind === "bait" ? reason.phrase : reason.word}”`}</Badge>
-      {reason.kind === "word" && <span className="truncate">from the {reason.source} list</span>}
+    <button
+      className={classes(
+        "pressable flex h-chip cursor-pointer items-center gap-snug rounded-pill px-cozy text-xs font-medium",
+        isCurrent ? "bg-surface text-foreground shadow-ring-outer" : "text-secondary shadow-ring",
+      )}
+      type="button"
+      aria-pressed={isCurrent}
+      onClick={onChoose}
+    >
+      {title}
+      <span className="text-muted tabular-nums">{count}</span>
+    </button>
+  );
+}
+
+function Banner({ children, action }: { children: ReactNode; action: ReactNode }) {
+  return (
+    <div className="flex shrink-0 items-center gap-cozy border-b border-border-subtle bg-surface-muted px-space-5 py-cozy text-xs">
+      <span className="min-w-0 flex-1 truncate text-secondary">{children}</span>
+      {action}
     </div>
   );
 }
 
-function Thumbnail({ entry }: { entry: PostEntry }) {
-  const media = entry.post.media[0];
-  if (!media) return null;
+function Quieted() {
+  const host = useHost();
+  const muted = useSnapshotValue((snapshot) => snapshot.preferences.muted);
+  const hiddenPosts = useSnapshotValue((snapshot) => snapshot.preferences.hiddenPosts);
   return (
-    <div className="relative size-thumbnail shrink-0 overflow-hidden rounded-thumbnail border border-border bg-surface-muted">
-      <SizedImage
-        className="size-full object-cover"
-        address={media.kind === "photo" ? media.original : media.poster}
-        size={coverLength({ width: thumbnailSize, height: thumbnailSize }, media)}
-        alt=""
-        isLazy
-      />
-      {media.kind === "video" && (
-        <span className="absolute inset-0 m-auto grid size-space-6 place-items-center rounded-pill bg-surface text-foreground">
-          <Play
-            size={iconSize.tiny}
-            strokeWidth={stroke.regular}
-            fill="currentColor"
-            aria-hidden="true"
-          />
-        </span>
-      )}
-    </div>
+    <>
+      {muted.map((account) => (
+        <Banner
+          key={account.handle}
+          action={
+            <button
+              className="shrink-0 cursor-pointer text-xs font-semibold text-accent"
+              type="button"
+              aria-label={`Unmute ${account.handle}`}
+              onClick={() => void host.filter.setMuted(account.handle, false)}
+            >
+              Unmute
+            </button>
+          }
+        >
+          You muted <b className="font-semibold text-foreground">@{account.handle}</b>
+        </Banner>
+      ))}
+      {hiddenPosts.map((identifier) => (
+        <Banner
+          key={identifier}
+          action={
+            <button
+              className="shrink-0 cursor-pointer text-xs font-semibold text-accent"
+              type="button"
+              aria-label={`Undo hiding ${identifier}`}
+              onClick={() => void host.filter.setHidden(identifier, false)}
+            >
+              Undo
+            </button>
+          }
+        >
+          You hid <b className="font-semibold text-foreground">{identifier}</b>
+        </Banner>
+      ))}
+    </>
   );
 }
 
@@ -98,140 +159,101 @@ function HiddenPost({ filtered }: { filtered: FilteredPost }) {
   return (
     <li>
       <button
-        className="group flex w-full cursor-pointer items-start gap-space-3 rounded-control px-space-3 py-space-3 text-left transition-colors ease-standard hover:bg-hover active:bg-row-hover focus-visible:bg-hover motion-reduce:transition-none"
+        className="flex w-full cursor-pointer gap-cozy border-b border-border-subtle px-space-5 py-space-3 text-left transition-colors ease-standard hover:bg-row-hover motion-reduce:transition-none"
         type="button"
         onClick={() => void host.feed.browse(post.identifier)}
       >
         <Avatar
-          className="size-avatar-preview! shrink-0 bg-placeholder!"
+          className="size-avatar-preview! shrink-0 border-0! bg-placeholder!"
           name={post.author.name}
           aria-hidden="true"
           {...(post.author.avatar
             ? { src: host.transport.image(post.author.avatar, avatarSize.preview) }
             : {})}
         />
-        <div className="min-w-0 flex-1">
-          <div className="flex min-w-0 items-center gap-space-1 whitespace-nowrap">
-            <span className="min-w-0 truncate font-bold text-foreground">{post.author.name}</span>
-            <span className="min-w-0 truncate text-secondary">@{post.author.handle}</span>
-            <span className="shrink-0 text-secondary" aria-hidden="true">
-              ·
+        <span className="flex min-w-0 flex-1 flex-col gap-space-1">
+          <span className="min-w-0 truncate text-sm">
+            <b className="font-semibold text-foreground">{post.author.name}</b>{" "}
+            <span className="text-muted">
+              @{post.author.handle} · {relativeTime(post.createdAt)}
             </span>
-            <time className="shrink-0 text-secondary" dateTime={post.createdAt}>
-              {relativeTime(post.createdAt)}
-            </time>
-            <ArrowUpRight
-              className="ml-auto shrink-0 text-secondary opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none"
-              size={iconSize.small}
-              strokeWidth={stroke.regular}
-              aria-hidden="true"
-            />
-          </div>
-          <p className="line-clamp-2 break-words text-foreground">
-            {post.text.map(fragmentText).join("")}
-          </p>
-          <ReasonDetail reason={filtered.reason} />
+          </span>
+          <span className="line-clamp-2 text-sm leading-body wrap-break-word text-secondary">
+            {plainText(post.text)}
+          </span>
+          <span className="flex h-reason items-center gap-snug self-start rounded-item bg-surface-muted px-space-2 text-caption text-item shadow-ring">
+            {reasonIcon(filtered.reason.kind)}
+            {reasonLabel(filtered.reason)}
+          </span>
           <span className="sr-only">Open in browser</span>
-        </div>
-        {filtered.entry.kind === "post" && <Thumbnail entry={filtered.entry} />}
+        </span>
       </button>
     </li>
   );
 }
 
-export function SavedHiddenPosts({ hiddenPosts }: { hiddenPosts: string[] }) {
-  const host = useHost();
-  if (!hiddenPosts.length) return null;
-  return (
-    <section aria-label="Hidden by you">
-      <h3 className="font-medium text-secondary">Hidden by you</h3>
-      <ul>
-        {hiddenPosts.map((identifier) => (
-          <li key={identifier} className="flex items-center justify-between gap-space-2">
-            <span className="break-all">{identifier}</span>
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-label={`Undo hiding ${identifier}`}
-              onClick={() => void host.filter.setHidden(identifier, false)}
-            >
-              Undo
-            </Button>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-function ReasonSection({
-  title,
-  icon: Icon,
-  posts,
-}: {
-  title: string;
-  icon: LucideIcon;
-  posts: FilteredPost[];
-}) {
-  const heading = useId();
-  return (
-    <section aria-labelledby={heading}>
-      <h3
-        className="flex items-center gap-space-2 pb-space-1 font-medium text-secondary"
-        id={heading}
-      >
-        <Icon size={iconSize.small} strokeWidth={stroke.regular} aria-hidden="true" />
-        <span>{title}</span>
-        <span className="text-muted tabular-nums" aria-hidden="true">
-          {posts.length}
-        </span>
-        <span className="sr-only">{postCount(posts.length)}</span>
-      </h3>
-      <ul className="-mx-space-3">
-        {posts.map((filtered) => (
-          <HiddenPost key={filtered.entry.identifier} filtered={filtered} />
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-export function Filtered() {
-  const host = useHost();
-  const focus = useReturnFocus();
-  const panel = usePanel();
+export function FilteredPosts() {
   const filtered = useSnapshotValue((snapshot) => snapshot.feed.filtered);
-  const preferences = useSnapshotValue((snapshot) => snapshot.preferences);
-  const count = filtered.length;
+  const [chosen, setChosen] = useState<Kind | null>(null);
+  const kinds = reasons
+    .map((reason) => ({
+      ...reason,
+      count: filtered.filter((post) => post.reason.kind === reason.kind).length,
+    }))
+    .filter((reason) => reason.count > 0);
+  const current = kinds.some((kind) => kind.kind === chosen) ? chosen : null;
+  const shown = current === null ? filtered : filtered.filter((p) => p.reason.kind === current);
   return (
-    <Drawer
-      open={panel === "filtered"}
-      onOpenChange={(open) => {
-        if (!open && host.panels.open === "filtered") host.panels.toggle("filtered");
-      }}
-    >
-      <DrawerContent
-        {...focus}
-        title={count ? `${postCount(count)} filtered` : "Filtered"}
-        description="Ads, engagement bait, muted words and your quiet rules are hidden before they reach your timeline."
-        side="right"
-      >
-        {count || preferences.hiddenPosts.length ? (
-          <div className="flex flex-col gap-space-6">
-            <SavedHiddenPosts hiddenPosts={preferences.hiddenPosts} />
-            {sections.map((section) => {
-              const posts = filtered.filter(({ reason }) => reason.kind === section.kind);
-              return posts.length ? (
-                <ReasonSection
-                  key={section.kind}
-                  title={section.title}
-                  icon={section.icon}
-                  posts={posts}
-                />
-              ) : null;
-            })}
-          </div>
-        ) : (
+    <>
+      <div className="flex shrink-0 gap-cozy border-b border-border pt-space-4 pr-context pb-context pl-space-5">
+        <div className="flex min-w-0 flex-1 flex-col gap-space-1">
+          <DialogPrimitive.Title className="text-heading leading-metric font-semibold tracking-title">
+            {filtered.length ? `${postCount(filtered.length)} filtered` : "Filtered"}
+          </DialogPrimitive.Title>
+          <DialogPrimitive.Description className="text-xs leading-prose text-secondary">
+            Ads, engagement bait, muted words and your quiet rules are hidden before they reach your
+            timeline.
+          </DialogPrimitive.Description>
+        </div>
+        <DialogPrimitive.Close
+          className="pressable grid size-title-action shrink-0 cursor-pointer place-items-center rounded-control text-secondary transition-colors ease-standard hover:bg-control-hover hover:text-foreground motion-reduce:transition-none"
+          aria-label="Close filtered posts"
+        >
+          <X size={iconSize.action} strokeWidth={stroke.strong} aria-hidden="true" />
+        </DialogPrimitive.Close>
+      </div>
+      {kinds.length > 0 && (
+        <div
+          className="flex shrink-0 flex-wrap gap-snug border-b border-border px-space-5 py-cozy"
+          role="group"
+          aria-label="Filter by reason"
+        >
+          <Chip
+            title="All"
+            count={filtered.length}
+            isCurrent={current === null}
+            onChoose={() => setChosen(null)}
+          />
+          {kinds.map((kind) => (
+            <Chip
+              key={kind.kind}
+              title={kind.title}
+              count={kind.count}
+              isCurrent={current === kind.kind}
+              onChoose={() => setChosen(kind.kind)}
+            />
+          ))}
+        </div>
+      )}
+      <Quieted />
+      {shown.length ? (
+        <ul className="min-h-0 flex-1 overflow-y-auto">
+          {shown.map((post) => (
+            <HiddenPost key={post.entry.identifier} filtered={post} />
+          ))}
+        </ul>
+      ) : (
+        <div className="grid min-h-0 flex-1 place-items-center p-space-5">
           <EmptyState
             icon={
               <ShieldCheck size={iconSize.large} strokeWidth={stroke.regular} aria-hidden="true" />
@@ -240,8 +262,43 @@ export function Filtered() {
             description="When a post is hidden, it shows up here with the reason why."
             label="Filtered posts"
           />
-        )}
-      </DrawerContent>
-    </Drawer>
+        </div>
+      )}
+    </>
+  );
+}
+
+export function Filtered() {
+  const host = useHost();
+  const focus = useReturnFocus();
+  const panel = useRef<HTMLDivElement>(null);
+  const open = usePanel();
+  return (
+    <DialogPrimitive.Root
+      open={open === "filtered"}
+      onOpenChange={(isOpen) => {
+        if (!isOpen && host.panels.open === "filtered") host.panels.toggle("filtered");
+      }}
+    >
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-scrim-soft data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
+        <DialogPrimitive.Content
+          ref={panel}
+          className="fixed top-inset-gap right-inset-gap bottom-inset-gap z-50 flex w-drawer max-w-[calc(100%-var(--spacing-drawer-gutter))] flex-col overflow-hidden rounded-media bg-background shadow-aside outline-none data-[state=closed]:animate-slide-out data-[state=open]:animate-slide-in motion-reduce:data-[state=closed]:animate-fade-out motion-reduce:data-[state=open]:animate-fade-in"
+          onOpenAutoFocus={(event) => {
+            focus.onOpenAutoFocus();
+            event.preventDefault();
+            panel.current?.focus();
+          }}
+          onEscapeKeyDown={(event) => {
+            event.preventDefault();
+            host.panels.toggle("filtered");
+          }}
+          onCloseAutoFocus={focus.onCloseAutoFocus}
+        >
+          <FilteredPosts />
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }

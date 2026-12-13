@@ -9,6 +9,8 @@
   grid of times, counts and flags, and the exported data in colour under them
 - a hover card over a name opens the profile without leaving the keyboard behind: the card carries
   an Open profile button, and drops the banner and the place for the counts in full
+- filtered posts open as a floating panel with a chip per reason and its count: one chip shows
+  what that rule hid, and every row carries a badge with the rule and the words that matched
 
 - home marks the end of what arrived while you were away: a card there says you are caught up,
   with how long you read today, how many posts went by, how many the filters took out and how
