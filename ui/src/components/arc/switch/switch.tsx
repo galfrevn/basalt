@@ -12,11 +12,11 @@ export interface SwitchProps extends ComponentPropsWithoutRef<typeof SwitchPrimi
   label?: string;
 }
 
-/** Track inner width (42 - 6 padding) minus the 18px thumb; keep in sync with switch.module.css. */
-const size = 18;
-const travel = 18;
+/** Track inner width (34 - 4 padding) minus the 16px thumb; keep in sync with switch.module.css. */
+const size = 16;
+const travel = 14;
 /** How far the thumb widens toward the other side while pressed. */
-const stretch = 5;
+const stretch = 4;
 /** Critically damped: the thumb lands on its end without overshooting the state it reports. */
 const glide: Transition = { ...motionTokens.spring.smooth };
 

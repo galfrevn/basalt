@@ -260,6 +260,7 @@ mod tests {
             source: "https://example.test/video".into(),
             variants: vec!["https://example.test/video".into()],
             poster: "https://example.test/poster".into(),
+            duration_seconds: None,
             width: 1,
             height: 1,
             is_looping: false,

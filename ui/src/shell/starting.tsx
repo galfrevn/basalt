@@ -2,7 +2,7 @@ import { LoaderCircle } from "lucide-react";
 import { ScrollArea } from "@/components/arc/scroll-area/scroll-area";
 import { ScreenTitle } from "./titlebar";
 
-const bar = "h-cozy rounded-skeleton bg-surface-raised";
+const bar = "h-cozy rounded-chip bg-surface-raised";
 
 function SkeletonRow({ firstWidth, secondWidth }: { firstWidth: string; secondWidth: string }) {
   return (
@@ -13,11 +13,11 @@ function SkeletonRow({ firstWidth, secondWidth }: { firstWidth: string; secondWi
         <span className={bar} style={{ width: firstWidth }} />
         <span className={bar} style={{ width: secondWidth }} />
         <span className="mt-space-1 flex gap-[44px]">
-          <span className="h-space-2 w-hint rounded-skeleton bg-surface-muted" />
-          <span className="h-space-2 w-hint rounded-skeleton bg-surface-muted" />
-          <span className="h-space-2 w-hint rounded-skeleton bg-surface-muted" />
-          <span className="h-space-2 w-hint rounded-skeleton bg-surface-muted" />
-          <span className="h-space-2 w-hint rounded-skeleton bg-surface-muted" />
+          <span className="h-space-2 w-hint rounded-chip bg-surface-muted" />
+          <span className="h-space-2 w-hint rounded-chip bg-surface-muted" />
+          <span className="h-space-2 w-hint rounded-chip bg-surface-muted" />
+          <span className="h-space-2 w-hint rounded-chip bg-surface-muted" />
+          <span className="h-space-2 w-hint rounded-chip bg-surface-muted" />
         </span>
       </span>
     </div>

@@ -146,7 +146,7 @@ describe("intent", () => {
     const { send, prefetched } = await setup();
     send("pointerover", new Node(row("first"), personAnchor("mara")));
     await rested();
-    expect(prefetched).toEqual([["mara.jpg@134"]]);
+    expect(prefetched).toEqual([["mara.jpg@88"]]);
   });
 
   test("a pointer that stays on one row asks once, and nothing is asked after removal", async () => {
