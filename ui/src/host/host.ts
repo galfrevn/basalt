@@ -214,6 +214,7 @@ const initial: Snapshot = {
   },
   kept: [],
   filteredThisWeek: { total: 0, counts: [] },
+  tray: { notifications: [], newPosts: 0, missed: null, pausedUntil: null },
 };
 
 type Toggle = { flag: (post: Post) => boolean; on: Action["kind"]; off: Action["kind"] };

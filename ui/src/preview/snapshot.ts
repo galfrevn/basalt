@@ -19,6 +19,7 @@ import type {
   Profile,
   Snapshot,
   Surface,
+  Tray,
   Trend,
   Visit,
   VisitEntry,
@@ -1784,6 +1785,25 @@ export const sampleCounters: DayCounters = {
   saved: 9,
 };
 
+function sampleTray(now = Date.now()): Tray {
+  return {
+    notifications: sampleEntries({ kind: "notifications", tab: "all" }, now)
+      .filter((listed) => listed.kind === "notification")
+      .slice(0, 3)
+      .map(({ notification: listed }) => ({
+        identifier: listed.identifier,
+        kind: listed.kind,
+        message: listed.message,
+        names: listed.people.map((author) => author.name),
+        createdAt: listed.createdAt,
+        isUnread: listed.isUnread,
+      })),
+    newPosts: 12,
+    missed: 86,
+    pausedUntil: null,
+  };
+}
+
 export function sampleSnapshot(now = Date.now()): Snapshot {
   return {
     session: "signedIn",
@@ -1851,5 +1871,6 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
     savedAt: Math.floor(now / 1000),
     unreadNotifications: 3,
     filteredThisWeek: sampleFilterTally,
+    tray: sampleTray(now),
   };
 }

@@ -158,6 +158,7 @@ fn apply(snapshot: &mut Snapshot, changes: Vec<Change>) {
             Change::SavedAt(value) => snapshot.saved_at = value,
             Change::UnreadNotifications(value) => snapshot.unread_notifications = value,
             Change::FilteredThisWeek(value) => snapshot.filtered_this_week = value,
+            Change::Tray(value) => snapshot.tray = value,
         }
     }
 }
