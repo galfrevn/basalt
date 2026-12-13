@@ -4,8 +4,9 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use basalt_model::{
-    Action, AssistantSettings, DigestRules, HomeTab, Layout, Location, Portrait, Position, Post,
-    PostIdentifier, Preferences, Published, Session, Site, Surface,
+    Action, AssistantSettings, DigestRules, FilterPreview, FilterSettings, HomeTab, Layout,
+    Location, Portrait, Position, Post, PostIdentifier, Preferences, Published, Session, Site,
+    Surface,
 };
 use tauri::utils::config::BackgroundThrottlingPolicy;
 use tauri::webview::WebviewBuilder;
@@ -513,6 +514,14 @@ impl<S: Site, R: Runtime> Engine<S, R> {
 
     pub fn mark_digest_seen(&self) -> Result<(), EngineError> {
         Ok(self.shared.update(State::mark_digest_seen)?)
+    }
+
+    pub fn set_filters(&self, filters: FilterSettings) -> Result<(), EngineError> {
+        Ok(self.shared.update(|state| state.set_filters(filters))?)
+    }
+
+    pub fn filter_preview(&self) -> FilterPreview {
+        self.shared.state().filter_preview()
     }
 
     pub fn set_words(&self, source: String, words: Vec<String>) {

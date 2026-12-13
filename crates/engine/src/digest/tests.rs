@@ -45,6 +45,7 @@ fn author(handle: &str) -> Author {
         handle: handle.into(),
         avatar: None,
         is_verified: false,
+        joined_at: None,
     }
 }
 
@@ -422,7 +423,8 @@ fn only_posts_newer_than_the_baseline_and_not_filtered_are_missed() {
         draft("seen", "ada").minute(20).entry(),
         draft("older", "ada").minute(10).entry(),
     ];
-    let filter = Rules::new();
+    let mut filter = Rules::new();
+    filter.adopt(&basalt_model::FilterSettings::default());
     let identifiers: Vec<&str> = missed([entries.as_slice()], "2026-03-01T00:20:00Z", &filter)
         .into_iter()
         .map(|entry| entry.identifier.0.as_str())
@@ -437,7 +439,8 @@ fn a_post_in_both_tabs_is_missed_once_preferring_the_original_over_a_repost() {
         draft("shared", "ada").entry(),
         draft("other", "noa").entry(),
     ];
-    let filter = Rules::new();
+    let mut filter = Rules::new();
+    filter.adopt(&basalt_model::FilterSettings::default());
     let identifiers: Vec<&str> = missed(
         [following.as_slice(), for_you.as_slice()],
         LONG_AGO,

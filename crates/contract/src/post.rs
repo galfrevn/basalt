@@ -1,6 +1,6 @@
 use basalt_model::{Author, AuthorIdentifier, Counts, Fragment, Post, PostIdentifier, Preview};
 
-use crate::date::format_milliseconds;
+use crate::date::{format_account_date, format_milliseconds};
 use crate::entities::Entities;
 use crate::media::parse_media;
 use crate::preview::build_preview;
@@ -82,6 +82,7 @@ pub(crate) fn build_author(user: &WireUser) -> Option<Author> {
             .verification
             .as_ref()
             .is_some_and(|verification| verification.is_blue_verified),
+        joined_at: core.created_at.as_deref().and_then(format_account_date),
     })
 }
 

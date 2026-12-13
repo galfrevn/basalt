@@ -59,6 +59,7 @@ fn changes(previous: &Snapshot, next: &Snapshot) -> Vec<Change> {
         kept,
         missed,
         digest,
+        filtered_this_week,
     } = previous;
     let mut changes = Vec::new();
     if session != &next.session {
@@ -116,6 +117,9 @@ fn changes(previous: &Snapshot, next: &Snapshot) -> Vec<Change> {
     }
     if digest != &next.digest {
         changes.push(Change::Digest(next.digest.clone()));
+    }
+    if filtered_this_week != &next.filtered_this_week {
+        changes.push(Change::FilteredThisWeek(next.filtered_this_week.clone()));
     }
     changes
 }

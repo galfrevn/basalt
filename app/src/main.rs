@@ -135,6 +135,8 @@ fn main() {
             commands::close_digest,
             commands::set_digest_rules,
             commands::mark_digest_seen,
+            commands::set_filters,
+            commands::filter_preview,
             commands::set_words,
             commands::set_hidden,
             commands::set_muted,

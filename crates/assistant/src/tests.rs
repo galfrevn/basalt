@@ -99,6 +99,7 @@ fn post(identifier: &str, text: &str) -> Post {
             handle: String::from("writer"),
             avatar: None,
             is_verified: false,
+            joined_at: None,
         },
         created_at: String::from("2026-01-01T00:00:00Z"),
         text: vec![Fragment::Text { text: text.into() }],

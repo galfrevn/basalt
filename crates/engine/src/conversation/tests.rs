@@ -19,6 +19,7 @@ fn post(identifier: &str, author: &str, reply_to: Option<&str>) -> Entry {
                 handle: author.to_string(),
                 avatar: None,
                 is_verified: false,
+                joined_at: None,
             },
             created_at: String::new(),
             text: Vec::new(),

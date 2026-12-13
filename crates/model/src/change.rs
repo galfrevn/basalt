@@ -2,8 +2,8 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::{
-    Digest, Entry, EntryIdentifier, FeedStatus, Filtered, Header, Notice, Outgoing, Position, Post,
-    PostIdentifier, Preferences, Session, Surface, Trend,
+    Digest, Entry, EntryIdentifier, FeedStatus, FilterTally, Filtered, Header, Notice, Outgoing,
+    Position, Post, PostIdentifier, Preferences, Session, Surface, Trend,
 };
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -26,6 +26,7 @@ pub enum Change {
     Kept(Vec<KeptChange>),
     Missed(Option<u32>),
     Digest(Option<Digest>),
+    FilteredThisWeek(FilterTally),
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]

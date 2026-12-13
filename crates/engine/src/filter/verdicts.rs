@@ -4,6 +4,7 @@ use std::collections::{HashMap, HashSet};
 use basalt_model::{Entry, EntryIdentifier, Reason};
 
 use super::Rules;
+use super::place::Place;
 
 const REMEMBERED: usize = 4096;
 
@@ -13,11 +14,11 @@ pub struct Verdicts(RefCell<Remembered>);
 #[derive(Default)]
 struct Remembered {
     revision: Option<u64>,
-    reasons: HashMap<EntryIdentifier, Option<Reason>>,
+    reasons: HashMap<(EntryIdentifier, Place), Option<Reason>>,
 }
 
 impl Verdicts {
-    pub fn judge(&self, rules: &Rules, entries: &[Entry]) -> Vec<Option<Reason>> {
+    pub fn judge(&self, rules: &Rules, place: Place, entries: &[Entry]) -> Vec<Option<Reason>> {
         let mut remembered = self.0.borrow_mut();
         if remembered.revision != Some(rules.revision()) {
             remembered.reasons.clear();
@@ -25,14 +26,15 @@ impl Verdicts {
         }
         let reasons = entries
             .iter()
-            .map(|entry| match remembered.reasons.get(entry.identifier()) {
-                Some(reason) => reason.clone(),
-                None => {
-                    let reason = rules.reason(entry);
-                    remembered
-                        .reasons
-                        .insert(entry.identifier().clone(), reason.clone());
-                    reason
+            .map(|entry| {
+                let key = (entry.identifier().clone(), place);
+                match remembered.reasons.get(&key) {
+                    Some(reason) => reason.clone(),
+                    None => {
+                        let reason = rules.reason(entry, place);
+                        remembered.reasons.insert(key, reason.clone());
+                        reason
+                    }
                 }
             })
             .collect();
@@ -43,7 +45,7 @@ impl Verdicts {
                 .collect::<HashSet<_>>();
             remembered
                 .reasons
-                .retain(|identifier, _| present.contains(identifier));
+                .retain(|(identifier, _), _| present.contains(identifier));
         }
         reasons
     }
