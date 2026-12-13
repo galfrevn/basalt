@@ -42,7 +42,7 @@ function Controls() {
   }, [host, draft]);
   return (
     <div className="flex items-center gap-cozy">
-      <label className="flex h-action w-65 items-center gap-space-2 rounded-control px-cozy shadow-ring bg-surface-raised focus-within:shadow-notice-ring">
+      <label className="flex h-action w-65 items-center gap-space-2 rounded-control px-cozy shadow-ring bg-surface-raised focus-within:shadow-field-focus">
         <Search
           size={iconSize.action}
           strokeWidth={stroke.regular}

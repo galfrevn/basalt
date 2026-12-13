@@ -154,6 +154,7 @@ fn main() {
             commands::run_assistant,
             commands::cancel_assistant,
             commands::capture,
+            commands::close_app,
             commands::painted,
         ])
         .on_window_event(|window, event| {

@@ -64,6 +64,10 @@ the window background, on a hovered row and on the row the reader has selected
 with `j` and `k`. The contrast test now asks 4.5:1 of the reading surface and
 3:1 of the chrome, which is what WCAG asks of a user interface component.
 
+The vendored arc foundation styles carried their own pastel accent for the dark theme, more
+specific than the theme tokens, so every dark theme drew a lighter blue, violet or orange than the
+design. Those eight overrides are removed; the accent comes from the theme tokens alone.
+
 ## Consequences
 
 The design's palette, scale, radii, motion and fonts are the only visual values

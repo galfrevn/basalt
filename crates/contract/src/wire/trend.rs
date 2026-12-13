@@ -90,6 +90,8 @@ pub(crate) struct WireTrend {
 pub(crate) struct WireTrendMetadata {
     #[serde(default)]
     pub domain_context: Option<String>,
+    #[serde(default)]
+    pub meta_description: Option<String>,
 }
 
 #[derive(serde::Deserialize)]

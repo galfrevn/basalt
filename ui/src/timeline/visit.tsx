@@ -40,13 +40,13 @@ function Badge({ visit }: { visit: Visit }) {
   const icon = (() => {
     switch (visit.kind) {
       case "post":
-        return <MessageCircle size={iconSize.badge} strokeWidth={stroke.regular} />;
+        return <MessageCircle size={iconSize.item} strokeWidth={stroke.regular} />;
       case "article":
-        return <BookOpen size={iconSize.badge} strokeWidth={stroke.regular} />;
+        return <BookOpen size={iconSize.item} strokeWidth={stroke.regular} />;
       case "profile":
-        return <UserRound size={iconSize.badge} strokeWidth={stroke.regular} />;
+        return <UserRound size={iconSize.item} strokeWidth={stroke.regular} />;
       case "search":
-        return <Search size={iconSize.badge} strokeWidth={stroke.regular} />;
+        return <Search size={iconSize.item} strokeWidth={stroke.regular} />;
     }
   })();
   return (
