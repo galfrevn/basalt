@@ -4,6 +4,8 @@
 
 - a column in the columns layout names itself: a list column is headed with the list's name and
   a profile column with the person's name, instead of the words "List" and "Profile"
+- "Add this screen as a column" is offered only on a screen that can become one: the lists
+  overview, a post and your history no longer show a command that did nothing
 - the navigation rail sits where the design draws it: two pixels in at the top, two between
   rows, with the unread dot and the filtered count pinned to the same corner, and the row
   that widens it keeps one glyph in both states
