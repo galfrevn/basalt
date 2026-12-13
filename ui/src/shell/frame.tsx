@@ -130,7 +130,7 @@ export function Frame() {
       </div>
       <div
         className={classes(
-          "relative isolate min-w-0 flex-1 overflow-hidden rounded-panel bg-surface",
+          "relative isolate min-w-0 flex-1 overflow-hidden rounded-panel bg-surface shadow-ring",
           !isFocusMode && "border-t border-border",
         )}
       >
