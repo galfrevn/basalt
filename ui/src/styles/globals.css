@@ -167,7 +167,7 @@
   --spacing-avatar-compact: 28px;
   --spacing-compact-row: var(--compact-row);
   --spacing-compact-name: 40%;
-  --spacing-split-feed: 480px;
+  --spacing-split-feed: 460px;
   --spacing-split-pane: 360px;
   --spacing-deck-column: 340px;
   --spacing-column-bar: 32px;
@@ -485,7 +485,7 @@ html[data-native] img[data-loading] {
 }
 
 [data-focus] > header:first-child > .traffic-lights {
-  top: var(--space-2);
+  top: calc((var(--focus-header-height) - var(--traffic-dot)) / 2);
   opacity: 0.5;
 }
 
