@@ -178,6 +178,13 @@ Press `?` to open the shortcuts sheet and type immediately to filter its command
 | `z` / `Esc`                     | Enter or leave focus mode                                  |
 | `f`                             | Show what was filtered and why                             |
 | `?`                             | Show and search the shortcuts                              |
+| `Option Space`                  | Open the window from anywhere, even when it is closed      |
+
+Basalt also lives in the menu bar. The status item carries how many notifications you have not
+read, and its popover lists the three newest, the posts waiting at home and how much you missed,
+with rows that open the right screen, pause the updates for an hour or quit. Closing the window
+hides it: the feed keeps arriving in the background, more slowly than when you are reading, and
+quitting is the row in the popover or `Command Q`. See [decisions/tray.md](decisions/tray.md).
 
 Ads, engagement bait, a short word list, hidden posts and muted authors are filtered before they
 reach the screen. Hidden posts and muted authors can be restored from the filtered panel and remain

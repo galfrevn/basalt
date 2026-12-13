@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- the app lives in the menu bar: a status item carries how many notifications you have not read,
+  and the popover it opens lists the three newest, the posts waiting at home and how much you
+  missed, with rows that open the right screen, pause the updates for an hour or quit
+- closing the window no longer quits: the feed keeps arriving in the background, every five
+  minutes instead of every twenty seconds, and option and space brings the window back from
+  wherever you are
 - home marks the end of what arrived while you were away: a card there says you are caught up,
   with how long you read today, how many posts went by, how many the filters took out and how
   many you saved, and offers to close the app for now or to keep reading
