@@ -19,7 +19,7 @@ const poll: Poll = {
   endsAt: null,
 };
 
-function first(): PostEntry {
+function first(): PostEntry & { kind: "post" } {
   const entry = snapshot.feed.entries[0];
   if (entry?.kind !== "post") throw new Error("the double needs a first post");
   return entry;

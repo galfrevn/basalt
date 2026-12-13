@@ -66,6 +66,18 @@ function reasonOf(rule: FilterRule): string {
 
 const refresh = 20_000;
 const translating = 1200;
+
+function inlined(feed: Feed, isShownInline: boolean): Feed {
+  const entries = feed.entries.filter((entry) => entry.kind !== "hidden");
+  if (!isShownInline) return { ...feed, entries };
+  const hidden: Entry[] = feed.filtered.map(({ entry, reason }) => ({
+    kind: "hidden",
+    identifier: entry.identifier,
+    entry,
+    reason,
+  }));
+  return { ...feed, entries: [...entries.slice(0, 1), ...hidden, ...entries.slice(1)] };
+}
 export const resumeDelay = 1500;
 const failingEvery = 7;
 const offerThreshold = 20;
@@ -999,7 +1011,11 @@ export function createPreview(
       update({ ...current, preferences: { ...current.preferences, muted } });
     },
     setFilters: async (filters) => {
-      update({ ...current, preferences: { ...current.preferences, filters } });
+      update({
+        ...current,
+        preferences: { ...current.preferences, filters },
+        feed: inlined(current.feed, filters.isShownInline),
+      });
     },
     filterPreview: async () => {
       const counts = previewedRules.map((rule) => ({

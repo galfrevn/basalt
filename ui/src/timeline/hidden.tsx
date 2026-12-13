@@ -35,7 +35,6 @@ function author(entry: Entry): string {
 export function hiddenChip(hidden: HiddenEntry): string {
   const { reason } = hidden;
   if (reason.kind === "word") return `“${reason.word}”`;
-  if (reason.kind === "bait") return `“${reason.phrase}”`;
   if (reason.kind === "muted") return author(hidden.entry);
   return rules[reason.kind];
 }
