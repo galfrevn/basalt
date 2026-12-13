@@ -1695,7 +1695,7 @@ mod tests {
 
     #[test]
     fn the_people_of_the_palette_are_the_ones_the_engine_has_already_seen() {
-        let mut state = state();
+        let (_folder, mut state) = state();
         state.receive(&page(&["1"], None));
         let found = state.people("auth", 5);
         assert_eq!(found.len(), 1);

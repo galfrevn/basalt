@@ -58,6 +58,8 @@
     "allow-cancel-assistant",
     "allow-set-filters",
     "allow-filter-preview",
+    "allow-find",
+    "allow-people",
     "allow-switch-account",
     "allow-add-account",
     "allow-sign-out-account",

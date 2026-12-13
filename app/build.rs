@@ -35,6 +35,8 @@ const COMMANDS: &[&str] = &[
     "set_hidden",
     "set_muted",
     "set_filters",
+    "find",
+    "people",
     "filter_preview",
     "record_article",
     "filter_history",
