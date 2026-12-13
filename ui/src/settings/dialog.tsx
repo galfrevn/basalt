@@ -51,7 +51,7 @@ export function Settings() {
             aria-label="Settings sections"
             className="flex w-settings-nav flex-none flex-col gap-badge-gap border-border border-r px-cozy py-space-4"
           >
-            <span className="px-cozy pb-cozy font-semibold text-foreground text-base">
+            <span className="px-cozy pb-cozy text-base leading-metric font-semibold text-foreground">
               Settings
             </span>
             {sections.map((section) => (
@@ -60,7 +60,7 @@ export function Settings() {
                 type="button"
                 aria-current={shown === section.name ? "page" : undefined}
                 className={classes(
-                  "flex h-control cursor-pointer items-center rounded-control px-cozy text-left font-medium text-sm",
+                  "flex h-control cursor-pointer items-center rounded-control px-cozy text-left text-sm leading-metric font-medium",
                   shown === section.name
                     ? "bg-row-selected text-foreground shadow-ring"
                     : "text-secondary hover:text-foreground",

@@ -128,20 +128,19 @@
   --shadow-floating: var(--shadow-floating);
   --shadow-sheet: var(--sheet-shadow);
   --shadow-ring: inset 0 0 0 1px var(--border);
-  --shadow-alert: inset 0 0 0 1px var(--tone-red-line), var(--shadow-floating);
+  --shadow-alert: inset 0 0 0 1px var(--tone-red-line), var(--toast-shadow);
   --shadow-ring-subtle: inset 0 0 0 1px var(--border-subtle);
   --shadow-dialog: inset 0 0 0 1px var(--border), var(--dialog-shadow);
   --shadow-aside: inset 0 0 0 1px var(--border), var(--sheet-shadow);
   --shadow-card: inset 0 0 0 1px var(--border), var(--card-shadow);
   --shadow-slider-thumb: 0 1px 4px oklch(0% 0 0 / 0.6);
   --shadow-notice-ring: 0 0 0 2px var(--accent);
-  --shadow-hint: inset 0 0 0 1px var(--border), 0 8px 24px oklch(0% 0 0 / 0.6);
   --shadow-unread-ring: 0 0 0 2px var(--background);
   --shadow-selected: inset 2px 0 0 var(--accent);
   --shadow-media-play: 0 0 0 4px var(--media-overlay-foreground);
   --shadow-hairline: inset 0 0 0 1px var(--avatar-hairline);
   --shadow-menu: inset 0 0 0 1px var(--border), var(--shadow-floating);
-  --shadow-pill: inset 0 0 0 1px var(--border), var(--shadow-raised);
+  --shadow-pill: inset 0 0 0 1px var(--border), var(--toast-shadow);
   --shadow-hint: 0 2px 6px rgb(0 0 0 / 0.6);
   --spacing-snug: 6px;
   --spacing-cozy: 10px;
@@ -268,7 +267,7 @@
   --spacing-hint-inset: 3px;
   --spacing-key-inset: 5px;
   --spacing-menu: 260px;
-  --spacing-accounts: 280px;
+  --spacing-accounts: 292px;
   --spacing-verified: 15px;
   --spacing-count: 14px;
   --spacing-badge-gap: 2px;
@@ -665,6 +664,7 @@ html[data-native] img[data-loading] {
   --sheet-shadow: -12px 0 32px rgb(15 20 25 / 0.08);
   --dialog-shadow: 0 24px 64px rgb(15 20 25 / 0.12);
   --card-shadow: 0 16px 40px rgb(15 20 25 / 0.12);
+  --toast-shadow: 0 8px 24px rgb(15 20 25 / 0.12);
   --column-width: 600px;
   --compact-row: 48px;
   --post-text-lines: 8;
@@ -699,6 +699,9 @@ html[data-native] img[data-loading] {
   --tray-ring: rgb(15 20 25 / 0.12);
   --tray-selected: rgb(15 20 25 / 0.06);
   --tray-text: var(--text-secondary);
+}
+
+:root[data-theme] {
   --control-track: var(--border);
   --control-track-hover: color-mix(in srgb, var(--border) 70%, var(--foreground));
   --control-thumb: var(--text-secondary);
@@ -772,7 +775,7 @@ html[data-native] img[data-loading] {
   color: var(--foreground);
   font-size: var(--text-xs);
   font-weight: 500;
-  box-shadow: var(--shadow-hint);
+  box-shadow: var(--shadow-pill);
   pointer-events: none;
   white-space: nowrap;
   animation: focus-hint var(--duration-focus-hint) var(--ease-standard) forwards;
@@ -855,6 +858,7 @@ html[data-native] img[data-loading] {
   --sheet-shadow: -12px 0 32px rgb(0 0 0 / 0.5);
   --dialog-shadow: 0 24px 64px rgb(0 0 0 / 0.7);
   --card-shadow: 0 16px 40px rgb(0 0 0 / 0.65);
+  --toast-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
   --hover: rgb(231 233 234 / 0.03);
   --selection: #0b0c0e;
   --avatar-hairline: rgb(231 233 234 / 0.08);
@@ -1086,7 +1090,7 @@ html[data-native] img[data-loading] {
 .theme-preview-sample span {
   width: var(--preview-line-long);
   height: var(--spacing-theme-preview-line);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-mark);
   background: var(--preview-foreground);
 }
 
@@ -1101,6 +1105,7 @@ html[data-native] img[data-loading] {
   bottom: var(--spacing-cozy);
   width: var(--spacing-theme-preview-dot);
   height: var(--spacing-theme-preview-dot);
+  border-radius: var(--radius-pill);
   background: var(--accent);
   opacity: 1;
 }

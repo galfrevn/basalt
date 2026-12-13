@@ -153,7 +153,7 @@ function detailsOf(identifier: string): ReactNode {
 
 function Required() {
   return (
-    <span className="rounded-chip bg-surface px-chip-inset py-px font-semibold text-chip text-muted shadow-ring">
+    <span className="rounded-chip bg-surface px-chip-inset py-px text-chip leading-metric font-semibold text-muted shadow-ring">
       Required
     </span>
   );
@@ -167,12 +167,12 @@ function PluginRow({ plugin, isOn }: { plugin: Plugin; isOn: boolean }) {
     <div className="flex flex-col border-border-subtle border-b">
       <div className="flex min-h-plugin-row items-center gap-space-3">
         <span className="flex min-w-0 flex-1 flex-col gap-px">
-          <span className="flex items-center gap-chip-gap font-medium text-foreground text-sm">
+          <span className="flex items-center gap-chip-gap text-sm leading-metric font-medium text-foreground">
             {plugin.title}
             {plugin.isRequired && <Required />}
           </span>
           {plugin.description !== undefined && (
-            <span className="truncate text-muted text-xs">{plugin.description}</span>
+            <span className="truncate text-xs leading-metric text-muted">{plugin.description}</span>
           )}
         </span>
         {details !== null && (

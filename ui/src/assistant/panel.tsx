@@ -136,7 +136,7 @@ function Answer({ view }: { view: Exclude<AssistantView, { phase: "closed" | "co
           {paragraphs.map((paragraph, position) => (
             <p
               key={position}
-              className="text-label leading-reading whitespace-pre-wrap text-foreground select-text"
+              className="text-label leading-summary whitespace-pre-wrap text-foreground select-text"
             >
               {paragraph}
               {isStreaming && position === paragraphs.length - 1 && (

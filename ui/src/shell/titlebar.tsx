@@ -195,7 +195,7 @@ function SigningIn() {
       data-tauri-drag-region
     >
       <LockKeyhole
-        className="shrink-0 text-tone-green"
+        className="shrink-0"
         size={iconSize.action}
         strokeWidth={stroke.strong}
         aria-hidden="true"

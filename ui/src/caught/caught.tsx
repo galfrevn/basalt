@@ -45,7 +45,7 @@ export const CaughtUp = memo(function CaughtUp({ caughtUp }: { caughtUp: CaughtU
         <p className="max-w-caught-text text-prose text-pretty text-secondary">
           {caughtUpSentence(caughtUp.tab, caughtUp.since)}
         </p>
-        <div className="mt-space-2 grid w-full max-w-caught-stats grid-cols-4 gap-divider overflow-hidden rounded-media bg-border text-left shadow-ring-outer">
+        <div className="mt-space-2 grid w-full max-w-caught-stats grid-cols-4 gap-divider overflow-hidden rounded-media bg-border shadow-ring-outer">
           <Counter value={readingTime(readingMinutes)} label="reading today" />
           <Counter value={compactNumber(postsRead)} label="posts read" />
           <Counter value={compactNumber(filtered)} label="filtered for you" />
