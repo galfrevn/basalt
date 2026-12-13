@@ -1,4 +1,5 @@
 import type {
+  Article,
   Destination,
   Entry,
   FindMatch,
@@ -19,7 +20,8 @@ export type Overlay =
   | { readonly kind: "find"; readonly query: string }
   | { readonly kind: "panel"; readonly panel: Panel }
   | { readonly kind: "composer"; readonly post: PostIdentifier }
-  | { readonly kind: "viewer"; readonly media: readonly Media[]; readonly position: number };
+  | { readonly kind: "viewer"; readonly media: readonly Media[]; readonly position: number }
+  | { readonly kind: "popover"; readonly trigger: string };
 
 export interface Artboard {
   readonly now: string;
@@ -28,6 +30,10 @@ export interface Artboard {
   readonly selected?: EntryIdentifier;
   readonly expanded?: readonly EntryIdentifier[];
   readonly revealed?: readonly EntryIdentifier[];
+  readonly reading?: PostIdentifier;
+  readonly reader?: boolean;
+  readonly article?: Article;
+  readonly summary?: string;
   readonly overlay?: Overlay;
   readonly arrivals?: number;
 }
@@ -124,7 +130,9 @@ export function createArtboardPreview(artboard: Artboard): ArtboardPreview {
     video: (video) => video.source,
     prefetchImages: nothing,
     readArticle: () =>
-      Promise.reject(new Error("An artboard preview does not read linked articles")),
+      artboard.article === undefined
+        ? Promise.reject(new Error("An artboard preview does not read linked articles"))
+        : Promise.resolve(artboard.article),
     exportArticle: async () => "",
     setTheme: nothing,
     setAccent: nothing,
@@ -162,7 +170,11 @@ export function createArtboardPreview(artboard: Artboard): ArtboardPreview {
     assistantKey: async () => false,
     saveAssistantKey: nothing,
     deleteAssistantKey: nothing,
-    runAssistant: nothing,
+    runAssistant: async (task, listener) => {
+      if (artboard.summary === undefined || task.kind !== "missed") return;
+      listener({ kind: "text", text: artboard.summary });
+      listener({ kind: "finished" });
+    },
     translatePost: nothing,
     cancelAssistant: nothing,
     switchAccount: nothing,
@@ -217,6 +229,16 @@ function openOverlay(host: ApplicationHost, overlay: Overlay): void {
       return;
     case "viewer":
       host.media.open([...overlay.media], overlay.position);
+      return;
+    case "popover":
+      whenPossible(() => {
+        const trigger = [...document.querySelectorAll("button")].find(
+          (candidate) => candidate.textContent?.trim() === overlay.trigger,
+        );
+        if (!(trigger instanceof HTMLButtonElement)) return false;
+        trigger.click();
+        return true;
+      });
   }
 }
 
@@ -226,7 +248,12 @@ export function applyArtboard(
   preview: ArtboardPreview,
 ): void {
   const surface = artboard.snapshot.surface;
-  host.navigation.go(artboard.destination, surface);
+  if (artboard.destination === "digest") host.navigation.go("digest");
+  else host.navigation.go(artboard.destination, surface);
+  if (artboard.reading !== undefined)
+    host.navigation.open({ kind: "post", identifier: artboard.reading });
+  if (artboard.reader) host.reader.toggle();
+  if (artboard.article !== undefined) void host.links.read(artboard.article.address);
   if (artboard.expanded) host.expanded.set(new Set(artboard.expanded));
   if (artboard.revealed) host.revealed.set(new Set(artboard.revealed));
   if (artboard.selected !== undefined) host.selection.set(artboard.selected);
