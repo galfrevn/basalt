@@ -7,8 +7,7 @@ import {
   House,
   List,
   ListFilter,
-  PanelLeftClose,
-  PanelLeftOpen,
+  PanelLeft,
   Search,
   Settings2,
   UserRound,
@@ -174,7 +173,7 @@ function Collapse() {
   return (
     <Tooltip content={label} side="right">
       <Row
-        icon={isCollapsed ? PanelLeftOpen : PanelLeftClose}
+        icon={PanelLeft}
         label={label}
         aria-label={label}
         aria-expanded={!isCollapsed}
