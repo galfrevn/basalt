@@ -35,7 +35,6 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-placeholder: var(--placeholder);
   --color-spinner-track: var(--spinner-track);
-  --color-thumb: var(--control-thumb);
   --font-display: var(--font-display);
   --font-body: var(--font-body);
   --font-mono: var(--font-code);
@@ -47,6 +46,7 @@
   --text-label: var(--text-label);
   --text-base: var(--text-base);
   --text-lg: var(--text-lg);
+  --text-bookend: var(--text-bookend);
   --text-xl: var(--text-xl);
   --text-2xl: var(--text-2xl);
   --text-3xl: var(--text-3xl);
@@ -58,6 +58,7 @@
   --text-label--line-height: var(--leading-label);
   --text-base--line-height: var(--leading-body);
   --text-lg--line-height: var(--leading-body);
+  --text-bookend--line-height: var(--leading-caption);
   --text-xl--line-height: var(--leading-focal);
   --text-2xl--line-height: var(--leading-focal);
   --text-3xl--line-height: var(--leading-display);
@@ -67,6 +68,7 @@
   --tracking-title: var(--tracking-title);
   --leading-heading: 1.2308;
   --leading-note: 1.5;
+  --leading-caption: 1.25;
   --radius-chip: 4px;
   --radius-theme-preview: 7px;
   --radius-dialog: 16px;
@@ -150,8 +152,8 @@
   --spacing-settings-top: 48px;
   --spacing-swatch: 24px;
   --spacing-segment: 24px;
-  --spacing-setting-row: 40px;
-  --spacing-setting-row-tall: 44px;
+  --spacing-setting-row: 41px;
+  --spacing-setting-row-tall: 45px;
   --spacing-plugin-row: 46px;
   --spacing-chip-inset: 5px;
   --spacing-slider: 20px;
@@ -188,7 +190,8 @@
   --spacing-profile-placeholder-bio: 91.666667%;
   --spacing-avatar-small: 20px;
   --spacing-avatar-muted: 24px;
-  --spacing-filter-row: 52px;
+  --spacing-filter-row: 53px;
+  --spacing-muted-row: 40px;
   --spacing-chip: 26px;
   --spacing-chip-gap: 6px;
   --spacing-chip-field: 120px;
@@ -741,6 +744,7 @@ html[data-native] img[data-loading] {
   --text-label: calc(0.875rem * var(--text-scale, 1));
   --text-base: calc(0.9375rem * var(--text-scale, 1));
   --text-lg: calc(1.0625rem * var(--text-scale, 1));
+  --text-bookend: calc(1.125rem * var(--text-scale, 1));
   --text-xl: calc(1.25rem * var(--text-scale, 1));
   --text-2xl: calc(1.375rem * var(--text-scale, 1));
   --text-3xl: calc(1.75rem * var(--text-scale, 1));

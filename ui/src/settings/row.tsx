@@ -12,7 +12,7 @@ export function Heading({ title, note }: { title: string; note?: string }) {
     <div className="mb-snug flex items-baseline justify-between gap-space-3">
       <h2 className="font-semibold text-foreground text-sm leading-heading">{title}</h2>
       {note !== undefined && (
-        <span className="text-muted text-xs leading-heading tabular-nums">{note}</span>
+        <span className="text-muted text-xs leading-caption tabular-nums">{note}</span>
       )}
     </div>
   );

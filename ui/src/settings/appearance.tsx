@@ -40,10 +40,10 @@ function TextSize({ value, onChange }: { value: string; onChange: (value: string
         >
           Text size
         </h2>
-        <span className="text-secondary text-xs leading-heading">{label}</span>
+        <span className="text-secondary text-xs leading-caption">{label}</span>
       </div>
       <div className="flex min-h-slider-row items-center gap-space-3">
-        <span aria-hidden="true" className="text-secondary text-xs leading-heading">
+        <span aria-hidden="true" className="text-secondary text-xs leading-caption">
           A
         </span>
         <div className="relative flex h-slider flex-1 items-center">
@@ -84,7 +84,7 @@ function TextSize({ value, onChange }: { value: string; onChange: (value: string
             style={{ left: `calc(${filled} - var(--spacing-slider-thumb) / 2)` }}
           />
         </div>
-        <span aria-hidden="true" className="text-secondary text-lg leading-heading">
+        <span aria-hidden="true" className="text-secondary text-bookend">
           A
         </span>
       </div>
@@ -144,7 +144,7 @@ export function AppearanceChoices() {
                 <span />
                 <span />
               </span>
-              <span className="font-medium text-foreground text-xs leading-heading">
+              <span className="font-medium text-foreground text-xs leading-caption">
                 {theme.title}
               </span>
             </button>
