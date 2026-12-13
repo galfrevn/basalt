@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- closing the command palette puts the keyboard back where it was before you opened it
 - the hint bar and the focus notice float on the shadow the design draws, and the token that
   carried it twice carries it once
 - a notice that something could not be done sits under the shadow the design draws, and its

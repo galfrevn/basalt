@@ -131,7 +131,6 @@ function PaletteContent({
 
   return (
     <CommandPalette
-      autoFocus
       items={items}
       {...(mode === "people"
         ? { fieldIcon: <Glyph path={personGlyph} size={iconSize.small} /> }

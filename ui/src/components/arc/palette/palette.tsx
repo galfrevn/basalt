@@ -10,7 +10,7 @@ import { motionTokens } from "../lib/motion-tokens";
 import styles from "./palette.module.css";
 
 export interface CommandItem { id: string; label: string; group?: string; icon?: ReactNode; shortcut?: string; trailing?: "check"; /** A second line under the label, for a result that stands for a person. */ sublabel?: string; /** A short state word at the right edge, before the shortcut. */ badge?: string; /** How tall the row stands: a plain row by default, taller for two lines, shorter for a follow-up action. */ height?: "person" | "compact"; }
-export interface CommandPaletteProps { items: CommandItem[]; placeholder?: string; query: string; onQueryChange: (query: string) => void; onSelect?: (item: CommandItem) => void; onActiveChange?: (item: CommandItem | undefined) => void; onClose?: () => void; label?: string; footer?: ReactNode; /** Drawn at the right edge of the field, in place of the close key. */ field?: ReactNode; /** The icon at the left of the field. */ fieldIcon?: ReactNode; /** Focus the search field on mount, for a palette that opens on demand. */ autoFocus?: boolean; }
+export interface CommandPaletteProps { items: CommandItem[]; placeholder?: string; query: string; onQueryChange: (query: string) => void; onSelect?: (item: CommandItem) => void; onActiveChange?: (item: CommandItem | undefined) => void; onClose?: () => void; label?: string; footer?: ReactNode; /** Drawn at the right edge of the field, in place of the close key. */ field?: ReactNode; /** The icon at the left of the field. */ fieldIcon?: ReactNode; }
 
 const enter: Transition = { duration: motionTokens.duration.standard, ease: [...motionTokens.ease.enter] };
 const leave: Transition = { duration: motionTokens.duration.instant, ease: [...motionTokens.ease.standard] };
@@ -19,12 +19,11 @@ const GLIDE_ROWS = 6;
 const rowExit: Variants = { exit: (glide: boolean) => ({ opacity: 0, transition: glide ? leave : { duration: 0 } }) };
 
 /** The caller filters, scores and orders the items; this draws them, keeps the groups it is given and runs the one the reader picks. */
-export function CommandPalette({ items, placeholder = "Search commands", query, onQueryChange, onSelect, onActiveChange, onClose, label = "Command palette", footer, field, fieldIcon, autoFocus = false }: CommandPaletteProps) {
+export function CommandPalette({ items, placeholder = "Search commands", query, onQueryChange, onSelect, onActiveChange, onClose, label = "Command palette", footer, field, fieldIcon }: CommandPaletteProps) {
   const inputId = useId();
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [listHeight, setListHeight] = useState<number | "auto">("auto");
   const reduced = useReducedMotion();
-  const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const lastPointer = useRef({ x: -1, y: -1 });
   const highlightShown = useRef(false);
@@ -53,10 +52,6 @@ export function CommandPalette({ items, placeholder = "Search commands", query, 
   // The first result is active until the pointer or the arrow keys pick another, so Enter always has a target.
   const safeActiveIndex = filtered.length ? Math.min(activeIndex ?? 0, filtered.length - 1) : -1;
   const activeId = filtered[safeActiveIndex]?.id;
-
-  useEffect(() => {
-    if (autoFocus) inputRef.current?.focus({ preventScroll: true });
-  }, [autoFocus]);
 
   // The results frame follows the list height, so filtering closes or opens the gap instead of snapping.
   useLayoutEffect(() => {
@@ -113,7 +108,7 @@ export function CommandPalette({ items, placeholder = "Search commands", query, 
     <div className={styles.searchRow}>
       <span className={styles.searchIcon}>{fieldIcon ?? <Search width={16} height={16} strokeWidth={1.75} aria-hidden="true"/>}</span>
       <label className={styles.visuallyHidden} htmlFor={inputId}>{label}</label>
-      <input ref={inputRef} id={inputId} role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls={`${inputId}-results`} aria-activedescendant={activeId ? `${inputId}-${activeId}` : undefined} value={query} onChange={event => { onQueryChange(event.target.value); setActiveIndex(null); }} onKeyDown={handleKeyDown} placeholder={placeholder} autoComplete="off"/>
+      <input id={inputId} role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls={`${inputId}-results`} aria-activedescendant={activeId ? `${inputId}-${activeId}` : undefined} value={query} onChange={event => { onQueryChange(event.target.value); setActiveIndex(null); }} onKeyDown={handleKeyDown} placeholder={placeholder} autoComplete="off"/>
       {field ?? (onClose ? <button className={styles.closeButton} type="button" aria-label="Close command palette" onClick={onClose}>Esc</button> : null)}
     </div>
     <motion.div className={styles.resultsFrame} initial={false} animate={{ height: listHeight }} transition={reduced ? { duration: 0 } : motionTokens.spring.smooth}>
