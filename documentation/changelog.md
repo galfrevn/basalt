@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- the command palette and the session ended dialog cast the same drop shadow and hairline as
+  the settings and shortcuts panels, and the dialog keeps the corner the design draws
 - what the assistant writes in the context panel reads at the line spacing the design draws,
   the same one the summary of what you missed already uses
 - the lines of text inside a theme card have the soft corners the design draws instead of
