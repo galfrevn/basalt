@@ -53,7 +53,7 @@ function TallyRow({ counts }: { counts: Counts }) {
   const items = tally(counts);
   if (!items.length) return null;
   return (
-    <div className="flex flex-wrap items-center gap-x-stat-gap gap-y-space-1 border-t border-border pt-cozy text-sm text-muted tabular-nums">
+    <div className="flex flex-wrap items-center gap-x-stat-gap gap-y-space-1 border-t border-border py-space-3 text-sm text-muted tabular-nums">
       {items.map((item) => (
         <span key={item.key} className="whitespace-nowrap">
           <span className="font-semibold text-foreground">{compactNumber(item.value)}</span>{" "}
@@ -158,11 +158,11 @@ export const FocalPost = memo(function FocalPost({
         </time>
         <TallyRow counts={post.counts} />
         <div className="-mx-space-2 border-t border-border border-b">
-          <div className="flex items-center justify-between">
-            <PostActions post={post} hasCounts={false} />
+          <div className="flex items-center justify-around py-space-1">
+            <PostActions post={post} hasCounts={false} isFocal />
             <button
               type="button"
-              className="pressable mr-space-2 flex h-control shrink-0 cursor-pointer items-center rounded-pill bg-foreground px-space-4 text-sm font-semibold text-surface transition-colors ease-standard hover:bg-foreground/90 motion-reduce:transition-none"
+              className="pressable flex h-focal-action shrink-0 cursor-pointer items-center rounded-pill bg-foreground px-space-4 text-sm font-semibold text-surface transition-colors ease-standard hover:bg-foreground/90 motion-reduce:transition-none"
               aria-label={`Reply to ${post.author.name}`}
               onClick={(event) => {
                 event.stopPropagation();

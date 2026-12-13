@@ -5,9 +5,8 @@ import {
   type PostEntry,
   type Surface,
 } from "@basalt/sdk";
-import { MessageSquareText } from "lucide-react";
+import { MessageSquareText, BookOpen } from "lucide-react";
 import { lazy, Suspense, useMemo, useState } from "react";
-import { Button } from "@/components/arc/button/button";
 import { Feed, type FeedRow } from "@/components/feed/feed";
 import { Spinner } from "@/components/spinner";
 import {
@@ -19,6 +18,7 @@ import {
   useSurfaceFeed,
 } from "@/host/context";
 import { Screen } from "@/shell/screen";
+import { stroke } from "@/styles/icons";
 import { isActiveSurface } from "@/timeline/activity";
 import { FocalPost } from "@/timeline/focal";
 import { Post } from "@/timeline/post";
@@ -133,9 +133,14 @@ export function PostScreen({ surface }: { surface: Extract<Surface, { kind: "pos
             <ProgressText entries={feed.entries} focal={focal} anchor={anchor} />
           )}
           {isActive && thread && isReaderEnabled && (
-            <Button variant="ghost" size="sm" onClick={host.reader.toggle}>
+            <button
+              type="button"
+              className="flex h-title-action shrink-0 cursor-pointer items-center gap-snug rounded-control px-space-3 text-xs font-medium text-foreground shadow-ring transition-colors ease-standard hover:bg-surface-muted motion-reduce:transition-none"
+              onClick={host.reader.toggle}
+            >
+              <BookOpen className="size-count" strokeWidth={stroke.regular} aria-hidden="true" />
               Read as article
-            </Button>
+            </button>
           )}
         </div>
       }

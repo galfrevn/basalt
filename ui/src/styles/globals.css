@@ -139,7 +139,9 @@
   --spacing-avatar-reader: var(--avatar-reader);
   --spacing-column-header: 53px;
   --spacing-icon-action: 16px;
+  --spacing-icon-focal: 18px;
   --spacing-action: 30px;
+  --spacing-focal-action: 36px;
   --spacing-action-inset: 7px;
   --spacing-badge: 18px;
   --spacing-hint: 18px;

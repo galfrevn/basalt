@@ -31,6 +31,8 @@ type Control = {
   run: () => void;
 };
 
+const focalIconClass = "size-icon-focal";
+
 const iconClass = "size-icon-action";
 const wholeNumber = new Intl.NumberFormat("en-US");
 const transition = "transition-colors ease-standard motion-reduce:transition-none";
@@ -45,14 +47,25 @@ function spoken(value: number, singular: string, plural: string): string {
   return `${wholeNumber.format(value)} ${value === 1 ? singular : plural}`;
 }
 
-function ActionButton({ control, isPending }: { control: Control; isPending: boolean }) {
+function ActionButton({
+  control,
+  isPending,
+  isFocal,
+}: {
+  control: Control;
+  isPending: boolean;
+  isFocal: boolean;
+}) {
   const { label, activeLabel, singular, plural, value, Icon, isActive, isFilled } = control;
   const isPopping = usePop(isFilled && isActive === true);
+  const sizeClass = isFocal ? focalIconClass : iconClass;
+  const heightClass = isFocal ? "h-focal-action" : "h-action";
   return (
-    <div className="flex min-w-0 flex-1">
+    <div className={isFocal ? undefined : "flex min-w-0 flex-1"}>
       <button
         className={classes(
-          "group pressable flex h-action cursor-pointer items-center gap-snug rounded-pill px-space-2",
+          "group pressable flex cursor-pointer items-center gap-snug rounded-pill px-space-2",
+          heightClass,
           transition,
           isActive ? control.activeTone : "text-muted",
           control.tone,
@@ -78,7 +91,7 @@ function ActionButton({ control, isPending }: { control: Control; isPending: boo
           <Icon
             className={classes(
               "relative",
-              iconClass,
+              sizeClass,
               isPopping && "animate-pop motion-reduce:animate-none",
             )}
             strokeWidth={stroke.regular}
@@ -96,7 +109,15 @@ function ActionButton({ control, isPending }: { control: Control; isPending: boo
   );
 }
 
-export function PostActions({ post, hasCounts = true }: { post: Post; hasCounts?: boolean }) {
+export function PostActions({
+  post,
+  hasCounts = true,
+  isFocal = false,
+}: {
+  post: Post;
+  hasCounts?: boolean;
+  isFocal?: boolean;
+}) {
   const host = useHost();
   const { identifier, counts } = post;
   const isPending = useSnapshotValue((snapshot) => snapshot.pending.includes(identifier));
@@ -163,10 +184,19 @@ export function PostActions({ post, hasCounts = true }: { post: Post; hasCounts?
       run: () => void host.actions.bookmark(identifier),
     },
   ];
+  if (isFocal) {
+    return (
+      <>
+        {controls.map((control) => (
+          <ActionButton key={control.key} control={control} isPending={isPending} isFocal />
+        ))}
+      </>
+    );
+  }
   return (
-    <div className="post-actions -ml-space-2 mt-snug flex h-action max-w-actions items-center justify-between text-xs text-muted tabular-nums">
+    <div className="post-actions -ml-space-2 mt-snug flex h-action max-w-actions items-center justfy-between text-xs text-muted tabular-nums">
       {controls.map((control) => (
-        <ActionButton key={control.key} control={control} isPending={isPending} />
+        <ActionButton key={control.key} control={control} isPending={isPending} isFocal={false} />
       ))}
       <div className="flex min-w-0 flex-1">
         {hasCounts && counts.views !== null && (

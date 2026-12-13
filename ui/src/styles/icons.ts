@@ -8,6 +8,7 @@ export const stroke = {
 export const iconSize = {
   tiny: 12,
   action: 14,
+  focal: 18,
   small: 16,
   rail: 18,
   regular: 20,
