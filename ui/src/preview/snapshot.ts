@@ -1790,7 +1790,7 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
     notice: null,
     outgoing: [],
     kept: [],
-    savedAt: null,
+    savedAt: Math.floor(now / 1000),
     unreadNotifications: 3,
   };
 }

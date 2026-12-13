@@ -14,6 +14,7 @@ import { BesidePaneContext } from "./pane";
 import { Quote } from "./quote";
 import { PostText } from "./text";
 import { ThreadAvatar } from "./thread";
+import { WaitingWish } from "./waiting";
 import { relativeTime } from "./time";
 
 const deliveryLabel: Record<Delivery, string> = {
@@ -76,7 +77,9 @@ const PostBody = memo(function PostBody({
             delivery === "sending" && "opacity-pending",
           )}
         >
-          <Byline author={post.author} createdAt={post.createdAt} />
+          <Byline author={post.author} createdAt={post.createdAt}>
+            <WaitingWish post={post.identifier} />
+          </Byline>
           <PostText identifier={post.identifier} fragments={post.text} />
           <PostLink post={post} />
           <PostMedia media={post.media} />
