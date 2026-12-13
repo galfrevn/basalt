@@ -5,7 +5,13 @@ import { shownSurface } from "@basalt/sdk";
 import { CoveredContext } from "@/components/feed/scroller";
 import { Spinner } from "@/components/spinner";
 import { columnOf, splitOf } from "@/host/arrangement";
-import { useHost, useIsLinkShown, useLayoutValue, useRoute } from "@/host/context";
+import {
+  useHost,
+  useIsLinkShown,
+  useLayoutValue,
+  useRoute,
+  useSnapshotValue,
+} from "@/host/context";
 import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
 import { Aside, useIsAsideOpen } from "./aside";
@@ -13,6 +19,7 @@ import { Deck } from "./deck";
 import { Screens, ScreensProvider } from "./screens";
 import { Sidebar } from "./sidebar";
 import { Split } from "./split";
+import { StartingView } from "./starting";
 import { Toast } from "./toast";
 
 export function ContextToggle() {
@@ -107,6 +114,7 @@ function Covered({ children }: { children: ReactNode }) {
 export function Frame() {
   const isFocusMode = useLayoutValue((layout) => layout.isFocusMode);
   const isSidebarCollapsed = useLayoutValue((layout) => layout.isSidebarCollapsed);
+  const session = useSnapshotValue((snapshot) => snapshot.session);
   return (
     <div className="relative flex h-full min-h-0 pr-inset-gap pb-inset-gap">
       <div
@@ -122,11 +130,15 @@ export function Frame() {
           !isFocusMode && "border-t border-border",
         )}
       >
-        <Covered>
-          <ScreensProvider>
-            <Arranged />
-          </ScreensProvider>
-        </Covered>
+        {session === "starting" ? (
+          <StartingView />
+        ) : (
+          <Covered>
+            <ScreensProvider>
+              <Arranged />
+            </ScreensProvider>
+          </Covered>
+        )}
         <Toast />
         <FocusHint isFocusMode={isFocusMode} />
       </div>

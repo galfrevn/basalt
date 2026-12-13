@@ -6,7 +6,6 @@ import { Dialogs } from "./dialogs";
 import { Frame } from "./frame";
 import { Hover } from "./hover";
 import { Signin } from "./signin";
-import { Starting } from "./starting";
 import { TitleBar, TitleBarRegion } from "./titlebar";
 
 export function PendingKeys() {
@@ -51,15 +50,17 @@ export function Shell() {
       data-focus={isFocusMode || undefined}
     >
       <TitleBarRegion region={region}>
-        <TitleBar ref={setRegion} />
+        {session !== "signedOut" && <TitleBar ref={setRegion} />}
         {session === "signedIn" || session === "resuming" ? (
           <main className="min-h-0 flex-1">
             <Frame />
           </main>
-        ) : (
-          <main className="mb-inset-gap flex min-h-0 flex-1 flex-col overflow-hidden rounded-panel border-t border-border bg-surface mx-inset-gap">
-            {session === "starting" ? <Starting /> : session === "signedOut" ? <Signin /> : null}
+        ) : session === "starting" ? (
+          <main className="min-h-0 flex-1">
+            <Frame />
           </main>
+        ) : (
+          <Signin />
         )}
       </TitleBarRegion>
       <div className="pointer-events-none absolute inset-x-0 bottom-space-6 z-60 mx-auto w-full max-w-column px-space-4 *:pointer-events-auto">
