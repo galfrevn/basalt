@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- the accent dots in the welcome steps are the size they are in settings, from one token
 - finishing onboarding reaches the core again: the command it calls was registered without the
   permission the interface needs to call it
 - what I missed opens with a summary the assistant writes, whenever the assistant runs on a model
