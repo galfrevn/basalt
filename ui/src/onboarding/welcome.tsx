@@ -39,7 +39,7 @@ const steps: readonly Step[] = [
 const passedThrough = "theme.toggle";
 
 const control =
-  "h-action! min-h-action! rounded-pill! border-0! px-control-inset! leading-metric! font-semibold!";
+  "h-action! min-h-action! rounded-pill! px-control-inset! leading-metric! font-semibold!";
 
 function answersItself(target: EventTarget | null): boolean {
   return (
