@@ -1,5 +1,7 @@
-import { lazy, Suspense, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { useComposing, useIsPaletteOpen, useMedia, usePanel } from "@/host/context";
+
+const warmTimeout = 2000;
 
 const loadComposer = () => import("./composer");
 const loadFiltered = () => import("./filtered");
@@ -24,10 +26,25 @@ const Settings = lazy(() => loadSettings().then((dialog) => ({ default: dialog.S
 const Shortcuts = lazy(() => loadShortcuts().then((dialog) => ({ default: dialog.Shortcuts })));
 const MediaViewer = lazy(() => loadViewer().then((dialog) => ({ default: dialog.MediaViewer })));
 
+function useIsWarm(): boolean {
+  const [isWarm, setIsWarm] = useState(false);
+  useEffect(() => {
+    const warm = () => setIsWarm(true);
+    if (!window.requestIdleCallback) {
+      const handle = window.setTimeout(warm, warmTimeout);
+      return () => window.clearTimeout(handle);
+    }
+    const handle = window.requestIdleCallback(warm, { timeout: warmTimeout });
+    return () => window.cancelIdleCallback(handle);
+  }, []);
+  return isWarm;
+}
+
 export function OnceOpened({ isOpen, children }: { isOpen: boolean; children: ReactNode }) {
+  const isWarm = useIsWarm();
   const [hasOpened, setHasOpened] = useState(isOpen);
   if (isOpen && !hasOpened) setHasOpened(true);
-  return hasOpened && <Suspense fallback={null}>{children}</Suspense>;
+  return (hasOpened || isWarm) && <Suspense fallback={null}>{children}</Suspense>;
 }
 
 export function Dialogs() {
