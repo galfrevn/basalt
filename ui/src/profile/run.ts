@@ -1,4 +1,10 @@
-import { isSameSurface, shownSurface, type Destination, type HomeTab } from "@basalt/sdk";
+import {
+  isSameSurface,
+  shownSurface,
+  type Destination,
+  type HomeTab,
+  type Route,
+} from "@basalt/sdk";
 import type { EntryIdentifier, Layout, PostEntry, Surface } from "@basalt/sdk";
 import { invoke } from "@tauri-apps/api/core";
 import type { ApplicationHost } from "@/host/host";
@@ -31,6 +37,7 @@ const scrollPixelsPerSecond = 1400;
 const selectionSteps = 40;
 const selectionSpacingMilliseconds = 33;
 const highRefreshHertz = 90;
+const scrollTolerancePixels = 4;
 
 const delay = (milliseconds: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
@@ -97,8 +104,7 @@ async function repeat(action: () => Promise<void>, times: number, spacing: numbe
   }
 }
 
-function capture(host: ApplicationHost): Original {
-  const route = host.navigation.current;
+function capture(host: ApplicationHost, route: Route): Original {
   return {
     theme: host.snapshot.preferences.theme,
     layout: host.snapshot.preferences.layout,
@@ -121,10 +127,11 @@ async function restore(host: ApplicationHost, original: Original): Promise<void>
   else if (original.surface !== null) host.navigation.select(original.surface);
   await host.layout.update(original.layout);
   await host.themes.apply(original.theme);
-  await delay(pauseMilliseconds);
+  await delay(settleMilliseconds);
   host.selection.set(original.selection);
   const scroller = scrollerElement();
   if (scroller !== null) scroller.scrollTop = original.scrollTop;
+  await delay(pauseMilliseconds);
 }
 
 function changedSince(host: ApplicationHost, original: Original): readonly string[] {
@@ -138,6 +145,8 @@ function changedSince(host: ApplicationHost, original: Original): readonly strin
   if (!isSameSurface(route.surface, original.surface)) changed.push("surface");
   if (route.stack.length !== original.depth) changed.push("depth");
   if (host.selection.current !== original.selection) changed.push("selection");
+  const scrollTop = scrollerElement()?.scrollTop ?? 0;
+  if (Math.abs(scrollTop - original.scrollTop) > scrollTolerancePixels) changed.push("scrollTop");
   return changed;
 }
 
@@ -260,8 +269,8 @@ export async function runProfile(host: ApplicationHost): Promise<void> {
     await record("stopped", { reason: "no feed painted" });
     return;
   }
-  const original = capture(host);
-  if (original.destination !== "home") {
+  const route = host.navigation.current;
+  if (route.destination !== "home") {
     host.navigation.go("home");
     await delay(settleMilliseconds);
   }
@@ -270,6 +279,7 @@ export async function runProfile(host: ApplicationHost): Promise<void> {
   const idle = startMeter();
   await delay(idleMilliseconds);
   const display = idle.stop();
+  const original = capture(host, route);
   const refreshHertz =
     display.medianMilliseconds > 0 ? Math.round(1000 / display.medianMilliseconds) : 0;
   await record("display", {
@@ -297,11 +307,12 @@ export async function runProfile(host: ApplicationHost): Promise<void> {
     await delay(pauseMilliseconds);
   }
   await restore(host, original);
-  await delay(settleMilliseconds);
   const changed = changedSince(host, original);
   await record("done", {
     durationMilliseconds: rounded(performance.now() - startedAt),
     isRestored: changed.length === 0,
     changed,
+    originalScrollTop: Math.round(original.scrollTop),
+    finalScrollTop: Math.round(scrollerElement()?.scrollTop ?? 0),
   });
 }
