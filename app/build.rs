@@ -50,6 +50,9 @@ const COMMANDS: &[&str] = &[
     "translate_post",
     "cancel_assistant",
     "capture",
+    "show_window",
+    "pause_updates",
+    "resume_updates",
     "close_app",
     "painted",
 ];

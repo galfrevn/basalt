@@ -6,8 +6,9 @@ use std::time::{Duration, Instant, SystemTime};
 use basalt_model::{
     Action, ActionKind, Author, AuthorIdentifier, Capture, CaughtUp, Confirmation, Connection,
     Counts, Delivery, DigestRules, Entry, EntryIdentifier, Feed, FeedStatus, FilterPreview,
-    FilterSettings, Filtered, Fragment, Header, HomeTab, KeptFeed, Location, MutedAccount, Page,
-    Portrait, Position, Post, PostEntry, PostIdentifier, Session, Snapshot, Surface, Trend, Visit,
+    FilterSettings, Filtered, Fragment, Header, HomeTab, KeptFeed, Location, MutedAccount,
+    NotificationsTab, Page, Portrait, Position, Post, PostEntry, PostIdentifier, Session, Snapshot,
+    Surface, Tray, Trend, Visit,
 };
 
 use crate::action::{Begun, Failure, Ledger, Step, Wish, apply, inverse, is_sendable, posts_in};
@@ -22,6 +23,7 @@ use crate::portrait::Portraits;
 use crate::preferences::PreferencesFile;
 use crate::session::Watch;
 use crate::translation::Translations;
+use crate::tray::{self, Pause};
 
 const RESTORE_CANDIDATES: usize = 3;
 const PREVIEWED: usize = 200;
@@ -121,6 +123,7 @@ pub struct State {
     visit_baseline: Option<String>,
     digest: Option<Selection>,
     unread_notifications: u32,
+    pause: Pause,
     verdicts: Verdicts,
     tally: Tally,
     translations: Translations,
@@ -163,6 +166,7 @@ impl State {
             visit_baseline: preferences.current().caught_up_at.clone(),
             digest: None,
             unread_notifications: 0,
+            pause: Pause::default(),
             verdicts: Verdicts::default(),
             tally,
             translations: Translations::default(),
@@ -334,6 +338,18 @@ impl State {
         }
         self.unread_notifications = count;
         true
+    }
+
+    pub fn pause_updates(&mut self, now: SystemTime) {
+        self.pause.begin(now);
+    }
+
+    pub fn resume_updates(&mut self) {
+        self.pause.end();
+    }
+
+    pub fn are_updates_paused(&self, now: SystemTime) -> bool {
+        self.pause.is_paused(now)
     }
 
     pub fn surface(&self) -> &Surface {
@@ -1002,6 +1018,7 @@ impl State {
                     .as_ref()
                     .is_none_or(|caught_up| &caught_up.entry != marker)
             });
+        let tray = self.tray();
         Snapshot {
             session: self.session,
             connection: self.connection,
@@ -1029,10 +1046,9 @@ impl State {
                     })
                 })
                 .collect(),
-            missed: (matches!(current.surface, Surface::Home { .. }) && self.is_digest_enabled())
-                .then(|| self.missed_since_visit().len())
-                .filter(|count| *count >= digest::OFFER_THRESHOLD)
-                .map(|count| u32::try_from(count).unwrap_or(u32::MAX)),
+            missed: tray
+                .missed
+                .filter(|_| matches!(current.surface, Surface::Home { .. })),
             digest: self
                 .digest
                 .as_ref()
@@ -1042,7 +1058,46 @@ impl State {
             unread_notifications: self.unread_notifications,
             filtered_this_week: self.tally.week(SystemTime::now()),
             translations: self.translations.published(),
+            tray,
         }
+    }
+
+    pub fn tray(&self) -> Tray {
+        Tray {
+            notifications: tray::notifications(self.notified(), &self.rules),
+            new_posts: self.new_posts(),
+            missed: self
+                .is_digest_enabled()
+                .then(|| self.missed_since_visit().len())
+                .filter(|count| *count >= digest::OFFER_THRESHOLD)
+                .map(|count| u32::try_from(count).unwrap_or(u32::MAX)),
+            paused_until: self.pause.until(SystemTime::now()).and_then(epoch_seconds),
+        }
+    }
+
+    pub fn home_surface(&self) -> Surface {
+        self.feeds
+            .home()
+            .map_or_else(Surface::default, |slot| slot.surface.clone())
+    }
+
+    fn notified(&self) -> &[Entry] {
+        self.feeds
+            .get(&Surface::Notifications {
+                tab: NotificationsTab::All,
+            })
+            .map_or(&[][..], |slot| slot.store.entries())
+    }
+
+    fn new_posts(&self) -> u32 {
+        let Some(slot) = self.feeds.home() else {
+            return 0;
+        };
+        let Surface::Home { tab } = slot.surface else {
+            return 0;
+        };
+        let seen = self.preferences.current().reading(tab).seen.clone();
+        tray::new_posts(slot.store.entries(), seen.as_ref(), &self.rules)
     }
 
     fn caught_up(&self, surface: &Surface, entries: &[Entry]) -> Option<CaughtUp> {
@@ -2763,6 +2818,79 @@ mod tests {
     }
 
     #[test]
+    fn the_menu_bar_shows_the_three_newest_notifications_and_the_waiting_posts() {
+        let mut state = ready();
+        let surface = Surface::Notifications {
+            tab: basalt_model::NotificationsTab::All,
+        };
+        let notification = |identifier: &str, is_unread: bool| {
+            Entry::Notification(basalt_model::NotificationEntry {
+                identifier: EntryIdentifier(identifier.into()),
+                notification: basalt_model::Notification {
+                    identifier: basalt_model::NotificationIdentifier(identifier.into()),
+                    kind: basalt_model::NotificationKind::Liked,
+                    people: vec![Author {
+                        identifier: AuthorIdentifier(String::from("reader")),
+                        name: String::from("Reader"),
+                        handle: String::from("reader"),
+                        avatar: None,
+                        is_verified: false,
+                        joined_at: None,
+                    }],
+                    people_count: 1,
+                    message: vec![Fragment::Text {
+                        text: String::from("Reader liked your post"),
+                    }],
+                    created_at: String::from("2026-12-12T09:41:00.000Z"),
+                    post: None,
+                    target: None,
+                    is_unread,
+                },
+            })
+        };
+        let mut capture = captured(surface, &[], None);
+        capture.page.entries = vec![
+            notification("newest", true),
+            notification("second", false),
+            notification("third", false),
+            notification("oldest", false),
+        ];
+        state.receive(&capture);
+        state.open(Surface::default());
+        state.remember_position(&Surface::default(), vec![at("1", 0)]);
+        state.receive(&page(&["2", "1"], None));
+        let tray = state.snapshot().tray;
+        assert_eq!(
+            tray.notifications
+                .iter()
+                .map(|row| row.identifier.0.as_str())
+                .collect::<Vec<_>>(),
+            ["newest", "second", "third"]
+        );
+        assert!(tray.notifications[0].is_unread);
+        assert_eq!(tray.notifications[0].names, ["Reader"]);
+        assert_eq!(tray.new_posts, 1);
+        assert_eq!(tray.paused_until, None);
+    }
+
+    #[test]
+    fn pausing_updates_tells_the_menu_bar_when_they_come_back() {
+        let mut state = ready();
+        let now = SystemTime::now();
+        state.pause_updates(now);
+        assert!(state.are_updates_paused(now));
+        let paused_until = state
+            .snapshot()
+            .tray
+            .paused_until
+            .expect("an hour from now");
+        assert!(paused_until >= epoch_seconds(now + crate::tray::PAUSE).expect("an epoch second"));
+        state.resume_updates();
+        assert!(!state.are_updates_paused(now));
+        assert_eq!(state.snapshot().tray.paused_until, None);
+    }
+
+    #[test]
     fn quiet_rules_restore_from_disk_and_undo_updates_the_feed() {
         let unique = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -2835,8 +2963,8 @@ mod tests {
                 .can_refresh(self.generation, Instant::now())
         }
 
-        fn is_visible(&self) -> bool {
-            true
+        fn is_paused(&self) -> bool {
+            self.state.borrow().are_updates_paused(SystemTime::now())
         }
 
         fn scroll_to_top(&self) -> bool {

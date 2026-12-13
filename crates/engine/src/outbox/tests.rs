@@ -159,6 +159,7 @@ fn apply(snapshot: &mut Snapshot, changes: Vec<Change>) {
             Change::UnreadNotifications(value) => snapshot.unread_notifications = value,
             Change::FilteredThisWeek(value) => snapshot.filtered_this_week = value,
             Change::Translations(value) => snapshot.translations = value,
+            Change::Tray(value) => snapshot.tray = value,
         }
     }
 }

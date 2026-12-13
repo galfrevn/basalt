@@ -116,6 +116,7 @@ export const snapshot: Snapshot = {
   kept: [],
   filteredThisWeek: { total: 0, counts: [] },
   translations: [],
+  tray: { notifications: [], newPosts: 0, missed: null, pausedUntil: null },
 };
 
 export function linkedArticle(address: string): Article {

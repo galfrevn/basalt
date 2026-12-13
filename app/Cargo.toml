@@ -24,6 +24,7 @@ serde.workspace = true
 serde_json.workspace = true
 tauri.workspace = true
 tauri-plugin-opener.workspace = true
+tauri-plugin-global-shortcut.workspace = true
 tauri-plugin-log.workspace = true
 
 [build-dependencies]

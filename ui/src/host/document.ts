@@ -14,6 +14,11 @@ export function applyTheme(theme: Theme): void {
   appliedTokens = tokens.map(([token]) => token);
 }
 
+export function applyPalette(identifier: string): void {
+  if (typeof document === "undefined") return;
+  document.documentElement.dataset.theme = palettes.has(identifier) ? identifier : "dark";
+}
+
 export function applyFonts(font: string, codeFont: string): void {
   if (typeof document === "undefined") return;
   const root = document.documentElement;

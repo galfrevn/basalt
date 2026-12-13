@@ -1,13 +1,13 @@
 import type { Author, Fragment, NotificationEntry, NotificationKind } from "@basalt/sdk";
 import { Bell, Heart, MessageCircleMore, Repeat, UserRound, type LucideIcon } from "lucide-react";
-import { memo, type ReactNode } from "react";
+import { memo } from "react";
 import { Avatar } from "@/components/arc/avatar/avatar";
 import { LazyTooltip } from "@/components/tooltip";
 import { useHost } from "@/host/context";
 import { classes } from "@/styles/classes";
 import { avatarSize } from "@/styles/images";
 import { iconSize, stroke } from "@/styles/icons";
-import { Fragments } from "./text";
+import { Fragments, markedNames } from "./text";
 import { fullTime, relativeTime } from "./time";
 
 const kinds: Readonly<
@@ -35,42 +35,6 @@ function plain(fragments: Fragment[]): string {
     .join("");
 }
 
-function namePattern(people: Author[]): RegExp | null {
-  const names = people
-    .map((person) => person.name)
-    .filter((name) => name.trim().length > 0)
-    .toSorted((left, right) => right.length - left.length)
-    .map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-  if (names.length === 0) return null;
-  return new RegExp(
-    `(?<![\\p{L}\\p{N}\\p{M}_])(?:${names.join("|")})(?![\\p{L}\\p{N}\\p{M}_])`,
-    "u",
-  );
-}
-
-function markedNames(value: string, people: Author[]): ReactNode[] {
-  const pattern = namePattern(people);
-  const parts: ReactNode[] = [];
-  let rest = value;
-  while (rest.length > 0) {
-    const found = pattern === null ? null : rest.match(pattern);
-    if (found === null) {
-      parts.push(rest);
-      break;
-    }
-    const [name] = found;
-    const at = found.index ?? 0;
-    if (at > 0) parts.push(rest.slice(0, at));
-    parts.push(
-      <strong key={parts.length} className="font-semibold text-foreground">
-        {name}
-      </strong>,
-    );
-    rest = rest.slice(at + name.length);
-  }
-  return parts;
-}
-
 function People({ people }: { people: Author[] }) {
   const host = useHost();
   if (people.length === 0) return null;
@@ -93,7 +57,12 @@ function Message({ notification }: { notification: NotificationEntry["notificati
     <p className="m-0 text-label wrap-break-word text-foreground">
       {notification.message.map((fragment, position) =>
         fragment.kind === "text" ? (
-          <span key={position}>{markedNames(fragment.text, notification.people)}</span>
+          <span key={position}>
+            {markedNames(
+              fragment.text,
+              notification.people.map((person) => person.name),
+            )}
+          </span>
         ) : (
           <Fragments key={position} fragments={[fragment]} />
         ),
