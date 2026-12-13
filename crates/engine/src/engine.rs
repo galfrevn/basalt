@@ -1,12 +1,12 @@
-use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime};
 
 use basalt_model::{
-    Action, AssistantSettings, Connection, DigestRules, FilterPreview, FilterSettings, HomeTab,
-    Landing, Layout, Location, NotificationsTab, Portrait, Position, Post, PostIdentifier,
-    Preferences, Published, Session, Signal, Site, Surface,
+    AccountSummary, Action, AssistantSettings, Connection, DigestRules, FilterPreview,
+    FilterSettings, HomeTab, Landing, Layout, Location, NotificationsTab, Portrait, Position, Post,
+    PostIdentifier, Preferences, Published, Session, Signal, Site, Surface,
 };
 use tauri::utils::config::BackgroundThrottlingPolicy;
 use tauri::webview::WebviewBuilder;
@@ -23,11 +23,13 @@ use crate::placement::Placement;
 use crate::position::Deadline;
 use crate::pursuit::{self, Pursuit};
 use crate::refresh::{self, Refresh};
+use crate::roster;
 use crate::state::State;
+use crate::storage::Storage;
 use crate::tray::{MenuBarItem, Popover, ScreenBounds, badge};
 
 const INTERFACE: &str = "interface";
-const SITE: &str = "site";
+pub const SITE: &str = "site";
 const TRAY: &str = "tray";
 const UPDATE: &str = "update";
 pub const USER_AGENT: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15";
@@ -55,6 +57,9 @@ const DELIVERY_PATIENCE: Duration = Duration::from_secs(1);
 struct Shared<S: Site, R: Runtime> {
     site: S,
     handle: AppHandle<R>,
+    label: String,
+    profile: [u8; 16],
+    is_active: AtomicBool,
     state: Mutex<State>,
     outbox: Mutex<Outbox>,
     delivery: Arc<Delivery>,
@@ -70,6 +75,7 @@ struct Shared<S: Site, R: Runtime> {
 #[derive(Default)]
 struct MenuBar {
     count: Option<String>,
+    is_drawn: bool,
     watch: Option<Box<dyn Fn(Option<String>) + Send>>,
 }
 
@@ -78,9 +84,9 @@ pub struct Engine<S: Site, R: Runtime = tauri::Wry> {
 }
 
 impl<S: Site, R: Runtime> Engine<S, R> {
-    pub fn new(site: S, handle: AppHandle<R>, storage: PathBuf) -> Self {
+    pub fn new(site: S, handle: AppHandle<R>, storage: Storage, account: &str) -> Self {
         let started = Instant::now();
-        let home = HomeFile::open(&storage);
+        let home = HomeFile::open(&storage.account);
         let mut state = State::new(storage);
         let mut resumed = 0;
         let saved_at = home.saved_at();
@@ -96,6 +102,9 @@ impl<S: Site, R: Runtime> Engine<S, R> {
         let shared = Arc::new(Shared {
             site,
             handle,
+            label: format!("{SITE}-{account}"),
+            profile: roster::profile(account),
+            is_active: AtomicBool::new(false),
             state: Mutex::new(state),
             outbox: Mutex::new(outbox),
             delivery: Arc::new(Delivery::default()),
@@ -112,13 +121,17 @@ impl<S: Site, R: Runtime> Engine<S, R> {
     }
 
     pub fn attach(&self, window: &Window<R>) -> Result<(), EngineError> {
+        if self.shared.webview.get().is_some() {
+            return Ok(());
+        }
         let address = Url::parse(self.shared.site.timeline())?;
         let (position, size) = Placement::Hidden.frame(logical_size(window)?);
         let hook = self.shared.site.hook().map_err(|_| EngineError::Site)?;
-        let builder = WebviewBuilder::new(SITE, WebviewUrl::External(address))
+        let builder = WebviewBuilder::new(&self.shared.label, WebviewUrl::External(address))
             .initialization_script(hook)
             .user_agent(USER_AGENT)
             .background_throttling(BackgroundThrottlingPolicy::Disabled)
+            .profile_identifier(self.shared.profile)
             .focused(false);
         let webview = window.add_child(builder, position, size)?;
         let _ = self.shared.window.set(window.clone());
@@ -128,8 +141,78 @@ impl<S: Site, R: Runtime> Engine<S, R> {
         self.shared.place()
     }
 
+    pub fn is_attached(&self) -> bool {
+        self.shared.webview.get().is_some()
+    }
+
+    pub fn label(&self) -> &str {
+        &self.shared.label
+    }
+
     pub fn snapshot(&self) -> Published {
         self.shared.outbox().published()
+    }
+
+    pub fn revision(&self) -> u32 {
+        self.shared.outbox().revision()
+    }
+
+    pub fn activate(&self, revision: u32) -> Result<(), EngineError> {
+        self.shared.is_active.store(true, Ordering::Release);
+        self.shared
+            .menu_bar
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .is_drawn = false;
+        let snapshot = self.shared.state().snapshot();
+        self.shared.outbox().restart(revision, snapshot);
+        self.shared.delivery.request();
+        self.shared.place()
+    }
+
+    pub fn deactivate(&self) {
+        self.shared.is_active.store(false, Ordering::Release);
+        if self.is_attached() && self.shared.hide().is_err() {
+            log::warn!("hidden site window not moved out of sight");
+        }
+    }
+
+    pub fn close(&self) {
+        self.shared.is_active.store(false, Ordering::Release);
+        if let Ok(webview) = self.shared.webview()
+            && webview.close().is_err()
+        {
+            log::warn!("hidden site window not closed");
+        }
+    }
+
+    pub fn set_accounts(&self, accounts: Vec<AccountSummary>) {
+        if self.shared.state().set_accounts(accounts) {
+            self.shared.delivery.request();
+        }
+    }
+
+    pub fn connection(&self) -> Connection {
+        self.shared.state().connection()
+    }
+
+    pub fn reload(&self) -> Result<(), EngineError> {
+        let webview = self.shared.webview()?;
+        Ok(webview.navigate(Url::parse(self.shared.site.timeline())?)?)
+    }
+
+    pub fn unread(&self) -> u32 {
+        self.shared.state().unread_notifications()
+    }
+
+    pub fn viewer(&self) -> Option<String> {
+        self.shared.state().viewer().map(String::from)
+    }
+
+    pub fn identity(&self) -> Option<Portrait> {
+        let state = self.shared.state();
+        let handle = state.viewer()?.to_owned();
+        state.portrait(&handle)
     }
 
     pub fn sign_in(&self) -> Result<(), EngineError> {
@@ -770,6 +853,9 @@ impl<S: Site, R: Runtime> Shared<S, R> {
 
     fn send(&self) {
         self.delivery.take();
+        if !self.is_active.load(Ordering::Acquire) {
+            return;
+        }
         let snapshot = self.state().snapshot();
         self.count(badge(
             snapshot.unread_notifications,
@@ -791,11 +877,12 @@ impl<S: Site, R: Runtime> Shared<S, R> {
         let Some(watch) = menu_bar.watch.as_ref() else {
             return;
         };
-        if menu_bar.count == count {
+        if menu_bar.is_drawn && menu_bar.count == count {
             return;
         }
         watch(count.clone());
         menu_bar.count = count;
+        menu_bar.is_drawn = true;
     }
 
     fn reveal(&self) -> Result<(), EngineError> {
@@ -838,7 +925,19 @@ impl<S: Site, R: Runtime> Shared<S, R> {
         self.webview.get().ok_or(EngineError::Unattached)
     }
 
+    fn hide(&self) -> Result<(), EngineError> {
+        let window = self.window.get().ok_or(EngineError::Unattached)?;
+        let (position, size) = Placement::Hidden.frame(logical_size(window)?);
+        let webview = self.webview()?;
+        webview.set_position(position)?;
+        webview.set_size(size)?;
+        Ok(())
+    }
+
     fn place(&self) -> Result<(), EngineError> {
+        if !self.is_active.load(Ordering::Acquire) {
+            return self.hide();
+        }
         let window = self.window.get().ok_or(EngineError::Unattached)?;
         let placement = Placement::for_session(self.state().session());
         let (position, size) = placement.frame(logical_size(window)?);

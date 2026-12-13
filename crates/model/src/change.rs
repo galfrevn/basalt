@@ -2,9 +2,9 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::{
-    CaughtUp, Connection, Digest, Entry, EntryIdentifier, FeedStatus, FilterTally, Filtered,
-    Header, Notice, Outgoing, Position, Post, PostIdentifier, Preferences, Session, Surface,
-    Translation, Tray, Trend,
+    AccountSummary, CaughtUp, Connection, Digest, Entry, EntryIdentifier, FeedStatus, FilterTally,
+    Filtered, Header, Notice, Outgoing, Position, Post, PostIdentifier, Preferences, Session,
+    Surface, Translation, Tray, Trend,
 };
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -33,6 +33,7 @@ pub enum Change {
     UnreadNotifications(u32),
     FilteredThisWeek(FilterTally),
     Translations(Vec<Translation>),
+    Accounts(Vec<AccountSummary>),
     Tray(Tray),
 }
 

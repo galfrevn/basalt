@@ -40,7 +40,7 @@ async function fetchPublished(): Promise<Published> {
   }
 }
 
-function resync() {
+export function resync() {
   resyncing ??= fetchPublished()
     .then((fetched) => notify(fetched.snapshot))
     .catch(() => undefined)

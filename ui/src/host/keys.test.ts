@@ -28,6 +28,11 @@ describe("parseKeys", () => {
     expect(() => parseKeys("shift+?")).toThrow("already includes shift");
   });
 
+  test("a digit keeps the shift it is written with", () => {
+    expect(parseKeys("ctrl+shift+2")).toBe("ctrl+shift+2");
+    expect(parseKeys("ctrl+2")).toBe("ctrl+2");
+  });
+
   test("an uppercase letter asks for an explicit shift", () => {
     expect(() => parseKeys("J")).toThrow('write "shift+j" or "j"');
   });
@@ -47,6 +52,15 @@ describe("chordOf", () => {
   });
   test("a shifted letter reads as shift and the lowercase letter", () => {
     expect(chordOf({ ...plain, key: "J", shiftKey: true })).toBe("shift+j");
+  });
+
+  test("a shifted digit matches the digit the key carries, not the symbol it types", () => {
+    expect(chordOf({ ...plain, key: "@", code: "Digit2", ctrlKey: true, shiftKey: true })).toBe(
+      parseKeys("ctrl+shift+2"),
+    );
+    expect(chordOf({ ...plain, key: "2", code: "Digit2", ctrlKey: true })).toBe(
+      parseKeys("ctrl+2"),
+    );
   });
 
   test("a symbol typed with shift matches the symbol alone", () => {

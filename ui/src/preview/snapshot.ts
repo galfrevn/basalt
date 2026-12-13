@@ -1,5 +1,6 @@
 import { surfaceKey } from "@basalt/sdk";
 import type {
+  AccountSummary,
   Author,
   Counts,
   DayCounters,
@@ -1853,6 +1854,29 @@ export const sampleCounters: DayCounters = {
   saved: 9,
 };
 
+export const sampleAccounts: readonly AccountSummary[] = [
+  {
+    account: {
+      identifier: "first",
+      handle: people.mara.handle,
+      name: people.mara.name,
+      avatar: people.mara.avatar,
+    },
+    unread: 3,
+    isActive: true,
+  },
+  {
+    account: {
+      identifier: "second",
+      handle: people.studio.handle,
+      name: people.studio.name,
+      avatar: people.studio.avatar,
+    },
+    unread: 4,
+    isActive: false,
+  },
+];
+
 function sampleTray(now = Date.now()): Tray {
   return {
     notifications: sampleEntries({ kind: "notifications", tab: "all" }, now)
@@ -1945,6 +1969,7 @@ export function sampleSnapshot(now = Date.now()): Snapshot {
     unreadNotifications: 3,
     filteredThisWeek: sampleFilterTally,
     translations: [],
+    accounts: [...sampleAccounts],
     tray: sampleTray(now),
   };
 }

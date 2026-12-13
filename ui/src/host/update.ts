@@ -120,6 +120,9 @@ function applyChanges(snapshot: Snapshot, update: Update): Snapshot | null {
       case "translations":
         next.translations = change.value;
         break;
+      case "accounts":
+        next.accounts = change.value;
+        break;
       case "tray":
         next.tray = change.value;
         break;

@@ -256,6 +256,17 @@ export function createScope(plugin: Plugin, services: Services): Scope {
         if (!isStopped) await host.app.close();
       },
     },
+    accounts: {
+      switchTo: async (identifier) => {
+        if (!isStopped) await host.accounts.switchTo(identifier);
+      },
+      add: async () => {
+        if (!isStopped) await host.accounts.add();
+      },
+      signOut: async (identifier) => {
+        if (!isStopped) await host.accounts.signOut(identifier);
+      },
+    },
     digest: {
       markSeen: async () => {
         if (!isStopped && !host.snapshot.preferences.disabledPlugins.includes("digest"))

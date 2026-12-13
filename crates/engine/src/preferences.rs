@@ -4,24 +4,34 @@ use std::path::{Path, PathBuf};
 
 use basalt_model::{
     AssistantSettings, DigestRules, EntryIdentifier, FilterSettings, FontCatalog, HomeTab, Layout,
-    MutedAccount, Position, Preferences,
+    MutedAccount, Position, Preferences, Reading,
 };
 
 use crate::columns;
 use crate::font::is_offered;
+use crate::storage::Storage;
+
+pub const SHARED: &str = "preferences.json";
+pub const PERSONAL: &str = "personal.json";
 
 pub struct PreferencesFile {
-    path: PathBuf,
+    shared_path: PathBuf,
+    personal_path: PathBuf,
     preferences: Preferences,
     persisted: Preferences,
 }
 
 impl PreferencesFile {
-    pub fn open(folder: PathBuf) -> Self {
-        let path = folder.join("preferences.json");
-        let preferences = read(&path).unwrap_or_default();
+    pub fn open(storage: &Storage) -> Self {
+        let shared_path = storage.shared.join(SHARED);
+        let personal_path = storage.account.join(PERSONAL);
+        let mut preferences = read(&shared_path).unwrap_or_default();
+        if let Some(personal) = read_personal(&personal_path) {
+            personal.apply(&mut preferences);
+        }
         Self {
-            path,
+            shared_path,
+            personal_path,
             persisted: preferences.clone(),
             preferences,
         }
@@ -101,7 +111,7 @@ impl PreferencesFile {
     }
 
     pub fn save_positions(&mut self) -> io::Result<()> {
-        write(&self.path, &self.preferences)?;
+        self.save(&self.preferences.clone())?;
         self.persisted = self.preferences.clone();
         Ok(())
     }
@@ -161,11 +171,82 @@ impl PreferencesFile {
         persisted.for_you_reading = self.persisted.for_you_reading.clone();
         persisted.following_reading = self.persisted.following_reading.clone();
         persisted.caught_up_at = self.persisted.caught_up_at.clone();
-        write(&self.path, &persisted)?;
+        self.save(&persisted)?;
         self.preferences = next;
         self.persisted = persisted;
         Ok(())
     }
+
+    fn save(&self, preferences: &Preferences) -> io::Result<()> {
+        write(&self.shared_path, &shared(preferences))?;
+        write_personal(&self.personal_path, &Personal::of(preferences))
+    }
+}
+
+#[derive(Default, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "camelCase", default)]
+struct Personal {
+    hidden_posts: Vec<String>,
+    muted: Vec<MutedAccount>,
+    filters: FilterSettings,
+    is_history_paused: bool,
+    for_you_reading: Reading,
+    following_reading: Reading,
+    digest: DigestRules,
+    caught_up_at: Option<String>,
+}
+
+impl Personal {
+    fn of(preferences: &Preferences) -> Self {
+        Self {
+            hidden_posts: preferences.hidden_posts.clone(),
+            muted: preferences.muted.clone(),
+            filters: preferences.filters.clone(),
+            is_history_paused: preferences.is_history_paused,
+            for_you_reading: preferences.for_you_reading.clone(),
+            following_reading: preferences.following_reading.clone(),
+            digest: preferences.digest.clone(),
+            caught_up_at: preferences.caught_up_at.clone(),
+        }
+    }
+
+    fn apply(self, preferences: &mut Preferences) {
+        preferences.hidden_posts = self.hidden_posts;
+        preferences.muted = self.muted;
+        preferences.filters = self.filters;
+        preferences.is_history_paused = self.is_history_paused;
+        preferences.for_you_reading = self.for_you_reading;
+        preferences.following_reading = self.following_reading;
+        preferences.digest = self.digest;
+        preferences.caught_up_at = self.caught_up_at;
+    }
+}
+
+fn shared(preferences: &Preferences) -> Preferences {
+    let mut shared = preferences.clone();
+    Personal::default().apply(&mut shared);
+    shared
+}
+
+pub fn carve(root: &Path, account: &Path) -> io::Result<()> {
+    let path = root.join(SHARED);
+    let Some(preferences) = read(&path) else {
+        return Ok(());
+    };
+    write_personal(&account.join(PERSONAL), &Personal::of(&preferences))?;
+    write(&path, &shared(&preferences))
+}
+
+fn read_personal(path: &Path) -> Option<Personal> {
+    serde_json::from_str(&fs::read_to_string(path).ok()?).ok()
+}
+
+fn write_personal(path: &Path, personal: &Personal) -> io::Result<()> {
+    if let Some(folder) = path.parent() {
+        fs::create_dir_all(folder)?;
+    }
+    let content = serde_json::to_string_pretty(personal).map_err(io::Error::other)?;
+    fs::write(path, content)
 }
 
 fn change(items: &mut Vec<String>, value: String, is_present: bool) {
@@ -262,7 +343,7 @@ mod tests {
             r#"{"theme":"dark","disabledPlugins":[],"bridgePluginVersion":1}"#,
         )
         .unwrap();
-        let mut file = PreferencesFile::open(folder.path().to_path_buf());
+        let mut file = PreferencesFile::open(&Storage::single(folder.path().to_path_buf()));
         assert!(
             file.current()
                 .disabled_plugins
@@ -270,7 +351,7 @@ mod tests {
         );
         file.set_disabled_plugins(vec![]).unwrap();
         assert!(
-            !PreferencesFile::open(folder.path().to_path_buf())
+            !PreferencesFile::open(&Storage::single(folder.path().to_path_buf()))
                 .current()
                 .disabled_plugins
                 .contains(&"inspector".into())
@@ -288,7 +369,7 @@ mod tests {
         let location = folder("failed-write");
         fs::create_dir_all(location.join("preferences.json"))
             .expect("the failing store is created");
-        let mut file = PreferencesFile::open(location);
+        let mut file = PreferencesFile::open(&Storage::single(location));
         let original = file.current().clone();
         assert!(file.set_theme("light".into()).is_err());
         assert_eq!(file.current(), &original);
@@ -318,11 +399,11 @@ mod tests {
             r#"{"theme":"dark","disabledPlugins":[],"bridgePluginVersion":1,"inspectorPluginVersion":1}"#,
         )
         .unwrap();
-        let mut file = PreferencesFile::open(folder.path().to_path_buf());
+        let mut file = PreferencesFile::open(&Storage::single(folder.path().to_path_buf()));
         assert_eq!(file.current().disabled_plugins, ["assistant"]);
         file.set_disabled_plugins(vec![]).unwrap();
         assert!(
-            PreferencesFile::open(folder.path().to_path_buf())
+            PreferencesFile::open(&Storage::single(folder.path().to_path_buf()))
                 .current()
                 .disabled_plugins
                 .is_empty()
@@ -332,7 +413,7 @@ mod tests {
     #[test]
     fn consent_covers_only_the_remote_address_chosen_when_it_was_given() {
         let folder = tempfile::tempdir().unwrap();
-        let mut file = PreferencesFile::open(folder.path().to_path_buf());
+        let mut file = PreferencesFile::open(&Storage::single(folder.path().to_path_buf()));
         let first = AssistantSettings {
             remote_address: String::from("https://first.example.com/v1"),
             ..AssistantSettings::default()
@@ -344,7 +425,7 @@ mod tests {
             ..AssistantSettings::default()
         })
         .unwrap();
-        let reopened = PreferencesFile::open(folder.path().to_path_buf());
+        let reopened = PreferencesFile::open(&Storage::single(folder.path().to_path_buf()));
         assert_eq!(
             reopened.current().assistant_consent.as_deref(),
             Some("https://first.example.com/v1")
@@ -357,17 +438,17 @@ mod tests {
 
     #[test]
     fn a_missing_file_gives_the_defaults() {
-        let file = PreferencesFile::open(folder("missing"));
+        let file = PreferencesFile::open(&Storage::single(folder("missing")));
         assert_eq!(file.current(), &Preferences::default());
     }
 
     #[test]
     fn a_fresh_install_is_shown_the_first_run_flow_until_it_is_finished() {
         let location = tempfile::tempdir().unwrap();
-        let mut file = PreferencesFile::open(location.path().to_path_buf());
+        let mut file = PreferencesFile::open(&Storage::single(location.path().to_path_buf()));
         assert!(!file.current().is_onboarded);
         file.finish_onboarding().unwrap();
-        let reopened = PreferencesFile::open(location.path().to_path_buf());
+        let reopened = PreferencesFile::open(&Storage::single(location.path().to_path_buf()));
         assert!(reopened.current().is_onboarded);
     }
 
@@ -379,7 +460,7 @@ mod tests {
             r#"{"theme":"dark"}"#,
         )
         .unwrap();
-        let file = PreferencesFile::open(location.path().to_path_buf());
+        let file = PreferencesFile::open(&Storage::single(location.path().to_path_buf()));
         assert!(file.current().is_onboarded);
     }
 
@@ -398,7 +479,7 @@ mod tests {
             r#"{"theme":"light","layout":{}}"#,
         )
         .unwrap();
-        let file = PreferencesFile::open(location.path().to_path_buf());
+        let file = PreferencesFile::open(&Storage::single(location.path().to_path_buf()));
         assert!(file.current().layout.is_reading_position_remembered);
         assert!(file.current().for_you_reading.positions.is_empty());
         assert!(file.current().following_reading.positions.is_empty());
@@ -409,14 +490,14 @@ mod tests {
         use basalt_model::HomeTab;
 
         let location = tempfile::tempdir().unwrap();
-        let mut file = PreferencesFile::open(location.path().to_path_buf());
+        let mut file = PreferencesFile::open(&Storage::single(location.path().to_path_buf()));
         file.remember_positions(
             HomeTab::ForYou,
             vec![position("first", 31), position("next", -90)],
         );
         file.remember_positions(HomeTab::Following, vec![position("second", 7)]);
         file.save_positions().unwrap();
-        let reopened = PreferencesFile::open(location.path().to_path_buf());
+        let reopened = PreferencesFile::open(&Storage::single(location.path().to_path_buf()));
         assert_eq!(
             reopened.current().for_you_reading.positions,
             [position("first", 31), position("next", -90)]
@@ -432,12 +513,12 @@ mod tests {
         use basalt_model::HomeTab;
 
         let location = tempfile::tempdir().unwrap();
-        let mut file = PreferencesFile::open(location.path().to_path_buf());
+        let mut file = PreferencesFile::open(&Storage::single(location.path().to_path_buf()));
         file.remember_positions(HomeTab::ForYou, vec![position("first", 12)]);
         assert!(!location.path().join("preferences.json").exists());
         file.save_positions().unwrap();
         assert_eq!(
-            PreferencesFile::open(location.path().to_path_buf())
+            PreferencesFile::open(&Storage::single(location.path().to_path_buf()))
                 .current()
                 .for_you_reading
                 .positions,
@@ -450,15 +531,15 @@ mod tests {
         use basalt_model::HomeTab;
 
         let location = tempfile::tempdir().unwrap();
-        let mut file = PreferencesFile::open(location.path().to_path_buf());
+        let mut file = PreferencesFile::open(&Storage::single(location.path().to_path_buf()));
         file.remember_positions(HomeTab::ForYou, vec![position("first", 12)]);
         file.set_theme("light".into()).unwrap();
-        let reopened = PreferencesFile::open(location.path().to_path_buf());
+        let reopened = PreferencesFile::open(&Storage::single(location.path().to_path_buf()));
         assert_eq!(reopened.current().theme, "light");
         assert!(reopened.current().for_you_reading.positions.is_empty());
         file.save_positions().unwrap();
         assert_eq!(
-            PreferencesFile::open(location.path().to_path_buf())
+            PreferencesFile::open(&Storage::single(location.path().to_path_buf()))
                 .current()
                 .for_you_reading
                 .positions,
@@ -471,7 +552,7 @@ mod tests {
         use basalt_model::HomeTab;
 
         let location = tempfile::tempdir().unwrap();
-        let mut file = PreferencesFile::open(location.path().to_path_buf());
+        let mut file = PreferencesFile::open(&Storage::single(location.path().to_path_buf()));
         file.remember_positions(HomeTab::ForYou, vec![position("first", 12)]);
         file.set_layout(Layout {
             is_reading_position_remembered: false,
@@ -480,7 +561,7 @@ mod tests {
         .unwrap();
         file.save_positions().unwrap();
         assert!(
-            PreferencesFile::open(location.path().to_path_buf())
+            PreferencesFile::open(&Storage::single(location.path().to_path_buf()))
                 .current()
                 .for_you_reading
                 .positions
@@ -493,11 +574,15 @@ mod tests {
         let location = folder("focus");
         let layout: Layout =
             serde_json::from_str(r#"{"isFocusMode":true}"#).expect("the layout is readable");
-        PreferencesFile::open(location.clone())
+        PreferencesFile::open(&Storage::single(location.clone()))
             .set_layout(layout)
             .expect("the layout is saved");
-        let saved = serde_json::to_value(&PreferencesFile::open(location).current().layout)
-            .expect("the layout is serializable");
+        let saved = serde_json::to_value(
+            &PreferencesFile::open(&Storage::single(location))
+                .current()
+                .layout,
+        )
+        .expect("the layout is serializable");
         assert_eq!(saved["isFocusMode"], true);
     }
 
@@ -513,10 +598,15 @@ mod tests {
     #[test]
     fn an_accent_is_saved_and_restored() {
         let location = folder("accent");
-        PreferencesFile::open(location.clone())
+        PreferencesFile::open(&Storage::single(location.clone()))
             .set_accent(String::from("violet"))
             .expect("the accent is saved");
-        assert_eq!(PreferencesFile::open(location).current().accent, "violet");
+        assert_eq!(
+            PreferencesFile::open(&Storage::single(location))
+                .current()
+                .accent,
+            "violet"
+        );
     }
 
     #[test]
@@ -525,16 +615,26 @@ mod tests {
         fs::create_dir_all(&location).expect("the folder is created");
         fs::write(location.join("preferences.json"), r#"{ "theme": "light" }"#)
             .expect("the file is written");
-        assert_eq!(PreferencesFile::open(location).current().accent, "blue");
+        assert_eq!(
+            PreferencesFile::open(&Storage::single(location))
+                .current()
+                .accent,
+            "blue"
+        );
     }
 
     #[test]
     fn a_font_is_saved_and_restored() {
         let location = folder("font");
-        PreferencesFile::open(location.clone())
+        PreferencesFile::open(&Storage::single(location.clone()))
             .set_font(String::from("serif"))
             .expect("the font is saved");
-        assert_eq!(PreferencesFile::open(location).current().font, "serif");
+        assert_eq!(
+            PreferencesFile::open(&Storage::single(location))
+                .current()
+                .font,
+            "serif"
+        );
     }
 
     #[test]
@@ -543,16 +643,21 @@ mod tests {
         fs::create_dir_all(&location).expect("the folder is created");
         fs::write(location.join("preferences.json"), r#"{ "theme": "light" }"#)
             .expect("the file is written");
-        assert_eq!(PreferencesFile::open(location).current().font, "jakarta");
+        assert_eq!(
+            PreferencesFile::open(&Storage::single(location))
+                .current()
+                .font,
+            "jakarta"
+        );
     }
 
     #[test]
     fn a_code_font_is_saved_and_restored() {
         let location = tempfile::tempdir().expect("the folder is created");
-        PreferencesFile::open(location.path().to_path_buf())
+        PreferencesFile::open(&Storage::single(location.path().to_path_buf()))
             .set_code_font(String::from("Menlo"))
             .expect("the code font is saved");
-        let reopened = PreferencesFile::open(location.path().to_path_buf());
+        let reopened = PreferencesFile::open(&Storage::single(location.path().to_path_buf()));
         assert_eq!(reopened.current().code_font, "Menlo");
     }
 
@@ -564,7 +669,7 @@ mod tests {
             r#"{ "theme": "light", "font": "serif" }"#,
         )
         .expect("the file is written");
-        let file = PreferencesFile::open(location.path().to_path_buf());
+        let file = PreferencesFile::open(&Storage::single(location.path().to_path_buf()));
         assert_eq!(file.current().font, "serif");
         assert_eq!(file.current().code_font, "jetbrains");
     }
@@ -592,7 +697,7 @@ mod tests {
     #[test]
     fn fonts_that_are_no_longer_installed_fall_back_to_the_system_fonts() {
         let location = tempfile::tempdir().expect("the folder is created");
-        let mut file = PreferencesFile::open(location.path().to_path_buf());
+        let mut file = PreferencesFile::open(&Storage::single(location.path().to_path_buf()));
         file.set_font(String::from("Fira Sans"))
             .expect("the font is saved");
         file.set_code_font(String::from("Victor Mono"))
@@ -601,7 +706,7 @@ mod tests {
             .keep_available_fonts(&catalog(&["Georgia"], &["Menlo"]))
             .expect("the fallback is saved");
         assert!(is_changed);
-        let reopened = PreferencesFile::open(location.path().to_path_buf());
+        let reopened = PreferencesFile::open(&Storage::single(location.path().to_path_buf()));
         assert_eq!(reopened.current().font, "jakarta");
         assert_eq!(reopened.current().code_font, "jetbrains");
     }
@@ -609,7 +714,7 @@ mod tests {
     #[test]
     fn installed_and_suggested_fonts_are_kept() {
         let location = tempfile::tempdir().expect("the folder is created");
-        let mut file = PreferencesFile::open(location.path().to_path_buf());
+        let mut file = PreferencesFile::open(&Storage::single(location.path().to_path_buf()));
         file.set_font(String::from("Fira Sans"))
             .expect("the font is saved");
         let is_changed = file
@@ -623,10 +728,15 @@ mod tests {
     #[test]
     fn a_text_size_is_saved_and_restored() {
         let location = folder("text-size");
-        PreferencesFile::open(location.clone())
+        PreferencesFile::open(&Storage::single(location.clone()))
             .set_text_size(String::from("large"))
             .expect("the text size is saved");
-        assert_eq!(PreferencesFile::open(location).current().text_size, "large");
+        assert_eq!(
+            PreferencesFile::open(&Storage::single(location))
+                .current()
+                .text_size,
+            "large"
+        );
     }
 
     #[test]
@@ -636,7 +746,9 @@ mod tests {
         fs::write(location.join("preferences.json"), r#"{ "theme": "light" }"#)
             .expect("the file is written");
         assert_eq!(
-            PreferencesFile::open(location).current().text_size,
+            PreferencesFile::open(&Storage::single(location))
+                .current()
+                .text_size,
             "medium"
         );
     }
@@ -644,11 +756,13 @@ mod tests {
     #[test]
     fn disabled_plugins_are_saved_and_restored() {
         let location = folder("plugins");
-        PreferencesFile::open(location.clone())
+        PreferencesFile::open(&Storage::single(location.clone()))
             .set_disabled_plugins(vec![String::from("example")])
             .expect("the plugins are saved");
         assert_eq!(
-            PreferencesFile::open(location).current().disabled_plugins,
+            PreferencesFile::open(&Storage::single(location))
+                .current()
+                .disabled_plugins,
             vec!["example"]
         );
     }
@@ -660,7 +774,9 @@ mod tests {
         fs::write(location.join("preferences.json"), r#"{ "theme": "light" }"#)
             .expect("the file is written");
         assert_eq!(
-            PreferencesFile::open(location).current().disabled_plugins,
+            PreferencesFile::open(&Storage::single(location))
+                .current()
+                .disabled_plugins,
             ["inspector", "assistant", "bridge"]
         );
     }
@@ -670,14 +786,14 @@ mod tests {
         let location = folder("bridge");
         fs::create_dir_all(&location).unwrap();
         fs::write(location.join("preferences.json"), r#"{"theme":"light"}"#).unwrap();
-        let mut file = PreferencesFile::open(location.clone());
+        let mut file = PreferencesFile::open(&Storage::single(location.clone()));
         assert_eq!(
             file.current().disabled_plugins,
             ["inspector", "assistant", "bridge"]
         );
         file.set_disabled_plugins(vec![]).unwrap();
         assert!(
-            PreferencesFile::open(location)
+            PreferencesFile::open(&Storage::single(location))
                 .current()
                 .disabled_plugins
                 .is_empty()
@@ -693,7 +809,7 @@ mod tests {
         )
         .unwrap();
         assert!(
-            PreferencesFile::open(folder.path().to_path_buf())
+            PreferencesFile::open(&Storage::single(folder.path().to_path_buf()))
                 .current()
                 .disabled_plugins
                 .contains(&"bridge".into())
@@ -703,11 +819,11 @@ mod tests {
             r#"{"theme":"dark","disabledPlugins":[],"isBridgeEnabled":true}"#,
         )
         .unwrap();
-        let mut file = PreferencesFile::open(folder.path().to_path_buf());
+        let mut file = PreferencesFile::open(&Storage::single(folder.path().to_path_buf()));
         assert!(!file.current().disabled_plugins.contains(&"bridge".into()));
         file.set_disabled_plugins(vec!["bridge".into()]).unwrap();
         assert!(
-            PreferencesFile::open(folder.path().to_path_buf())
+            PreferencesFile::open(&Storage::single(folder.path().to_path_buf()))
                 .current()
                 .disabled_plugins
                 .contains(&"bridge".into())
@@ -717,14 +833,14 @@ mod tests {
     #[test]
     fn quiet_preferences_survive_reopening_and_can_be_undone() {
         let location = folder("quiet");
-        let mut file = PreferencesFile::open(location.clone());
+        let mut file = PreferencesFile::open(&Storage::single(location.clone()));
         file.set_hidden("post".into(), true).expect("hidden");
         file.mute(MutedAccount::new(
             String::from("Reader"),
             Some(String::from("2026-01-01T00:00:00Z")),
         ))
         .expect("muted");
-        let mut reopened = PreferencesFile::open(location.clone());
+        let mut reopened = PreferencesFile::open(&Storage::single(location.clone()));
         assert_eq!(reopened.current().hidden_posts, vec!["post"]);
         assert_eq!(reopened.current().muted[0].handle, "reader");
         assert_eq!(
@@ -733,7 +849,7 @@ mod tests {
         );
         reopened.set_hidden("post".into(), false).expect("restored");
         reopened.unmute("READER").expect("unmuted");
-        let reopened = PreferencesFile::open(location);
+        let reopened = PreferencesFile::open(&Storage::single(location));
         assert!(reopened.current().hidden_posts.is_empty());
         assert!(reopened.current().muted.is_empty());
     }
@@ -746,7 +862,7 @@ mod tests {
             r#"{"theme":"dark","mutedHandles":["growthhacks","dailyalpha"]}"#,
         )
         .expect("the file is written");
-        let file = PreferencesFile::open(location.path().to_path_buf());
+        let file = PreferencesFile::open(&Storage::single(location.path().to_path_buf()));
         let muted = &file.current().muted;
         assert_eq!(muted.len(), 2);
         assert_eq!(muted[0].handle, "growthhacks");
@@ -759,7 +875,7 @@ mod tests {
         fs::create_dir_all(&location).expect("the folder is created");
         fs::write(location.join("preferences.json"), r#"{ "theme": "light" }"#)
             .expect("the file is written");
-        let file = PreferencesFile::open(location);
+        let file = PreferencesFile::open(&Storage::single(location));
         assert_eq!(file.current().theme, "light");
         assert!(file.current().hidden_posts.is_empty());
         assert!(file.current().muted.is_empty());
@@ -773,7 +889,7 @@ mod tests {
             r#"{"theme":"light","digest":{"accounts":["ada"]}}"#,
         )
         .unwrap();
-        let file = PreferencesFile::open(location.path().to_path_buf());
+        let file = PreferencesFile::open(&Storage::single(location.path().to_path_buf()));
         let rules = &file.current().digest;
         assert_eq!(rules.accounts, ["ada"]);
         assert!(rules.keywords.is_empty());
@@ -796,11 +912,11 @@ mod tests {
             are_replies_demoted: true,
             author_limit: 5,
         };
-        PreferencesFile::open(location.path().to_path_buf())
+        PreferencesFile::open(&Storage::single(location.path().to_path_buf()))
             .set_digest_rules(rules.clone())
             .unwrap();
         assert_eq!(
-            PreferencesFile::open(location.path().to_path_buf())
+            PreferencesFile::open(&Storage::single(location.path().to_path_buf()))
                 .current()
                 .digest,
             rules
@@ -810,19 +926,19 @@ mod tests {
     #[test]
     fn the_caught_up_time_only_moves_forward_and_is_saved_with_positions() {
         let location = tempfile::tempdir().unwrap();
-        let mut file = PreferencesFile::open(location.path().to_path_buf());
+        let mut file = PreferencesFile::open(&Storage::single(location.path().to_path_buf()));
         file.remember_caught_up("2026-03-01T10:00:00Z");
         file.remember_caught_up("2026-03-01T09:00:00Z");
         file.set_theme(String::from("light")).unwrap();
         assert_eq!(
-            PreferencesFile::open(location.path().to_path_buf())
+            PreferencesFile::open(&Storage::single(location.path().to_path_buf()))
                 .current()
                 .caught_up_at,
             None
         );
         file.save_positions().unwrap();
         assert_eq!(
-            PreferencesFile::open(location.path().to_path_buf())
+            PreferencesFile::open(&Storage::single(location.path().to_path_buf()))
                 .current()
                 .caught_up_at
                 .as_deref(),
@@ -833,10 +949,15 @@ mod tests {
     #[test]
     fn a_saved_theme_survives_reopening() {
         let location = folder("saved");
-        PreferencesFile::open(location.clone())
+        PreferencesFile::open(&Storage::single(location.clone()))
             .set_theme(String::from("light"))
             .expect("the theme is saved");
-        assert_eq!(PreferencesFile::open(location).current().theme, "light");
+        assert_eq!(
+            PreferencesFile::open(&Storage::single(location))
+                .current()
+                .theme,
+            "light"
+        );
     }
 
     #[test]
@@ -861,10 +982,15 @@ mod tests {
                 },
             ],
         };
-        PreferencesFile::open(location.clone())
+        PreferencesFile::open(&Storage::single(location.clone()))
             .set_layout(layout.clone())
             .expect("the layout is saved");
-        assert_eq!(PreferencesFile::open(location).current().layout, layout);
+        assert_eq!(
+            PreferencesFile::open(&Storage::single(location))
+                .current()
+                .layout,
+            layout
+        );
     }
 
     #[test]
@@ -873,7 +999,7 @@ mod tests {
         fs::create_dir_all(&location).expect("the folder is created");
         fs::write(location.join("preferences.json"), r#"{ "theme": "light" }"#)
             .expect("the file is written");
-        let file = PreferencesFile::open(location);
+        let file = PreferencesFile::open(&Storage::single(location));
         assert_eq!(file.current().theme, "light");
         assert_eq!(file.current().layout, Layout::default());
     }
@@ -887,7 +1013,7 @@ mod tests {
             r#"{"theme":"light","layout":{"isSidebarCollapsed":true,"width":"wide","density":"compact","isContextOpen":true}}"#,
         )
         .expect("the file is written");
-        let file = PreferencesFile::open(location);
+        let file = PreferencesFile::open(&Storage::single(location));
         assert_eq!(file.current().theme, "light");
         assert_eq!(file.current().layout.width, Width::Wide);
         assert!(file.current().layout.is_sidebar_collapsed);
@@ -907,7 +1033,7 @@ mod tests {
     #[test]
     fn a_saved_column_set_is_cleaned_before_it_is_kept() {
         let location = tempfile::tempdir().unwrap();
-        let mut file = PreferencesFile::open(location.path().to_path_buf());
+        let mut file = PreferencesFile::open(&Storage::single(location.path().to_path_buf()));
         file.set_layout(Layout {
             arrangement: Arrangement::Columns,
             columns: vec![Surface::Lists, Surface::Bookmarks, Surface::Bookmarks],
@@ -917,7 +1043,7 @@ mod tests {
         let expected = vec![Surface::Bookmarks, Layout::default().columns[0].clone()];
         assert_eq!(file.current().layout.columns, expected);
         assert_eq!(
-            PreferencesFile::open(location.path().to_path_buf())
+            PreferencesFile::open(&Storage::single(location.path().to_path_buf()))
                 .current()
                 .layout
                 .columns,
@@ -933,7 +1059,7 @@ mod tests {
             r#"{"theme":"dark","layout":{"arrangement":"columns","columns":[{"kind":"bookmarks"}]}}"#,
         )
         .unwrap();
-        let file = PreferencesFile::open(location.path().to_path_buf());
+        let file = PreferencesFile::open(&Storage::single(location.path().to_path_buf()));
         assert_eq!(file.current().layout.arrangement, Arrangement::Columns);
         assert_eq!(file.current().layout.columns.len(), 2);
         assert_eq!(file.current().layout.columns[0], Surface::Bookmarks);

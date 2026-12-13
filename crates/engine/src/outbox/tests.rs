@@ -1,9 +1,9 @@
 use std::collections::{BTreeSet, HashMap};
 
 use basalt_model::{
-    ActionKind, AssistantSettings, Capture, Change, Confirmation, Cursor, Entry, EntryIdentifier,
-    Feed, FeedChange, FeedStatus, Header, HomeTab, KeptFeed, List, ListIdentifier, Location, Page,
-    Position, PostIdentifier, Published, Snapshot, Surface, Trend,
+    Account, AccountSummary, ActionKind, AssistantSettings, Capture, Change, Confirmation, Cursor,
+    Entry, EntryIdentifier, Feed, FeedChange, FeedStatus, Header, HomeTab, KeptFeed, List,
+    ListIdentifier, Location, Page, Position, PostIdentifier, Published, Snapshot, Surface, Trend,
 };
 
 use super::Outbox;
@@ -11,10 +11,13 @@ use crate::action::Step;
 use crate::feed::tests::make_entry;
 use crate::session::STEADY;
 use crate::state::State;
+use crate::storage::Storage;
 
 fn snapshot(identifiers: &[&str]) -> Snapshot {
-    let mut snapshot =
-        State::new(std::env::temp_dir().join("basalt-outbox-never-written")).snapshot();
+    let mut snapshot = State::new(Storage::single(
+        std::env::temp_dir().join("basalt-outbox-never-written"),
+    ))
+    .snapshot();
     snapshot.feed.status = FeedStatus::Ready;
     snapshot.feed.entries = identifiers.iter().map(|value| make_entry(value)).collect();
     snapshot
@@ -159,6 +162,7 @@ fn apply(snapshot: &mut Snapshot, changes: Vec<Change>) {
             Change::UnreadNotifications(value) => snapshot.unread_notifications = value,
             Change::FilteredThisWeek(value) => snapshot.filtered_this_week = value,
             Change::Translations(value) => snapshot.translations = value,
+            Change::Accounts(value) => snapshot.accounts = value,
             Change::Tray(value) => snapshot.tray = value,
         }
     }
@@ -316,7 +320,9 @@ fn conversation() -> (Surface, Capture) {
 
 #[test]
 fn switching_to_a_kept_feed_sends_neither_feed_again() {
-    let mut state = State::new(std::env::temp_dir().join("basalt-outbox-never-written"));
+    let mut state = State::new(Storage::single(
+        std::env::temp_dir().join("basalt-outbox-never-written"),
+    ));
     for _ in 0..STEADY {
         state.observe(Location::Timeline);
     }
@@ -367,7 +373,7 @@ fn every_update_rebuilds_the_snapshot_a_full_fetch_returns() {
         r#"{"theme":"dark","caughtUpAt":"2026-03-01T01:30:00Z","forYouReading":{"seen":"home-5"}}"#,
     )
     .unwrap();
-    let mut state = State::new(folder.path().to_path_buf());
+    let mut state = State::new(Storage::single(folder.path().to_path_buf()));
     let mut reader = Reader::new(&state);
 
     state.resume(HomeTab::ForYou, home_page(24), None);
@@ -501,6 +507,13 @@ fn every_update_rebuilds_the_snapshot_a_full_fetch_returns() {
     assert!(state.translate(translated.clone()));
     reader.follow(&state);
     state.finish_translation(&translated, String::from("good morning"));
+    reader.follow(&state);
+
+    state.set_accounts(vec![AccountSummary {
+        account: Account::new(String::from("one")),
+        unread: 2,
+        is_active: true,
+    }]);
     reader.follow(&state);
 
     assert_eq!(reader.changed, every_field(&state.snapshot()));

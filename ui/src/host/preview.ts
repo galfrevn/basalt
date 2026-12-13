@@ -1076,6 +1076,33 @@ export function createPreview(
     },
     setHistoryPaused: async (isHistoryPaused) =>
       update({ ...current, preferences: { ...current.preferences, isHistoryPaused } }),
+    switchAccount: async (identifier) => {
+      const accounts = current.accounts.map((summary) => ({
+        ...summary,
+        isActive: summary.account.identifier === identifier,
+      }));
+      const active = accounts.find((summary) => summary.isActive)?.account ?? null;
+      update({
+        ...current,
+        accounts,
+        viewer: active?.handle ?? current.viewer,
+        unreadNotifications:
+          accounts.find((summary) => summary.isActive)?.unread ?? current.unreadNotifications,
+      });
+    },
+    addAccount: async () => {
+      update({ ...current, session: "signingIn" });
+    },
+    signOutAccount: async (identifier) => {
+      const accounts = current.accounts.filter(
+        (summary) => summary.account.identifier !== identifier,
+      );
+      update({
+        ...current,
+        accounts: accounts.map((summary, index) => ({ ...summary, isActive: index === 0 })),
+        session: accounts.length === 0 ? "signedOut" : current.session,
+      });
+    },
     closeApp: async () => {},
     finishOnboarding: async () =>
       update({ ...current, preferences: { ...current.preferences, isOnboarded: true } }),
