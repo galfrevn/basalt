@@ -72,7 +72,7 @@
   --radius-media-badge: 4px;
   --aspect-media: 16 / 9;
   --aspect-banner: 3 / 1;
-  --aspect-profile-banner: 16 / 3;
+  --aspect-profile-banner: 16 / 4.2;
   --aspect-preview: 1.91 / 1;
   --shadow-resting: var(--shadow-resting);
   --shadow-raised: var(--shadow-raised);
@@ -152,7 +152,7 @@
   --spacing-avatar-notice: 22px;
   --spacing-notice: 34px;
   --spacing-selection-bar: 2px;
-  --spacing-avatar-profile: 134px;
+  --spacing-avatar-profile: 88px;
   --spacing-avatar-ring: 4px;
   --spacing-profile-placeholder-name: 40%;
   --spacing-profile-placeholder-handle: 25%;
@@ -456,6 +456,7 @@ html[data-native] img[data-loading] {
   --control-hover: rgb(15 20 25 / 0.1);
   --placeholder: #cfd9de;
   --spinner-track: rgb(29 155 240 / 0.2);
+  --accent-glow: color-mix(in srgb, var(--accent) 18%, transparent);
   --delay-appear: 400ms;
   --row-hover: #f5f8fa;
   --row-selected: #e8ecee;
@@ -838,4 +839,17 @@ html[data-native] img[data-loading] {
   --spacing-font-row: 40px;
   --spacing-font-list: 280px;
   --shadow-ring-outer: 0 0 0 1px var(--border);
+}
+
+@theme inline {
+  --text-badge: 0.625rem;
+  --spacing-avatar-row: 40px;
+  --spacing-field: 40px;
+  --spacing-title-field: 200px;
+  --spacing-rank: 18px;
+  --spacing-person-row: 14px;
+  --spacing-media-duration: 6px;
+  --spacing-duration-inset: 5px;
+  --shadow-field-focus: inset 0 0 0 1px var(--accent), 0 0 0 3px var(--accent-glow);
+  --shadow-avatar-ring: 0 0 0 var(--spacing-avatar-ring) var(--surface);
 }

@@ -74,6 +74,7 @@ function renderCompactPost(entry: Entry, { position, total, isSelected }: FeedRo
 export const Timeline = memo(function Timeline({
   surface,
   title,
+  subtitle,
   tabs,
   empty,
   header = null,
@@ -85,6 +86,7 @@ export const Timeline = memo(function Timeline({
 }: {
   surface: Surface;
   title: string;
+  subtitle?: string;
   tabs?: ReactNode;
   empty: ReactNode;
   header?: ReactNode;
@@ -155,6 +157,7 @@ export const Timeline = memo(function Timeline({
     <Screen
       title={title}
       label={title}
+      {...(subtitle ? { subtitle } : {})}
       tabs={tabs}
       actions={actions}
       notice={hasNotice ? <Notice unseen={unseen} /> : isCatchingUp ? <CatchingUp /> : null}
