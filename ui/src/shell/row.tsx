@@ -9,6 +9,7 @@ export function Row({
   isCurrent = false,
   accessory,
   className,
+  "aria-label": description,
   ...props
 }: ComponentProps<"button"> & {
   icon: LucideIcon;
@@ -27,6 +28,7 @@ export function Row({
         className,
       )}
       type="button"
+      aria-label={description ?? label}
       {...props}
     >
       <Icon
