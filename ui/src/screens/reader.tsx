@@ -1,6 +1,5 @@
 import type { Post } from "@basalt/sdk";
 import { memo } from "react";
-import { Button } from "@/components/arc/button/button";
 import { Feed } from "@/components/feed/feed";
 import { useHost } from "@/host/context";
 import { Screen } from "@/shell/screen";
@@ -31,8 +30,8 @@ function postCountAndReading(posts: Post[]): string {
 
 const Passage = memo(function Passage({ post }: { post: Post }) {
   return (
-    <article className="px-space-12 pb-space-8">
-      <div className="whitespace-pre-wrap wrap-break-word text-[17px] leading-[28px]">
+    <article className="px-space-12 pb-space-6">
+      <div className="whitespace-pre-wrap wrap-break-word text-lg leading-reading">
         <Fragments fragments={post.text} isLinkExpanded />
       </div>
       <PostMedia media={post.media} />
@@ -58,12 +57,16 @@ export function Reader({ posts }: { posts: Post[] }) {
       crumbs={[{ title: "Post", open: host.reader.close }]}
       onBack={host.reader.close}
       actions={
-        <Button variant="ghost" size="sm" onClick={() => void host.reader.copy()}>
+        <button
+          type="button"
+          className="flex h-title-action shrink-0 cursor-pointer items-center gap-snug rounded-control px-cozy text-xs font-medium text-foreground shadow-ring transition-colors ease-standard hover:bg-surface-muted motion-reduce:transition-none"
+          onClick={() => void host.reader.copy()}
+        >
           Copy as Markdown
-        </Button>
+        </button>
       }
     >
-      <div className="flex max-w-column flex-1 flex-col">
+      <div className="flex flex-1 flex-col">
         <Feed
           label="Article"
           items={posts}
@@ -76,12 +79,12 @@ export function Reader({ posts }: { posts: Post[] }) {
           isEndEnabled={false}
           onEndReached={nothing}
           header={
-            <header className="px-space-12 pt-space-10 pb-space-8">
+            <header className="px-space-12 pt-article-top pb-space-6">
               <div className="flex items-center gap-space-3">
                 <AuthorAvatar
                   author={first.author}
                   size={avatarSize.row}
-                  className="size-avatar-reader! text-sm!"
+                  className="size-avatar-row! text-sm!"
                 />
                 <div className="flex flex-col">
                   <span className="text-label font-semibold">{first.author.name}</span>

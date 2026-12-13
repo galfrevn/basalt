@@ -115,7 +115,7 @@ function Picture({ figure, isLead = false }: { figure: Figure; isLead?: boolean 
   const host = useHost();
   const label = figure.description ? `Open image, ${figure.description}` : "Open image";
   return (
-    <figure className="pb-space-6">
+    <figure className="pb-space-5">
       <button
         type="button"
         aria-label={label}
@@ -149,17 +149,17 @@ const Passage = memo(function Passage({ block }: { block: Block }) {
   switch (block.kind) {
     case "paragraph":
       return (
-        <p className="pb-space-6 text-[17px] leading-[28px] whitespace-pre-line text-foreground wrap-break-word">
+        <p className="pb-space-5 text-lg leading-reading whitespace-pre-line text-foreground wrap-break-word">
           <Inlines inlines={block.inlines} />
         </p>
       );
     case "heading": {
-      const isLead = block.level <= 2;
+      const isLead = block.level <= 1;
       const size = isLead
-        ? "text-[30px] leading-[36px] tracking-display"
-        : "text-[19px] leading-[26px] tracking-focal";
+        ? "text-article leading-article tracking-display"
+        : "text-subheading leading-subheading tracking-focal";
       return (
-        <div className="mt-space-3 mb-space-1">
+        <div className="mt-snug pb-space-5">
           {isLead ? (
             <h2 className={`m-0 font-bold text-foreground ${size}`}>
               <Inlines inlines={block.inlines} />
@@ -178,8 +178,8 @@ const Passage = memo(function Passage({ block }: { block: Block }) {
         <List
           className={
             block.isOrdered
-              ? "list-decimal space-y-space-2 pr-space-6 pb-space-6 pl-space-10 text-[17px] leading-[28px] text-foreground"
-              : "list-disc space-y-space-2 pr-space-6 pb-space-6 pl-space-10 text-[17px] leading-[28px] text-foreground"
+              ? "list-decimal space-y-space-2 pr-space-6 pb-space-5 pl-space-10 text-lg leading-reading text-foreground"
+              : "list-disc space-y-space-2 pr-space-6 pb-space-5 pl-space-10 text-lg leading-reading text-foreground"
           }
         >
           {block.items.map((item, position) => (
@@ -192,7 +192,7 @@ const Passage = memo(function Passage({ block }: { block: Block }) {
     }
     case "quote":
       return (
-        <blockquote className="mb-space-6 space-y-space-3 border-l-(length:--spacing-quote-rule) border-accent py-space-1 pl-space-4 text-[17px] leading-[28px] text-secondary">
+        <blockquote className="mb-space-5 space-y-space-3 border-l-(length:--spacing-quote-rule) border-accent py-hair-gap pl-space-4 text-lg leading-reading text-secondary">
           {block.paragraphs.map((paragraph, position) => (
             <p key={position} className="whitespace-pre-line wrap-break-word">
               <Inlines inlines={paragraph} />
@@ -202,9 +202,9 @@ const Passage = memo(function Passage({ block }: { block: Block }) {
       );
     case "code":
       return (
-        <div className="pb-space-6">
+        <div className="pb-space-5">
           <pre
-            className="overflow-x-auto rounded-panel bg-surface-muted p-space-4 font-mono text-sm leading-[20px] text-foreground shadow-ring"
+            className="overflow-x-auto rounded-panel bg-surface-muted px-space-4 py-control-inset font-mono text-sm leading-code text-foreground shadow-ring-subtle"
             tabIndex={0}
             aria-label="Code block"
           >
@@ -228,16 +228,18 @@ function Heading({ article }: { article: Article }) {
     readingTime(article.minutes),
   ].filter(Boolean);
   return (
-    <header className="pt-space-10 pb-space-6">
-      <div className="text-sm font-semibold text-muted">{article.site}</div>
+    <header className="pt-article-top pb-space-5">
+      <div className="text-sm leading-row font-semibold text-secondary">{article.site}</div>
       <h2
         ref={title}
         tabIndex={-1}
-        className="m-0 pt-space-2 text-[30px] font-bold leading-[36px] tracking-display text-foreground outline-none"
+        className="m-0 pt-space-5 text-article font-bold leading-article tracking-display text-foreground outline-none"
       >
         {article.title}
       </h2>
-      <div className="pt-space-2 text-sm text-muted tabular-nums">{details.join(" · ")}</div>
+      <div className="pt-space-5 text-sm leading-row text-muted tabular-nums">
+        {details.join(" · ")}
+      </div>
     </header>
   );
 }
@@ -305,9 +307,13 @@ export function LinkedScreen() {
       actions={
         <div className="flex items-center gap-snug">
           {linked.status === "ready" && (
-            <Button variant="ghost" size="sm" onClick={() => void host.links.copy()}>
+            <button
+              type="button"
+              className="flex h-title-action shrink-0 cursor-pointer items-center gap-snug rounded-control px-cozy text-xs font-medium text-foreground shadow-ring transition-colors ease-standard hover:bg-surface-muted motion-reduce:transition-none"
+              onClick={() => void host.links.copy()}
+            >
               Copy as Markdown
-            </Button>
+            </button>
           )}
           <a
             href={linked.address}
@@ -323,7 +329,7 @@ export function LinkedScreen() {
         </div>
       }
     >
-      <div className="flex max-w-column flex-1 flex-col px-space-12">
+      <div className="flex flex-1 flex-col px-space-12">
         {linked.status === "loading" && (
           <div className="flex justify-center pt-space-16">
             <Spinner className="animate-appear" label={`Reading ${site}`} />

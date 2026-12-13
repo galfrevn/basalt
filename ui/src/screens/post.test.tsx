@@ -7,7 +7,7 @@ import { createPreview } from "../host/preview";
 import { PostScreen } from "./post";
 import { Reader } from "./reader";
 
-test("the article uses the configurable reading column width", async () => {
+test("the article fills the panel with the reading page margins", async () => {
   const preview = createPreview();
   const host = createHost(preview);
   await host.start();
@@ -19,7 +19,7 @@ test("the article uses the configurable reading column width", async () => {
       <Reader posts={posts} />
     </HostProvider>,
   );
-  expect(html).toContain("max-w-column");
+  expect(html).toContain("px-space-12");
 });
 
 test("a post with an author thread offers an article reader", async () => {
