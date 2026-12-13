@@ -126,23 +126,28 @@ function Disclosure({ address }: { address: string }) {
 function Answer({ view }: { view: Exclude<AssistantView, { phase: "closed" | "consent" }> }) {
   const host = useHost();
   const isStreaming = view.phase === "streaming";
+  const paragraphs = view.text.split("\n\n");
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-space-3 overflow-y-auto p-context">
       {view.text === "" && isStreaming ? (
         <TextShimmer className="text-label">Waiting for the model</TextShimmer>
       ) : (
-        <p
-          className="text-label leading-reading whitespace-pre-wrap text-foreground select-text"
-          aria-busy={isStreaming}
-        >
-          {view.text}
-          {isStreaming && (
-            <span
-              aria-hidden="true"
-              className="ml-px inline-block h-caret-tall w-caret rounded-caret bg-accent align-text-bottom"
-            />
-          )}
-        </p>
+        <div className="flex flex-col gap-space-3" aria-busy={isStreaming}>
+          {paragraphs.map((paragraph, position) => (
+            <p
+              key={position}
+              className="text-label leading-reading whitespace-pre-wrap text-foreground select-text"
+            >
+              {paragraph}
+              {isStreaming && position === paragraphs.length - 1 && (
+                <span
+                  aria-hidden="true"
+                  className="ml-px inline-block h-caret-tall w-caret rounded-caret bg-accent align-text-bottom"
+                />
+              )}
+            </p>
+          ))}
+        </div>
       )}
       {view.phase === "failed" ? (
         <p role="status" className="text-xs text-secondary">
