@@ -96,7 +96,7 @@ export function Welcome() {
       .catch(() => host.failure.set("The first run could not be finished."));
   return (
     <section
-      className="flex min-h-0 flex-1 flex-col gap-space-8 px-space-12 pt-space-12 pb-welcome-bottom"
+      className="mx-inset-gap mb-inset-gap flex min-h-0 flex-1 flex-col gap-space-8 overflow-hidden rounded-panel bg-surface px-space-12 pt-space-12 pb-welcome-bottom shadow-ring"
       aria-label="First run"
     >
       <header className="flex flex-col gap-cozy">

@@ -16,6 +16,11 @@
   columns, and no command with a key left out of them
 - key caps everywhere are a flat hairline ring in the monospaced face, the way the design draws
   them
+- the way in matches the new look: the sign in screen reads as one left-aligned column with the
+  mark, the promise and what the app costs you, signing in frames the site's own page inside the
+  reading panel, and opening a session fills that panel with placeholder rows under a status pill
+- the reply dialog quotes the post you answer with its author, relative time and text, and the
+  media viewer carries its controls in one pill with the count, the size and the alternative text
 - losing the network no longer stalls the app: the title bar says you are offline, the feed you
   already have stays readable with the time it was saved, and one gesture tries the site again
 - a like, repost or bookmark made while offline is kept, shown on the post as waiting, and sent

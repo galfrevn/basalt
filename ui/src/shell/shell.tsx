@@ -8,7 +8,7 @@ import { Expired } from "./expired";
 import { Frame } from "./frame";
 import { Hover } from "./hover";
 import { Signin } from "./signin";
-import { Starting } from "./starting";
+import { Site } from "./site";
 import { TitleBar, TitleBarRegion } from "./titlebar";
 
 export function PendingKeys() {
@@ -38,7 +38,6 @@ export function Shell() {
   const session = useSnapshotValue((snapshot) => snapshot.session);
   const isOnboarded = useSnapshotValue((snapshot) => snapshot.preferences.isOnboarded);
   const connection = useSnapshotValue((snapshot) => snapshot.connection);
-  const isReading = session === "signedIn" || session === "resuming" || session === "expired";
   const width = useLayoutValue((layout) => layout.width);
   const density = useLayoutValue((layout) => layout.density);
   const isFocusMode = useLayoutValue((layout) => layout.isFocusMode);
@@ -57,18 +56,12 @@ export function Shell() {
       data-focus={isFocusMode || undefined}
     >
       <TitleBarRegion region={region}>
-        <TitleBar ref={setRegion} />
-        {!isReading ? (
-          <main className="mb-inset-gap flex min-h-0 flex-1 flex-col overflow-hidden rounded-panel border-t border-border bg-surface mx-inset-gap">
-            {session === "starting" ? <Starting /> : session === "signedOut" ? <Signin /> : null}
-          </main>
-        ) : isOnboarded ? (
-          <main className="min-h-0 flex-1">
-            <Frame />
-          </main>
+        {session !== "signedOut" && <TitleBar ref={setRegion} />}
+        {session === "signedOut" ? (
+          <Signin />
         ) : (
-          <main className="mx-inset-gap mb-inset-gap flex min-h-0 flex-1 flex-col overflow-hidden rounded-panel bg-surface shadow-ring">
-            <Welcome />
+          <main className="flex min-h-0 flex-1 flex-col">
+            {session === "signingIn" ? <Site /> : isOnboarded ? <Frame /> : <Welcome />}
           </main>
         )}
       </TitleBarRegion>

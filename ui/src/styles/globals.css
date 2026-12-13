@@ -23,6 +23,8 @@
   --color-overlay: var(--media-overlay);
   --color-overlay-foreground: var(--media-overlay-foreground);
   --color-viewer-backdrop: var(--viewer-backdrop);
+  --color-viewer-control: var(--viewer-control);
+  --color-soft: var(--text-soft);
   --color-tone-sky: var(--tone-sky);
   --color-tone-sky-subtle: var(--tone-sky-subtle);
   --color-tone-green: var(--tone-green);
@@ -513,6 +515,8 @@ html[data-native] img[data-loading] {
   --media-overlay: rgb(0 0 0 / 0.77);
   --media-overlay-foreground: #ffffff;
   --viewer-backdrop: color-mix(in srgb, var(--background) 92%, transparent);
+  --viewer-control: rgb(15 20 25 / 0.08);
+  --text-soft: color-mix(in srgb, var(--foreground) 64%, var(--text-secondary));
   --avatar-hairline: rgb(15 20 25 / 0.08);
   --tone-sky: #1d9bf0;
   --tone-sky-subtle: rgb(29 155 240 / 0.15);
@@ -711,6 +715,8 @@ html[data-native] img[data-loading] {
   --hover: rgb(231 233 234 / 0.03);
   --selection: #0b0c0e;
   --avatar-hairline: rgb(231 233 234 / 0.08);
+  --viewer-backdrop: rgb(0 0 0 / 0.92);
+  --viewer-control: rgb(231 233 234 / 0.08);
   --control-hover: rgb(231 233 234 / 0.1);
   --placeholder: #3a3f46;
   --spinner-track: rgb(29 155 240 / 0.25);

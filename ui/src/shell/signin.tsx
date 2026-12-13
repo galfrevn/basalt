@@ -1,23 +1,31 @@
+import { LockKeyhole } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
-import { Button } from "@/components/arc/button/button";
 import { motionTokens } from "@/components/arc/lib/motion-tokens";
 import { useHost } from "@/host/context";
+import { TrafficLights } from "./titlebar";
 
-const columns = [
-  { points: "431,288 504,330 504,414 431,456 358,414 358,330", tone: "fill-foreground/55" },
-  { points: "593,288 666,330 666,414 593,456 520,414 520,330", tone: "fill-foreground/35" },
-  { points: "350,428 423,470 423,554 350,596 277,554 277,470", tone: "fill-foreground/70" },
-  { points: "512,428 585,470 585,554 512,596 439,554 439,470", tone: "fill-foreground" },
-  { points: "674,428 747,470 747,554 674,596 601,554 601,470", tone: "fill-foreground/45" },
-  { points: "431,568 504,610 504,694 431,736 358,694 358,610", tone: "fill-foreground/60" },
-  { points: "593,568 666,610 666,694 593,736 520,694 520,610", tone: "fill-accent" },
+const hexagons = [
+  { d: "M32 4 41 9.2v10.4L32 24.8l-9-5.2V9.2z", fill: "rgba(231,233,234,.9)" },
+  { d: "M50 14.4 59 19.6V30l-9 5.2-9-5.2V19.6z", fill: "rgba(231,233,234,.55)" },
+  { d: "M50 35.2 59 40.4v10.4L50 56l-9-5.2V40.4z", fill: "rgba(231,233,234,.35)" },
+  { d: "M32 39.2 41 44.4v10.4L32 60l-9-5.2V44.4z", fill: "rgba(231,233,234,.7)" },
+  { d: "M14 35.2 23 40.4v10.4L14 56l-9-5.2V40.4z", fill: "rgba(231,233,234,.25)" },
+  { d: "M14 14.4 23 19.6V30l-9 5.2-9-5.2V19.6z", fill: "rgba(231,233,234,.45)" },
+  { d: "M32 21.6 41 26.8v10.4L32 42.4l-9-5.2V26.8z", fill: "#1D9BF0" },
 ];
 
 function Mark() {
   return (
-    <svg className="size-mark" viewBox="262 262 500 500" aria-hidden="true">
-      {columns.map(({ points, tone }) => (
-        <polygon className={tone} points={points} key={points} />
+    <svg
+      width="64"
+      height="64"
+      viewBox="0 0 64 64"
+      role="img"
+      aria-label="Basalt"
+      className="shrink-0"
+    >
+      {hexagons.map(({ d, fill }) => (
+        <path d={d} fill={fill} key={d} />
       ))}
     </svg>
   );
@@ -27,9 +35,13 @@ export function Signin() {
   const host = useHost();
   const reduced = useReducedMotion();
   return (
-    <div className="grid flex-1 place-items-center px-space-12 py-space-16" data-tauri-drag-region>
+    <div
+      className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-surface"
+      data-tauri-drag-region
+    >
+      <TrafficLights />
       <motion.div
-        className="flex w-full max-w-primary-action flex-col"
+        className="flex w-full max-w-[648px] flex-1 flex-col justify-center gap-[28px] px-space-24"
         initial={reduced ? false : { opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={
@@ -39,15 +51,18 @@ export function Signin() {
         }
       >
         <Mark />
-        <h1 className="mt-space-12 text-4xl font-extrabold tracking-display text-foreground">
-          Your timeline, without the noise.
-        </h1>
-        <p className="mt-space-4 text-lg text-pretty text-secondary">
-          A calm, fast reader for the people you follow. Slop is hidden before it reaches you.
-        </p>
-        <Button
-          className="mt-space-12 h-space-12! min-h-space-12! w-full rounded-pill! text-base! font-bold!"
-          size="lg"
+        <div className="flex flex-col gap-[14px]">
+          <h1 className="m-0 text-[38px] leading-[42px] font-extrabold -tracking-[0.03em] text-foreground">
+            Your timeline, without the noise.
+          </h1>
+          <p className="m-0 text-base leading-[25px] text-secondary">
+            A calm, fast reader for the people you follow. Slop is hidden before it reaches you.
+          </p>
+        </div>
+        <button
+          className="pressable inline-flex h-[44px] shrink-0 cursor-pointer items-center self-start rounded-pill bg-foreground px-[28px] text-[15px] font-semibold text-surface transition-colors ease-standard motion-reduce:transition-none"
+          type="button"
+          aria-label="Sign in to your account"
           onClick={() =>
             void host.transport
               .signIn()
@@ -55,11 +70,22 @@ export function Signin() {
           }
         >
           Sign in
-        </Button>
-        <p className="mt-space-4 text-sm text-secondary">
+        </button>
+        <p className="m-0 flex items-start gap-space-2 text-[13px] leading-[19px] text-muted">
+          <LockKeyhole
+            className="mt-[2px] shrink-0"
+            size={14}
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
           You sign in on the site itself, with your own session. Basalt never sees your password.
         </p>
       </motion.div>
+      <div className="flex gap-[18px] px-space-24 pb-[28px] text-xs text-muted">
+        <span>macOS 14 or later</span>
+        <span>Open source · MIT</span>
+        <span>No server, no API</span>
+      </div>
     </div>
   );
 }
