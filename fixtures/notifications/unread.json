@@ -5,9 +5,12 @@
         "result": {
           "__typename": "User",
           "notification_timeline": {
-            "unread_count": 2,
             "timeline": {
               "instructions": [
+                {
+                  "__typename": "TimelineMarkEntriesUnreadGreaterThanSortIndex",
+                  "sort_index": "1796444349296"
+                },
                 {
                   "__typename": "TimelineAddEntries",
                   "entries": [

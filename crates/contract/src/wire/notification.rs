@@ -37,8 +37,6 @@ pub(crate) struct NotificationsViewerUser {
 pub(crate) struct NotificationsTimeline {
     #[serde(default)]
     pub timeline: Option<NotificationsInstructions>,
-    #[serde(default)]
-    pub unread_count: Option<u32>,
 }
 
 #[derive(serde::Deserialize)]
@@ -54,6 +52,11 @@ pub(crate) enum NotificationsInstruction {
     AddEntries {
         #[serde(default)]
         entries: Vec<Lenient<NotificationsEntry>>,
+    },
+    #[serde(rename = "TimelineMarkEntriesUnreadGreaterThanSortIndex")]
+    MarkUnreadAbove {
+        #[serde(default)]
+        sort_index: String,
     },
     #[serde(other)]
     Unknown,

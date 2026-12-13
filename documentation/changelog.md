@@ -9,6 +9,8 @@
 - a session the site ends keeps every feed you had loaded: a dialog offers signing in again on the
   site's own page, or reading what was saved
 - the sidebar carries the number of unread notifications, which clears when you open them
+- a notification that arrived since you last read them is tinted in the accent colour and says
+  "unread" aloud, and every row now reads as one line: who acted, what they did and the post
 - a new look: Plus Jakarta Sans and JetBrains Mono come with the app, every theme takes its
   colors, type and motion from the design, each screen puts its title, tabs and actions in the
   window's own title bar, the sidebar is a narrow rail of icons that opens into labels, and the
