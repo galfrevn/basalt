@@ -206,11 +206,7 @@ function PluginRow({ plugin, isOn }: { plugin: Plugin; isOn: boolean }) {
 export function PluginChoices() {
   const host = useHost();
   const disabledPlugins = useSnapshotValue((snapshot) => snapshot.preferences.disabledPlugins);
-  const list = host.plugins
-    .list()
-    .toSorted(
-      (first, second) => Number(second.isRequired ?? false) - Number(first.isRequired ?? false),
-    );
+  const list = host.plugins.list();
   const isOn = (plugin: Plugin) =>
     (plugin.isRequired ?? false) || !disabledPlugins.includes(plugin.identifier);
   const running = list.filter(isOn).length;

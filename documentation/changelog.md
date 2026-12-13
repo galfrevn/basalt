@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- the settings and shortcuts panels cast the drop shadow the design draws, and the plugin list
+  reads in the drawn order, with the ones that only answer keys at the end
 - a mention reads as a row with a bell, the person and what they did on the all notifications tab,
   the way the design draws it, and stays a full post card on the mentions tab
 - enter on a selected notification opens the post it is about, and the profile of whoever followed

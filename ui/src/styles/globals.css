@@ -122,7 +122,7 @@
   --shadow-sheet: var(--sheet-shadow);
   --shadow-ring: inset 0 0 0 1px var(--border);
   --shadow-ring-subtle: inset 0 0 0 1px var(--border-subtle);
-  --shadow-dialog: inset 0 0 0 1px var(--border), var(--shadow-floating);
+  --shadow-dialog: inset 0 0 0 1px var(--border), var(--dialog-shadow);
   --shadow-aside: inset 0 0 0 1px var(--border), var(--sheet-shadow);
   --shadow-card: inset 0 0 0 1px var(--border), var(--card-shadow);
   --shadow-slider-thumb: 0 1px 4px oklch(0% 0 0 / 0.6);
@@ -641,6 +641,7 @@ html[data-native] img[data-loading] {
   --row-hover: #f5f8fa;
   --row-selected: #e8ecee;
   --sheet-shadow: -12px 0 32px rgb(15 20 25 / 0.08);
+  --dialog-shadow: 0 24px 64px rgb(15 20 25 / 0.12);
   --card-shadow: 0 16px 40px rgb(15 20 25 / 0.12);
   --column-width: 600px;
   --compact-row: 48px;
@@ -820,6 +821,7 @@ html[data-native] img[data-loading] {
   --tone-sky: #1d9bf0;
   --tone-green: #00ba7c;
   --sheet-shadow: -12px 0 32px rgb(0 0 0 / 0.5);
+  --dialog-shadow: 0 24px 64px rgb(0 0 0 / 0.7);
   --card-shadow: 0 16px 40px rgb(0 0 0 / 0.65);
   --hover: rgb(231 233 234 / 0.03);
   --selection: #0b0c0e;

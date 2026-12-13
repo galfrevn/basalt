@@ -104,7 +104,7 @@ export function Shortcuts() {
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
-          className="fixed top-shortcuts-top right-space-8 bottom-space-8 left-space-8 z-50 overflow-hidden rounded-dialog bg-surface-raised shadow-ring shadow-floating outline-none data-[state=closed]:animate-fade-out"
+          className="fixed top-shortcuts-top right-space-8 bottom-space-8 left-space-8 z-50 overflow-hidden rounded-dialog bg-surface-raised shadow-dialog outline-none data-[state=closed]:animate-fade-out"
           onOpenAutoFocus={(event) => {
             focus.onOpenAutoFocus();
             event.preventDefault();
