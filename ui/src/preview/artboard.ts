@@ -14,12 +14,16 @@ import type { ApplicationHost } from "@/host/host";
 import { plainText } from "@/timeline/text";
 import type { Transport } from "@/host/transport";
 
+type SettingsSection = "appearance" | "layout" | "plugins";
+
 export type Overlay =
   | { readonly kind: "palette"; readonly query: string }
   | { readonly kind: "find"; readonly query: string }
   | { readonly kind: "panel"; readonly panel: Panel }
   | { readonly kind: "composer"; readonly post: PostIdentifier }
-  | { readonly kind: "viewer"; readonly media: readonly Media[]; readonly position: number };
+  | { readonly kind: "viewer"; readonly media: readonly Media[]; readonly position: number }
+  | { readonly kind: "settings"; readonly section: SettingsSection }
+  | { readonly kind: "accounts" };
 
 export interface Artboard {
   readonly now: string;
@@ -200,6 +204,32 @@ function type(text: string): boolean {
   return true;
 }
 
+function clickWhenPossible(finder: () => HTMLElement | null): void {
+  whenPossible(() => {
+    const element = finder();
+    if (element === null) return false;
+    element.click();
+    return true;
+  });
+}
+
+function accountTrigger(): HTMLElement | null {
+  return document.querySelector<HTMLElement>('[aria-label$=", switch account"]');
+}
+
+const sectionTitles: Readonly<Record<SettingsSection, string>> = {
+  appearance: "Appearance",
+  layout: "Layout",
+  plugins: "Plugins",
+};
+
+function settingsSection(section: SettingsSection): HTMLElement | null {
+  for (const button of document.querySelectorAll('[role="dialog"] nav button'))
+    if (button instanceof HTMLElement && button.textContent.trim() === sectionTitles[section])
+      return button;
+  return null;
+}
+
 function openOverlay(host: ApplicationHost, overlay: Overlay): void {
   switch (overlay.kind) {
     case "palette":
@@ -217,6 +247,12 @@ function openOverlay(host: ApplicationHost, overlay: Overlay): void {
       return;
     case "viewer":
       host.media.open([...overlay.media], overlay.position);
+      return;
+    case "settings":
+      host.panels.toggle("settings");
+      return;
+    case "accounts":
+      clickWhenPossible(accountTrigger);
   }
 }
 
@@ -233,6 +269,8 @@ export function applyArtboard(
   if (artboard.overlay) openOverlay(host, artboard.overlay);
   const overlay = artboard.overlay;
   if (overlay?.kind === "palette") whenPossible(() => type(overlay.query));
+  if (overlay?.kind === "settings" && overlay.section !== "appearance")
+    clickWhenPossible(() => settingsSection(overlay.section));
   const arrivals = artboard.arrivals ?? 0;
   if (arrivals === 0) return;
   let framesSinceRows = 0;
