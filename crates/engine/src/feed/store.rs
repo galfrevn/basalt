@@ -12,6 +12,7 @@ pub struct Store {
     top: Option<Cursor>,
     bottom: Option<Cursor>,
     is_merging: bool,
+    is_whole: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -53,9 +54,11 @@ impl Store {
                 });
                 self.top = page.top.clone();
                 self.bottom = page.bottom.clone();
+                self.is_whole = page.bottom.is_none() && !page.is_placeholder;
             }
             Arrival::Append => {
                 let fresh = self.fresh(page);
+                let arrived = fresh.len();
                 let start = self.entries.len();
                 self.entries.extend(fresh);
                 let first = self.next_rank;
@@ -64,6 +67,7 @@ impl Store {
                 if page.bottom.is_some() {
                     self.bottom = page.bottom.clone();
                 }
+                self.is_whole = arrived == 0 || page.bottom.is_none();
             }
             Arrival::Merge => {
                 self.refresh_known(page);
@@ -71,6 +75,7 @@ impl Store {
                 self.insert_above(fresh);
                 self.top = page.top.clone();
                 self.bottom = page.bottom.clone();
+                self.is_whole = page.bottom.is_none();
             }
             Arrival::Prepend => {
                 let fresh = self.fresh(page);
@@ -90,6 +95,10 @@ impl Store {
 
     pub fn entries(&self) -> &[Entry] {
         &self.entries
+    }
+
+    pub fn is_whole(&self) -> bool {
+        self.is_whole
     }
 
     pub fn focal_position(&self) -> Option<usize> {

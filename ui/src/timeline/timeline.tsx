@@ -92,6 +92,7 @@ export const Timeline = memo(function Timeline({
   title,
   crumbs,
   subtitle,
+  count,
   tabs,
   empty,
   header = null,
@@ -105,6 +106,7 @@ export const Timeline = memo(function Timeline({
   title: string;
   crumbs?: readonly Crumb[];
   subtitle?: string;
+  count?: string;
   tabs?: ReactNode;
   empty: ReactNode;
   header?: ReactNode;
@@ -177,6 +179,7 @@ export const Timeline = memo(function Timeline({
       label={title}
       {...(crumbs ? { crumbs } : {})}
       {...(subtitle ? { subtitle } : {})}
+      {...(count !== undefined ? { count } : {})}
       tabs={tabs}
       actions={actions}
       notice={hasNotice ? <Notice unseen={unseen} /> : isCatchingUp ? <CatchingUp /> : null}

@@ -1087,12 +1087,27 @@ impl State {
                 .filter(|_| self.is_digest_enabled())
                 .map(|selection| selection.materialize(self.home_entries().flatten(), &self.rules)),
             saved_at: current.updated_at.and_then(epoch_seconds),
+            saved_posts: self.saved_posts(),
             unread_notifications: self.unread_notifications,
             filtered_this_week: self.tally.week(SystemTime::now()),
             translations: self.translations.published(),
             accounts: self.accounts.clone(),
             tray,
         }
+    }
+
+    fn saved_posts(&self) -> Option<u32> {
+        let slot = self.feeds.get(&Surface::Bookmarks)?;
+        if !slot.store.is_whole() {
+            return None;
+        }
+        let saved = slot
+            .store
+            .entries()
+            .iter()
+            .filter(|entry| matches!(entry, Entry::Post(entry) if entry.post.is_bookmarked))
+            .count();
+        Some(u32::try_from(saved).unwrap_or(u32::MAX))
     }
 
     pub fn tray(&self) -> Tray {
@@ -4706,5 +4721,82 @@ mod tests {
         ));
         let counters = state.snapshot().caught_up.unwrap().counters;
         assert_eq!(counters.filtered, 1);
+    }
+
+    fn bookmarked(identifiers: &[&str], requested: Option<&str>, bottom: Option<&str>) -> Capture {
+        let mut capture = captured(Surface::Bookmarks, identifiers, requested);
+        capture.page.bottom = bottom.map(|value| Cursor(value.to_string()));
+        for entry in &mut capture.page.entries {
+            if let Entry::Post(post) = entry {
+                post.post.is_bookmarked = true;
+            }
+        }
+        capture
+    }
+
+    fn opened_bookmarks() -> State {
+        let mut state = ready();
+        state.open(Surface::Bookmarks);
+        state
+    }
+
+    #[test]
+    fn the_number_of_saved_posts_is_unknown_while_the_collection_has_a_page_left() {
+        let mut state = opened_bookmarks();
+        state.receive(&bookmarked(&["first", "second"], None, Some("more")));
+        assert_eq!(state.snapshot().saved_posts, None);
+    }
+
+    #[test]
+    fn the_number_of_saved_posts_is_known_once_the_last_page_has_no_cursor() {
+        let mut state = opened_bookmarks();
+        state.receive(&bookmarked(&["first", "second"], None, None));
+        assert_eq!(state.snapshot().saved_posts, Some(2));
+    }
+
+    #[test]
+    fn the_number_of_saved_posts_counts_every_page_the_collection_sent() {
+        let mut state = opened_bookmarks();
+        state.receive(&bookmarked(&["first", "second"], None, Some("more")));
+        state.receive(&bookmarked(&["third"], Some("more"), None));
+        assert_eq!(state.snapshot().saved_posts, Some(3));
+    }
+
+    #[test]
+    fn a_page_that_brings_no_further_post_ends_the_collection() {
+        let mut state = opened_bookmarks();
+        state.receive(&bookmarked(&["first"], None, Some("more")));
+        assert_eq!(state.snapshot().saved_posts, None);
+        state.receive(&bookmarked(&["first"], Some("more"), Some("more-again")));
+        assert_eq!(state.snapshot().saved_posts, Some(1));
+    }
+
+    #[test]
+    fn removing_a_bookmark_leaves_the_number_of_saved_posts_exact() {
+        let mut state = opened_bookmarks();
+        state.receive(&bookmarked(&["first", "second", "third"], None, None));
+        state.act(Action::RemoveBookmark {
+            identifier: PostIdentifier(String::from("second")),
+        });
+        assert_eq!(state.snapshot().saved_posts, Some(2));
+    }
+
+    #[test]
+    fn saving_a_post_again_raises_the_number_of_saved_posts_back() {
+        let mut state = opened_bookmarks();
+        state.receive(&bookmarked(&["first", "second"], None, None));
+        state.act(Action::RemoveBookmark {
+            identifier: PostIdentifier(String::from("second")),
+        });
+        state.act(Action::Bookmark {
+            identifier: PostIdentifier(String::from("second")),
+        });
+        assert_eq!(state.snapshot().saved_posts, Some(2));
+    }
+
+    #[test]
+    fn the_number_of_saved_posts_is_unknown_while_no_bookmark_has_been_read() {
+        let state = ready();
+        assert_eq!(state.snapshot().saved_posts, None);
     }
 }

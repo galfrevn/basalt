@@ -101,6 +101,7 @@ export function ScreenTitle({
   title,
   crumbs,
   subtitle,
+  count,
   leading,
   center,
   actions,
@@ -109,6 +110,7 @@ export function ScreenTitle({
   title: string;
   crumbs?: readonly Crumb[];
   subtitle?: string;
+  count?: string;
   leading?: ReactNode;
   center?: ReactNode;
   actions?: ReactNode;
@@ -155,6 +157,11 @@ export function ScreenTitle({
               </span>
             )}
           </div>
+        )}
+        {count !== undefined && (
+          <span className="shrink-0 text-xs tabular-nums text-muted" data-tauri-drag-region>
+            {count}
+          </span>
         )}
       </div>
       <div className="flex min-w-0 flex-1 items-center justify-center" data-tauri-drag-region>

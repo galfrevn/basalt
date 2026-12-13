@@ -113,6 +113,7 @@ export const snapshot: Snapshot = {
   notice: null,
   outgoing: [],
   savedAt: null,
+  savedPosts: null,
   unreadNotifications: 0,
   kept: [],
   filteredThisWeek: { total: 0, counts: [] },

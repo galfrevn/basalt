@@ -23,6 +23,7 @@ export function Screen({
   label,
   crumbs,
   subtitle,
+  count,
   leading,
   tabs,
   notice,
@@ -35,6 +36,7 @@ export function Screen({
   label: string;
   crumbs?: readonly Crumb[];
   subtitle?: string;
+  count?: string;
   leading?: ReactNode;
   tabs?: ReactNode;
   notice?: ReactNode;
@@ -65,6 +67,7 @@ export function Screen({
         title={title}
         {...(crumbs ? { crumbs } : {})}
         {...(subtitle ? { subtitle } : {})}
+        {...(count !== undefined ? { count } : {})}
         {...(leading ? { leading } : {})}
         {...(tabs ? { center: tabs } : {})}
         {...(actions ? { actions } : {})}

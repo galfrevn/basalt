@@ -33,6 +33,17 @@ fn a_bookmarks_page_yields_its_posts_in_order() {
 }
 
 #[test]
+fn every_post_the_bookmarks_collection_sends_is_saved() {
+    let page = read_bookmarks(&fixture("page")).expect("the page parses");
+    assert!(!page.entries.is_empty());
+    assert!(
+        page.entries
+            .iter()
+            .all(|entry| post_entry(entry).post.is_bookmarked)
+    );
+}
+
+#[test]
 fn a_bookmarks_page_keeps_both_cursors() {
     let page = read_bookmarks(&fixture("page")).expect("the page parses");
     assert_eq!(page.top, Some(Cursor(String::from("HBbTopBookmarks0001"))));

@@ -72,6 +72,7 @@ fn changes(previous: &Snapshot, next: &Snapshot) -> Vec<Change> {
         missed,
         digest,
         saved_at,
+        saved_posts,
         unread_notifications,
         filtered_this_week,
         translations,
@@ -146,6 +147,9 @@ fn changes(previous: &Snapshot, next: &Snapshot) -> Vec<Change> {
     }
     if saved_at != &next.saved_at {
         changes.push(Change::SavedAt(next.saved_at));
+    }
+    if saved_posts != &next.saved_posts {
+        changes.push(Change::SavedPosts(next.saved_posts));
     }
     if unread_notifications != &next.unread_notifications {
         changes.push(Change::UnreadNotifications(next.unread_notifications));
