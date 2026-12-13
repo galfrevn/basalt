@@ -9,6 +9,12 @@ import { composer } from "./composer";
 import { filtered } from "./filtered";
 import { filterrules } from "./filterrules";
 import { find } from "./find";
+import { columns } from "./columns";
+import { compact } from "./compact";
+import { digest } from "./digest";
+import { expanded } from "./expanded";
+import { focus } from "./focus";
+import { history } from "./history";
 import { home } from "./home";
 import { homedim } from "./homedim";
 import { homelight } from "./homelight";
@@ -20,6 +26,7 @@ import { list } from "./list";
 import { lists } from "./lists";
 import { layout } from "./layout";
 import { inspector } from "./inspector";
+import { linked } from "./linked";
 import { notifications } from "./notifications";
 import { notificationsdim } from "./notificationsdim";
 import { offline } from "./offline";
@@ -46,8 +53,16 @@ import { palettepeople } from "./palettepeople";
 import { shortcuts } from "./shortcuts";
 import { translate } from "./translate";
 import { viewer } from "./viewer";
+import { reader } from "./reader";
+import { split } from "./split";
 
 export const artboards: Readonly<Record<string, Artboard>> = {
+  Columns: columns,
+  Compact: compact,
+  Digest: digest,
+  Expanded: expanded,
+  Focus: focus,
+  History: history,
   Home: home,
   HomeLight: homelight,
   HomeDim: homedim,
@@ -56,6 +71,7 @@ export const artboards: Readonly<Record<string, Artboard>> = {
   HomeNarrow: home,
   Hover: hover,
   MenuBar: menuBar,
+  Linked: linked,
   Notifications: notifications,
   NotificationsDim: notificationsdim,
   Palette: palette,
@@ -103,4 +119,6 @@ export const artboards: Readonly<Record<string, Artboard>> = {
   FilterRules: filterrules,
   Assistant: assistant,
   Inspector: inspector,
+  Reader: reader,
+  Split: split,
 };
