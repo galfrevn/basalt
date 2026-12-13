@@ -7,11 +7,10 @@ use std::time::{Duration, SystemTime};
 use basalt_model::{EntryIdentifier, FilterCount, FilterRule, FilterTally};
 use serde::{Deserialize, Serialize};
 
-use crate::history::stamp;
+use crate::day;
 
 const NAME: &str = "filters.json";
 const VERSION: u32 = 1;
-const DAY_LENGTH: usize = "2026-01-01".len();
 const WEEK: Duration = Duration::from_secs(6 * 24 * 60 * 60);
 const COUNTED: usize = 8192;
 
@@ -34,12 +33,6 @@ struct Day {
 struct Stored {
     version: u32,
     days: Vec<Day>,
-}
-
-fn day_of(now: SystemTime) -> String {
-    let mut moment = stamp(now);
-    moment.truncate(DAY_LENGTH);
-    moment
 }
 
 impl Tally {
@@ -66,8 +59,8 @@ impl Tally {
         if self.counted.len() > COUNTED {
             self.counted.clear();
         }
-        let today = day_of(now);
-        let earliest = day_of(now - WEEK);
+        let today = day::of(now);
+        let earliest = day::of(now - WEEK);
         self.days.retain(|day| day.day >= earliest);
         let day = match self.days.iter_mut().find(|day| day.day == today) {
             Some(day) => day,
@@ -86,8 +79,18 @@ impl Tally {
         self.is_unsaved = true;
     }
 
+    pub fn today(&self, now: SystemTime) -> u32 {
+        let today = day::of(now);
+        self.days
+            .iter()
+            .filter(|day| day.day == today)
+            .flat_map(|day| &day.counts)
+            .map(|count| count.count)
+            .sum()
+    }
+
     pub fn week(&self, now: SystemTime) -> FilterTally {
-        let earliest = day_of(now - WEEK);
+        let earliest = day::of(now - WEEK);
         let mut counts: Vec<FilterCount> = Vec::new();
         let mut total = 0;
         for day in self.days.iter().filter(|day| day.day >= earliest) {
@@ -158,6 +161,17 @@ mod tests {
         assert_eq!(week.total, 3);
         assert_eq!(week.count(FilterRule::Ads), 2);
         assert_eq!(week.count(FilterRule::Bait), 1);
+    }
+
+    #[test]
+    fn only_what_was_hidden_today_counts_towards_today() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut tally = Tally::open(folder.path());
+        tally.record(moment(0), FilterRule::Ads, &entry("first"));
+        tally.record(moment(1), FilterRule::Bait, &entry("second"));
+        tally.record(moment(1), FilterRule::Ads, &entry("third"));
+        assert_eq!(tally.today(moment(1)), 2);
+        assert_eq!(tally.today(moment(2)), 0);
     }
 
     #[test]

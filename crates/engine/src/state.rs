@@ -4,14 +4,15 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant, SystemTime};
 
 use basalt_model::{
-    Action, ActionKind, Author, AuthorIdentifier, Capture, Confirmation, Connection, Counts,
-    Delivery, DigestRules, Entry, EntryIdentifier, Feed, FeedStatus, FilterPreview, FilterSettings,
-    Filtered, Fragment, Header, HomeTab, KeptFeed, Location, MutedAccount, Page, Portrait,
-    Position, Post, PostEntry, PostIdentifier, Session, Snapshot, Surface, Trend, Visit,
+    Action, ActionKind, Author, AuthorIdentifier, Capture, CaughtUp, Confirmation, Connection,
+    Counts, Delivery, DigestRules, Entry, EntryIdentifier, Feed, FeedStatus, FilterPreview,
+    FilterSettings, Filtered, Fragment, Header, HomeTab, KeptFeed, Location, MutedAccount, Page,
+    Portrait, Position, Post, PostEntry, PostIdentifier, Session, Snapshot, Surface, Trend, Visit,
 };
 
 use crate::action::{Begun, Failure, Ledger, Step, Wish, apply, inverse, is_sendable, posts_in};
 use crate::conversation::Outline;
+use crate::day::Counters;
 use crate::digest::{self, Selection};
 use crate::feed::{Arrival, Cache, Slot};
 use crate::filter::{Place, Rules, Tally, Verdicts};
@@ -117,6 +118,7 @@ pub struct State {
     unread_notifications: u32,
     verdicts: Verdicts,
     tally: Tally,
+    counters: Counters,
     pub rules: Rules,
     pub preferences: PreferencesFile,
 }
@@ -125,6 +127,7 @@ impl State {
     pub fn new(storage: PathBuf) -> Self {
         let history = History::open(&storage);
         let tally = Tally::open(&storage);
+        let counters = Counters::open(&storage);
         let preferences = PreferencesFile::open(storage);
         let mut rules = Rules::new();
         let restore_candidates = [HomeTab::ForYou, HomeTab::Following]
@@ -156,6 +159,7 @@ impl State {
             unread_notifications: 0,
             verdicts: Verdicts::default(),
             tally,
+            counters,
             rules,
             preferences,
         }
@@ -674,6 +678,9 @@ impl State {
                 identifier,
             } => self.settle_reply(identifier),
             Confirmation::Succeeded { kind, identifier } => {
+                if *kind == ActionKind::Bookmark {
+                    self.counters.saved(SystemTime::now());
+                }
                 let Some(token) = self.ledger.running(*kind, identifier) else {
                     if !self.ledger.pending().contains(identifier) {
                         self.mark(identifier, *kind);
@@ -961,15 +968,22 @@ impl State {
             Surface::Home { tab } => self.preferences.current().reading(tab).seen.as_ref(),
             _ => None,
         };
-        let left_off = seen.and_then(|seen| {
-            let index = entries
-                .iter()
-                .position(|entry| entry.identifier() == seen)?;
-            entries[..index]
-                .iter()
-                .any(|entry| matches!(entry, Entry::Post(_)))
-                .then(|| entries[index].identifier().clone())
-        });
+        let caught_up = self.caught_up(&current.surface, entries);
+        let left_off = seen
+            .and_then(|seen| {
+                let index = entries
+                    .iter()
+                    .position(|entry| entry.identifier() == seen)?;
+                entries[..index]
+                    .iter()
+                    .any(|entry| matches!(entry, Entry::Post(_)))
+                    .then(|| entries[index].identifier().clone())
+            })
+            .filter(|marker| {
+                caught_up
+                    .as_ref()
+                    .is_none_or(|caught_up| &caught_up.entry != marker)
+            });
         Snapshot {
             session: self.session,
             connection: self.connection,
@@ -985,6 +999,7 @@ impl State {
             notice: self.ledger.notice().cloned(),
             restore_position: current.restore.clone(),
             left_off,
+            caught_up,
             kept: self
                 .feeds
                 .kept()
@@ -1011,6 +1026,32 @@ impl State {
         }
     }
 
+    fn caught_up(&self, surface: &Surface, entries: &[Entry]) -> Option<CaughtUp> {
+        let Surface::Home { tab } = surface else {
+            return None;
+        };
+        let since = self.visit_baseline.as_deref()?;
+        let boundary = entries.iter().position(|entry| match entry {
+            Entry::Post(entry) => entry.post.created_at.as_str() <= since,
+            _ => false,
+        })?;
+        if !entries[..boundary]
+            .iter()
+            .any(|entry| matches!(entry, Entry::Post(_)))
+        {
+            return None;
+        }
+        let now = SystemTime::now();
+        let mut counters = self.counters.today(now);
+        counters.filtered = self.tally.today(now);
+        Some(CaughtUp {
+            tab: *tab,
+            entry: entries[boundary].identifier().clone(),
+            since: String::from(since),
+            counters,
+        })
+    }
+
     fn queued_delivery(&self) -> Delivery {
         if self.can_send() {
             Delivery::Sending
@@ -1033,6 +1074,24 @@ impl State {
         surface: &Surface,
         mut positions: Vec<Position>,
     ) -> Option<bool> {
+        let now = SystemTime::now();
+        self.counters.active(now);
+        if let Some(slot) = self.feeds.get(surface) {
+            let shown: HashSet<&EntryIdentifier> = positions
+                .iter()
+                .map(|position| &position.identifier)
+                .collect();
+            let read: Vec<EntryIdentifier> = slot
+                .store
+                .entries()
+                .iter()
+                .filter(|entry| {
+                    matches!(entry, Entry::Post(_)) && shown.contains(entry.identifier())
+                })
+                .map(|entry| entry.identifier().clone())
+                .collect();
+            self.counters.saw(now, read);
+        }
         let slot = self.feeds.get_mut(surface)?;
         let anchor = positions.first()?.identifier.clone();
         let rank = slot.store.rank(&anchor)?;
@@ -1070,6 +1129,12 @@ impl State {
             self.preferences.remember_positions(*tab, positions);
         }
         (is_seen_changed || is_remembered).then_some(is_seen_changed)
+    }
+
+    pub fn save_reading(&mut self) -> std::io::Result<()> {
+        let counters = self.counters.save();
+        self.preferences.save_positions()?;
+        counters
     }
 
     fn thread(&self) -> Option<Vec<basalt_model::Post>> {
@@ -3994,5 +4059,109 @@ mod tests {
             tab: basalt_model::NotificationsTab::All,
         });
         assert_eq!(state.snapshot().unread_notifications, 0);
+    }
+
+    const RETURNED: &str = r#"{"theme":"dark","caughtUpAt":"2026-03-01T01:00:00Z"}"#;
+
+    #[test]
+    fn the_card_marks_where_the_posts_from_before_the_visit_begin() {
+        let (_folder, mut state) = saved(RETURNED);
+        state.receive(&home_page(
+            Surface::default(),
+            vec![dated("new", 120), dated("old", 30)],
+        ));
+        let caught_up = state.snapshot().caught_up.expect("the boundary is known");
+        assert_eq!(caught_up.entry.0, "old");
+        assert_eq!(caught_up.tab, HomeTab::ForYou);
+        assert_eq!(caught_up.since, "2026-03-01T01:00:00Z");
+    }
+
+    #[test]
+    fn no_card_is_marked_when_nothing_arrived_since_the_last_visit() {
+        let (_folder, mut state) = saved(RETURNED);
+        state.receive(&home_page(
+            Surface::default(),
+            vec![dated("old", 30), dated("older", 20)],
+        ));
+        assert!(state.snapshot().caught_up.is_none());
+    }
+
+    #[test]
+    fn no_card_is_marked_before_the_reader_has_ever_visited() {
+        let mut state = state();
+        state.receive(&home_page(
+            Surface::default(),
+            vec![dated("new", 120), dated("old", 30)],
+        ));
+        assert!(state.snapshot().caught_up.is_none());
+    }
+
+    #[test]
+    fn the_left_off_divider_gives_way_to_the_card_on_the_same_post() {
+        let (_folder, mut state) = saved(
+            r#"{"theme":"dark","caughtUpAt":"2026-03-01T01:00:00Z","forYouReading":{"seen":"old"}}"#,
+        );
+        state.receive(&home_page(
+            Surface::default(),
+            vec![dated("new", 120), dated("old", 30)],
+        ));
+        let snapshot = state.snapshot();
+        assert_eq!(snapshot.caught_up.unwrap().entry.0, "old");
+        assert!(snapshot.left_off.is_none());
+    }
+
+    #[test]
+    fn the_divider_and_the_card_can_mark_two_different_posts() {
+        let (_folder, mut state) = saved(
+            r#"{"theme":"dark","caughtUpAt":"2026-03-01T01:00:00Z","forYouReading":{"seen":"new"}}"#,
+        );
+        state.receive(&home_page(
+            Surface::default(),
+            vec![dated("newest", 180), dated("new", 120), dated("old", 30)],
+        ));
+        let snapshot = state.snapshot();
+        assert_eq!(snapshot.left_off.unwrap().0, "new");
+        assert_eq!(snapshot.caught_up.unwrap().entry.0, "old");
+    }
+
+    #[test]
+    fn the_posts_the_reader_had_on_screen_count_as_read_today() {
+        let (_folder, mut state) = saved(RETURNED);
+        state.receive(&home_page(
+            Surface::default(),
+            vec![dated("new", 120), dated("old", 30)],
+        ));
+        state.remember_position(&Surface::default(), vec![at("new", 0), at("old", -40)]);
+        state.remember_position(&Surface::default(), vec![at("old", 0)]);
+        let counters = state.snapshot().caught_up.unwrap().counters;
+        assert_eq!(counters.posts_read, 2);
+    }
+
+    #[test]
+    fn a_bookmark_that_went_through_counts_as_saved_today() {
+        let (_folder, mut state) = saved(RETURNED);
+        state.receive(&home_page(
+            Surface::default(),
+            vec![dated("new", 120), dated("old", 30)],
+        ));
+        state.confirm(&confirmed(ActionKind::Bookmark, "new"));
+        state.confirm(&confirmed(ActionKind::Like, "new"));
+        let counters = state.snapshot().caught_up.unwrap().counters;
+        assert_eq!(counters.saved, 1);
+    }
+
+    #[test]
+    fn what_the_filters_hid_today_counts_on_the_card() {
+        let (_folder, mut state) = saved(RETURNED);
+        let mut promoted = dated("promoted", 180);
+        if let Entry::Post(post) = &mut promoted {
+            post.is_promoted = true;
+        }
+        state.receive(&home_page(
+            Surface::default(),
+            vec![promoted, dated("new", 120), dated("old", 30)],
+        ));
+        let counters = state.snapshot().caught_up.unwrap().counters;
+        assert_eq!(counters.filtered, 1);
     }
 }

@@ -22,6 +22,7 @@ export const snapshot: Snapshot = {
   viewer: null,
   restorePosition: null,
   leftOff: null,
+  caughtUp: null,
   missed: null,
   digest: null,
   thread: null,
@@ -304,6 +305,7 @@ export function createTransport(): TransportDouble {
     cancelAssistant: async () => {
       assistant.cancels += 1;
     },
+    closeApp: async () => {},
     painted: async () => {},
   };
 }
