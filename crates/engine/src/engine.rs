@@ -174,6 +174,10 @@ impl<S: Site, R: Runtime> Engine<S, R> {
             .update(|state| state.set_history_paused(is_paused))?)
     }
 
+    pub fn finish_onboarding(&self) -> Result<(), EngineError> {
+        Ok(self.shared.update(State::finish_onboarding)?)
+    }
+
     fn flush_history(&self) -> Result<(), EngineError> {
         let mut deadline = self
             .shared
