@@ -18,14 +18,17 @@ const SECURE_SCHEME: &str = "https://";
 
 pub fn read_notifications(body: &str) -> Result<Option<NotificationPage>, ContractError> {
     let response: NotificationsResponse = serde_json::from_str(body)?;
-    let Some(timeline) = response
+    let Some(notification_timeline) = response
         .data
         .and_then(|data| data.viewer_v2)
         .and_then(|viewer| viewer.user_results)
         .and_then(|results| results.result)
         .and_then(|user| user.notification_timeline)
-        .and_then(|notifications| notifications.timeline)
     else {
+        return Ok(None);
+    };
+    let unread_count = notification_timeline.unread_count.unwrap_or(0);
+    let Some(timeline) = notification_timeline.timeline else {
         return Ok(None);
     };
     let mut page = NotificationPage::default();
@@ -40,6 +43,10 @@ pub fn read_notifications(body: &str) -> Result<Option<NotificationPage>, Contra
         .filter_map(|entry| entry.0);
     for entry in entries {
         place(&mut page, entry);
+    }
+    let unread = usize::try_from(unread_count).unwrap_or(0);
+    for notification in page.notifications.iter_mut().take(unread) {
+        notification.is_unread = true;
     }
     Ok(Some(page))
 }
@@ -56,15 +63,16 @@ fn place(page: &mut NotificationPage, entry: NotificationsEntry) {
             client_event_info,
         } => {
             let identifier = NotificationIdentifier(entry.identifier);
+            let sort_index = entry.sort_index;
             let notification = match content {
                 NotificationsItemContent::Notification(notification) => {
-                    Some(from_site(identifier, &notification))
+                    Some(from_site(identifier, &notification, &sort_index))
                 }
                 NotificationsItemContent::Tweet { tweet_results } => {
                     let is_quote = client_event_info
                         .and_then(|event| event.element)
                         .is_some_and(|element| element == "user_quoted_you");
-                    from_post(identifier, &tweet_results, is_quote)
+                    from_post(identifier, &tweet_results, is_quote, &sort_index)
                 }
                 NotificationsItemContent::Unknown => None,
             };
@@ -74,7 +82,11 @@ fn place(page: &mut NotificationPage, entry: NotificationsEntry) {
     }
 }
 
-fn from_site(identifier: NotificationIdentifier, notification: &WireNotification) -> Notification {
+fn from_site(
+    identifier: NotificationIdentifier,
+    notification: &WireNotification,
+    sort_index: &str,
+) -> Notification {
     let template = notification.template.as_ref();
     let from_users = template.map_or(&[][..], |template| &template.from_users);
     let people: Vec<Author> = from_users
@@ -110,6 +122,8 @@ fn from_site(identifier: NotificationIdentifier, notification: &WireNotification
             .as_ref()
             .and_then(|url| url.url.clone())
             .filter(|address| address.starts_with(SECURE_SCHEME)),
+        sort_index: sort_index.to_string(),
+        is_unread: false,
     }
 }
 
@@ -136,6 +150,7 @@ fn from_post(
     identifier: NotificationIdentifier,
     results: &TweetResults,
     is_quote: bool,
+    sort_index: &str,
 ) -> Option<Notification> {
     let post = build_post(results.result.as_ref()?.tweet()?, true)?;
     Some(Notification {
@@ -151,5 +166,7 @@ fn from_post(
         created_at: post.created_at.clone(),
         target: Some(post.permalink.clone()),
         post: Some(post),
+        sort_index: sort_index.to_string(),
+        is_unread: false,
     })
 }

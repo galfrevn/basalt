@@ -29,6 +29,7 @@
   --color-tone-green-subtle: var(--tone-green-subtle);
   --color-tone-pink: var(--tone-pink);
   --color-tone-pink-subtle: var(--tone-pink-subtle);
+  --color-unread: var(--unread-tint);
   --color-control-hover: var(--control-hover);
   --color-row-hover: var(--row-hover);
   --color-row-selected: var(--row-selected);
@@ -468,6 +469,7 @@ html[data-native] img[data-loading] {
   --thread-indent: 36px;
   --thread-fold: 18px;
   --thread-elbow: 12px;
+  --unread-tint: color-mix(in srgb, var(--accent) 5%, transparent);
   --palette-light-background: #ffffff;
   --palette-light-foreground: #0f1419;
   --palette-dark-background: #000000;

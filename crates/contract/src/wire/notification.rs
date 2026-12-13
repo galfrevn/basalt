@@ -37,6 +37,8 @@ pub(crate) struct NotificationsViewerUser {
 pub(crate) struct NotificationsTimeline {
     #[serde(default)]
     pub timeline: Option<NotificationsInstructions>,
+    #[serde(default)]
+    pub unread_count: Option<u32>,
 }
 
 #[derive(serde::Deserialize)]
@@ -62,6 +64,8 @@ pub(crate) struct NotificationsEntry {
     #[serde(rename = "entry_id")]
     pub identifier: String,
     pub content: NotificationsEntryContent,
+    #[serde(default)]
+    pub sort_index: String,
 }
 
 #[derive(serde::Deserialize)]

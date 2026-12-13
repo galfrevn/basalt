@@ -196,6 +196,14 @@ fn a_response_without_the_notifications_timeline_is_not_a_page() {
 }
 
 #[test]
+fn the_first_n_notifications_are_marked_unread_when_unread_count_is_present() {
+    let page = page("unread");
+    let is_unread: Vec<bool> = page.notifications.iter().map(|n| n.is_unread).collect();
+    assert_eq!(is_unread, vec![true, true, false]);
+    assert_eq!(page.notifications[0].sort_index, "1796444349298");
+}
+
+#[test]
 fn a_body_that_is_not_json_is_an_error() {
     assert!(read_notifications("not json").is_err());
 }

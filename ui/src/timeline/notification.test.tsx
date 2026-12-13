@@ -48,6 +48,8 @@ test("notification names are bold only as whole words and all supplied avatars a
       createdAt: "invalid",
       post: null,
       target: null,
+      sortIndex: "1",
+      isUnread: false,
     },
   };
   const markup = render(
@@ -76,6 +78,8 @@ test("the longest name wins where names overlap and names keep their punctuation
       createdAt: "invalid",
       post: null,
       target: null,
+      sortIndex: "1",
+      isUnread: false,
     },
   };
   const markup = render(
