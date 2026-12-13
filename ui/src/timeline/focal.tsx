@@ -53,7 +53,7 @@ function TallyRow({ counts }: { counts: Counts }) {
   const items = tally(counts);
   if (!items.length) return null;
   return (
-    <div className="flex flex-wrap items-center gap-x-stat-gap gap-y-space-1 border-t border-border py-space-3 text-sm text-muted tabular-nums">
+    <div className="flex flex-wrap items-center gap-x-stat-gap gap-y-space-1 border-t border-border-subtle py-space-3 text-sm leading-row text-muted tabular-nums">
       {items.map((item) => (
         <span key={item.key} className="whitespace-nowrap">
           <span className="font-semibold text-foreground">{compactNumber(item.value)}</span>{" "}
@@ -80,7 +80,7 @@ export const FocalPost = memo(function FocalPost({
   return (
     <article
       className={classes(
-        "cursor-pointer border-b border-border-subtle reading-padding transition-colors ease-standard motion-reduce:transition-none [--focus-outline-offset:var(--focus-outline-inset)]",
+        "relative cursor-pointer border-b border-border-subtle reading-padding transition-colors ease-standard motion-reduce:transition-none [--focus-outline-offset:var(--focus-outline-inset)]",
         isSelected && "bg-row-hover",
       )}
       data-selected={isSelected || undefined}
@@ -122,7 +122,7 @@ export const FocalPost = memo(function FocalPost({
           repostedBy ? "pt-space-1" : "pt-post-focal-top",
         )}
       >
-        <div className="flex items-start gap-space-3">
+        <div className="flex items-center gap-space-3">
           <AuthorAvatar
             author={post.author}
             size={avatarSize.focal}
@@ -130,7 +130,7 @@ export const FocalPost = memo(function FocalPost({
             isBesideName
           />
           <div className="flex min-w-0 flex-col">
-            <span className="flex items-center gap-badge-gap text-[15px] font-semibold tracking-title">
+            <span className="flex items-center gap-badge-gap text-base font-semibold tracking-title">
               {post.author.name}
               {post.author.isVerified && (
                 <BadgeCheck
@@ -148,21 +148,25 @@ export const FocalPost = memo(function FocalPost({
         <PostText
           identifier={post.identifier}
           fragments={post.text}
-          className="text-xl! tracking-focal"
+          className="text-xl! leading-reading tracking-title"
         />
-        <PostLink post={post} />
+        <PostLink post={post} hasSpaceAbove={false} />
         <PostMedia media={post.media} />
         {post.quote && <Quote post={post.quote} />}
-        <time className="text-sm text-muted tabular-nums" dateTime={post.createdAt} tabIndex={0}>
+        <time
+          className="text-sm leading-row text-muted tabular-nums"
+          dateTime={post.createdAt}
+          tabIndex={0}
+        >
           {fullTime(post.createdAt)}
         </time>
         <TallyRow counts={post.counts} />
-        <div className="-mx-space-2 border-t border-border border-b">
+        <div className="border-t border-b border-border-subtle">
           <div className="flex items-center justify-around py-space-1">
             <PostActions post={post} hasCounts={false} isFocal />
             <button
               type="button"
-              className="pressable flex h-focal-action shrink-0 cursor-pointer items-center rounded-pill bg-foreground px-space-4 text-sm font-semibold text-surface transition-colors ease-standard hover:bg-foreground/90 motion-reduce:transition-none"
+              className="pressable flex h-focal-action shrink-0 cursor-pointer items-center rounded-pill bg-foreground px-control-inset text-sm font-semibold text-surface transition-colors ease-standard hover:bg-foreground/90 motion-reduce:transition-none"
               aria-label={`Reply to ${post.author.name}`}
               onClick={(event) => {
                 event.stopPropagation();

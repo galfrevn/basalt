@@ -77,7 +77,7 @@ const PostBody = memo(function PostBody({
         <ThreadAvatar author={post.author} line={entry.line} hasSpaceAbove={!hasContextAbove} />
         <div
           className={classes(
-            "min-w-0 flex-1 pb-post-bottom transition-opacity ease-standard motion-reduce:transition-none",
+            "flex min-w-0 flex-1 flex-col gap-space-1 pb-post-bottom transition-opacity ease-standard motion-reduce:transition-none",
             !hasContextAbove && "pt-post-top",
             delivery === "sending" && "opacity-pending",
           )}

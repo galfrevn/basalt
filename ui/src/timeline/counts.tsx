@@ -59,13 +59,12 @@ function ActionButton({
   const { label, activeLabel, singular, plural, value, Icon, isActive, isFilled } = control;
   const isPopping = usePop(isFilled && isActive === true);
   const sizeClass = isFocal ? focalIconClass : iconClass;
-  const heightClass = isFocal ? "h-focal-action" : "h-action";
   return (
     <div className={isFocal ? undefined : "flex min-w-0 flex-1"}>
       <button
         className={classes(
-          "group pressable flex cursor-pointer items-center gap-snug rounded-pill px-space-2",
-          heightClass,
+          "group pressable flex cursor-pointer items-center gap-snug rounded-pill",
+          isFocal ? "size-focal-action justify-center" : "h-action px-space-2",
           transition,
           isActive ? control.activeTone : "text-muted",
           control.tone,
