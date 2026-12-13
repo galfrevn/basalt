@@ -20,7 +20,7 @@
 
 .searchIcon, .itemIcon { display: grid; flex: none; place-items: center; color: var(--text-muted); }
 .searchIcon { width: var(--spacing-icon-action); height: var(--spacing-icon-action); }
-.searchRow input { min-width: 0; flex: 1; border: 0; outline: 0; background: transparent; color: var(--foreground); font: inherit; font-size: var(--text-base); }
+.searchRow input { min-width: 0; flex: 1; border: 0; outline: 0; background: transparent; caret-color: var(--accent); color: var(--foreground); font: inherit; font-size: var(--text-base); }
 .searchRow input::placeholder { color: var(--text-muted); }
 .searchRow input:focus-visible { outline: none; }
 
@@ -39,6 +39,17 @@
 
 /* One line per result: icon, the title, a check when it is the one already in use, and its shortcut at the right edge. Every row is the same height. */
 .result { position: relative; display: flex; width: 100%; height: var(--spacing-row); align-items: center; gap: var(--spacing-cozy); border: 0; border-radius: var(--radius-control); padding: 0 var(--spacing-cozy); background: transparent; color: var(--text-item); font: inherit; text-align: left; cursor: pointer; }
+/* A person stands on two lines, so the row grows and its avatar takes the icon slot; a follow-up action sits closer. */
+.personResult { height: var(--spacing-row-person); }
+.personResult .itemIcon { width: var(--spacing-avatar-person); height: var(--spacing-avatar-person); }
+.personResult .itemIcon svg { width: var(--spacing-avatar-person); height: var(--spacing-avatar-person); }
+.personResult .resultLabel { color: var(--foreground); font-weight: 600; }
+.compactResult { height: var(--spacing-row-action); border-radius: var(--radius-item); color: var(--foreground); }
+.labels { display: flex; min-width: 0; flex: 1; flex-direction: column; }
+.labels .resultLabel { flex: none; }
+.sublabel { overflow: hidden; color: var(--text-muted); font-size: var(--text-xs); text-overflow: ellipsis; white-space: nowrap; }
+.badge { display: inline-flex; height: var(--spacing-status); flex: none; align-items: center; border-radius: var(--radius-pill); padding: 0 var(--space-2); background: var(--surface-raised); box-shadow: var(--shadow-ring); color: var(--text-secondary); font-size: var(--text-key); font-weight: 600; white-space: nowrap; }
+
 /* The active row is drawn by the shared highlight; the row itself only brings its icon and label up to full contrast. */
 .itemIcon { display: grid; width: var(--spacing-icon-item); height: var(--spacing-icon-item); flex: none; place-items: center; color: var(--text-muted); transition: color var(--duration-fast) var(--ease-standard); }
 .itemIcon svg { width: var(--spacing-icon-item); height: var(--spacing-icon-item); }

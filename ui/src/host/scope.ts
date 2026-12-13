@@ -61,6 +61,11 @@ export function createScope(plugin: Plugin, services: Services): Scope {
       register: (command) =>
         isStopped ? inactive() : track(commands.register(command, plugin.title)),
     },
+    find: {
+      open: () => {
+        if (!isStopped) host.find.open();
+      },
+    },
     palette: {
       close: () => {
         if (!isStopped) host.palette.close();

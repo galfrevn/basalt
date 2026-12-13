@@ -5,8 +5,8 @@ use std::time::{Duration, Instant, SystemTime};
 
 use basalt_model::{
     AccountSummary, Action, AssistantSettings, Connection, DigestRules, FilterPreview,
-    FilterSettings, HomeTab, Landing, Layout, Location, NotificationsTab, Portrait, Position, Post,
-    PostIdentifier, Preferences, Published, Session, Signal, Site, Surface,
+    FilterSettings, Found, HomeTab, Landing, Layout, Location, NotificationsTab, Person, Portrait,
+    Position, Post, PostIdentifier, Preferences, Published, Session, Signal, Site, Surface,
 };
 use tauri::utils::config::BackgroundThrottlingPolicy;
 use tauri::webview::WebviewBuilder;
@@ -453,6 +453,14 @@ impl<S: Site, R: Runtime> Engine<S, R> {
 
     pub fn portrait(&self, handle: &str) -> Option<Portrait> {
         self.shared.state().portrait(handle)
+    }
+
+    pub fn find(&self, query: &str) -> Found {
+        self.shared.state().find(query)
+    }
+
+    pub fn people(&self, prefix: &str, limit: usize) -> Vec<Person> {
+        self.shared.state().people(prefix, limit)
     }
 
     pub fn export(

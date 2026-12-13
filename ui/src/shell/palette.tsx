@@ -1,16 +1,31 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { useRef, useState } from "react";
+import type { Person } from "@basalt/sdk";
+import { useEffect, useRef, useState } from "react";
+import { Avatar } from "@/components/arc/avatar/avatar";
+import { Kbd } from "@/components/arc/kbd/kbd";
 import { CommandPalette, type CommandItem } from "@/components/arc/palette/palette";
 import { useHost, useIsPaletteOpen } from "@/host/context";
+import { avatarSize } from "@/styles/images";
 import { iconSize, stroke } from "@/styles/icons";
 import { useReturnFocus } from "./focus";
-import { paletteCommandCount, paletteResults, runPaletteResult } from "./results";
+import {
+  paletteCommandCount,
+  type PaletteMode,
+  paletteMode,
+  paletteModes,
+  paletteResults,
+  paletteTerm,
+  runPaletteResult,
+} from "./results";
 
-function Glyph({ path }: { path: string }) {
+const personGlyph = "M20 21a8 8 0 1 0-16 0M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z";
+const peopleWanted = 3;
+
+function Glyph({ path, size = iconSize.item }: { path: string; size?: number }) {
   return (
     <svg
-      width={iconSize.item}
-      height={iconSize.item}
+      width={size}
+      height={size}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -24,6 +39,52 @@ function Glyph({ path }: { path: string }) {
   );
 }
 
+function ModeChip({ mode }: { mode: PaletteMode }) {
+  return (
+    <span className="flex h-status shrink-0 items-center rounded-pill bg-accent-subtle px-space-2 text-key font-semibold text-accent">
+      {mode.slice(0, 1).toUpperCase() + mode.slice(1)}
+    </span>
+  );
+}
+
+function Legend() {
+  return (
+    <>
+      {paletteModes.map((mode) => (
+        <span key={mode.prefix}>
+          <Kbd size="sm">{mode.prefix}</Kbd> {mode.title}
+        </span>
+      ))}
+      <span>
+        <Kbd keys="enter" size="sm" /> open
+      </span>
+    </>
+  );
+}
+
+function usePeople(query: string): readonly Person[] {
+  const host = useHost();
+  const [found, setFound] = useState<{ term: string; people: readonly Person[] }>({
+    term: "",
+    people: [],
+  });
+  const term = paletteMode(query) === "people" ? paletteTerm(query) : null;
+  useEffect(() => {
+    if (term === null) return;
+    let isWanted = true;
+    void host.transport
+      .people(term, peopleWanted)
+      .then((people) => {
+        if (isWanted) setFound({ term, people });
+      })
+      .catch(() => {});
+    return () => {
+      isWanted = false;
+    };
+  }, [host, term]);
+  return term !== null && found.term === term ? found.people : [];
+}
+
 function PaletteContent({
   close,
   select,
@@ -33,11 +94,37 @@ function PaletteContent({
 }) {
   const host = useHost();
   const [query, setQuery] = useState("");
-  const items: CommandItem[] = paletteResults(host, query, host.commands.recent).map((result) => ({
+  const [chosen, setChosen] = useState("");
+  const people = usePeople(query);
+  const mode = paletteMode(query);
+  const items: CommandItem[] = paletteResults(
+    host,
+    query,
+    host.commands.recent,
+    people,
+    chosen,
+  ).map((result) => ({
     id: result.identifier,
     label: result.title,
     group: result.group,
-    icon: <Glyph path={result.icon} />,
+    icon: result.person ? (
+      <Avatar
+        className="size-avatar-person! border-0! bg-placeholder! text-2xs! text-secondary!"
+        name={result.person.name}
+        {...(result.person.avatar
+          ? { src: host.transport.image(result.person.avatar, avatarSize.person) }
+          : {})}
+      />
+    ) : (
+      <Glyph path={result.icon} />
+    ),
+    ...(result.person ? { sublabel: `@${result.person.handle}`, height: "person" as const } : {}),
+    ...(result.person?.followsReader ? { badge: "Follows you" } : {}),
+    ...(result.person?.followsReader !== true && result.person?.isFollowed
+      ? { badge: "You follow" }
+      : {}),
+    ...(result.isAction ? { height: "compact" as const } : {}),
+    ...(result.person?.handle === chosen ? { shortcut: "enter" } : {}),
     ...(result.isCurrent ? { trailing: "check" as const } : {}),
     ...(result.keys[0] ? { shortcut: result.keys[0] } : {}),
   }));
@@ -46,13 +133,24 @@ function PaletteContent({
     <CommandPalette
       autoFocus
       items={items}
+      {...(mode === "people"
+        ? { fieldIcon: <Glyph path={personGlyph} size={iconSize.small} /> }
+        : {})}
+      {...(mode === "all" ? {} : { field: <ModeChip mode={mode} /> })}
       footer={
-        <>
-          <span>↑↓ to move</span>
-          <span>↵ to run</span>
-          <span>{paletteCommandCount(host)} commands</span>
-        </>
+        mode === "all" ? (
+          <>
+            <span>↑↓ to move</span>
+            <span>↵ to run</span>
+            <span>{paletteCommandCount(host)} commands</span>
+          </>
+        ) : (
+          <Legend />
+        )
       }
+      onActiveChange={(item) => {
+        if (item?.id.startsWith("person:")) setChosen(item.id.slice("person:".length));
+      }}
       onClose={close}
       onQueryChange={setQuery}
       onSelect={(item) => select(item.id, query)}

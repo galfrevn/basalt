@@ -13,6 +13,7 @@ import type {
   List,
   Media,
   NotificationKind,
+  Person,
   Poll,
   Portrait,
   Post,
@@ -1413,21 +1414,30 @@ const samplePeople: readonly PersonDraft[] = [
   },
 ];
 
+function personOf(draft: PersonDraft): Person {
+  return {
+    identifier: draft.author.identifier,
+    name: draft.author.name,
+    handle: draft.author.handle,
+    avatar: draft.author.avatar,
+    bio: [text(draft.bio)],
+    isVerified: draft.author.isVerified,
+    followers: draft.followers,
+    isFollowed: draft.isFollowed,
+    followsReader: draft.isFollowingReader,
+  };
+}
+
 function personEntry(draft: PersonDraft): Entry {
   return {
     kind: "person",
     identifier: `person-${draft.author.handle}`,
-    person: {
-      identifier: draft.author.identifier,
-      name: draft.author.name,
-      handle: draft.author.handle,
-      avatar: draft.author.avatar,
-      bio: [text(draft.bio)],
-      isVerified: draft.author.isVerified,
-      followers: draft.followers,
-      isFollowed: draft.isFollowed,
-    },
+    person: personOf(draft),
   };
+}
+
+export function sampleKnownPeople(): readonly Person[] {
+  return samplePeople.map(personOf);
 }
 
 export function samplePortrait(handle: string): Portrait | null {

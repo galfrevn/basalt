@@ -8,6 +8,7 @@ import { bridge } from "./bridge";
 import { conversation } from "./conversation";
 import { destinations } from "./destinations";
 import { digest } from "./digest";
+import { find } from "./find";
 import { focus } from "./focus";
 import { history } from "./history";
 import { hints } from "./hints";
@@ -35,6 +36,7 @@ export const plugins: readonly Plugin[] = [
   history,
   hints,
   focus,
+  find,
   inspector,
   search,
   share,

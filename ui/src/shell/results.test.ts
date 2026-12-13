@@ -1,3 +1,4 @@
+import type { Person } from "@basalt/sdk";
 import { expect, test } from "bun:test";
 import { plugins } from "@basalt/plugins";
 import { createTransport } from "../host/double";
@@ -38,22 +39,105 @@ test("matching commands precede search actions and exclude the palette toggle", 
   );
 });
 
-test("profile and search actions follow matching commands", () => {
+test("a search action follows the commands that match", () => {
   const host = createHost(createTransport());
   host.activate([
     definePlugin({
       identifier: "example",
       title: "Example",
       setup(context) {
-        context.commands.register({ identifier: "reader", title: "@reader", run: () => {} });
+        context.commands.register({ identifier: "reader", title: "Reader", run: () => {} });
       },
     }),
   ]);
-  expect(paletteResults(host, "@reader", []).map((item) => item.identifier)).toEqual([
+  expect(paletteResults(host, "reader", []).map((item) => item.identifier)).toEqual([
     "command:reader",
     "search.query",
-    "search.profile",
   ]);
+});
+
+test("the at sign lists the people the engine knows and what to do with one", () => {
+  const host = createHost(createTransport());
+  host.activate(plugins);
+  const mara: Person = {
+    identifier: "maraellison",
+    name: "Mara Ellison",
+    handle: "maraellison",
+    avatar: null,
+    bio: [],
+    isVerified: false,
+    followers: null,
+    isFollowed: false,
+    followsReader: true,
+  };
+  const results = paletteResults(host, "@ma", [], [mara]);
+  expect(results.map((item) => item.identifier)).toEqual([
+    "person:maraellison",
+    "person.posts:maraellison",
+    "person.mentions:maraellison",
+  ]);
+  expect(results[0]?.person).toEqual(mara);
+  expect(results.every((item) => item.group === "People" || item.group === "Actions")).toBe(true);
+});
+
+test("a person the engine has never seen falls back to the profile and the people search", () => {
+  const host = createHost(createTransport());
+  expect(paletteResults(host, "@mara", []).map((item) => item.identifier)).toEqual([
+    "search.profile",
+    "search.people",
+  ]);
+  expect(paletteResults(host, "@mara ellison", []).map((item) => item.identifier)).toEqual([
+    "search.people",
+  ]);
+});
+
+test("the other prefixes keep the palette to commands or to posts", () => {
+  const host = createHost(createTransport());
+  host.activate(plugins);
+  const commands = paletteResults(host, ">theme", []);
+  expect(commands.length).toBeGreaterThan(0);
+  expect(commands.every((item) => item.identifier.startsWith("command:"))).toBe(true);
+  expect(paletteResults(host, "/quiet", []).map((item) => item.identifier)).toEqual([
+    "search.query",
+  ]);
+});
+
+test("the posts prefix searches for the words after it", () => {
+  const host = createHost(createTransport());
+  runPaletteResult(host, "search.query", "/quiet ideas");
+  expect(host.navigation.current.surface).toEqual({
+    kind: "search",
+    query: "quiet ideas",
+    tab: "top",
+  });
+});
+
+test("the actions of a person open their posts and the mentions they wrote", () => {
+  const host = createHost(createTransport());
+  runPaletteResult(host, "person:maraellison", "@ma");
+  expect(host.navigation.current.stack.at(-1)).toEqual({
+    kind: "profile",
+    handle: "maraellison",
+    tab: "posts",
+  });
+  runPaletteResult(host, "person.posts:maraellison", "@ma");
+  expect(host.navigation.current.surface).toEqual({
+    kind: "search",
+    query: "from:maraellison",
+    tab: "latest",
+  });
+  runPaletteResult(host, "person.mentions:maraellison", "@ma");
+  expect(host.navigation.current.surface).toEqual({ kind: "notifications", tab: "mentions" });
+});
+
+test("the people search opens the people tab with the words after the sign", () => {
+  const host = createHost(createTransport());
+  runPaletteResult(host, "search.people", "@mara ellison");
+  expect(host.navigation.current.surface).toEqual({
+    kind: "search",
+    query: "mara ellison",
+    tab: "people",
+  });
 });
 
 test("recent commands are promoted without duplicating them", () => {

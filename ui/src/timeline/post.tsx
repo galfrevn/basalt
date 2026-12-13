@@ -75,12 +75,16 @@ const PostBody = memo(function PostBody({
           {translation?.phase === "translating" ? (
             <Translating />
           ) : (
-            <PostText identifier={post.identifier} fragments={translatedText(post, translation)} />
+            <PostText
+              entry={entry.identifier}
+              identifier={post.identifier}
+              fragments={translatedText(post, translation)}
+            />
           )}
           <Translate post={post} translation={translation} />
           <PostLink post={post} />
           <PostMedia media={post.media} {...(post.isSensitive ? { cover: post.identifier } : {})} />
-          {post.quote && <Quote post={post.quote} />}
+          {post.quote && <Quote entry={entry.identifier} post={post.quote} />}
           {post.isQuoteUnavailable && <UnavailableQuote />}
           {post.poll && <PostPoll poll={post.poll} post={post.identifier} />}
           <FailedWish post={post.identifier} />

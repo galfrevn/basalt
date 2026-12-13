@@ -395,6 +395,7 @@ mod tests {
             is_verified: false,
             followers: None,
             is_followed: false,
+            follows_reader: None,
         };
         let entry = Entry::Person(basalt_model::PersonEntry {
             identifier: EntryIdentifier(String::from("person")),

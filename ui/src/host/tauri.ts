@@ -1,6 +1,14 @@
 import { Channel, convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import type { Article, AssistantEvent, FilterPreview, FontCatalog, Portrait } from "@basalt/sdk";
+import type {
+  Article,
+  AssistantEvent,
+  FilterPreview,
+  FontCatalog,
+  Found,
+  Person,
+  Portrait,
+} from "@basalt/sdk";
 import { live, resync } from "./published";
 import type { BridgeStatus, Transport } from "./transport";
 
@@ -16,6 +24,8 @@ export const tauri: Transport = {
   act: (action) => invoke("act", { action }),
   browse: (post) => invoke("browse", { post }),
   portrait: (handle) => invoke<Portrait | null>("portrait", { handle }),
+  find: (query) => invoke<Found>("find", { query }),
+  people: (prefix, limit) => invoke<Person[]>("people", { prefix, limit }),
   export: (identifiers, format) => invoke("export", { identifiers, format }),
   exportThread: () => invoke("export_thread"),
   openLink: (address) => openUrl(address),

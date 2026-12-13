@@ -23,6 +23,10 @@ pub(crate) fn build_person(person: &WirePerson) -> Option<Person> {
             .relationship_perspectives
             .as_ref()
             .is_some_and(|perspectives| perspectives.following),
+        follows_reader: person
+            .relationship_perspectives
+            .as_ref()
+            .and_then(|perspectives| perspectives.followed_by),
     })
 }
 

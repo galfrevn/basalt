@@ -9,7 +9,9 @@ import type {
   FilterPreview,
   FilterSettings,
   FontCatalog,
+  Found,
   Layout,
+  Person,
   Portrait,
   Position,
   PostIdentifier,
@@ -36,6 +38,8 @@ export interface Transport {
   act(action: Action): Promise<void>;
   browse(post: PostIdentifier): Promise<void>;
   portrait(handle: string): Promise<Portrait | null>;
+  find(query: string): Promise<Found>;
+  people(prefix: string, limit: number): Promise<readonly Person[]>;
   export(identifiers: readonly PostIdentifier[], format: ExportFormat): Promise<string>;
   exportThread(): Promise<string>;
   openLink(address: string): Promise<void>;

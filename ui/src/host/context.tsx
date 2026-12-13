@@ -21,6 +21,7 @@ import {
   type ReactNode,
 } from "react";
 
+import type { FindView } from "@/find/state";
 import type { AssistantView } from "./assistant";
 import type { ApplicationHost } from "./host";
 import type { Hovercard } from "./hover";
@@ -207,6 +208,11 @@ export function useAssistant(): AssistantView {
 export function useIsAssisting(): boolean {
   const { assistant } = useHost();
   return useObserved(assistant.subscribe, () => assistant.current.phase !== "closed");
+}
+
+export function useFind(): FindView {
+  const { find } = useHost();
+  return useObserved(find.subscribe, () => find.current);
 }
 
 export function useHovercard(): Hovercard | null {

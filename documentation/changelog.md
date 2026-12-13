@@ -27,6 +27,12 @@
   an Open profile button, and drops the banner and the place for the counts in full
 - filtered posts open as a floating panel with a chip per reason and its count: one chip shows
   what that rule hid, and every row carries a badge with the rule and the words that matched
+- command f finds words in the posts already loaded: the bar says which match you are on, how
+  many there are and in how many posts, enter and shift enter walk them, every match is
+  highlighted and the one you are on is marked brighter and selected, and escape closes the bar
+- typing @ in the command palette lists the people the app has already seen, with their picture,
+  name, handle and whether they follow you or you follow them, and offers to search their posts
+  or open their mentions; > keeps the palette to commands and / searches posts
 - compact density reads as one line again: a 28px picture, the repost mark in green, the name, the
   text cut to one line and the time, all on the same 16px margin as the rest of the column
 - the reading pane and the columns are separate cards with the window showing between them, each
