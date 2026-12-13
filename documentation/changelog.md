@@ -6,6 +6,15 @@
   and watch them apply, choose what should never reach you and see how much of your last posts
   that would have hidden, and practice the keys on a sample post; it is shown once, and a reader
   who already had the app never sees it
+- the lists, list, history and digest screens match the design: list rows with rounded thumbnails,
+  the owner's photo and a chevron, a list header as a horizontal block, history rows with circular
+  icon badges and its search, pause and clear controls in the title bar, and a digest with a bold
+  overview headline over a bordered summary card
+- a day heading in history is no longer part of the row below it, so clicking a heading opens
+  nothing and the keyboard lands on the row itself
+- a history row says what it was: a search shows its words and the part of search it opened, a
+  profile shows the handle, an article shows how many posts it holds
+- the digest interests field adds what you type only when you press Enter, never when you leave it
 - home marks the end of what arrived while you were away: a card there says you are caught up,
   with how long you read today, how many posts went by, how many the filters took out and how
   many you saved, and offers to close the app for now or to keep reading

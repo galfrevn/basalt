@@ -487,6 +487,7 @@ html[data-native] img[data-loading] {
   --radius-media: 12px;
   --radius-surface: 14px;
   --radius-pill: 999px;
+  --danger-strong: #f4212e;
   --duration-press: 120ms;
   --duration-menu: 160ms;
   --duration-panel: 240ms;
@@ -956,7 +957,18 @@ html[data-native] img[data-loading] {
   --spacing-pill-inset: 3px;
   --spacing-font-row: 40px;
   --spacing-font-list: 280px;
+  --spacing-thumbnail-large: 72px;
+  --spacing-micro: 3px;
+  --spacing-section: 14px;
+  --spacing-hair-gap: 2px;
+  --spacing-header-bottom: 18px;
+  --spacing-confirm: 280px;
+  --leading-row: 16px;
+  --leading-detail: 19px;
+  --leading-summary: 22px;
+  --color-danger-strong: var(--danger-strong);
   --shadow-ring-outer: 0 0 0 1px var(--border);
+  --shadow-ring-subtle: inset 0 0 0 1px var(--border-subtle);
 }
 
 @theme inline {
