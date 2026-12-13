@@ -1,5 +1,5 @@
 import { Globe } from "lucide-react";
-import { stroke } from "@/styles/icons";
+import { iconSize, stroke } from "@/styles/icons";
 
 function domainOf(address: string): string {
   try {
@@ -12,12 +12,12 @@ function domainOf(address: string): string {
 export function LinkCard({ address }: { address: string }) {
   return (
     <div className="flex min-w-0 items-start gap-space-3">
-      <span className="grid size-control shrink-0 place-items-center rounded-control bg-surface-muted text-secondary">
-        <Globe className="size-icon-action" strokeWidth={stroke.regular} aria-hidden="true" />
+      <span className="grid size-thumbnail-small shrink-0 place-items-center rounded-control bg-surface text-secondary shadow-ring">
+        <Globe size={iconSize.small} strokeWidth={stroke.regular} aria-hidden="true" />
       </span>
-      <div className="min-w-0 flex-1">
-        <div className="truncate text-base font-bold text-foreground">{domainOf(address)}</div>
-        <div className="line-clamp-3 text-sm break-all text-secondary">{address}</div>
+      <div className="flex min-w-0 flex-1 flex-col gap-badge-gap">
+        <span className="truncate text-sm font-semibold text-foreground">{domainOf(address)}</span>
+        <span className="text-xs leading-body wrap-anywhere text-muted">{address}</span>
       </div>
     </div>
   );

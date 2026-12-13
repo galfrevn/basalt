@@ -49,6 +49,22 @@ test("an empty missed summary says nothing is new", async () => {
   expect(render()).toContain("Nothing new since you last read.");
 });
 
+test("the answer quotes the post it is about and names where it runs", async () => {
+  const { transport, host, render } = await rendered();
+  await host.assistant.run({ kind: "explain", post: "first" });
+  transport.assistant.send({ kind: "text", text: "A point" });
+  const markup = render();
+  expect(markup).toContain("Reader");
+  expect(markup).toContain("On this Mac · small-model");
+  expect(markup).toContain("Stop");
+});
+
+test("a summary of what you missed quotes no post", async () => {
+  const { host, render } = await rendered();
+  await host.assistant.run({ kind: "missed", tab: "forYou" });
+  expect(render()).not.toContain("Reader");
+});
+
 test("a finished answer can be copied and the panel renders nothing when closed", async () => {
   const { transport, host, render } = await rendered();
   await host.assistant.run({ kind: "summarize", post: "first" });

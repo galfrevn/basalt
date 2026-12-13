@@ -10,7 +10,7 @@ export const avatarSize = {
   compact: 28,
   preview: 32,
   profile: 88,
-  hovercard: 56,
+  hovercard: 52,
 };
 
 export const thumbnailSize = 48;

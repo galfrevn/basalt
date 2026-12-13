@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- the context panel floats over the reading panel as the design draws it, and the assistant fills
+  it with the post you asked about, the answer as it arrives behind a caret, the provider and
+  model it runs on, and Stop with its Esc key beside Copy
+- the post inspector reads as the design draws it: four copy buttons, the facts as a monospaced
+  grid of times, counts and flags, and the exported data in colour under them
+- a hover card over a name opens the profile without leaving the keyboard behind: the card carries
+  an Open profile button, and drops the banner and the place for the counts in full
+- filtered posts open as a floating panel with a chip per reason and its count: one chip shows
+  what that rule hid, and every row carries a badge with the rule and the words that matched
 - compact density reads as one line again: a 28px picture, the repost mark in green, the name, the
   text cut to one line and the time, all on the same 16px margin as the rest of the column
 - the reading pane and the columns are separate cards with the window showing between them, each
