@@ -122,7 +122,7 @@ const CompactLine = memo(function CompactLine({ entry }: { entry: PostEntry }) {
   const { post, repostedBy } = entry;
   const created = relativeTime(post.createdAt);
   return (
-    <div className="flex h-full min-w-0 items-center gap-cozy px-space-4">
+    <div className="flex h-full min-w-0 items-center gap-cozy">
       <AuthorAvatar
         author={post.author}
         size={avatarSize.compact}
