@@ -75,6 +75,7 @@ fn changes(previous: &Snapshot, next: &Snapshot) -> Vec<Change> {
         filtered_this_week,
         translations,
         accounts,
+        tray,
     } = previous;
     let mut changes = Vec::new();
     if session != &next.session {
@@ -153,6 +154,9 @@ fn changes(previous: &Snapshot, next: &Snapshot) -> Vec<Change> {
     }
     if accounts != &next.accounts {
         changes.push(Change::Accounts(next.accounts.clone()));
+    }
+    if tray != &next.tray {
+        changes.push(Change::Tray(next.tray.clone()));
     }
     changes
 }

@@ -163,6 +163,7 @@ fn apply(snapshot: &mut Snapshot, changes: Vec<Change>) {
             Change::FilteredThisWeek(value) => snapshot.filtered_this_week = value,
             Change::Translations(value) => snapshot.translations = value,
             Change::Accounts(value) => snapshot.accounts = value,
+            Change::Tray(value) => snapshot.tray = value,
         }
     }
 }

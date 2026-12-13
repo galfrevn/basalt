@@ -3,7 +3,7 @@ use basalt_assistant::{Abort, Keychain, Request, Secret, SystemKeychain, Target}
 use basalt_engine::{ExportFormat, ImageRequest, InstalledFonts, font_catalog};
 use basalt_model::{
     Action, Article, AssistantEvent, AssistantFailure, AssistantSettings, AssistantTask,
-    DigestRules, FilterPreview, FilterSettings, FontCatalog, Layout, Portrait, Position,
+    DigestRules, FilterPreview, FilterSettings, FontCatalog, Landing, Layout, Portrait, Position,
     PostIdentifier, Published, Surface,
 };
 use std::sync::{Arc, Mutex};
@@ -494,6 +494,28 @@ pub fn sign_out_account(identifier: String, accounts: State<'_, Arc<Accounts>>) 
 }
 
 #[tauri::command]
+pub fn show_window(
+    landing: Landing,
+    accounts: State<'_, Arc<Accounts>>,
+    handle: AppHandle,
+) -> Outcome {
+    crate::tray::close(&handle);
+    accounts.active().show(landing).map_err(describe)
+}
+
+#[tauri::command]
+pub fn pause_updates(accounts: State<'_, Arc<Accounts>>, handle: AppHandle) {
+    crate::tray::close(&handle);
+    accounts.active().pause_updates();
+}
+
+#[tauri::command]
+pub fn resume_updates(accounts: State<'_, Arc<Accounts>>, handle: AppHandle) {
+    crate::tray::close(&handle);
+    accounts.active().resume_updates();
+}
+
+#[tauri::command]
 pub fn close_app(handle: AppHandle) {
     handle.exit(0);
 }
@@ -573,6 +595,9 @@ mod tests {
         let _: fn(String, State<'_, Arc<Accounts>>) -> Outcome = switch_account;
         let _: fn(State<'_, Arc<Accounts>>) -> Outcome = add_account;
         let _: fn(String, State<'_, Arc<Accounts>>) -> Outcome = sign_out_account;
+        let _: fn(Landing, State<'_, Arc<Accounts>>, AppHandle) -> Outcome = show_window;
+        let _: fn(State<'_, Arc<Accounts>>, AppHandle) = pause_updates;
+        let _: fn(State<'_, Arc<Accounts>>, AppHandle) = resume_updates;
         let _: fn(AppHandle) = close_app;
         let _: fn(State<'_, Startup>) = painted;
     }
@@ -584,6 +609,42 @@ mod tests {
         assert!(site.contains(&format!("\"{}-*\"", basalt_engine::SITE)));
         assert!(site.contains("allow-capture"));
         assert!(!interface.contains("allow-capture"));
+    }
+
+    #[test]
+    fn the_menu_bar_popover_may_only_do_what_its_rows_offer() {
+        let tray = include_str!("../capabilities/tray.json");
+        for permission in [
+            "allow-snapshot",
+            "allow-show-window",
+            "allow-pause-updates",
+            "allow-resume-updates",
+            "allow-close-app",
+        ] {
+            assert!(tray.contains(permission));
+        }
+        for permission in [
+            "allow-act",
+            "allow-sign-in",
+            "allow-browse",
+            "allow-open",
+            "allow-set-filters",
+            "allow-run-assistant",
+        ] {
+            assert!(!tray.contains(permission));
+        }
+    }
+
+    #[test]
+    fn opening_a_screen_from_the_menu_bar_is_not_offered_to_the_site() {
+        let site = include_str!("../capabilities/site.json");
+        for permission in [
+            "allow-show-window",
+            "allow-pause-updates",
+            "allow-resume-updates",
+        ] {
+            assert!(!site.contains(permission));
+        }
     }
 
     #[test]

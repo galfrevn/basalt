@@ -1,0 +1,14 @@
+{
+  "identifier": "tray",
+  "description": "The menu bar popover: the state it draws and the four things its rows do.",
+  "webviews": ["tray"],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-snapshot",
+    "allow-show-window",
+    "allow-pause-updates",
+    "allow-resume-updates",
+    "allow-close-app"
+  ]
+}

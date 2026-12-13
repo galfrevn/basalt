@@ -2,7 +2,7 @@ import { tokenize } from "./token";
 
 function Highlight({ text }: { text: string }) {
   const colors = {
-    key: "text-link",
+    key: "text-accent",
     string: "text-tone-green whitespace-pre-wrap",
     number: "text-warning",
     literal: "text-tone-pink",
@@ -38,10 +38,10 @@ export function Tree({
   const closing = isArray ? "]" : "}";
   return (
     <details open>
-      <summary className="cursor-pointer">
+      <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
         <Highlight text={`${prefix}${opening}`} />
       </summary>
-      <div className="border-l border-border-subtle pl-space-3">
+      <div className="pl-space-3">
         {entries.map(([key, child], position) => (
           <Tree
             key={key}

@@ -107,6 +107,12 @@ impl Cache {
         &self.slots[0]
     }
 
+    pub fn home(&self) -> Option<&Slot> {
+        self.slots
+            .iter()
+            .find(|slot| matches!(slot.surface, Surface::Home { .. }))
+    }
+
     pub fn current_mut(&mut self) -> &mut Slot {
         &mut self.slots[0]
     }

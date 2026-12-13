@@ -56,5 +56,5 @@ test("a selected post that becomes filtered keeps its reason in the inspector", 
     </HostProvider>,
   );
   expect(markup).toContain("Filtered");
-  expect(markup).toContain("sample");
+  expect(markup).toContain(">word</dd>");
 });

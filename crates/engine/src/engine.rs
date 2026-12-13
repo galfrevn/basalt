@@ -5,8 +5,8 @@ use std::time::{Duration, Instant, SystemTime};
 
 use basalt_model::{
     AccountSummary, Action, AssistantSettings, Connection, DigestRules, FilterPreview,
-    FilterSettings, HomeTab, Layout, Location, Portrait, Position, Post, PostIdentifier,
-    Preferences, Published, Session, Signal, Site, Surface,
+    FilterSettings, HomeTab, Landing, Layout, Location, NotificationsTab, Portrait, Position, Post,
+    PostIdentifier, Preferences, Published, Session, Signal, Site, Surface,
 };
 use tauri::utils::config::BackgroundThrottlingPolicy;
 use tauri::webview::WebviewBuilder;
@@ -26,9 +26,11 @@ use crate::refresh::{self, Refresh};
 use crate::roster;
 use crate::state::State;
 use crate::storage::Storage;
+use crate::tray::{MenuBarItem, Popover, ScreenBounds, badge};
 
 const INTERFACE: &str = "interface";
 pub const SITE: &str = "site";
+const TRAY: &str = "tray";
 const UPDATE: &str = "update";
 pub const USER_AGENT: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15";
 const SCROLL_TO_END: &str = r#"(() => {
@@ -47,7 +49,6 @@ const SCROLL_TO_TOP: &str = r#"(() => {
 const WATCH_INTERVAL: Duration = Duration::from_millis(500);
 const LOAD_MORE_PATIENCE: Duration = Duration::from_secs(4);
 const OPEN_PATIENCE: Duration = Duration::from_secs(8);
-const REFRESH_INTERVAL: Duration = Duration::from_secs(20);
 const ACTION_PATIENCE: Duration = Duration::from_secs(20);
 const ACTION_HOLD: Duration = Duration::from_secs(120);
 const RECONNECT_PATIENCE: Duration = Duration::from_secs(8);
@@ -68,6 +69,14 @@ struct Shared<S: Site, R: Runtime> {
     history_deadline: Mutex<Deadline>,
     home: Mutex<HomeFile>,
     home_deadline: Mutex<Deadline>,
+    menu_bar: Mutex<MenuBar>,
+}
+
+#[derive(Default)]
+struct MenuBar {
+    count: Option<String>,
+    is_drawn: bool,
+    watch: Option<Box<dyn Fn(Option<String>) + Send>>,
 }
 
 pub struct Engine<S: Site, R: Runtime = tauri::Wry> {
@@ -105,6 +114,7 @@ impl<S: Site, R: Runtime> Engine<S, R> {
             history_deadline: Mutex::new(Deadline::default()),
             home: Mutex::new(home),
             home_deadline: Mutex::new(Deadline::default()),
+            menu_bar: Mutex::new(MenuBar::default()),
         });
         deliver(&shared);
         Self { shared }
@@ -149,6 +159,11 @@ impl<S: Site, R: Runtime> Engine<S, R> {
 
     pub fn activate(&self, revision: u32) -> Result<(), EngineError> {
         self.shared.is_active.store(true, Ordering::Release);
+        self.shared
+            .menu_bar
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .is_drawn = false;
         let snapshot = self.shared.state().snapshot();
         self.shared.outbox().restart(revision, snapshot);
         self.shared.delivery.request();
@@ -232,6 +247,50 @@ impl<S: Site, R: Runtime> Engine<S, R> {
 
     pub fn keep(&self, surfaces: Vec<Surface>) {
         self.shared.update(|state| state.keep(surfaces));
+    }
+
+    pub fn show(&self, landing: Landing) -> Result<(), EngineError> {
+        self.shared.reveal()?;
+        match landing {
+            Landing::Window => Ok(()),
+            Landing::Home => {
+                let surface = self.shared.state().home_surface();
+                self.open(surface)
+            }
+            Landing::Notifications => self.open(Surface::Notifications {
+                tab: NotificationsTab::All,
+            }),
+            Landing::Digest => {
+                self.open_digest();
+                Ok(())
+            }
+        }
+    }
+
+    pub fn pause_updates(&self) {
+        self.shared
+            .update(|state| state.pause_updates(SystemTime::now()));
+        log::info!("updates paused");
+    }
+
+    pub fn resume_updates(&self) {
+        self.shared.update(State::resume_updates);
+        log::info!("updates resumed");
+    }
+
+    pub fn popover(&self, item: MenuBarItem, screen: ScreenBounds) -> Popover {
+        let tray = self.shared.state().tray();
+        let height = Popover::height(tray.notifications.len(), tray.missed.is_some());
+        Popover::place(item, screen, height)
+    }
+
+    pub fn watch_menu_bar(&self, watch: impl Fn(Option<String>) + Send + 'static) {
+        self.shared
+            .menu_bar
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .watch = Some(Box::new(watch));
+        self.shared.delivery.request();
     }
 
     pub fn record_article(&self) {
@@ -798,12 +857,39 @@ impl<S: Site, R: Runtime> Shared<S, R> {
             return;
         }
         let snapshot = self.state().snapshot();
+        self.count(badge(
+            snapshot.unread_notifications,
+            snapshot.tray.paused_until.is_some(),
+        ));
         let Some(update) = self.outbox().update(snapshot) else {
             return;
         };
         if self.handle.emit_to(INTERFACE, UPDATE, &update).is_err() {
             log::warn!("snapshot update not delivered");
         }
+        if self.handle.emit_to(TRAY, UPDATE, &update).is_err() {
+            log::warn!("snapshot update not delivered to the menu bar");
+        }
+    }
+
+    fn count(&self, count: Option<String>) {
+        let mut menu_bar = self.menu_bar.lock().unwrap_or_else(PoisonError::into_inner);
+        let Some(watch) = menu_bar.watch.as_ref() else {
+            return;
+        };
+        if menu_bar.is_drawn && menu_bar.count == count {
+            return;
+        }
+        watch(count.clone());
+        menu_bar.count = count;
+        menu_bar.is_drawn = true;
+    }
+
+    fn reveal(&self) -> Result<(), EngineError> {
+        let window = self.window.get().ok_or(EngineError::Unattached)?;
+        window.show()?;
+        window.set_focus()?;
+        Ok(())
     }
 
     fn schedule_history(self: &Arc<Self>) {
@@ -1080,14 +1166,14 @@ impl<S: Site, R: Runtime> Refresh for Tick<'_, S, R> {
             .can_refresh(self.generation, Instant::now())
     }
 
-    fn is_visible(&self) -> bool {
-        self.shared.is_window_visible()
+    fn is_paused(&self) -> bool {
+        self.shared.state().are_updates_paused(SystemTime::now())
     }
 
     fn scroll_to_top(&self) -> bool {
         let state = self.shared.state();
         state.can_refresh(self.generation, Instant::now())
-            && self.shared.is_window_visible()
+            && !state.are_updates_paused(SystemTime::now())
             && self.shared.scroll_to_top().is_ok()
     }
 }
@@ -1181,14 +1267,19 @@ fn deliver<S: Site, R: Runtime>(shared: &Arc<Shared<S, R>>) {
 
 fn poll<S: Site, R: Runtime>(shared: Weak<Shared<S, R>>) {
     thread::spawn(move || {
+        let mut asked = Instant::now();
         while let Some(generation) = shared
             .upgrade()
             .map(|shared| shared.state().refresh_generation())
         {
-            thread::sleep(REFRESH_INTERVAL);
+            thread::sleep(refresh::READING);
             let Some(shared) = shared.upgrade() else {
                 break;
             };
+            if !refresh::is_due(asked.elapsed(), shared.is_window_visible()) {
+                continue;
+            }
+            asked = Instant::now();
             if refresh::refresh(&Tick {
                 shared: &*shared,
                 generation,

@@ -68,6 +68,12 @@ The vendored arc foundation styles carried their own pastel accent for the dark 
 specific than the theme tokens, so every dark theme drew a lighter blue, violet or orange than the
 design. Those eight overrides are removed; the accent comes from the theme tokens alone.
 
+Other edits to the vendored arc components, each the smallest that lets the design be drawn:
+the switch is 34 by 20 with a 16px thumb; the key cap is flat with a hairline ring; the palette
+takes a sublabel, a badge, a row height, a slot beside its field, an active item callback and an
+accent caret, and leaves filtering to its caller. The drawer is deleted: its one caller, the
+filtered posts panel, now uses the dialog primitive directly, as the shortcuts sheet does.
+
 ## Consequences
 
 The design's palette, scale, radii, motion and fonts are the only visual values

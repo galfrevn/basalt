@@ -29,6 +29,7 @@ mod session;
 mod state;
 mod storage;
 mod translation;
+mod tray;
 mod video;
 
 pub use engine::{Engine, SITE, USER_AGENT};
@@ -40,4 +41,5 @@ pub use metadata::FeedMetadata;
 pub use poll::{Count, Inactive, UNREAD_INTERVAL, count};
 pub use roster::{Roster, profile};
 pub use storage::Storage;
+pub use tray::{MenuBarItem, Popover, ScreenBounds, badge};
 pub use video::{FetchRange, Fetched, VideoStream};

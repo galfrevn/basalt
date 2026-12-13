@@ -1,5 +1,5 @@
 import type { Fragment } from "@basalt/sdk";
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useHost } from "@/host/context";
 import { linkAnchor, personAnchor } from "@/host/hover";
 import { classes } from "@/styles/classes";
@@ -42,6 +42,41 @@ export function fragmentLabel(fragment: Extract<Fragment, { target: string }>): 
   const prefix = fragment.kind === "mention" ? "@" : "#";
   const raw = fragment.kind === "mention" ? fragment.handle : fragment.label;
   return raw.startsWith(prefix) ? raw : `${prefix}${raw}`;
+}
+
+function namePattern(names: readonly string[]): RegExp | null {
+  const found = names
+    .filter((name) => name.trim().length > 0)
+    .toSorted((left, right) => right.length - left.length)
+    .map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (found.length === 0) return null;
+  return new RegExp(
+    `(?<![\\p{L}\\p{N}\\p{M}_])(?:${found.join("|")})(?![\\p{L}\\p{N}\\p{M}_])`,
+    "u",
+  );
+}
+
+export function markedNames(value: string, names: readonly string[]): ReactNode[] {
+  const pattern = namePattern(names);
+  const parts: ReactNode[] = [];
+  let rest = value;
+  while (rest.length > 0) {
+    const match = pattern === null ? null : rest.match(pattern);
+    if (match === null) {
+      parts.push(rest);
+      break;
+    }
+    const [name] = match;
+    const at = match.index ?? 0;
+    if (at > 0) parts.push(rest.slice(0, at));
+    parts.push(
+      <strong key={parts.length} className="font-semibold text-foreground">
+        {name}
+      </strong>,
+    );
+    rest = rest.slice(at + name.length);
+  }
+  return parts;
 }
 
 export function plainText(fragments: Fragment[]): string {

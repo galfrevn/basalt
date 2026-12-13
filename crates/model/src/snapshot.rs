@@ -4,7 +4,7 @@ use ts_rs::TS;
 use crate::{
     AccountSummary, CaughtUp, Connection, Digest, EntryIdentifier, Feed, FilterTally, Header,
     KeptFeed, Notice, Outgoing, Position, Post, PostIdentifier, Preferences, Session, Surface,
-    Translation, Trend,
+    Translation, Tray, Trend,
 };
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -48,4 +48,5 @@ pub struct Snapshot {
     pub translations: Vec<Translation>,
     #[serde(default)]
     pub accounts: Vec<AccountSummary>,
+    pub tray: Tray,
 }

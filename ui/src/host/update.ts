@@ -123,6 +123,9 @@ function applyChanges(snapshot: Snapshot, update: Update): Snapshot | null {
       case "accounts":
         next.accounts = change.value;
         break;
+      case "tray":
+        next.tray = change.value;
+        break;
       default:
         change satisfies never;
         return null;

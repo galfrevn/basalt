@@ -13,6 +13,8 @@ use crate::Core;
 
 const WATCH_INTERVAL: Duration = Duration::from_secs(10);
 
+type MenuBar = Arc<dyn Fn(Option<String>) + Send + Sync>;
+
 pub struct Accounts {
     handle: AppHandle,
     root: PathBuf,
@@ -20,6 +22,7 @@ pub struct Accounts {
     roster: Mutex<Roster>,
     engines: Mutex<HashMap<String, Arc<Core>>>,
     asked: Mutex<HashMap<String, Instant>>,
+    menu_bar: OnceLock<MenuBar>,
     started: Instant,
 }
 
@@ -33,6 +36,7 @@ impl Accounts {
             window: OnceLock::new(),
             engines: Mutex::new(HashMap::new()),
             asked: Mutex::new(HashMap::new()),
+            menu_bar: OnceLock::new(),
             roster: Mutex::new(roster),
             started: Instant::now(),
         });
@@ -48,6 +52,17 @@ impl Accounts {
         self.publish();
         watch(self);
         Ok(())
+    }
+
+    pub fn watch_menu_bar(&self, watch: impl Fn(Option<String>) + Send + Sync + 'static) {
+        let watch: MenuBar = Arc::new(watch);
+        if self.menu_bar.set(Arc::clone(&watch)).is_err() {
+            return;
+        }
+        for engine in self.each() {
+            let watch = Arc::clone(&watch);
+            engine.watch_menu_bar(move |count| watch(count));
+        }
     }
 
     pub fn active(&self) -> Arc<Core> {
@@ -150,6 +165,10 @@ impl Accounts {
             Storage::of(&self.root, identifier),
             identifier,
         ));
+        if let Some(watch) = self.menu_bar.get() {
+            let watch = Arc::clone(watch);
+            engine.watch_menu_bar(move |count| watch(count));
+        }
         engines.insert(String::from(identifier), Arc::clone(&engine));
         engine
     }

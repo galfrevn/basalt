@@ -53,6 +53,9 @@ const COMMANDS: &[&str] = &[
     "switch_account",
     "add_account",
     "sign_out_account",
+    "show_window",
+    "pause_updates",
+    "resume_updates",
     "close_app",
     "painted",
 ];
