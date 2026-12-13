@@ -3,7 +3,7 @@ import { createContext, useContext, type ReactNode, type Ref } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "@/components/arc/button/button";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
-import { useHost, useSnapshotValue } from "@/host/context";
+import { useHost, useLayoutValue, useSnapshotValue } from "@/host/context";
 import { classes } from "@/styles/classes";
 import { iconSize, stroke } from "@/styles/icons";
 import { ConnectionPill } from "./offline";
@@ -107,7 +107,8 @@ export function ScreenTitle({
 }) {
   const region = useContext(RegionContext);
   const isActive = useContext(ActiveContext);
-  if (!isActive) return null;
+  const isFocusMode = useLayoutValue((layout) => layout.isFocusMode);
+  if (!isActive || isFocusMode) return null;
   const groups = (
     <>
       <div
