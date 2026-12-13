@@ -480,6 +480,32 @@ describe("keyboard", () => {
     }
   });
 
+  test("shortcuts are ignored while a menu holds the focus", () => {
+    const previous = globalThis.HTMLElement;
+    class Item {
+      isContentEditable = false;
+      closest(selector: string) {
+        return selector === '[role="menu"]' ? this : null;
+      }
+    }
+    Object.defineProperty(globalThis, "HTMLElement", { configurable: true, value: Item });
+    try {
+      const { runs, target, keyboard } = recording();
+      const event = Object.assign(new Event("keydown"), {
+        key: "j",
+        metaKey: false,
+        ctrlKey: false,
+        altKey: false,
+      });
+      Object.defineProperty(event, "target", { value: new Item() });
+      target.dispatchEvent(event);
+      expect(runs).toEqual([]);
+      keyboard.dispose();
+    } finally {
+      Object.defineProperty(globalThis, "HTMLElement", { configurable: true, value: previous });
+    }
+  });
+
   test("the palette shortcut works while typing in an input", () => {
     const previous = globalThis.HTMLElement;
     class Input {
