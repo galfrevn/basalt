@@ -77,6 +77,9 @@ export interface Context {
   readonly assistant: {
     run(task: AssistantTask): void;
   };
+  readonly hints: {
+    toggle(): void;
+  };
   readonly bridge?: {
     start(): Disposable;
   };

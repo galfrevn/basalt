@@ -5,6 +5,7 @@ import { useCopied, useFailure, useHost, useLayoutValue, useSnapshotValue } from
 import { Dialogs } from "./dialogs";
 import { Frame } from "./frame";
 import { Hover } from "./hover";
+import { HintsOverlay } from "@/hints/overlay";
 import { Signin } from "./signin";
 import { Starting } from "./starting";
 import { TitleBar, TitleBarRegion } from "./titlebar";
@@ -86,6 +87,7 @@ export function Shell() {
       </div>
       <Dialogs />
       <Hover />
+      <HintsOverlay />
       <PendingKeys />
     </div>
   );

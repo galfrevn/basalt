@@ -194,6 +194,11 @@ export function createScope(plugin: Plugin, services: Services): Scope {
           void host.assistant.run(task);
       },
     },
+    hints: {
+      toggle: () => {
+        if (!isStopped) host.hints.toggle();
+      },
+    },
     hover: {
       start: () => (isStopped ? inactive() : track(host.hover.start())),
     },

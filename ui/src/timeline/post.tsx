@@ -1,5 +1,5 @@
 import type { Delivery, Fragment, PostEntry } from "@basalt/sdk";
-import { Pin, Repeat2 } from "lucide-react";
+import { Ellipsis, Pin, Repeat2 } from "lucide-react";
 import { memo, useContext } from "react";
 import { useHost, useIsExpanded, useSnapshotValue } from "@/host/context";
 import { classes } from "@/styles/classes";
@@ -15,6 +15,7 @@ import { Quote } from "./quote";
 import { PostText } from "./text";
 import { ThreadAvatar } from "./thread";
 import { relativeTime } from "./time";
+import { PostMenu } from "@/menu/post";
 
 const deliveryLabel: Record<Delivery, string> = {
   sending: "Sending…",
@@ -44,6 +45,7 @@ const PostBody = memo(function PostBody({
 }) {
   const { post, repostedBy, isPinned, line } = entry;
   const hasContextAbove = isPinned || repostedBy !== null;
+  const host = useHost();
   return (
     <>
       {line && <Rails line={line} />}
@@ -79,7 +81,25 @@ const PostBody = memo(function PostBody({
             delivery === "sending" && "opacity-pending",
           )}
         >
-          <Byline author={post.author} createdAt={post.createdAt} />
+          <Byline
+            author={post.author}
+            createdAt={post.createdAt}
+            actions={
+              <PostMenu post={post}>
+                <button
+                  type="button"
+                  className="grid size-action shrink-0 cursor-pointer place-items-center rounded-pill text-muted hover:text-foreground"
+                  aria-label="More actions"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    host.selection.set(entry.identifier);
+                  }}
+                >
+                  <Ellipsis className="size-icon-action" strokeWidth={1.75} aria-hidden="true" />
+                </button>
+              </PostMenu>
+            }
+          />
           <PostText identifier={post.identifier} fragments={post.text} />
           <PostLink post={post} />
           <PostMedia media={post.media} />

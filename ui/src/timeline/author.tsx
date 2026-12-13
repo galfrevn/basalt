@@ -48,7 +48,15 @@ export function AuthorAvatar({
   );
 }
 
-export function Byline({ author, createdAt }: { author: Author; createdAt: string }) {
+export function Byline({
+  author,
+  createdAt,
+  actions,
+}: {
+  author: Author;
+  createdAt: string;
+  actions?: React.ReactNode;
+}) {
   const openProfile = useOpenProfile(author);
   const created = relativeTime(createdAt);
   return (
@@ -90,6 +98,8 @@ export function Byline({ author, createdAt }: { author: Author; createdAt: strin
           </LazyTooltip>
         </>
       )}
+      <span className="flex-1" />
+      {actions}
     </div>
   );
 }
