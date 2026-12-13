@@ -7,6 +7,7 @@ import type {
   Media,
   Panel,
   PostIdentifier,
+  Portrait,
   Snapshot,
 } from "@basalt/sdk";
 
@@ -21,6 +22,15 @@ export type Overlay =
   | { readonly kind: "composer"; readonly post: PostIdentifier }
   | { readonly kind: "viewer"; readonly media: readonly Media[]; readonly position: number };
 
+export type Gesture =
+  | { readonly kind: "hover"; readonly left: number; readonly top: number }
+  | { readonly kind: "menu"; readonly left: number; readonly top: number }
+  | { readonly kind: "hints" };
+
+export type Piece =
+  | { readonly kind: "post"; readonly entry: EntryIdentifier }
+  | { readonly kind: "sidebar" };
+
 export interface Artboard {
   readonly now: string;
   readonly destination: Destination;
@@ -30,6 +40,9 @@ export interface Artboard {
   readonly revealed?: readonly EntryIdentifier[];
   readonly overlay?: Overlay;
   readonly arrivals?: number;
+  readonly gesture?: Gesture;
+  readonly portraits?: readonly Portrait[];
+  readonly piece?: Piece;
 }
 
 export function flatImage(tone: string, width: number, height: number): string {
@@ -111,7 +124,8 @@ export function createArtboardPreview(artboard: Artboard): ArtboardPreview {
     keep: nothing,
     act: nothing,
     browse: nothing,
-    portrait: async () => null,
+    portrait: async (handle) =>
+      artboard.portraits?.find((portrait) => portrait.handle === handle) ?? null,
     find: async (query) => ({
       loaded: snapshot.feed.entries.length,
       matches: matchesOf(snapshot, query),
@@ -181,6 +195,7 @@ export function createArtboardPreview(artboard: Artboard): ArtboardPreview {
 
 const framesAwaited = 240;
 const framesAfterRows = 20;
+const quietFrames = 30;
 
 function whenPossible(attempt: () => boolean): void {
   let remaining = framesAwaited;
@@ -189,6 +204,44 @@ function whenPossible(attempt: () => boolean): void {
     requestAnimationFrame(again);
   };
   requestAnimationFrame(again);
+}
+
+function whenSettled(then: () => void): void {
+  let framesQuiet = 0;
+  const restart = () => {
+    framesQuiet = 0;
+  };
+  window.addEventListener("scroll", restart, { capture: true, passive: true });
+  whenPossible(() => {
+    if (document.querySelector("[data-row], #sidebar") === null) return false;
+    if (framesQuiet++ < quietFrames) return false;
+    window.removeEventListener("scroll", restart, { capture: true });
+    then();
+    return true;
+  });
+}
+
+function point(kind: "pointerover" | "contextmenu", left: number, top: number): void {
+  const target = document.elementFromPoint(left, top);
+  const options = { bubbles: true, cancelable: true, clientX: left, clientY: top };
+  target?.dispatchEvent(
+    kind === "pointerover"
+      ? new PointerEvent(kind, { ...options, pointerType: "mouse" })
+      : new MouseEvent(kind, options),
+  );
+}
+
+function perform(host: ApplicationHost, gesture: Gesture): void {
+  switch (gesture.kind) {
+    case "hover":
+      point("pointerover", gesture.left, gesture.top);
+      return;
+    case "menu":
+      point("contextmenu", gesture.left, gesture.top);
+      return;
+    case "hints":
+      host.hints.toggle();
+  }
 }
 
 function type(text: string): boolean {
@@ -233,8 +286,15 @@ export function applyArtboard(
   if (artboard.overlay) openOverlay(host, artboard.overlay);
   const overlay = artboard.overlay;
   if (overlay?.kind === "palette") whenPossible(() => type(overlay.query));
+  const gesture = artboard.gesture;
+  const settle = () => {
+    if (gesture !== undefined) whenSettled(() => perform(host, gesture));
+  };
   const arrivals = artboard.arrivals ?? 0;
-  if (arrivals === 0) return;
+  if (arrivals === 0) {
+    settle();
+    return;
+  }
   let framesSinceRows = 0;
   whenPossible(() => {
     if (document.querySelector("[data-row]") === null) return false;
@@ -242,6 +302,7 @@ export function applyArtboard(
     const firstVisible = artboard.snapshot.feed.entries[arrivals]?.identifier;
     if (firstVisible !== undefined) host.notice.report({ surface, firstVisible, isAtTop: false });
     preview.arrive();
+    settle();
     return true;
   });
 }
