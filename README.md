@@ -43,6 +43,13 @@
 - **More than one account,** each in its own session, switched with `⌃⇧1` to `⌃⇧9`.
 - **For agents, read only.** A [local bridge](documentation/bridge.md) and an [MCP server](documentation/mcp.md) read the posts Basalt already loaded, off by default.
 
+<p align="center">
+  <img src="documentation/media/home.png" width="49%" alt="Home in Basalt: the For you tab with a reposted photo post, a post with a link card and a You left off here divider, beside the navigation rail">
+  <img src="documentation/media/notifications.png" width="49%" alt="Notifications in Basalt: likes, a repost, new followers, a quote and a mention, each with its people and time">
+</p>
+
+<p align="center"><sub>Screenshots from the development preview, with invented people and posts.</sub></p>
+
 ## Build and run
 
 Basalt runs on macOS 14 or later. You need the Xcode command line tools, [Bun](https://bun.sh) and [rustup](https://rustup.rs); the Rust toolchain is pinned in `rust-toolchain.toml` and installs itself.
