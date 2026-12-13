@@ -120,6 +120,7 @@
   --spacing-shortcuts: 760px;
   --spacing-palette: 600px;
   --spacing-palette-offset: 18vh;
+  --spacing-palette-top: 120px;
   --color-scrim: oklch(10% 0 0 / 0.46);
   --blur-scrim: 7px;
   --spacing-choice: calc(240px * var(--text-scale, 1));

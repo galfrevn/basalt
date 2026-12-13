@@ -1,10 +1,28 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { useRef, useState } from "react";
-import { Kbd } from "@/components/arc/kbd/kbd";
+import { useRef, useState, type SVGProps } from "react";
 import { CommandPalette, type CommandItem } from "@/components/arc/palette/palette";
 import { useHost, useIsPaletteOpen } from "@/host/context";
 import { useReturnFocus } from "./focus";
 import { paletteResults, runPaletteResult } from "./results";
+
+function Icon({ path, ...props }: SVGProps<SVGSVGElement> & { path: string }) {
+  return (
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      {...props}
+    >
+      <path d={path} />
+    </svg>
+  );
+}
 
 function PaletteContent({
   close,
@@ -18,14 +36,15 @@ function PaletteContent({
   const currentQuery = useRef("");
   const results = paletteResults(host, query, host.commands.recent);
   const text = query.trim();
+  const totalCommands = host.commands.list().length - 1;
   const items: CommandItem[] = results.map((result) => ({
     id: result.identifier,
     label: text || result.title,
     ...(text ? { description: result.title } : {}),
-    group: "Results",
-    ...(result.keys[0]
-      ? { shortcut: result.keys[0], icon: <Kbd keys={result.keys[0]} size="sm" /> }
-      : {}),
+    group: result.group,
+    ...(result.icon ? { icon: <Icon path={result.icon} /> } : {}),
+    ...(result.isCurrent ? { trailing: "check" as const } : {}),
+    ...(result.keys[0] ? { shortcut: result.keys[0] } : {}),
   }));
 
   return (
@@ -59,6 +78,14 @@ function PaletteContent({
       <CommandPalette
         autoFocus
         items={items}
+        footer={
+          <>
+            <span>↑↓ to move</span>
+            <span>↵ to run</span>
+            <span style={{ flex: 1 }} />
+            <span>{totalCommands} commands</span>
+          </>
+        }
         onClose={close}
         onSelect={(item) => {
           select(item.id, currentQuery.current);
@@ -82,10 +109,10 @@ export function Palette() {
       }}
     >
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-scrim backdrop-blur-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[rgba(0,0,0,.55)] backdrop-blur-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
-          className="fixed inset-x-0 top-palette-offset z-50 mx-auto w-palette max-w-[calc(100vw-var(--space-8))] outline-none data-[state=closed]:animate-fade-out"
+          className="fixed inset-x-0 top-palette-top z-50 mx-auto w-palette max-w-[calc(100vw-var(--space-16))] outline-none data-[state=closed]:animate-fade-out"
           onOpenAutoFocus={focus.onOpenAutoFocus}
           onCloseAutoFocus={(event) => {
             const result = pending.current;
