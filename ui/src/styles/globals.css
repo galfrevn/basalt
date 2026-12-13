@@ -37,6 +37,7 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-placeholder: var(--placeholder);
   --color-spinner-track: var(--spinner-track);
+  --color-item: var(--text-item);
   --font-display: var(--font-display);
   --font-body: var(--font-body);
   --font-mono: var(--font-code);
@@ -51,6 +52,7 @@
   --text-stat: var(--text-stat);
   --text-caption: var(--text-caption);
   --text-base: var(--text-base);
+  --text-heading: var(--text-heading);
   --text-lg: var(--text-lg);
   --text-bookend: var(--text-bookend);
   --text-xl: var(--text-xl);
@@ -68,12 +70,14 @@
   --text-stat--line-height: var(--leading-stat);
   --text-caption--line-height: var(--leading-caption);
   --text-base--line-height: var(--leading-body);
+  --text-heading--line-height: var(--leading-focal);
   --text-lg--line-height: var(--leading-body);
   --text-bookend--line-height: var(--leading-caption);
   --text-xl--line-height: var(--leading-focal);
   --text-2xl--line-height: var(--leading-focal);
   --text-3xl--line-height: var(--leading-display);
   --text-4xl--line-height: var(--leading-display);
+  --leading-metric: var(--leading-metric);
   --tracking-display: var(--tracking-display);
   --tracking-focal: var(--tracking-focal);
   --tracking-title: var(--tracking-title);
@@ -84,6 +88,7 @@
   --radius-theme-preview: 7px;
   --radius-dialog: 16px;
   --radius-item: var(--radius-item);
+  --radius-key: var(--radius-key);
   --radius-control: var(--radius-control);
   --radius-surface: var(--radius-surface);
   --radius-panel: var(--radius-panel);
@@ -143,9 +148,13 @@
   --spacing-row-inset: 10px;
   --spacing-aside: 300px;
   --spacing-settings: 560px;
-  --spacing-shortcuts: 760px;
   --spacing-palette: 600px;
-  --spacing-palette-offset: 18vh;
+  --spacing-palette-top: 120px;
+  --spacing-palette-field: 52px;
+  --spacing-palette-list: 351px;
+  --spacing-icon-item: 15px;
+  --spacing-shortcuts-top: 56px;
+  --spacing-field-compact: 30px;
   --spacing-expired: 380px;
   --spacing-expired-offset: 200px;
   --spacing-status: 22px;
@@ -242,7 +251,7 @@
   --spacing-thumbnail: 48px;
   --spacing-thumbnail-small: 36px;
   --spacing-preview-thumbnail: 112px;
-  --spacing-shortcut-row: 36px;
+  --spacing-shortcut-row: 30px;
   --spacing-mark: 56px;
   --spacing-icon-control: 44px;
   --spacing-control: 32px;
@@ -366,12 +375,6 @@ html[data-native] .traffic-lights {
   }
 }
 
-.palette-shortcuts [role="option"] > span:first-child:has(> kbd) {
-  order: 1;
-  width: auto;
-  height: auto;
-}
-
 .thread-indent {
   padding-left: calc(var(--space-4) + var(--thread-level) * var(--thread-indent));
 }
@@ -414,19 +417,6 @@ html[data-native] .traffic-lights {
   --focus-outline-width: 0px;
 }
 
-.palette-shortcuts [role="option"]:has(> span:first-child > kbd) > span:last-child {
-  @apply sr-only;
-}
-
-.palette-shortcuts[data-query] [role="option"] > span:nth-child(2) > span:first-child {
-  display: none;
-}
-
-.palette-shortcuts[data-query] [role="option"] > span:nth-child(2) > span:nth-child(2) {
-  color: var(--foreground);
-  font-size: var(--text-sm);
-}
-
 html[data-native] img[data-loading] {
   opacity: 1;
   filter: none;
@@ -462,6 +452,7 @@ html[data-native] img[data-loading] {
   --tracking-title: -0.01em;
   --tracking-focal: -0.015em;
   --tracking-display: -0.02em;
+  --leading-metric: normal;
   --leading-key: 1.4545;
   --leading-tight: 1.3846;
   --leading-label: 1.4286;
@@ -471,6 +462,7 @@ html[data-native] img[data-loading] {
   --leading-body: 1.4667;
   --leading-focal: 1.3;
   --leading-display: 1.2143;
+  --radius-key: 4px;
   --radius-item: 6px;
   --radius-control: 8px;
   --radius-panel: 10px;
@@ -488,6 +480,7 @@ html[data-native] img[data-loading] {
   --surface-raised: #f7f9f9;
   --surface-muted: #f5f8fa;
   --foreground: var(--palette-light-foreground);
+  --text-item: color-mix(in oklab, var(--foreground) 63%, var(--text-secondary));
   --text-secondary: #536471;
   --text-muted: #536471;
   --border: #e1e8ed;
@@ -783,6 +776,7 @@ html[data-native] img[data-loading] {
   --text-stat: calc(1.125rem * var(--text-scale, 1));
   --text-caption: calc(0.6875rem * var(--text-scale, 1));
   --text-base: calc(0.9375rem * var(--text-scale, 1));
+  --text-heading: calc(1rem * var(--text-scale, 1));
   --text-lg: calc(1.0625rem * var(--text-scale, 1));
   --text-bookend: calc(1.125rem * var(--text-scale, 1));
   --text-xl: calc(1.25rem * var(--text-scale, 1));
