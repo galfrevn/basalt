@@ -78,7 +78,7 @@ export function Screen({
         fade={0}
         {...(onScroll ? { onScroll } : {})}
       >
-        <div className="@container flex min-h-full w-full flex-col">
+        <div className="screen-content @container flex min-h-full w-full flex-col">
           <div className="pointer-events-none sticky top-0 z-30 flex h-0 items-start justify-center px-space-4">
             {notice}
           </div>

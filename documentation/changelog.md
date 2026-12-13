@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- the reading width you choose is visible again: wide widens the measure of the article reader,
+  a linked page and focus mode, and comfortable keeps the measure the design draws
 - the accent dots in the welcome steps are the size they are in settings, from one token
 - finishing onboarding reaches the core again: the command it calls was registered without the
   permission the interface needs to call it
