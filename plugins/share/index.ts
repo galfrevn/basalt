@@ -15,6 +15,7 @@ async function copyPost(context: Context, format: ExportFormat) {
 export const share = definePlugin({
   identifier: "share",
   title: "Share",
+  description: "Copy a post's link, its text or its data.",
   setup(context) {
     context.commands.register({
       identifier: "share.link",

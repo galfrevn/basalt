@@ -185,6 +185,10 @@ impl<S: Site, R: Runtime> Engine<S, R> {
             .update(|state| state.set_history_paused(is_paused))?)
     }
 
+    pub fn finish_onboarding(&self) -> Result<(), EngineError> {
+        Ok(self.shared.update(State::finish_onboarding)?)
+    }
+
     fn flush_history(&self) -> Result<(), EngineError> {
         let mut deadline = self
             .shared
@@ -483,7 +487,7 @@ impl<S: Site, R: Runtime> Engine<S, R> {
             .position_deadline
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
-        let positions = deadline.flush(|| self.shared.state().preferences.save_positions());
+        let positions = deadline.flush(|| self.shared.state().save_reading());
         drop(deadline);
         self.shared
             .home_deadline
@@ -594,7 +598,7 @@ fn save_position<S: Site, R: Runtime>(shared: Weak<Shared<S, R>>) {
             return;
         };
         if remaining.is_zero() {
-            if shared.state().preferences.save_positions().is_err() {
+            if shared.state().save_reading().is_err() {
                 log::warn!("reading position not saved");
             }
             deadline.clear();

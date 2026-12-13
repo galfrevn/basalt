@@ -114,6 +114,10 @@ impl PreferencesFile {
         self.update(|preferences| preferences.is_history_paused = is_paused)
     }
 
+    pub fn finish_onboarding(&mut self) -> io::Result<()> {
+        self.update(|preferences| preferences.is_onboarded = true)
+    }
+
     pub fn remember_caught_up(&mut self, created_at: &str) {
         let caught_up_at = &mut self.preferences.caught_up_at;
         if caught_up_at
@@ -355,6 +359,28 @@ mod tests {
     fn a_missing_file_gives_the_defaults() {
         let file = PreferencesFile::open(folder("missing"));
         assert_eq!(file.current(), &Preferences::default());
+    }
+
+    #[test]
+    fn a_fresh_install_is_shown_the_first_run_flow_until_it_is_finished() {
+        let location = tempfile::tempdir().unwrap();
+        let mut file = PreferencesFile::open(location.path().to_path_buf());
+        assert!(!file.current().is_onboarded);
+        file.finish_onboarding().unwrap();
+        let reopened = PreferencesFile::open(location.path().to_path_buf());
+        assert!(reopened.current().is_onboarded);
+    }
+
+    #[test]
+    fn a_file_written_before_the_first_run_flow_existed_is_already_onboarded() {
+        let location = tempfile::tempdir().unwrap();
+        fs::write(
+            location.path().join("preferences.json"),
+            r#"{"theme":"dark"}"#,
+        )
+        .unwrap();
+        let file = PreferencesFile::open(location.path().to_path_buf());
+        assert!(file.current().is_onboarded);
     }
 
     fn position(identifier: &str, offset: i32) -> basalt_model::Position {

@@ -1,10 +1,28 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useRef, useState } from "react";
-import { Kbd } from "@/components/arc/kbd/kbd";
 import { CommandPalette, type CommandItem } from "@/components/arc/palette/palette";
 import { useHost, useIsPaletteOpen } from "@/host/context";
+import { iconSize, stroke } from "@/styles/icons";
 import { useReturnFocus } from "./focus";
-import { paletteResults, runPaletteResult } from "./results";
+import { paletteCommandCount, paletteResults, runPaletteResult } from "./results";
+
+function Glyph({ path }: { path: string }) {
+  return (
+    <svg
+      width={iconSize.item}
+      height={iconSize.item}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={stroke.regular}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d={path} />
+    </svg>
+  );
+}
 
 function PaletteContent({
   close,
@@ -15,56 +33,31 @@ function PaletteContent({
 }) {
   const host = useHost();
   const [query, setQuery] = useState("");
-  const currentQuery = useRef("");
-  const results = paletteResults(host, query, host.commands.recent);
-  const text = query.trim();
-  const items: CommandItem[] = results.map((result) => ({
+  const items: CommandItem[] = paletteResults(host, query, host.commands.recent).map((result) => ({
     id: result.identifier,
-    label: text || result.title,
-    ...(text ? { description: result.title } : {}),
-    group: "Results",
-    ...(result.keys[0]
-      ? { shortcut: result.keys[0], icon: <Kbd keys={result.keys[0]} size="sm" /> }
-      : {}),
+    label: result.title,
+    group: result.group,
+    icon: <Glyph path={result.icon} />,
+    ...(result.isCurrent ? { trailing: "check" as const } : {}),
+    ...(result.keys[0] ? { shortcut: result.keys[0] } : {}),
   }));
 
   return (
-    <div
-      className="palette-shortcuts"
-      data-query={text ? "true" : undefined}
-      onInputCapture={(event) => {
-        if (event.target instanceof HTMLInputElement) {
-          const value = event.target.value;
-          currentQuery.current = value;
-          setTimeout(() => setQuery(value), 0);
-        }
-      }}
-      onClickCapture={(event) => {
-        if (
-          event.target instanceof Element &&
-          event.target.closest('[aria-label="Clear search"]')
-        ) {
-          currentQuery.current = "";
-          setQuery("");
-        }
-      }}
-      onKeyDownCapture={(event) => {
-        if (event.key === "Escape") {
-          event.preventDefault();
-          event.stopPropagation();
-          close();
-        }
-      }}
-    >
-      <CommandPalette
-        autoFocus
-        items={items}
-        onClose={close}
-        onSelect={(item) => {
-          select(item.id, currentQuery.current);
-        }}
-      />
-    </div>
+    <CommandPalette
+      autoFocus
+      items={items}
+      footer={
+        <>
+          <span>↑↓ to move</span>
+          <span>↵ to run</span>
+          <span>{paletteCommandCount(host)} commands</span>
+        </>
+      }
+      onClose={close}
+      onQueryChange={setQuery}
+      onSelect={(item) => select(item.id, query)}
+      query={query}
+    />
   );
 }
 
@@ -82,10 +75,10 @@ export function Palette() {
       }}
     >
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-scrim backdrop-blur-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
-          className="fixed inset-x-0 top-palette-offset z-50 mx-auto w-palette max-w-[calc(100vw-var(--space-8))] outline-none data-[state=closed]:animate-fade-out"
+          className="fixed inset-x-0 top-palette-top z-50 mx-auto w-palette max-w-[calc(100vw-var(--space-24))] outline-none data-[state=closed]:animate-fade-out"
           onOpenAutoFocus={focus.onOpenAutoFocus}
           onCloseAutoFocus={(event) => {
             const result = pending.current;

@@ -5,7 +5,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { withWord } from "@/filters/chips";
 import { useHost, useSnapshotValue } from "@/host/context";
-import { stroke } from "@/styles/icons";
+import { iconSize, stroke } from "@/styles/icons";
 import { plainText } from "@/timeline/text";
 import { menuGroups, type MenuItem } from "./items";
 import { candidateWords } from "./words";
@@ -37,7 +37,8 @@ function Command({ item, onRun }: { item: MenuItem; onRun: () => void }) {
   return (
     <button type="button" role="menuitem" tabIndex={-1} className={itemClass} onClick={onRun}>
       <item.icon
-        className="size-icon-menu shrink-0 text-secondary"
+        className="shrink-0 text-secondary"
+        size={iconSize.item}
         strokeWidth={stroke.regular}
         aria-hidden="true"
       />

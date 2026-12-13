@@ -45,11 +45,15 @@ fn build_trend(trend: WireTrend) -> Trend {
         .as_ref()
         .and_then(|address| query_of(&address.url))
         .unwrap_or_else(|| trend.name.clone());
+    let metadata = trend.trend_metadata;
     Trend {
-        context: trend
-            .trend_metadata
-            .and_then(|metadata| metadata.domain_context)
+        context: metadata
+            .as_ref()
+            .and_then(|metadata| metadata.domain_context.clone())
             .filter(|context| !context.trim().is_empty()),
+        post_count: metadata
+            .and_then(|metadata| metadata.meta_description)
+            .filter(|count| !count.trim().is_empty()),
         name: trend.name,
         query,
     }

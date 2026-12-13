@@ -298,6 +298,11 @@ pub fn set_history_paused(is_paused: bool, engine: State<'_, Arc<Core>>) -> Outc
 }
 
 #[tauri::command]
+pub fn finish_onboarding(engine: State<'_, Arc<Core>>) -> Outcome {
+    engine.finish_onboarding().map_err(describe)
+}
+
+#[tauri::command]
 pub fn set_assistant(settings: AssistantSettings, engine: State<'_, Arc<Core>>) -> Outcome {
     engine.set_assistant(settings).map_err(describe)
 }
@@ -360,6 +365,11 @@ pub fn capture(address: String, body: String, engine: State<'_, Arc<Core>>) {
 }
 
 #[tauri::command]
+pub fn close_app(handle: AppHandle) {
+    handle.exit(0);
+}
+
+#[tauri::command]
 pub fn painted(startup: State<'_, Startup>) {
     startup.painted();
 }
@@ -416,6 +426,7 @@ mod tests {
         let _: fn(State<'_, Arc<Core>>) -> Outcome = clear_history;
         let _: fn(bool, State<'_, Arc<Core>>) -> Outcome = set_history_paused;
         let _: fn(PostIdentifier, bool, State<'_, Arc<Core>>) = set_collapsed;
+        let _: fn(State<'_, Arc<Core>>) -> Outcome = finish_onboarding;
         let _: fn(AssistantSettings, State<'_, Arc<Core>>) -> Outcome = set_assistant;
         let _: fn(State<'_, Arc<Core>>) -> Outcome = consent_assistant;
         let _: fn() -> Result<bool, AssistantFailure> = assistant_key;
@@ -424,6 +435,7 @@ mod tests {
         let _: RunCommand = run_assistant;
         let _: fn(State<'_, Arc<Helper>>) = cancel_assistant;
         let _: fn(String, String, State<'_, Arc<Core>>) = capture;
+        let _: fn(AppHandle) = close_app;
         let _: fn(State<'_, Startup>) = painted;
     }
 
@@ -470,6 +482,7 @@ mod tests {
             "allow-delete-assistant-key",
             "allow-run-assistant",
             "allow-cancel-assistant",
+            "allow-close-app",
             "allow-painted",
         ] {
             assert!(interface.contains(permission));

@@ -57,6 +57,7 @@ fn changes(previous: &Snapshot, next: &Snapshot) -> Vec<Change> {
         outgoing,
         restore_position,
         left_off,
+        caught_up,
         kept,
         missed,
         digest,
@@ -75,7 +76,7 @@ fn changes(previous: &Snapshot, next: &Snapshot) -> Vec<Change> {
         changes.push(Change::Surface(next.surface.clone()));
     }
     if header != &next.header {
-        changes.push(Change::Header(next.header.clone()));
+        changes.push(Change::Header(next.header.clone().map(Box::new)));
     }
     if viewer != &next.viewer {
         changes.push(Change::Viewer(next.viewer.clone()));
@@ -109,6 +110,9 @@ fn changes(previous: &Snapshot, next: &Snapshot) -> Vec<Change> {
     }
     if left_off != &next.left_off {
         changes.push(Change::LeftOff(next.left_off.clone()));
+    }
+    if caught_up != &next.caught_up {
+        changes.push(Change::CaughtUp(next.caught_up.clone()));
     }
     if kept != &next.kept {
         changes.push(Change::Kept(

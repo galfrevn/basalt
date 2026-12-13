@@ -3,7 +3,7 @@ use basalt_model::{AuthorIdentifier, Fragment, Profile, Website};
 use crate::date::format_milliseconds;
 use crate::entities::Entities;
 use crate::error::ContractError;
-use crate::text::fragments;
+use crate::text::{ORIGIN, fragments};
 use crate::wire::profile::{ProfileResponse, WireBio, WireProfile};
 
 const AVATAR_SIZE: &str = "_400x400.";
@@ -18,10 +18,12 @@ fn build_profile(user: &WireProfile) -> Option<Profile> {
     let core = user.core.as_ref()?;
     let counts = user.relationship_counts.as_ref()?;
     let perspectives = user.relationship_perspectives.as_ref();
+    let handle = core.screen_name.clone()?;
     Some(Profile {
         identifier: AuthorIdentifier(user.identifier.clone()?),
         name: core.name.clone()?,
-        handle: core.screen_name.clone()?,
+        permalink: format!("{ORIGIN}/{handle}"),
+        handle,
         avatar: user
             .avatar
             .as_ref()
@@ -47,6 +49,10 @@ fn build_profile(user: &WireProfile) -> Option<Profile> {
             .tweet_counts
             .as_ref()
             .map_or(0, |tweet_counts| tweet_counts.tweets),
+        media_posts: user
+            .tweet_counts
+            .as_ref()
+            .map_or(0, |tweet_counts| tweet_counts.media_tweets),
         is_verified: user
             .verification
             .as_ref()
