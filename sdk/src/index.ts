@@ -8,7 +8,7 @@ export type { Panel } from "./panel";
 export { definePlugin } from "./plugin";
 export type { Plugin } from "./plugin";
 export type { Destination, Route } from "./route";
-export { selectedPost } from "./selection";
+export { selectedEntry, selectedPost } from "./selection";
 export {
   destinationOf,
   feedOf,
