@@ -79,27 +79,24 @@ impl Roster {
     pub fn add(&mut self, now: SystemTime) -> Account {
         let account = Account::new(identify(now));
         self.accounts.push(account.clone());
-        self.active = account.identifier.clone();
         if self.save().is_err() {
             log::warn!("account list not saved");
         }
         account
     }
 
-    pub fn activate(&mut self, identifier: &str) -> bool {
-        if self.active == identifier
-            || !self
-                .accounts
-                .iter()
-                .any(|account| account.identifier == identifier)
-        {
-            return false;
+    pub fn activate(&mut self, identifier: &str) {
+        let is_known = self
+            .accounts
+            .iter()
+            .any(|account| account.identifier == identifier);
+        if self.active == identifier || !is_known {
+            return;
         }
         self.active = String::from(identifier);
         if self.save().is_err() {
             log::warn!("account list not saved");
         }
-        true
     }
 
     pub fn identify(
@@ -263,6 +260,7 @@ mod tests {
         let second = {
             let mut roster = Roster::open(root.clone(), moment(1));
             let second = roster.add(moment(2));
+            roster.activate(&second.identifier);
             roster.identify(
                 &second.identifier,
                 String::from("reader"),
@@ -280,12 +278,26 @@ mod tests {
     }
 
     #[test]
+    fn adding_an_account_leaves_the_reader_on_the_one_being_read() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut roster = Roster::open(folder.path().to_path_buf(), moment(1));
+        let first = String::from(roster.active());
+
+        let second = roster.add(moment(2));
+
+        assert_eq!(roster.active(), first);
+        roster.activate(&second.identifier);
+        assert_eq!(roster.active(), second.identifier);
+    }
+
+    #[test]
     fn signing_out_of_an_account_removes_only_its_own_folder() {
         let folder = tempfile::tempdir().unwrap();
         let root = folder.path().to_path_buf();
         let mut roster = Roster::open(root.clone(), moment(1));
         let first = String::from(roster.active());
         let second = roster.add(moment(2)).identifier;
+        roster.activate(&second);
         for identifier in [&first, &second] {
             let account = storage::folder(&root, identifier);
             fs::create_dir_all(&account).unwrap();

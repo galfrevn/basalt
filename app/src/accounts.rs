@@ -67,9 +67,7 @@ impl Accounts {
     }
 
     pub fn switch(&self, identifier: &str) -> Result<(), EngineError> {
-        if !self.roster().activate(identifier) {
-            return Ok(());
-        }
+        self.roster().activate(identifier);
         let next = self.engine(identifier);
         for engine in self.each() {
             if engine.label() != next.label() {
