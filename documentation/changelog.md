@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- while you sign in, the lock beside the notice and the globe on the waiting page read in
+  the text colour the design draws instead of green and grey
 - the account menu is the width the design draws and each account sits in a row the height
   of its picture
 - in the plugin list each name, note and required badge sits on the line the design draws,
