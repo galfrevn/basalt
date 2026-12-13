@@ -1,5 +1,4 @@
 import type { FilterRule, FilterSettings } from "@basalt/sdk";
-import { Avatar } from "@/components/arc/avatar/avatar";
 import { Switch } from "@/components/arc/switch/switch";
 import { useHost, useSnapshotValue } from "@/host/context";
 import { ChipEditor } from "./chips";
@@ -76,6 +75,10 @@ function Rule({
   );
 }
 
+function initials(handle: string): string {
+  return handle.slice(0, 2).toUpperCase();
+}
+
 function Muted() {
   const host = useHost();
   const muted = useSnapshotValue((snapshot) => snapshot.preferences.muted);
@@ -88,11 +91,12 @@ function Muted() {
       <ul>
         {muted.map((account) => (
           <li key={account.handle} className="flex h-row items-center gap-space-2">
-            <Avatar
-              className="size-avatar-muted! shrink-0 bg-placeholder!"
-              name={account.handle}
+            <span
               aria-hidden="true"
-            />
+              className="grid size-avatar-muted shrink-0 place-items-center rounded-pill bg-placeholder font-bold text-2xs text-foreground"
+            >
+              {initials(account.handle)}
+            </span>
             <span className="min-w-0 flex-1 truncate text-foreground text-sm">
               @{account.handle}
             </span>
