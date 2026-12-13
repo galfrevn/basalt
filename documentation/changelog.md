@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- the hint bar and the focus notice float on the shadow the design draws, and the token that
+  carried it twice carries it once
 - a notice that something could not be done sits under the shadow the design draws, and its
   mark reads in the text colour with the red kept for the outline
 - while you sign in, the lock beside the notice and the globe on the waiting page read in

@@ -135,13 +135,12 @@
   --shadow-card: inset 0 0 0 1px var(--border), var(--card-shadow);
   --shadow-slider-thumb: 0 1px 4px oklch(0% 0 0 / 0.6);
   --shadow-notice-ring: 0 0 0 2px var(--accent);
-  --shadow-hint: inset 0 0 0 1px var(--border), 0 8px 24px oklch(0% 0 0 / 0.6);
   --shadow-unread-ring: 0 0 0 2px var(--background);
   --shadow-selected: inset 2px 0 0 var(--accent);
   --shadow-media-play: 0 0 0 4px var(--media-overlay-foreground);
   --shadow-hairline: inset 0 0 0 1px var(--avatar-hairline);
   --shadow-menu: inset 0 0 0 1px var(--border), var(--shadow-floating);
-  --shadow-pill: inset 0 0 0 1px var(--border), var(--shadow-raised);
+  --shadow-pill: inset 0 0 0 1px var(--border), 0 8px 24px oklch(0% 0 0 / 0.6);
   --shadow-hint: 0 2px 6px rgb(0 0 0 / 0.6);
   --spacing-snug: 6px;
   --spacing-cozy: 10px;
@@ -773,7 +772,7 @@ html[data-native] img[data-loading] {
   color: var(--foreground);
   font-size: var(--text-xs);
   font-weight: 500;
-  box-shadow: var(--shadow-hint);
+  box-shadow: var(--shadow-pill);
   pointer-events: none;
   white-space: nowrap;
   animation: focus-hint var(--duration-focus-hint) var(--ease-standard) forwards;
