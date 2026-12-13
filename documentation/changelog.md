@@ -2,10 +2,15 @@
 
 ## Unreleased
 
-- the lists, list, history, digest and visit screens match the design: tighter list rows with
-  chevrons and rounded thumbnails, list headers as horizontal blocks with owner avatars, history
-  with circular icon badges and the controls in the title bar, digest with a bold overview headline
-  and a bordered summary card with its label
+- the lists, list, history and digest screens match the design: list rows with rounded thumbnails,
+  the owner's photo and a chevron, a list header as a horizontal block, history rows with circular
+  icon badges and its search, pause and clear controls in the title bar, and a digest with a bold
+  overview headline over a bordered summary card
+- a day heading in history is no longer part of the row below it, so clicking a heading opens
+  nothing and the keyboard lands on the row itself
+- a history row says what it was: a search shows its words and the part of search it opened, a
+  profile shows the handle, an article shows how many posts it holds
+- the digest interests field adds what you type only when you press Enter, never when you leave it
 - losing the network no longer stalls the app: the title bar says you are offline, the feed you
   already have stays readable with the time it was saved, and one gesture tries the site again
 - a like, repost or bookmark made while offline is kept, shown on the post as waiting, and sent
