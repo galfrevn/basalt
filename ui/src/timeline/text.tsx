@@ -45,39 +45,63 @@ export function fragmentLabel(fragment: Extract<Fragment, { target: string }>): 
   return raw.startsWith(prefix) ? raw : `${prefix}${raw}`;
 }
 
-function namePattern(names: readonly string[]): RegExp | null {
+type Span = { start: number; end: number };
+
+const listJoint = /^(?:,\s+(?:and\s+)?|\s+and\s+)$/u;
+const othersTail = /^,?\s+and\s+[\d.,]+[KM]?\s+others?(?![\p{L}\p{N}\p{M}_])/u;
+
+function nameSpans(value: string, names: readonly string[]): Span[] {
   const found = names
     .filter((name) => name.trim().length > 0)
     .toSorted((left, right) => right.length - left.length)
     .map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-  if (found.length === 0) return null;
-  return new RegExp(
+  if (found.length === 0) return [];
+  const pattern = new RegExp(
     `(?<![\\p{L}\\p{N}\\p{M}_])(?:${found.join("|")})(?![\\p{L}\\p{N}\\p{M}_])`,
-    "u",
+    "gu",
   );
+  return [...value.matchAll(pattern)].map((match) => ({
+    start: match.index,
+    end: match.index + match[0].length,
+  }));
+}
+
+function actorSpans(value: string, names: readonly string[]): Span[] {
+  const clauses: Span[] = [];
+  for (const span of nameSpans(value, names)) {
+    const last = clauses.at(-1);
+    if (last !== undefined && listJoint.test(value.slice(last.end, span.start)))
+      last.end = span.end;
+    else clauses.push({ ...span });
+  }
+  for (const clause of clauses) {
+    clause.end += othersTail.exec(value.slice(clause.end))?.[0].length ?? 0;
+  }
+  return clauses;
+}
+
+function bolded(value: string, spans: readonly Span[]): ReactNode[] {
+  const parts: ReactNode[] = [];
+  let at = 0;
+  for (const span of spans) {
+    if (span.start > at) parts.push(value.slice(at, span.start));
+    parts.push(
+      <strong key={parts.length} className="font-semibold text-foreground">
+        {value.slice(span.start, span.end)}
+      </strong>,
+    );
+    at = span.end;
+  }
+  if (at < value.length) parts.push(value.slice(at));
+  return parts;
 }
 
 export function markedNames(value: string, names: readonly string[]): ReactNode[] {
-  const pattern = namePattern(names);
-  const parts: ReactNode[] = [];
-  let rest = value;
-  while (rest.length > 0) {
-    const match = pattern === null ? null : rest.match(pattern);
-    if (match === null) {
-      parts.push(rest);
-      break;
-    }
-    const [name] = match;
-    const at = match.index ?? 0;
-    if (at > 0) parts.push(rest.slice(0, at));
-    parts.push(
-      <strong key={parts.length} className="font-semibold text-foreground">
-        {name}
-      </strong>,
-    );
-    rest = rest.slice(at + name.length);
-  }
-  return parts;
+  return bolded(value, nameSpans(value, names));
+}
+
+export function markedActors(value: string, names: readonly string[]): ReactNode[] {
+  return bolded(value, actorSpans(value, names));
 }
 
 export function plainText(fragments: Fragment[]): string {

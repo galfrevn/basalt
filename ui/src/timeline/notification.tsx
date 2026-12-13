@@ -6,7 +6,7 @@ import { useHost } from "@/host/context";
 import { classes } from "@/styles/classes";
 import { avatarSize } from "@/styles/images";
 import { iconSize, stroke } from "@/styles/icons";
-import { Fragments, markedNames } from "./text";
+import { Fragments, markedActors } from "./text";
 import { fullTime, relativeTime } from "./time";
 import { Icon } from "@/components/icon";
 import { glyph, type Glyph } from "@/styles/glyphs";
@@ -57,7 +57,7 @@ function Message({ notification }: { notification: NotificationEntry["notificati
       {notification.message.map((fragment, position) =>
         fragment.kind === "text" ? (
           <span key={position}>
-            {markedNames(
+            {markedActors(
               fragment.text,
               notification.people.map((person) => person.name),
             )}
