@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- home marks the end of what arrived while you were away: a card there says you are caught up,
+  with how long you read today, how many posts went by, how many the filters took out and how
+  many you saved, and offers to close the app for now or to keep reading
 - losing the network no longer stalls the app: the title bar says you are offline, the feed you
   already have stays readable with the time it was saved, and one gesture tries the site again
 - a like, repost or bookmark made while offline is kept, shown on the post as waiting, and sent
