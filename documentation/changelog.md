@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- losing the network no longer stalls the app: the title bar says you are offline, the feed you
+  already have stays readable with the time it was saved, and one gesture tries the site again
+- a like, repost or bookmark made while offline is kept, shown on the post as waiting, and sent
+  when the connection returns
+- a session the site ends keeps every feed you had loaded: a dialog offers signing in again on the
+  site's own page, or reading what was saved
+- the sidebar carries the number of unread notifications, which clears when you open them
+
 - videos play inline and in the viewer again: the core fetches them in ranges, at the size the
   player needs inline and the largest in the viewer, and keeps only a little in memory
 - like, repost and bookmark fill and count at once and stay that way through the round trip; they
