@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- a mention reads as a row with a bell, the person and what they did on the all notifications tab,
+  the way the design draws it, and stays a full post card on the mentions tab
 - enter on a selected notification opens the post it is about, and the profile of whoever followed
   you when there is no post; enter on a person in search results opens their profile
 - the search field sits flush at the left of the title bar on a results screen, where the screen

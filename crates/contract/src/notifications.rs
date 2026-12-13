@@ -156,6 +156,13 @@ fn message_of(rich_text: &WireRichText) -> Vec<Fragment> {
     }]
 }
 
+fn said(kind: NotificationKind) -> &'static str {
+    match kind {
+        NotificationKind::Quoted => "quoted your post",
+        _ => "mentioned you",
+    }
+}
+
 fn from_post(
     identifier: NotificationIdentifier,
     results: &TweetResults,
@@ -163,16 +170,19 @@ fn from_post(
     is_unread: bool,
 ) -> Option<Notification> {
     let post = build_post(results.result.as_ref()?.tweet()?, true)?;
+    let kind = if is_quote {
+        NotificationKind::Quoted
+    } else {
+        NotificationKind::Mentioned
+    };
     Some(Notification {
         identifier,
-        kind: if is_quote {
-            NotificationKind::Quoted
-        } else {
-            NotificationKind::Mentioned
-        },
+        kind,
+        message: vec![Fragment::Text {
+            text: format!("{} {}", post.author.name, said(kind)),
+        }],
         people: vec![post.author.clone()],
         people_count: 1,
-        message: Vec::new(),
         created_at: post.created_at.clone(),
         target: Some(post.permalink.clone()),
         post: Some(post),

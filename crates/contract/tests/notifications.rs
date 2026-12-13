@@ -146,7 +146,7 @@ fn a_mention_is_a_full_post_from_its_author() {
     let page = page("all");
     let mention = notification(&page, "notification-mention0001");
     assert_eq!(mention.kind, NotificationKind::Mentioned);
-    assert!(mention.message.is_empty());
+    assert_eq!(mention.message, plain("Iris Fenwick mentioned you"));
     assert_eq!(mention.people_count, 1);
     assert_eq!(mention.people[0].name, "Iris Fenwick");
     let post = mention.post.as_ref().expect("a mention carries its post");
