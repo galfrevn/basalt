@@ -1,50 +1,32 @@
 import type { Post, Reason } from "@basalt/sdk";
-import type { ReactNode } from "react";
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
+function Fact({ label, value }: { label: string; value: string }) {
   return (
-    <tr className="border-b border-border-subtle align-top">
-      <th className="py-space-2 pr-space-3 text-left font-normal text-muted">{label}</th>
-      <td className="break-all py-space-2 text-secondary">{children}</td>
-    </tr>
+    <>
+      <dt className="text-muted">{label}</dt>
+      <dd className="m-0 truncate font-mono text-key text-foreground">{value}</dd>
+    </>
   );
+}
+
+function yesOrNo(value: boolean): string {
+  return value ? "yes" : "no";
 }
 
 export function Facts({ post, reason }: { post: Post; reason: Reason | null }) {
   const date = new Date(post.createdAt);
   const isValid = !Number.isNaN(date.getTime());
-  const links = post.text.flatMap((fragment) =>
-    fragment.kind === "link" ? [fragment.target] : [],
-  );
+  const links = post.text.filter((fragment) => fragment.kind === "link").length;
   return (
-    <table className="w-full text-xs">
-      <tbody>
-        <Row label="Created (ISO)">{isValid ? date.toISOString() : post.createdAt}</Row>
-        <Row label="Created (local)">{isValid ? date.toLocaleString() : "Unknown"}</Row>
-        <Row label="Media">
-          {post.media.length
-            ? post.media.map((media, position) => (
-                <div key={position}>
-                  {media.kind} · {media.width} × {media.height}
-                  <br />
-                  {media.kind === "photo" ? media.original : media.source}
-                </div>
-              ))
-            : "None"}
-        </Row>
-        <Row label="Links">
-          {links.length ? links.map((link, position) => <div key={position}>{link}</div>) : "None"}
-        </Row>
-        {Object.entries(post.counts).map(([label, count]) => (
-          <Row key={label} label={label.charAt(0).toUpperCase() + label.slice(1)}>
-            {count ?? "Unknown"}
-          </Row>
-        ))}
-        <Row label="Liked">{post.isLiked ? "Yes" : "No"}</Row>
-        <Row label="Reposted">{post.isReposted ? "Yes" : "No"}</Row>
-        <Row label="Bookmarked">{post.isBookmarked ? "Yes" : "No"}</Row>
-        <Row label="Filtered">{reason ? JSON.stringify(reason) : "No"}</Row>
-      </tbody>
-    </table>
+    <dl className="m-0 grid shrink-0 grid-cols-[var(--spacing-fact-label)_minmax(0,1fr)] gap-x-cozy gap-y-snug border-b border-border px-context py-space-2 text-xs">
+      <Fact label="Created" value={isValid ? date.toISOString() : post.createdAt} />
+      <Fact label="Created (local)" value={isValid ? date.toLocaleString() : "Unknown"} />
+      <Fact label="Media" value={String(post.media.length)} />
+      <Fact label="Links" value={String(links)} />
+      <Fact label="Likes" value={post.counts.likes.toLocaleString()} />
+      <Fact label="Liked" value={yesOrNo(post.isLiked)} />
+      <Fact label="Bookmarked" value={yesOrNo(post.isBookmarked)} />
+      <Fact label="Filtered" value={reason ? reason.kind : "no"} />
+    </dl>
   );
 }

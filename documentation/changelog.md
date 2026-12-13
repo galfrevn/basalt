@@ -5,6 +5,8 @@
 - the context panel floats over the reading panel as the design draws it, and the assistant fills
   it with the post you asked about, the answer as it arrives behind a caret, the provider and
   model it runs on, and Stop with its Esc key beside Copy
+- the post inspector reads as the design draws it: four copy buttons, the facts as a monospaced
+  grid of times, counts and flags, and the exported data in colour under them
 
 - home marks the end of what arrived while you were away: a card there says you are caught up,
   with how long you read today, how many posts went by, how many the filters took out and how
