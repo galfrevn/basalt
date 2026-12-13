@@ -39,6 +39,11 @@ import { createStore, type Store } from "./store";
 import { createThemes } from "./themes";
 import type { Transport } from "./transport";
 
+export interface JustHidden {
+  readonly post: PostIdentifier;
+  readonly revision: number;
+}
+
 export interface ApplicationHost {
   readonly snapshot: Snapshot;
   subscribe(listener: Listener<Snapshot>): Disposable;
@@ -98,6 +103,7 @@ export interface ApplicationHost {
   readonly filter: Pick<Context["filter"], "setHidden" | "setMuted"> & {
     setRules(filters: FilterSettings): Promise<void>;
   };
+  readonly justHidden: Store<JustHidden | null>;
   readonly conversation: Context["conversation"];
   readonly share: Context["share"];
   readonly reader: Context["reader"] & {
@@ -244,6 +250,8 @@ export function createHost(transport: Transport, report: Report = () => {}): App
   let mediaRevision = 0;
   const copied = createStore(false);
   let copiedTimer: ReturnType<typeof setTimeout> | undefined;
+  const justHidden = createStore<JustHidden | null>(null);
+  let hideRevision = 0;
   const composing = createStore<PostIdentifier | null>(null);
   const summarizers = createStore<readonly Summarizer[]>([]);
   const navigation = createNavigation(() => snapshot.value.viewer);
@@ -452,7 +460,10 @@ export function createHost(transport: Transport, report: Report = () => {}): App
     prefetch,
     filter: {
       setHidden: (post, isHidden) =>
-        attempt(() => transport.setHidden(post, isHidden), "The filter could not be updated."),
+        attempt(async () => {
+          await transport.setHidden(post, isHidden);
+          justHidden.set(isHidden ? { post, revision: ++hideRevision } : null);
+        }, "The filter could not be updated."),
       setMuted: (handle, isMuted) =>
         attempt(() => transport.setMuted(handle, isMuted), "The filter could not be updated."),
       setRules: (filters) =>
@@ -468,6 +479,7 @@ export function createHost(transport: Transport, report: Report = () => {}): App
     failure,
     pendingKeys,
     copied,
+    justHidden,
     assistant,
     inspector: {
       get isOpen() {

@@ -15,7 +15,7 @@ import { feedOf, isSameSurface } from "@basalt/sdk";
 import { createContext, useContext, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import type { AssistantView } from "./assistant";
-import type { ApplicationHost } from "./host";
+import type { ApplicationHost, JustHidden } from "./host";
 import type { Hovercard } from "./hover";
 import type { LinkedArticle } from "./linked";
 import type { Unseen } from "./notice";
@@ -159,6 +159,11 @@ export function useFailure(): string | null {
 export function useCopied(): boolean {
   const { copied } = useHost();
   return useObserved(copied.subscribe, () => copied.value);
+}
+
+export function useJustHidden(): JustHidden | null {
+  const { justHidden } = useHost();
+  return useObserved(justHidden.subscribe, () => justHidden.value);
 }
 
 export function useReader(): boolean {

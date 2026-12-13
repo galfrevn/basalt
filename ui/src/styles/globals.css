@@ -35,11 +35,15 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-placeholder: var(--placeholder);
   --color-spinner-track: var(--spinner-track);
+  --color-inverse: var(--inverse);
+  --color-inverse-foreground: var(--inverse-foreground);
+  --color-tone-red: var(--tone-red);
   --font-display: var(--font-display);
   --font-body: var(--font-body);
   --font-mono: var(--font-code);
   --text-2xs: 0.5625rem;
   --text-key: var(--text-key);
+  --text-cap: var(--text-cap);
   --text-status: var(--text-status);
   --text-xs: var(--text-xs);
   --text-sm: var(--text-sm);
@@ -51,6 +55,7 @@
   --text-3xl: var(--text-3xl);
   --text-4xl: var(--text-4xl);
   --text-key--line-height: var(--leading-key);
+  --text-cap--line-height: var(--leading-key);
   --text-status--line-height: var(--leading-tight);
   --text-xs--line-height: var(--leading-tight);
   --text-sm--line-height: var(--leading-tight);
@@ -81,6 +86,7 @@
   --shadow-floating: var(--shadow-floating);
   --shadow-sheet: var(--sheet-shadow);
   --shadow-ring: inset 0 0 0 1px var(--border);
+  --shadow-alert: inset 0 0 0 1px var(--tone-red-line), var(--shadow-floating);
   --shadow-notice-ring: 0 0 0 2px var(--accent);
   --shadow-unread-ring: 0 0 0 2px var(--background);
   --shadow-selected: inset 2px 0 0 var(--accent);
@@ -160,6 +166,9 @@
   --spacing-avatar-account: 26px;
   --spacing-avatar-notice: 22px;
   --spacing-notice: 34px;
+  --spacing-toast: 36px;
+  --spacing-key-cap: 18px;
+  --spacing-empty-copy: 280px;
   --spacing-selection-bar: 2px;
   --spacing-avatar-profile: 134px;
   --spacing-avatar-ring: 4px;
@@ -462,6 +471,10 @@ html[data-native] img[data-loading] {
   --tone-green-subtle: rgb(0 186 124 / 0.15);
   --tone-pink: #f91880;
   --tone-pink-subtle: rgb(249 24 128 / 0.15);
+  --tone-red: #f4212e;
+  --tone-red-line: rgb(244 33 46 / 0.5);
+  --inverse: var(--foreground);
+  --inverse-foreground: var(--palette-light-background);
   --focus-outline-inset: -2px;
   --control-hover: rgb(15 20 25 / 0.1);
   --placeholder: #cfd9de;
@@ -631,6 +644,7 @@ html[data-native] img[data-loading] {
   --accent-strong: #4cb0f5;
   --accent-subtle: rgb(29 155 240 / 0.15);
   --accent-foreground: #ffffff;
+  --inverse-foreground: var(--palette-light-foreground);
   --control-on: #1d9bf0;
   --link: #1d9bf0;
   --sheet-shadow: -12px 0 32px rgb(0 0 0 / 0.5);
@@ -714,6 +728,7 @@ html[data-native] img[data-loading] {
 }
 
 :root[data-text-size] {
+  --text-cap: calc(0.625rem * var(--text-scale, 1));
   --text-key: calc(0.6875rem * var(--text-scale, 1));
   --text-status: calc(0.6875rem * var(--text-scale, 1));
   --text-xs: calc(0.75rem * var(--text-scale, 1));

@@ -14,7 +14,6 @@ import { ConnectionNotice } from "./offline";
 import { Screens, ScreensProvider } from "./screens";
 import { Sidebar } from "./sidebar";
 import { Split } from "./split";
-import { Toast } from "./toast";
 
 export function ContextToggle() {
   const host = useHost();
@@ -131,7 +130,6 @@ export function Frame() {
             </ScreensProvider>
           </Covered>
         </div>
-        <Toast />
         <FocusHint isFocusMode={isFocusMode} />
       </div>
       <Aside />
